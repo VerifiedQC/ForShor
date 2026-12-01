@@ -24,6 +24,11 @@ lean_lib «ForShor» where
 lean_exe forshor_emit where
   root := `ForShor.Emit.Main
 
+-- A design's adder, subtractor and negation at one width (`forshor.design/v1`), for substitution into a
+-- `forshor.lowgate/v2` circuit outside Lean.
+lean_exe forshor_design where
+  root := `ForShor.Emit.Design.Main
+
 lean_lib «EmitTests» where
   roots := #[`ForShor.Emit.Tests, `ForShor.Emit.MTests]
 
