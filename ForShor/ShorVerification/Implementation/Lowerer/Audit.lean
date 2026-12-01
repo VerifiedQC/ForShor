@@ -6,6 +6,7 @@ import ForShor.ShorVerification.Implementation.Lowerer.Shor.Main
 import ForShor.ShorVerification.Implementation.Lowerer.Shor.Correctness
 import ForShor.ShorVerification.Implementation.Lowerer.Reference.Main
 import ForShor.ShorVerification.Implementation.Lowerer.Forest
+import ForShor.ShorVerification.Implementation.Lowerer.Facts
 
 /-!
 # Axiom audit for the abstract-lowerer chain
@@ -70,3 +71,12 @@ open Shor
 #print axioms PhaseProductLowerer.ofForest_lowerCSignedPhaseProd
 #print axioms PhaseProductLowerer.ofForest_workspaceOK_iff
 #print axioms PhaseProductLowerer.ofForest_cWorkspaceOK_iff
+
+-- What a consumer reads from a lowerer: footprint and peak facts (`Facts.lean`)
+#print axioms PhaseProductLowerer.ofPolicy_footprint
+#print axioms PhaseProductLowerer.ofPolicy_walk
+#print axioms PhaseProductLowerer.ofPolicy_cwalk
+#print axioms PhaseProductLowerer.ofPolicyFacts
+#print axioms PhaseProductLowerer.ofTree_walk
+#print axioms PhaseProductLowerer.ofTreeFacts
+#print axioms PhaseProductLowerer.bands_obligations
