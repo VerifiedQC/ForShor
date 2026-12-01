@@ -492,6 +492,12 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
 #guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).bodyAdmissible
 #guard (({ step2 := some .rossSelinger } : FullRunDesign)).bodyAdmissible
 #guard !(({ step2 := some .fallback } : FullRunDesign)).bodyAdmissible
+-- a declared leaf-width cutoff is carried in the body, and is at least one bit
+#guard (({ step2 := some (.catalytic ceil1e3 (some 40)) } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\",\"max_leaf_bits\":40}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step2 := some (.catalytic ceil1e3 (some 40)) } : FullRunDesign)).phaseCatalysed
+#guard !(({ step2 := some (.catalytic ceil1e3 (some 0)) } : FullRunDesign)).bodyAdmissible
 
 -- the seven labelled designs (and `reference`) keep their labels, and none gains a body
 #guard FullRunDesign.qualified.all fun p => p.1.label? == some p.2

@@ -1114,267 +1114,267 @@ window.GRAPH = {
     },
     {
      "kind": "inductive",
-     "line": 107,
+     "line": 110,
      "name": "Shor.PhaseBackend"
     },
     {
      "kind": "def",
-     "line": 113,
+     "line": 117,
      "name": "Shor.PhaseBackend.isSelectiveKick"
     },
     {
      "kind": "def",
-     "line": 118,
+     "line": 122,
      "name": "Shor.PhaseBackend.kickBitsOffered"
     },
     {
      "kind": "inductive",
-     "line": 134,
+     "line": 138,
      "name": "Shor.RotationBackend"
     },
     {
      "kind": "abbrev",
-     "line": 139,
+     "line": 143,
      "name": "Shor.SynthesisMethod"
     },
     {
      "kind": "def",
-     "line": 142,
+     "line": 146,
      "name": "Shor.RotationBackend.label"
     },
     {
      "kind": "def",
-     "line": 149,
+     "line": 153,
      "name": "Shor.RotationBackend.isMethod"
     },
     {
      "kind": "def",
-     "line": 155,
+     "line": 159,
      "name": "Shor.PhaseBackend.method?"
     },
     {
      "kind": "structure",
-     "line": 167,
+     "line": 171,
      "name": "Shor.FullRunDesign"
     },
     {
      "kind": "def",
-     "line": 200,
+     "line": 204,
      "name": "Shor.FullRunDesign.reference"
     },
     {
      "kind": "def",
-     "line": 202,
+     "line": 206,
      "name": "Shor.ceil25e5"
     },
     {
      "kind": "def",
-     "line": 203,
+     "line": 207,
      "name": "Shor.exactDirect"
     },
     {
      "kind": "def",
-     "line": 204,
+     "line": 208,
      "name": "Shor.bandedDirect"
     },
     {
      "kind": "def",
-     "line": 205,
+     "line": 209,
      "name": "Shor.apxCatalytic"
     },
     {
      "kind": "def",
-     "line": 207,
+     "line": 211,
      "name": "Shor.FullRunDesign.quotientExact"
     },
     {
      "kind": "def",
-     "line": 210,
+     "line": 214,
      "name": "Shor.FullRunDesign.quotientCatalytic"
     },
     {
      "kind": "def",
-     "line": 213,
+     "line": 217,
      "name": "Shor.FullRunDesign.quotientBandedDataCatalyticWork"
     },
     {
      "kind": "def",
-     "line": 216,
+     "line": 220,
      "name": "Shor.FullRunDesign.quotientFallbackDataCatalyticWork"
     },
     {
      "kind": "def",
-     "line": 219,
+     "line": 223,
      "name": "Shor.FullRunDesign.quotientStep2Fallback"
     },
     {
      "kind": "def",
-     "line": 222,
+     "line": 226,
      "name": "Shor.FullRunDesign.splitStep4Kicks"
     },
     {
      "kind": "def",
-     "line": 226,
+     "line": 230,
      "name": "Shor.FullRunDesign.splitStep2FallbackStep4Kicks"
     },
     {
      "kind": "def",
-     "line": 232,
+     "line": 236,
      "name": "Shor.FullRunDesign.qualified"
     },
     {
      "kind": "def",
-     "line": 244,
+     "line": 248,
      "name": "Shor.FullRunDesign.label?"
     },
     {
      "kind": "def",
-     "line": 251,
+     "line": 255,
      "name": "Shor.FullRunDesign.compiledSelection?"
     },
     {
      "kind": "def",
-     "line": 282,
+     "line": 286,
      "name": "Shor.FullRunDesign.qftOnly"
     },
     {
      "kind": "def",
-     "line": 291,
+     "line": 295,
      "name": "Shor.PhaseBackend.bodyAdmissible"
     },
     {
      "kind": "def",
-     "line": 298,
+     "line": 303,
      "name": "Shor.FullRunDesign.qftOnlyExceptSteps"
     },
     {
      "kind": "def",
-     "line": 308,
+     "line": 313,
      "name": "Shor.FullRunDesign.phaseCatalysed"
     },
     {
      "kind": "def",
-     "line": 316,
+     "line": 321,
      "name": "Shor.PhaseBackend.isCatalytic"
     },
     {
      "kind": "def",
-     "line": 321,
+     "line": 326,
      "name": "Shor.FullRunDesign.anyCatalyticStep"
     },
     {
      "kind": "def",
-     "line": 326,
+     "line": 331,
      "name": "Shor.FullRunDesign.bodyAdmissible"
     },
     {
      "kind": "def",
-     "line": 330,
+     "line": 335,
      "name": "Shor.FullRunDesign.phaseProductEntries"
     },
     {
      "kind": "def",
-     "line": 348,
+     "line": 354,
      "name": "Shor.FullRunDesign.json"
     },
     {
      "kind": "def",
-     "line": 368,
+     "line": 374,
      "name": "Shor.RotationBackend.absentOrFallback"
     },
     {
      "kind": "def",
-     "line": 375,
+     "line": 381,
      "name": "Shor.FullRunDesign.rotationFamilies"
     },
     {
      "kind": "def",
-     "line": 382,
+     "line": 388,
      "name": "Shor.FullRunDesign.anyFallbackRotation"
     },
     {
      "kind": "def",
-     "line": 387,
+     "line": 393,
      "name": "Shor.FullRunDesign.fallbackOnly"
     },
     {
      "kind": "def",
-     "line": 397,
+     "line": 403,
      "name": "Shor.FullRunDesign.familyJson"
     },
     {
      "kind": "def",
-     "line": 404,
+     "line": 410,
      "name": "Shor.FullRunDesign.jsonWithRotations"
     },
     {
      "kind": "def",
-     "line": 421,
+     "line": 427,
      "name": "Shor.FullRunDesign.anySynthesis"
     },
     {
      "kind": "def",
-     "line": 427,
+     "line": 433,
      "name": "Shor.PhaseBackend.synthesisAdmissible"
     },
     {
      "kind": "def",
-     "line": 434,
+     "line": 440,
      "name": "Shor.FullRunDesign.synthesisOnly"
     },
     {
      "kind": "def",
-     "line": 441,
+     "line": 447,
      "name": "Shor.FullRunDesign.steps"
     },
     {
      "kind": "def",
-     "line": 446,
+     "line": 452,
      "name": "Shor.FullRunDesign.jsonWithSynthesis"
     },
     {
      "kind": "def",
-     "line": 460,
+     "line": 466,
      "name": "Shor.FullRunDesign.body?"
     },
     {
      "kind": "theorem",
-     "line": 465,
+     "line": 471,
      "name": "Shor.FullRunDesign.jsonWithRotations_eq_json"
     },
     {
      "kind": "theorem",
-     "line": 476,
+     "line": 482,
      "name": "Shor.FullRunDesign.bodyAdmissible_of_qftOnly"
     },
     {
      "kind": "theorem",
-     "line": 484,
+     "line": 490,
      "name": "Shor.FullRunDesign.body?_of_qftOnly"
     },
     {
      "kind": "theorem",
-     "line": 489,
+     "line": 495,
      "name": "Shor.FullRunDesign.multiplier_of_body?_isSome"
     },
     {
      "kind": "theorem",
-     "line": 507,
+     "line": 513,
      "name": "Shor.FullRunDesign.body?_eq_none_of_step2"
     },
     {
      "kind": "theorem",
-     "line": 515,
+     "line": 521,
      "name": "Shor.FullRunDesign.body?_eq_none_of_exponentRotations"
     },
     {
      "kind": "def",
-     "line": 527,
+     "line": 533,
      "name": "Shor.FullRunDesign.exponentOnly"
     },
     {
      "kind": "def",
-     "line": 537,
+     "line": 543,
      "name": "Shor.FullRunDesign.coherentBody?"
     }
    ],
@@ -1385,7 +1385,7 @@ window.GRAPH = {
    ],
    "imports": [],
    "kind": "file",
-   "lines": 540,
+   "lines": 546,
    "name": "FullRunDesign.lean",
    "path": "Framework/FullRunDesign.lean"
   },
@@ -1439,7 +1439,7 @@ window.GRAPH = {
     "Framework/FullRunDesign.lean"
    ],
    "kind": "file",
-   "lines": 508,
+   "lines": 514,
    "name": "FullRunDesignTests.lean",
    "path": "Framework/FullRunDesignTests.lean"
   },
