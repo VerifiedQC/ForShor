@@ -59,10 +59,9 @@ def attestSelections : Json :=
           (_root_.Shor.PrimitiveSynthesis.attest _root_.TreePolicySubmission.resolvedPrimitive .pp
             (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved)))))
 
-/-- For a palette with a point other than `0`, `∞`, `±2^e`, `±1/2^e`: what `board_tables`
-(`TreePolicyCheck.lean`) kernel-checked. A dyadic palette gets no key, so its document is unchanged. -/
+/-- What `board_tables` (`TreePolicyCheck.lean`) kernel-checked, for every palette (dyadic or not);
+`point_rule` records whether every point is `0`, `∞`, `±2^e`, `±1/2^e`. -/
 def boardTables (s : ShorTreeSubmission) : Json :=
-  if _root_.Shor.Board.allDyadic s.policy then Json.mkObj [] else
     Json.mkObj [("board_tables", Json.mkObj [
       ("point_rule", Json.str (_root_.Shor.Board.pointRuleLabel s.policy)),
       ("theorem", Json.str "TreePolicySubmission.board_tables"),

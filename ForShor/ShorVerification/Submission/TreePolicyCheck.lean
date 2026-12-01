@@ -285,10 +285,9 @@ theorem catalytic_step_primitive :
 /-! ## The palette's tables
 
 A tree has no width-keyed chain, so the board's check of its bands is the per-table part
-(`Shor.Board.tableObligation`, `BoardCheck.lean`): `true` outright when every point of every band is
-dyadic (STO's mirror then checks the tables, as for a band policy), and otherwise STO's per-table
-contract without its point clause on every band (`Shor.Board.tableObligation_iff`,
-`Shor.Board.tableCheckGeneral_iff_framework`), decided here. The tree's own widths, per call, are
+(`Shor.Board.tableObligation`, `BoardCheck.lean`): STO's per-table contract without its point clause on
+every band, dyadic or not (`Shor.Board.tableObligation_iff`, `Shor.Board.tableCheckGeneral_iff_framework`),
+decided here. A tree is never held to the band ladder's threshold rule, which has no role for it. The tree's own widths, per call, are
 kernel-checked in a generated module (`Shor.Tree.widthCode`). -/
 theorem board_tables :
     Shor.Board.tableObligation (_root_.Shor.ShorTreeSubmission.policy _root_.TreePolicySubmission.policy) = true := by

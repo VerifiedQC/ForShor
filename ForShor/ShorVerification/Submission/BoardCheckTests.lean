@@ -232,6 +232,18 @@ def repeatedPalette : ShorLoweringPolicy where
 
 example : tableObligation repeatedPalette = false := by decide +kernel
 
+/-- A palette on dyadic points whose low band no longer shrinks: the band ladder's threshold rule refuses it,
+and a tree drawing on it owes only the per-table contract, which its tables pass. -/
+def dyadicLow : ShorLoweringPolicy where
+  bands := [⟨2048, t2⟩, ⟨3, t2⟩]
+  sorted := by decide
+  widthRule := .exact
+
+example : allDyadic dyadicLow = true := by decide +kernel
+example : tableCheckGeneral t2 = true := by decide +kernel
+example : tableObligation dyadicLow = true := by decide +kernel
+example : chainContractsTight dyadicLow boardWidth = false := by decide +kernel
+
 /-- The k = 3 band applied down to width 3, where it no longer shrinks. -/
 def lowThreshold : ShorLoweringPolicy where
   bands := [⟨2048, t0⟩, ⟨352, t1⟩, ⟨3, t2⟩]

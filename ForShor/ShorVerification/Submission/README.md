@@ -285,10 +285,10 @@ that proves `Shor.TreeDoc.raw TreePolicySubmission.policy = <the printed data>` 
 ranked qubit count from `Shor.Tree.signedPhaseProductQubitsF` at the board width in another (both modules import
 only `TreePolicyTemplate`, `TreeDocument` and `TreeQubitsFast`, all built by `lake build TreePolicySubmission`).
 A third generated module, `TreePolicyWidths.lean`, proves `TreePolicyWidths.widths`: the widths every call of the
-tree is handed, as `Shor.Tree.widthCodeF` evaluates them, by `decide +kernel`. For a palette with a non-dyadic point
-the document also carries `board_tables`, and `TreePolicySubmission.board_tables` proves the board's per-table
-contract on every band (`Shor.Board.tableObligation`, `BoardCheck.lean`); a dyadic palette's tables are checked by
-STO's mirror, as a policy's are. Beyond the interface, a consumer of a tree reads the lowered products' footprint
+tree is handed, as `Shor.Tree.widthCodeF` evaluates them, by `decide +kernel`. The document also carries
+`board_tables`: `TreePolicySubmission.board_tables` proves the board's per-table contract on every band
+(`Shor.Board.tableObligation`, `BoardCheck.lean`), for a palette on dyadic points as for any other. A tree is never
+held to the band ladder's threshold rule (STO's mirror), which has no role for a tree. Beyond the interface, a consumer of a tree reads the lowered products' footprint
 and the controlled product's peak; both hold for every tree (`Shor.PhaseProductLowerer.treeObligations`,
 `Implementation/Lowerer/Facts.lean`).
 A tree adds one obligation to a policy's, `wellFormed`. A malformed node would still lower correctly (as a leaf);

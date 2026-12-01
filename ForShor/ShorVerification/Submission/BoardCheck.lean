@@ -42,7 +42,8 @@ submission.
 * `widthsAgree P n`: at every recursing rung of the ladder, the exact width the compiler lowers at
   (`exactSignedWidthOfWidths`, the width rule `.exact` that `Shor.policy_submission_correct` covers) is
   this exact width, so the ladder the board prices is the recursion the correctness theorem is about.
-* `tableObligation P`: the per-table part alone, for a route without a width-keyed chain (a tree's palette).
+* `tableObligation P`: the per-table part alone, on every band whatever its points, for a route without a
+  width-keyed chain (a tree's palette, dyadic or not).
 * `obligation P`: `true` when every point is dyadic (that policy is checked by STO's mirror, as
   before); otherwise `generalCheck P boardWidth` (the three checks above at the board width).
   `Submission/PolicyCheck.lean` decides it for the submitted policy with `decide +kernel`, so the
@@ -299,16 +300,15 @@ theorem obligation_iff (P : ShorLoweringPolicy) :
   simp [obligation]
 
 /-- **The per-table obligation alone**, for a route whose bands are not a width-keyed chain (a tree submission
-chooses its band per call, so the threshold rule and the ladder above do not apply to it): a palette on dyadic points owes
-nothing here; any other owes STO's per-table contract without its point clause for every band. A tree check decides it
-for its palette (`ShorTreeSubmission.policy`) by `decide +kernel`, as `PolicySubmission.board_check` decides
-`obligation`. -/
+chooses its band per call, so the threshold rule and the ladder above do not apply to it): STO's per-table contract
+without its point clause for every band, dyadic or not (a dyadic table satisfies it as it satisfies STO's full
+contract). A tree check decides it for its palette (`ShorTreeSubmission.policy`) by `decide +kernel`, as
+`PolicySubmission.board_check` decides `obligation`, so no tree is checked against the band ladder's threshold rule. -/
 def tableObligation (P : ShorLoweringPolicy) : Bool :=
-  allDyadic P || P.bands.all (fun b => tableCheckGeneral b.table)
+  P.bands.all (fun b => tableCheckGeneral b.table)
 
 theorem tableObligation_iff (P : ShorLoweringPolicy) :
-    tableObligation P = true ↔
-      allDyadic P = true ∨ ∀ b ∈ P.bands, tableCheckGeneral b.table = true := by
+    tableObligation P = true ↔ ∀ b ∈ P.bands, tableCheckGeneral b.table = true := by
   simp [tableObligation]
 
 /-- A policy with a non-dyadic point that passes the obligation passes the general check. -/
