@@ -70,8 +70,10 @@ and the precision are the ones every policy submission is scored at.
 - **The price.** The price printed by `TreePolicyMain.lean` is evaluation,
   never proof; no theorem relates it to the circuit `orderFinding_correct` is
   about.
-- **Scoring.** `Shor.policy_submissionSuccessBound_le_success` (the scored
-  form in `Score.lean`) has no tree counterpart here.
+- **Scoring.** `Shor.policy_submissionSuccessBound_le_success` (the coherent
+  scored form in `Score.lean`) has no tree counterpart here; the semiclassical
+  one does (`Shor.tree_submissionSuccessBound_le_success_semiclassical`, and
+  `orderFinding_correct_semiclassical` below).
 
 So a tree submission is a certified order-finding circuit with a proved
 success bound, at an uncertified cost.
