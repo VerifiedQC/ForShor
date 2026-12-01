@@ -38,6 +38,7 @@ import PolicyHybridCore
 import ProviderCmpApprox
 import ProviderInstances
 import ProviderStep3Flag
+import ForShor.ShorVerification.Implementation.Lowerer.QFT
 
 /-!
 # The census of the emitted hybrid templates
@@ -101,61 +102,63 @@ def productTemplates : List String :=
 
 def transformTemplates : List String := ["qft", scaledName, approxName, leadingName, classicName]
 
-/-- Width evaluation with unknowns (`none`), the opaque functions a census needs evaluated. -/
-partial def evalWOpt (P : ShorLoweringPolicy) (env : String → Option ℕ) : WExpr → Option ℕ
+/-- Width evaluation with unknowns (`none`), the opaque functions a census needs evaluated. The QFT
+workspace is the lowerer's (`PhaseProductLowerer.qftWorkspaceNeed`), so the census walks the same
+templates for a band policy and for a tree. -/
+partial def evalWOptL (L : PhaseProductLowerer) (env : String → Option ℕ) : WExpr → Option ℕ
   | .var name => env name
   | .lit k => some k
-  | .add a b => return (← evalWOpt P env a) + (← evalWOpt P env b)
-  | .sub a b => return (← evalWOpt P env a) - (← evalWOpt P env b)
-  | .mul a b => return (← evalWOpt P env a) * (← evalWOpt P env b)
-  | .div a b => return (← evalWOpt P env a) / (← evalWOpt P env b)
-  | .max a b => return Nat.max (← evalWOpt P env a) (← evalWOpt P env b)
-  | .min a b => return Nat.min (← evalWOpt P env a) (← evalWOpt P env b)
-  | .opaque "pow" [b, e] => return (← evalWOpt P env b) ^ (← evalWOpt P env e)
-  | .opaque "mod" [a, b] => return (← evalWOpt P env a) % (← evalWOpt P env b)
-  | .opaque "qftXWork" [a] => return (Policy.qftWorkspaceNeed P (← evalWOpt P env a)).1
-  | .opaque "qftZWork" [a] => return (Policy.qftWorkspaceNeed P (← evalWOpt P env a)).2
+  | .add a b => return (← evalWOptL L env a) + (← evalWOptL L env b)
+  | .sub a b => return (← evalWOptL L env a) - (← evalWOptL L env b)
+  | .mul a b => return (← evalWOptL L env a) * (← evalWOptL L env b)
+  | .div a b => return (← evalWOptL L env a) / (← evalWOptL L env b)
+  | .max a b => return Nat.max (← evalWOptL L env a) (← evalWOptL L env b)
+  | .min a b => return Nat.min (← evalWOptL L env a) (← evalWOptL L env b)
+  | .opaque "pow" [b, e] => return (← evalWOptL L env b) ^ (← evalWOptL L env e)
+  | .opaque "mod" [a, b] => return (← evalWOptL L env a) % (← evalWOptL L env b)
+  | .opaque "qftXWork" [a] => return (L.qftWorkspaceNeed (← evalWOptL L env a)).1
+  | .opaque "qftZWork" [a] => return (L.qftWorkspaceNeed (← evalWOptL L env a)).2
   | .opaque _ _ => none
 
 def known (what : String) : Option ℕ → Except String ℕ
   | some k => .ok k
   | none => .error s!"census walk: {what} is not known at the census widths"
 
-def evalGuard (P : ShorLoweringPolicy) (env : String → Option ℕ) : Prop' → Except String Bool
+def evalGuardL (L : PhaseProductLowerer) (env : String → Option ℕ) : Prop' → Except String Bool
   | .lt x y => do
-      let a ← known "guard" (evalWOpt P env x)
-      let b ← known "guard" (evalWOpt P env y)
+      let a ← known "guard" (evalWOptL L env x)
+      let b ← known "guard" (evalWOptL L env y)
       pure (decide (a < b))
   | .le x y => do
-      let a ← known "guard" (evalWOpt P env x)
-      let b ← known "guard" (evalWOpt P env y)
+      let a ← known "guard" (evalWOptL L env x)
+      let b ← known "guard" (evalWOptL L env y)
       pure (decide (a ≤ b))
   | .eq x y => do
-      let a ← known "guard" (evalWOpt P env x)
-      let b ← known "guard" (evalWOpt P env y)
+      let a ← known "guard" (evalWOptL L env x)
+      let b ← known "guard" (evalWOptL L env y)
       pure (decide (a = b))
   | .testBit x y => do
-      let a ← known "guard" (evalWOpt P env x)
-      let b ← known "guard" (evalWOpt P env y)
+      let a ← known "guard" (evalWOptL L env x)
+      let b ← known "guard" (evalWOptL L env y)
       pure (Nat.testBit a b)
 
 /-- Walk `node` of `d` in execution order. `fuel` bounds the descent into hybrid templates. -/
-partial def walk (P : ShorLoweringPolicy) (d : Doc) (fuel : ℕ) (env : String → Option ℕ) :
+partial def walkL (L : PhaseProductLowerer) (d : Doc) (fuel : ℕ) (env : String → Option ℕ) :
     Node → Except String Walk
   | .op name _ _ _ _ => .ok (if name == "id" then {} else { ops := [(name, 1)] })
-  | .seq body => body.foldlM (fun acc nd => return acc.append (← walk P d fuel env nd)) {}
-  | .adj body => return (← walk P d fuel env body).adj
+  | .seq body => body.foldlM (fun acc nd => return acc.append (← walkL L d fuel env nd)) {}
+  | .adj body => return (← walkL L d fuel env body).adj
   | .cond g a b => do
-      let t ← evalGuard P env g
-      walk P d fuel env (if t then a else b)
+      let t ← evalGuardL L env g
+      walkL L d fuel env (if t then a else b)
   | .loop var lo hi body => do
-      let l ← known "loop bound" (evalWOpt P env lo)
-      let h ← known "loop bound" (evalWOpt P env hi)
+      let l ← known "loop bound" (evalWOptL L env lo)
+      let h ← known "loop bound" (evalWOptL L env hi)
       (List.range (h - l)).foldlM (fun acc i => do
         let env' := fun nm => if nm == var then some (l + i) else env nm
-        return acc.append (← walk P d fuel env' body)) {}
+        return acc.append (← walkL L d fuel env' body)) {}
   | .call t wArgs _ _ => do
-      let ev := evalWOpt P env
+      let ev := evalWOptL L env
       if productTemplates.contains t then
         let xw ← known s!"{t} width" (ev (wArgs.getD 0 (.lit 0)))
         let zw ← known s!"{t} width" (ev (wArgs.getD 1 (.lit 0)))
@@ -175,7 +178,20 @@ partial def walk (P : ShorLoweringPolicy) (d : Doc) (fuel : ℕ) (env : String �
         | some tpl =>
             let vals := wArgs.map ev
             let env' := fun nm => ((tpl.wParams.zip vals).lookup nm).join
-            walk P d (fuel - 1) env' tpl.body
+            walkL L d (fuel - 1) env' tpl.body
+
+/-- `evalWOptL` at a band policy. -/
+def evalWOpt (P : ShorLoweringPolicy) (env : String → Option ℕ) : WExpr → Option ℕ :=
+  evalWOptL (PhaseProductLowerer.ofPolicy P) env
+
+/-- `evalGuardL` at a band policy. -/
+def evalGuard (P : ShorLoweringPolicy) (env : String → Option ℕ) : Prop' → Except String Bool :=
+  evalGuardL (PhaseProductLowerer.ofPolicy P) env
+
+/-- `walkL` at a band policy. -/
+def walk (P : ShorLoweringPolicy) (d : Doc) (fuel : ℕ) (env : String → Option ℕ) :
+    Node → Except String Walk :=
+  walkL (PhaseProductLowerer.ofPolicy P) d fuel env
 
 /-! ## The labels of the hybrid's site list -/
 
@@ -241,16 +257,16 @@ def coreWalkEnv (N d w pX pZ : ℕ) : String → Option ℕ := fun nm =>
   else if nm == "pX" then some pX else if nm == "pZ" then some pZ else none
 
 /-- Walk one `hybrid_core` of `shape` at `(d, w)`. -/
-def walkCore (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) : Except String Walk :=
+def walkCoreL (L : PhaseProductLowerer) (shape : Shape) (N d w pX pZ : ℕ) : Except String Walk :=
   let doc := HRSHybrid.doc shape true
-  walk P doc 4 (coreWalkEnv N d w pX pZ) (coreTemplate shape).body
+  walkL L doc 4 (coreWalkEnv N d w pX pZ) (coreTemplate shape).body
 
 /-- **Census agreement with the hybrid's closed form.** The walked sites are, position by position,
 `Hybrid.hybridRows shape.labels d w 0`; the skeleton is `census_coreSkeleton`'s; every product
 carries its two pool moves (`zeroExtend`, `zeroDealloc` per operand). Returns the rows. -/
-def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) :
+def hybridRowsCheckL (L : PhaseProductLowerer) (shape : Shape) (N d w pX pZ : ℕ) :
     Except String (List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ) × Walk) := do
-  let wk ← walkCore P shape N d w pX pZ
+  let wk ← walkCoreL L shape N d w pX pZ
   let rows := if shape.step3Flag then Hybrid.hybridRowsFlag shape.labels d w 0
     else Hybrid.hybridRows shape.labels d w 0
   if wk.sites.length != rows.length then
@@ -276,6 +292,15 @@ def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ)
   if wk.gradients != (if shape.step3Flag then [d + 2] else [d + 2, d + 2]) then
     throw s!"census: phase gradients {repr wk.gradients}"
   return (rows, wk)
+
+/-- `walkCoreL` at a band policy. -/
+def walkCore (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) : Except String Walk :=
+  walkCoreL (PhaseProductLowerer.ofPolicy P) shape N d w pX pZ
+
+/-- `hybridRowsCheckL` at a band policy. -/
+def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) :
+    Except String (List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ) × Walk) :=
+  hybridRowsCheckL (PhaseProductLowerer.ofPolicy P) shape N d w pX pZ
 
 /-- Grouped census rows, in order of first occurrence: `(slot, template, cutoff, xw, zw, count)`. -/
 def groupedRows (rows : List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ)) :

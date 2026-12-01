@@ -130,16 +130,20 @@ def splitTakenWith (P : ShorLoweringPolicy) (controlled : Bool) (xw zw xCap zCap
     else false
   else false
 
-def census2048 (P : ShorLoweringPolicy) (shape : Shape) : Except String Census2048 := do
+/-- The 2048-bit census and pools on the reference layout of a lowerer: the pools are `1 + max need`
+over the core's sites for the lowerer's own reserve function (`poolNeedL`), the layout is the
+lowerer's (`refContextL`). The balanced splits are decided by the policy's balanced site at those
+pools (`splitTakenWith`), as for a band policy. -/
+def census2048L (Lw : PhaseProductLowerer) (shape : Shape) : Except String Census2048 := do
   let inst ← mkInstance 2 oddModulus2048
   let m := submissionPrecision
-  let L := Reference.allocateReferenceLayout P inst m
-  let ctx := refContext P inst m (inst.a % inst.N) (L.x.active.qubits.headD 0)
+  let L := PhaseProductLowerer.Reference.allocateReferenceLayout Lw inst m
+  let ctx := refContextL Lw inst m (inst.a % inst.N) (L.x.active.qubits.headD 0)
   if valuation ctx != 0 then throw "the representative modulus must be odd"
   let d := ctx.data.width
   let w := ctx.work.width
-  let (pX, pZ) := poolNeed P shape d w
-  let (rows, wk) ← hybridRowsCheck P shape inst.N d w pX pZ
+  let (pX, pZ) := poolNeedL Lw shape d w
+  let (rows, wk) ← hybridRowsCheckL Lw shape inst.N d w pX pZ
   let entries := siteListOf shape shapeOnly shape.labels ctx
   if entries.map SiteEntry.row != rows then throw "2048: siteList rows differ from hybridRows"
   if (entries.map (·.adj)) != wk.sites.map (·.adjoint) then
@@ -147,8 +151,13 @@ def census2048 (P : ShorLoweringPolicy) (shape : Shape) : Except String Census20
   let balanced := (rows.map fun r => ((templateKey r.2.1).1, r.2.2.1, r.2.2.2)).eraseDups.filter fun k =>
     k.1 == IR.Balanced.balancedName false || k.1 == IR.Balanced.balancedName true
   let splits := balanced.map fun k =>
-    (k.1, k.2.1, k.2.2, splitTakenWith P (k.1 == IR.Balanced.balancedName true) k.2.1 k.2.2 (pX - 1) (pZ - 1))
+    (k.1, k.2.1, k.2.2,
+      splitTakenWith Lw.policy (k.1 == IR.Balanced.balancedName true) k.2.1 k.2.2 (pX - 1) (pZ - 1))
   return ⟨d, w, L.x.width, pX, pZ, rows, wk, splits⟩
+
+/-- `census2048L` at a band policy. -/
+def census2048 (P : ShorLoweringPolicy) (shape : Shape) : Except String Census2048 :=
+  census2048L (PhaseProductLowerer.ofPolicy P) shape
 
 /-- The tier's record: per probe, the checks run and their wall time. -/
 def itemsJson (items : List Item) : Json :=
@@ -280,6 +289,26 @@ def extension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (s : Shor
   | .error e => throw s!"2048 census: {e}"
   IO.eprintln s!"  hybrid 2048 census and pools: {(← IO.monoMsNow) - t0} ms"
   return Json.mkObj [("hybrid", blockJson approxCT measured items c step3)]
+
+/-- The `hybrid` block of a submission whose phase products a lowerer `Lw` makes and which has no
+extracted IR (a tree submission): the same census, pools, selection check and block as
+`extension`, on `Lw`'s reserves and layout. The IR agreement tier (`hybridTier`) instantiates a
+submission's extracted document against the vendored terms, which lower their products by a band
+policy (`Hybrid.PolicyRoot`, `Hybrid.policyMiddle`); it is not run here, and the block says so. -/
+def lowererExtension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (Lw : PhaseProductLowerer)
+    (measured : Bool) : Except String Json := do
+  let shape := shapeOf approxCT step3
+  let c ← match census2048L Lw shape with
+    | .ok c => pure c
+    | .error e => throw s!"2048 census: {e}"
+  match selectionCheck approxCT c.rows step3 with
+  | .ok () => pure ()
+  | .error e => throw s!"2048 census: {e}"
+  let b := blockJson approxCT measured [] c step3
+  let checks := (b.getObjValD "checks").setObjVal! "ir_agreement_scope" (Json.str "not run: the \
+    submission has no extracted IR document, and the vendored terms lower their phase products by a band \
+    policy; the census, the pools (the submission's own reserve function) and the selection are checked")
+  return Json.mkObj [("hybrid", b.setObjVal! "checks" checks)]
 
 end HRSHybrid
 end IR

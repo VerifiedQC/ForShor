@@ -1,5 +1,6 @@
 import ForShor.Extensions.HRSHybrid.Census
 import ForShor.Emit.Reflect.PolicyReadout
+import ForShor.ShorVerification.Implementation.Lowerer.Reference.Layout
 
 /-!
 # Agreement of the hybrid templates with the hybrid's constructions, at sampled widths
@@ -77,11 +78,16 @@ def coreSiteWidths (shape : Shape) (d w : ℕ) : List (ℕ × ℕ) :=
 /-- Distinct pairs, first occurrence order (the split families repeat widths). -/
 def dedupPairs (l : List (ℕ × ℕ)) : List (ℕ × ℕ) := l.eraseDups
 
-/-- The pool sizes the core needs: `1 + max reserveNeed` over its sites (`PoolFit`, both sides). -/
-def poolNeed (P : ShorLoweringPolicy) (shape : Shape) (d w : ℕ) : ℕ × ℕ :=
+/-- The pool sizes the core needs: `1 + max need` over its sites (`PoolFit`, both sides), for the
+lowerer's reserve function (`Policy.reserveNeed` for a band policy, `Tree.reserveNeed` for a tree). -/
+def poolNeedL (L : PhaseProductLowerer) (shape : Shape) (d w : ℕ) : ℕ × ℕ :=
   (dedupPairs (coreSiteWidths shape d w)).foldl (fun acc p =>
-    let need := Policy.reserveNeed P (p.1 + 1) (p.2 + 1)
+    let need := L.need (p.1 + 1) (p.2 + 1)
     (max acc.1 (1 + need.1), max acc.2 (1 + need.2))) (1, 1)
+
+/-- `poolNeedL` at a band policy. -/
+def poolNeed (P : ShorLoweringPolicy) (shape : Shape) (d w : ℕ) : ℕ × ℕ :=
+  poolNeedL (PhaseProductLowerer.ofPolicy P) shape d w
 
 /-- Disjoint pools as a `PolicyPools`, or why not. -/
 def mkPools (X Z : Reg) : Except String PolicyPools :=
@@ -180,6 +186,17 @@ def refContext (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance) (m c c
     hworkspace := Reference.reference_modMulCircuitWorkspaceOK P inst m
     hstep4 := (Reference.reference_layoutOK P inst m).step4Workspace }
 
+/-- `refContext` on the reference layout of a lowerer (`PhaseProductLowerer.Reference`): the layout
+whose reserves are the lowerer's. At `ofPolicy P` it is `refContext P`'s
+(`PhaseProductLowerer.Reference.allocateReferenceLayout_ofPolicy`). -/
+def refContextL (Lw : PhaseProductLowerer) (inst : ShorOrderFindingInstance) (m c ctrl : ℕ) :
+    ArithmeticContext :=
+  let L := PhaseProductLowerer.Reference.allocateReferenceLayout Lw inst m
+  { c := c, N := inst.N, ctrl := ctrl, data := L.data, work := L.work, scratch := L.scratch,
+    flag := L.flag
+    hworkspace := PhaseProductLowerer.Reference.reference_modMulCircuitWorkspaceOK Lw inst m
+    hstep4 := (PhaseProductLowerer.Reference.reference_layoutOK Lw inst m).step4Workspace }
+
 local instance (e : ExtReg) (n : ℕ) : Decidable (e.CanGrow n) := inferInstanceAs (Decidable (n ≤ e.capacity))
 
 /-- A fresh layout with roomy reserves: `ctrl = 0`, `flag = 1`, then `data` (`d` active, `2 + xR`
@@ -268,15 +285,21 @@ def fuel : ℕ := policyFuel + 16
 
 /-! ## Transform checks -/
 
-/-- A width-`w` register and pools sized for every split of `q` on it. -/
-def transformSetup (P : ShorLoweringPolicy) (w : ℕ) (sites : List (ℕ × ℕ)) :
+/-- A width-`w` register and pools sized, for the lowerer's reserve function, for every split of `q`
+on it. -/
+def transformSetupL (L : PhaseProductLowerer) (w : ℕ) (sites : List (ℕ × ℕ)) :
     Except String (Reg × PolicyPools) := do
   let need := (dedupPairs sites).foldl (fun acc p =>
-    let k := Policy.reserveNeed P (p.1 + 1) (p.2 + 1)
+    let k := L.need (p.1 + 1) (p.2 + 1)
     (max acc.1 (1 + k.1), max acc.2 (1 + k.2))) ((1, 1) : ℕ × ℕ)
-  let need := (max need.1 (Policy.qftWorkspaceNeed P w).1, max need.2 (Policy.qftWorkspaceNeed P w).2)
+  let need := (max need.1 (L.qftWorkspaceNeed w).1, max need.2 (L.qftWorkspaceNeed w).2)
   let pl ← mkPools (Reg.interval w need.1) (Reg.interval (w + need.1) need.2)
   return (Reg.interval 0 w, pl)
+
+/-- `transformSetupL` at a band policy. -/
+def transformSetup (P : ShorLoweringPolicy) (w : ℕ) (sites : List (ℕ × ℕ)) :
+    Except String (Reg × PolicyPools) :=
+  transformSetupL (PhaseProductLowerer.ofPolicy P) w sites
 
 def transformEnv (s : ShorPolicySubmission) (r : Reg) (pl : PolicyPools) (extra : List (String × ℕ)) :
     Env :=
