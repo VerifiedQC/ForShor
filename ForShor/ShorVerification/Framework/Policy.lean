@@ -54,6 +54,25 @@ Three design points, each load-bearing downstream:
   included, uses the scan; `ShorPolicySubmission.policy` copies the
   submission's rule. The correctness theorems are generic in the policy and
   so cover both rules.
+
+## The third kind of submission: a tree
+
+A policy decides by width, so every call of the recursion at one width uses
+the same table. A **tree** (`ShorLoweringTree`, last section) decides per
+call: a recursive step of a table of arity `k` makes `q k = 2k - 1` calls,
+one per phase-product checkpoint, and a tree node has one child per
+checkpoint. Its tables are still a policy's bands, each with its own C1–C4,
+so the tree adds no obligation about tables; it adds a choice.
+
+| | what it is |
+|---|---|
+| `ShorLoweringPolicy.Offers` | `T` is one of the policy's tables, at any width |
+| `ShorLoweringTree` | `leaf`, `bands`, or `node band arity children` |
+| `ShorLoweringTree.wellFormed` | nodes name existing bands and have one child per checkpoint, `q k` of them (decidable) |
+| `ShorTreeSubmission` | a `ShorPolicySubmission` with a well-formed tree over its bands |
+
+A policy submission is the tree `bands` (`ShorTreeSubmission.ofPolicy`), so
+the three kinds nest: table ⊂ policy ⊂ tree.
 -/
 
 namespace Shor
@@ -331,5 +350,148 @@ def ofSetup (s : ShorLoweringSetup) : ShorPolicySubmission where
     (ofSetup s).policy = ShorLoweringPolicy.constPolicy s.table := rfl
 
 end ShorPolicySubmission
+
+/-! =========================================================
+    The tree: a table chosen per call, not per width
+========================================================= -/
+
+namespace ShorLoweringPolicy
+
+/-- The table of band number `i`, counted from the widest band. -/
+def tableAt (P : ShorLoweringPolicy) (i : ℕ) : Option ToomCookTable :=
+  (P.bands[i]?).map PolicyBand.table
+
+/-- `T` is one of the policy's tables, at whatever width it is used.
+
+This is what the per-call readiness of a tree plan (`PhaseLoweringOffersReady`)
+asks of the table at a recursive step. A width-keyed choice supplies it
+(`offers_of_choose`), and so does the band a tree node names (`offers_of_tableAt`). -/
+def Offers (P : ShorLoweringPolicy) (T : ToomCookTable) : Prop :=
+  ∃ b ∈ P.bands, b.table = T
+
+theorem offers_of_choose {P : ShorLoweringPolicy} {n : ℕ} {T : ToomCookTable}
+    (h : P.choose n = some T) : P.Offers T := by
+  unfold choose at h
+  rcases hb : P.bands.find? (fun b => decide (b.threshold ≤ n)) with _ | b
+  · rw [hb] at h; exact absurd h (by simp)
+  · rw [hb] at h
+    exact ⟨b, List.mem_of_find?_eq_some hb, by simpa using h⟩
+
+theorem offers_of_tableAt {P : ShorLoweringPolicy} {i : ℕ} {T : ToomCookTable}
+    (h : P.tableAt i = some T) : P.Offers T := by
+  unfold tableAt at h
+  rcases hb : P.bands[i]? with _ | b
+  · rw [hb] at h; exact absurd h (by simp)
+  · rw [hb] at h
+    exact ⟨b, List.mem_of_getElem? hb, by simpa using h⟩
+
+/-- Any table an admissible policy offers satisfies C2–C4. -/
+theorem Admissible.of_offers {P : ShorLoweringPolicy} (hP : P.Admissible) {T : ToomCookTable}
+    (h : P.Offers T) : T.Admissible := by
+  obtain ⟨b, hb, rfl⟩ := h
+  exact hP b hb
+
+end ShorLoweringPolicy
+
+/-- A choice of table for every call of the recursive phase product.
+
+A policy answers "which table?" from the operand width, so every call at one
+width gets the same answer. A tree answers it per call. One recursive step of
+a table of arity `k` makes `q k = 2k - 1` calls, one at each phase-product
+*checkpoint* of the table (its `phaseProduct` operations, numbered in program
+order); each of them may continue differently, and two calls of equal width
+need not agree. Checkpoints, not register slots, index the children: a table
+may place all its checkpoints on one slot, as the shipped ones do.
+
+The tables themselves still come from a policy's bands, which serve here as
+the palette: a node names a band by its index, and each band carries its own
+C1–C4 exactly as before. Nothing new is asked of a table.
+
+* `leaf` stops: this call is the schoolbook grid.
+* `bands` hands this call, and everything below it, to the width-keyed rule.
+  A policy submission is the tree `bands`.
+* `node band arity children` uses band `band`'s table at this call, whatever
+  the width, and `children l` for the call at checkpoint `l` of that table.
+  `arity` must be that table's number of checkpoints, `q k = 2k - 1`. If the
+  band does not exist, the arity is wrong, or the table does not shrink the
+  operands here, the call is a leaf: the shrink test stays, so termination
+  is free and no side condition is added.
+
+A tree is finite, and it is applied at every operand width. Below its leaves
+the recursion has ended; below a `bands` node it continues as the policy
+says. -/
+inductive ShorLoweringTree where
+  | leaf : ShorLoweringTree
+  | bands : ShorLoweringTree
+  | node (band arity : ℕ) (children : Fin arity → ShorLoweringTree) : ShorLoweringTree
+
+namespace ShorLoweringTree
+
+/-- Every node names an existing band and has one child per checkpoint of that
+band's table: `q k = 2k - 1` of them for a table of arity `k`. A tree that
+fails this still lowers correctly (the offending call is a leaf); the check is
+there so that a submission means what it says. -/
+def wellFormed (P : ShorLoweringPolicy) : ShorLoweringTree → Bool
+  | leaf => true
+  | bands => true
+  | node band arity children =>
+      (match P.tableAt band with
+        | some T => decide (arity = q T.k)
+        | none => false) &&
+      (List.finRange arity).all fun i => (children i).wellFormed P
+
+/-- Number of `node`s. -/
+def nodes : ShorLoweringTree → ℕ
+  | leaf => 0
+  | bands => 0
+  | node _ arity children => 1 + ((List.finRange arity).map fun i => (children i).nodes).sum
+
+/-- Longest chain of `node`s. -/
+def depth : ShorLoweringTree → ℕ
+  | leaf => 0
+  | bands => 0
+  | node _ arity children => 1 + ((List.finRange arity).map fun i => (children i).depth).foldr max 0
+
+@[simp] theorem wellFormed_leaf (P : ShorLoweringPolicy) : leaf.wellFormed P = true := rfl
+
+@[simp] theorem wellFormed_bands (P : ShorLoweringPolicy) : bands.wellFormed P = true := rfl
+
+end ShorLoweringTree
+
+/-- A tree submission: the bands with their proofs, exactly as in a policy
+submission, and the tree that says which band each call uses.
+
+The acceptance check adds one decidable fact to a policy submission's:
+`wellFormed`. Correctness of the lowered circuit is proved once, for every
+tree and every operand width, in `Implementation/PhaseProduct/Tree.lean`. -/
+structure ShorTreeSubmission where
+  /-- The palette, and the rule `bands` nodes follow. -/
+  bands : ShorPolicySubmission
+  /-- Which band each call uses. -/
+  tree : ShorLoweringTree
+  /-- Every node names a band and has one child per checkpoint of its table. -/
+  wellFormed : tree.wellFormed bands.policy = true
+
+namespace ShorTreeSubmission
+
+/-- The policy whose bands the tree draws from. -/
+def policy (s : ShorTreeSubmission) : ShorLoweringPolicy := s.bands.policy
+
+/-- A tree submission's palette is admissible: the per-band records carry
+C1–C4. With `wellFormed` this is the whole content of the acceptance check. -/
+theorem policy_admissible (s : ShorTreeSubmission) : s.policy.Admissible :=
+  s.bands.policy_admissible
+
+/-- A policy submission is the tree that defers to its bands everywhere. -/
+def ofPolicy (s : ShorPolicySubmission) : ShorTreeSubmission where
+  bands := s
+  tree := .bands
+  wellFormed := rfl
+
+@[simp] theorem ofPolicy_policy (s : ShorPolicySubmission) : (ofPolicy s).policy = s.policy := rfl
+
+@[simp] theorem ofPolicy_tree (s : ShorPolicySubmission) : (ofPolicy s).tree = .bands := rfl
+
+end ShorTreeSubmission
 
 end Shor

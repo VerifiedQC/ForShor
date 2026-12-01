@@ -1393,6 +1393,15 @@ inductive PhaseLoweringPlan
       (child : PhaseLoweringPlan P (nextSignedWidthBy P.widthRule x z T.ops)
           (compiledCSignedPhaseGateBy P.widthRule T.k T.hk T.pts T.hpts T.ops ctrl phi x z layout)) :
       PhaseLoweringPlan P initSize (Gate.CSignedPhaseProd ctrl phi x z)
+  /-- Tree route: lower the product on `x`, `z` by a plan for the product on
+  `x'`, `z'`. Readiness asks that both pairs read the same signed values. -/
+  | signedVia {initSize n' : ℕ} (phi : Angle) (x z x' z' : ExtReg)
+      (child : PhaseLoweringPlan P n' (Gate.SignedPhaseProd phi x' z')) :
+      PhaseLoweringPlan P initSize (Gate.SignedPhaseProd phi x z)
+  /-- The controlled twin of `signedVia`. -/
+  | cSignedVia {initSize n' : ℕ} (ctrl : ℕ) (phi : Angle) (x z x' z' : ExtReg)
+      (child : PhaseLoweringPlan P n' (Gate.CSignedPhaseProd ctrl phi x' z')) :
+      PhaseLoweringPlan P initSize (Gate.CSignedPhaseProd ctrl phi x z)
 
 /-! =========================================================
     Plan-directed recursive lowering
@@ -1420,6 +1429,8 @@ def lowerGateRec {P : ShorLoweringPolicy} {initSize : ℕ} {U : Gate}
   | .signedStep _ _ _ _T _layout child => lowerGateRec child
   | .cSignedBase ctrl phi x z => LowGate.Naive_CSignedPhaseProd ctrl phi x z
   | .cSignedStep _ _ _ _ _T _layout child => lowerGateRec child
+  | .signedVia _ _ _ _ _ child => lowerGateRec child
+  | .cSignedVia _ _ _ _ _ _ child => lowerGateRec child
 
 /-- A lowering plan that uses one table at every level: the plan type at the
 constant policy of that table. -/

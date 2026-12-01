@@ -72,6 +72,27 @@ lean_lib «PTPPolicySubmission» where
 lean_exe forshor_ptp_policy_submission where
   root := `ForShor.ShorVerification.Submission.PTPPolicyMain
 
+-- The same thing for a *tree* submission: the bands of a policy plus a tree that chooses a band
+-- per call (`ShorTreeSubmission`, Framework/Policy.lean). `Submission/TreePolicyTemplate.lean` is
+-- the submitter's file, `Submission/TreePolicyCheck.lean` is the repo-owned root and is the check
+-- (C1-C4 per band, the thresholds, `wellFormed`, the axiom audit, and the correctness and
+-- order-finding certificates at the submission). `TreeQubitsFast` is built with it so that a
+-- checker can prove the submission's qubit count at a board width in a module of its own. The
+-- executable prints the submission as data and its Lean-model price at the widths it is given.
+--   lake build TreePolicySubmission forshor_tree_policy_submission && lake exe forshor_tree_policy_submission 2048
+lean_lib «TreePolicySubmission» where
+  roots := #[`ForShor.ShorVerification.Submission.TreePolicyCheck,
+    `ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast]
+
+lean_exe forshor_tree_policy_submission where
+  root := `ForShor.ShorVerification.Submission.TreePolicyMain
+
+-- Worked examples on the shipped tree template (siblings of different arity, `wellFormed`
+-- refusals, policies as trees). Kept out of `TreePolicySubmission` for the reason `PolicyTests`
+-- is kept out of `PolicySubmission`.
+lean_lib «TreeTests» where
+  roots := #[`ForShor.ShorVerification.Submission.TreeTests]
+
 -- The unconditionally balanced IR (Emit/BalancedU/): the `--balanced` path of
 -- forshor_policy_submission for `Shor.Balanced.balanceU`, which splits every site.
 lean_exe forshor_balanced_u where

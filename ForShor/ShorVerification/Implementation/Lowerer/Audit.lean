@@ -1,0 +1,72 @@
+import ForShor.ShorVerification.Implementation.Lowerer.Statement
+import ForShor.ShorVerification.Implementation.Lowerer.QFT
+import ForShor.ShorVerification.Implementation.Lowerer.Compiler
+import ForShor.ShorVerification.Implementation.Lowerer.Instances
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Main
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Correctness
+import ForShor.ShorVerification.Implementation.Lowerer.Reference.Main
+import ForShor.ShorVerification.Implementation.Lowerer.Forest
+
+/-!
+# Axiom audit for the abstract-lowerer chain
+
+Each line prints the axioms its theorem depends on. The expected output is
+`propext`, `Classical.choice`, `Quot.sound` and nothing else.
+-/
+
+open Shor
+
+-- Step 1: the interface and its two instances
+#print axioms PhaseProductLowerer.ofPolicy
+#print axioms PhaseProductLowerer.ofTree
+#print axioms PhaseProductLowerer.lowerSignedPhaseProd_correct
+#print axioms PhaseProductLowerer.lowerCSignedPhaseProd_correct
+
+-- Step 3: the QFT
+#print axioms PhaseProductLowerer.evalL_lowerQFT
+#print axioms PhaseProductLowerer.lowerQFT_correct
+
+-- Step 2: the compiler
+#print axioms PhaseProductLowerer.lowerGate_correctness
+#print axioms PhaseProductLowerer.lowerGate_correct
+
+-- Step 5: the instances
+#print axioms PhaseProductLowerer.ofPolicy_gateWorkspaceOK_iff
+#print axioms PhaseProductLowerer.ofPolicy_lowerGate
+#print axioms Tree.lowerGate_correct
+#print axioms Tree.submission_lowerGate_correct
+#print axioms Tree.evalL_lowerQFT
+
+-- Step 4: the Shor layer
+#print axioms PhaseProductLowerer.gateWorkspaceOK_orderFindingApprox
+#print axioms PhaseProductLowerer.LoweredShorReady.workspace
+#print axioms PhaseProductLowerer.lowered_orderFindingApprox_ready_and_full_clean
+#print axioms PhaseProductLowerer.gateWorkspaceCleanState_orderFindingApprox
+#print axioms PhaseProductLowerer.LoweredShorReady.workspace_clean
+#print axioms PhaseProductLowerer.LoweredShorReady.evalL_lowerGate_circuit
+#print axioms Tree.orderFinding_lowerGate_correct
+#print axioms Tree.submission_orderFinding_lowerGate_correct
+
+-- The success probability over the lowerer
+#print axioms PhaseProductLowerer.orderFindingApproxLow_probability_eq
+#print axioms PhaseProductLowerer.Shor_correct_approx_lowered_of_modExp_bound
+#print axioms PhaseProductLowerer.Shor_correct_approx_lowered_uniform
+#print axioms PhaseProductLowerer.Shor_correct_approx_lowered
+#print axioms PhaseProductLowerer.Shor_end_to_end_factoring_approx_lowered
+
+-- The reference program over the lowerer
+#print axioms PhaseProductLowerer.Reference.reference_shorWorkspaceLargeEnough
+#print axioms PhaseProductLowerer.Reference.reference_ready
+#print axioms PhaseProductLowerer.Reference.programOf_success
+#print axioms PhaseProductLowerer.Reference.referenceProgramAt_success
+#print axioms PhaseProductLowerer.Reference.allocateReferenceLayout_ofPolicy
+
+-- The forest instance: a tree per call site, keyed on the operand widths
+#print axioms PhaseProductLowerer.ofForest
+#print axioms PhaseProductLowerer.ofForest_const
+#print axioms PhaseProductLowerer.ofForest_bands_eq_ofPolicy
+#print axioms PhaseProductLowerer.ofForest_congr
+#print axioms PhaseProductLowerer.ofForest_lowerSignedPhaseProd
+#print axioms PhaseProductLowerer.ofForest_lowerCSignedPhaseProd
+#print axioms PhaseProductLowerer.ofForest_workspaceOK_iff
+#print axioms PhaseProductLowerer.ofForest_cWorkspaceOK_iff

@@ -171,3 +171,15 @@ open Shor.Audit
 #assert_axioms Hybrid.aqftHybridMeasured_fact
 #assert_axioms Hybrid.aqftHybridCoherent_dist
 #assert_axioms Hybrid.aqftHybridCoherent_walk
+
+-- Tree submissions (a table chosen per call, `ShorLoweringTree`): the lowering theorems for every
+-- tree, the order-finding certificate, the live peak of one lowered phase product, and the
+-- bridge from the width-keyed readiness to the per-call one.
+#assert_axioms Shor.PhaseLoweringReady.offers
+#assert_axioms Shor.evalL_lowerGateRec_correct_offers
+#assert_axioms Shor.Tree.lowerSignedPhaseProduct_correct
+#assert_axioms Shor.Tree.lowerCSignedPhaseProduct_correct
+#assert_axioms Shor.tree_submission_correct
+#assert_axioms Shor.forest_submission_correct
+#assert_axioms Shor.Tree.signedPhaseProductPeak
+#assert_axioms Shor.Tree.signedPhaseProductQubitsF

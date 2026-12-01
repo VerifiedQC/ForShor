@@ -88,6 +88,8 @@ partial def planJson {P : ShorLoweringPolicy} {initSize : ℕ} {U : Gate} :
               (fun l => ratJson (cramerCoeffFromPtsWidth T.k (phaseLimbWidth x z T.k) T.pts T.hpts l))).toArray)),
         ("body", planJson child)
       ]
+  | .signedVia _ _ _ _ _ child => planJson child
+  | .cSignedVia _ _ _ _ _ _ child => planJson child
 
 /-- Check 1's deep flattener: splice `seq` nodes fully (matching
 `LowGate.flattenSeq`), substitute `SignedPhaseProd`/`CSignedPhaseProd`

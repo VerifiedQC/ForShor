@@ -258,3 +258,29 @@ PhaseTripleProduct policy has no ForShor emitter; the boards count its T and qub
 compiled evaluation of that recursion takes many minutes at a `k = 8` band, and the kernel proves the same
 rule in seconds at build time. Measured: a policy with bands `k = 8` and `k = 4` builds and passes in about
 25 seconds; a one-band `k = 4` policy (the shipped template) in under 20.
+
+## Tree submissions
+
+A tree submission is a policy's bands plus a `ShorLoweringTree` that chooses a band per call of the recursion,
+not per width (`Framework/Policy.lean`; the README's "The third kind: a tree"). A node of a band whose table has
+arity `k` has `2k − 1` children, one per checkpoint, and each child is a tree of its own: siblings may name bands
+of different arity, stop (`.leaf`) or defer to the thresholds (`.bands`).
+
+| File | Owner | What |
+|---|---|---|
+| `TreePolicyTemplate.lean` | the submitter | the bands as in `PolicyTemplate.lean`, the tree, and `TreePolicySubmission.policy : ShorTreeSubmission` with `wellFormed := by decide +kernel` |
+| `TreePolicyCheck.lean` | this repository | `lean_lib TreePolicySubmission` is rooted here: `#assert_axioms` on the policy, and `correct`, `ccorrect`, `preserves_clean`, `cpreserves_clean`, `orderFinding_correct` stated at the submission |
+| `TreeDocument.lean`, `TreePolicyMain.lean` | this repository | `lean_exe forshor_tree_policy_submission` prints the submission as data (`raw`: bands, options, the tree in preorder), its node count and depth, and the Lean-model price at the widths it is given (`p<n>` and `m<n>` also walk the plan and the built circuit, as cross-checks) |
+| `TreeCorrect.lean` | this repository | `Shor.tree_submission_correct`, the counterpart of `policy_submission_correct` |
+| `TreeTests.lean` | this repository | `lean_lib TreeTests`: worked examples on the shipped tree, including siblings of different arity |
+
+```bash
+lake build TreePolicySubmission forshor_tree_policy_submission && lake exe forshor_tree_policy_submission 2048 > tree.json
+```
+
+The printed document is evaluation. A checker binds it to the submitted object by building a generated module
+that proves `Shor.TreeDoc.raw TreePolicySubmission.policy = <the printed data>` by `decide +kernel`, and proves the
+ranked qubit count from `Shor.Tree.signedPhaseProductQubitsF` at the board width in another (both modules import
+only `TreePolicyTemplate`, `TreeDocument` and `TreeQubitsFast`, all built by `lake build TreePolicySubmission`).
+A tree adds one obligation to a policy's, `wellFormed`. A malformed node would still lower correctly (as a leaf);
+the check is there so that the tree that is priced is the tree that was submitted.

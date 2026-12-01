@@ -178,6 +178,8 @@ lemma PhaseLoweringReady.zero
           ∧
         PhaseLoweringReady qs child 0
       exact ⟨hv.1, CleanClosure.zero, ihChild hv.2⟩
+  | signedVia phi x z x' z' child ihChild => exact False.elim hv
+  | cSignedVia ctrl phi x z x' z' child ihChild => exact False.elim hv
 
 /-- Low-level evaluation of a recursive plan is additive. -/
 lemma evalL_lowerGateRec_add
@@ -302,6 +304,10 @@ lemma PhaseLoweringReady.add
           ∧
         PhaseLoweringReady qs child (ψ + φ)
       exact ⟨hok, CleanClosure.add hψClean hφClean, ihChild hψChild hφChild⟩
+  | signedVia phase x z x' z' child ihChild =>
+      exact ⟨ihChild hψ.1 hφ.1, CleanClosure.add hψ.2 hφ.2⟩
+  | cSignedVia ctrl phase x z x' z' child ihChild =>
+      exact ⟨ihChild hψ.1 hφ.1, CleanClosure.add hψ.2 hφ.2⟩
 
 /-- Low-level evaluation of a recursive plan commutes with scalar multiplication. -/
 lemma evalL_lowerGateRec_smul
@@ -406,5 +412,9 @@ lemma PhaseLoweringReady.smul
           ∧
         PhaseLoweringReady qs child (a • ψ)
       exact ⟨hok, CleanClosure.smul a hClean, ihChild hChild⟩
+  | signedVia phase x z x' z' child ihChild =>
+      exact ⟨ihChild hψ.1, CleanClosure.smul a hψ.2⟩
+  | cSignedVia ctrl phase x z x' z' child ihChild =>
+      exact ⟨ihChild hψ.1, CleanClosure.smul a hψ.2⟩
 
 end Shor
