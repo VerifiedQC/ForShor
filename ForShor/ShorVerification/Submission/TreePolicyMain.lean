@@ -1,5 +1,6 @@
-import ForShor.ShorVerification.Submission.TreePolicyTemplate
+import ForShor.ShorVerification.Submission.TreePolicyCheck
 import ForShor.ShorVerification.Submission.TreeDocument
+import ForShor.Extensions.HRSHybrid.Block
 
 /-!
 # Print the document of a tree submission
@@ -8,18 +9,65 @@ Run after `TreePolicyCheck.lean` has built. Arguments are operand widths to
 price at. A width written `p64` is also priced by walking the real plan, and
 `m32` also from the built circuit, as cross-checks of the recurrence.
 
-    lean --run TreePolicyMain.lean 2048 p64 m24
+    lake exe forshor_tree_policy_submission 2048 p64 m24
 
 Evaluation only. The checker binds the printed `raw` field to the submitted
 object by a kernel proof in a generated audit module.
+
+The document also carries the submission's design selections, in the keys a
+policy submission's export uses: `submitted_readout` (always), and, when
+declared, `submitted_full_run`, `submitted_primitive`, `submitted_comparator`,
+`submitted_hybrid_approx_ct`, `submitted_scaled_catalytic_route` and
+`submitted_hybrid_step3`. They are the declarations `TreePolicyCheck.lean`
+resolved and decided by the same rules as a policy's (`Submission/OptIn.lean`),
+attested by the same functions, so a consumer reads a tree's selections exactly
+as it reads a policy's. With `submittedComparator := .hrsPPHybrid` the document
+also carries the `hybrid` block: the 2048-bit census and pools of the HRS hybrid
+on the tree's own reserve function and reference layout
+(`HRSHybrid.lowererExtension` at `PhaseProductLowerer.ofTree`).
 -/
 
+open Lean (Json)
 open Shor Shor.TreeDoc
 
 def parseWidth (arg : String) : Option (ℕ × ℕ) :=
   if arg.startsWith "m" then (arg.drop 1).toNat?.map fun n => (n, 2)
   else if arg.startsWith "p" then (arg.drop 1).toNat?.map fun n => (n, 1)
   else arg.toNat?.map fun n => (n, 0)
+
+/-- `PolicyMain.lean`'s `attestFullRun`, the same rule: `reference` adds no key; a qualified selection
+names its `profile`; an unqualified one carries its `design` body (on the coherent readout an
+exponent-only design carries `FullRunDesign.coherentBody?`). -/
+def attestTreeFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
+    (readout : _root_.Shor.SubmissionReadout) : Json :=
+  let sel (k : String) (v : Json) := doc.mergeObj (Json.mkObj [("submitted_full_run", Json.mkObj [
+    ("schema", Json.str "forshor.full-run-selection/v1"), (k, v)])])
+  let body := fullRun.body? <|> (if readout == .coherent then fullRun.coherentBody? else none)
+  match fullRun.compiledSelection?, fullRun.label?, body with
+  | some _, some profile, _ => sel "profile" (Json.str profile)
+  | some _, none, some body => sel "design" body
+  | _, _, _ => doc
+
+/-- The design selections of the tree submission, as the keys they add to its document. -/
+def attestSelections : Json :=
+  let saved := _root_.TreePolicySubmission.resolvedDesign.readout
+  let doc := Json.mkObj [("submitted_readout", Json.str saved.label)]
+  _root_.Shor.HybridStep3.attest _root_.TreePolicySubmission.resolvedHybridStep3
+    (_root_.Shor.ScaledCatalyticRoute.attest _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
+      (_root_.Shor.HybridApproxCT.attest _root_.TreePolicySubmission.resolvedHybridApproxCT
+        (_root_.Shor.ComparatorChoice.attest _root_.TreePolicySubmission.resolvedComparator
+          (_root_.Shor.PrimitiveSynthesis.attest _root_.TreePolicySubmission.resolvedPrimitive .pp
+            (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved)))))
+
+/-- `document` with the keys of `extra` appended, in `jObject`'s format. The printed document is
+left byte for byte as `document` prints it up to its closing brace. -/
+def withKeys (doc : String) (extra : Json) : String :=
+  match extra.getObj? with
+  | .ok kvs =>
+      let fields := kvs.toList.map fun (k, v) => "\"" ++ k ++ "\": " ++ v.compress
+      if fields.isEmpty || !doc.endsWith "}" then doc
+      else (doc.dropRight 1) ++ ", " ++ ", ".intercalate fields ++ "}"
+  | .error _ => doc
 
 def main (args : List String) : IO UInt32 := do
   let s := TreePolicySubmission.policy
@@ -35,5 +83,15 @@ def main (args : List String) : IO UInt32 := do
         | .error e =>
             IO.eprintln e
             return 2
-  IO.println (document s prices)
+  let mut extra := attestSelections
+  if _root_.TreePolicySubmission.resolvedComparator == .hrsPPHybrid then
+    match _root_.Shor.IR.HRSHybrid.lowererExtension
+        _root_.TreePolicySubmission.resolvedHybridApproxCT _root_.TreePolicySubmission.resolvedHybridStep3
+        (PhaseProductLowerer.ofTree s.bands.policy s.tree)
+        (_root_.TreePolicySubmission.resolvedDesign.readout == .semiclassical) with
+    | .ok h => extra := extra.mergeObj h
+    | .error e =>
+        IO.eprintln s!"hybrid census FAILED: {e}"
+        return 2
+  IO.println (withKeys (document s prices) extra)
   return 0

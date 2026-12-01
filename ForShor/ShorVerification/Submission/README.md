@@ -162,7 +162,7 @@ the short-dyadic product-bit turns of the uncontrolled Step 2 and Step 4 product
 `.selectiveKick {}` and the qualified `split-step4-kicks*` profiles are unchanged.
 
 What `lake build PolicySubmission` refuses, each by its own kernel-checked rule in `PolicyCheck.lean`
-(`Shor.OptIn`), with a message naming the rule:
+(`Shor.OptIn`, `OptIn.lean`), with a message naming the rule:
 
 | Rule | Refuses |
 |---|---|
@@ -269,7 +269,7 @@ of different arity, stop (`.leaf`) or defer to the thresholds (`.bands`).
 | File | Owner | What |
 |---|---|---|
 | `TreePolicyTemplate.lean` | the submitter | the bands as in `PolicyTemplate.lean`, the tree, and `TreePolicySubmission.policy : ShorTreeSubmission` with `wellFormed := by decide +kernel` |
-| `TreePolicyCheck.lean` | this repository | `lean_lib TreePolicySubmission` is rooted here: `#assert_axioms` on the policy, and `correct`, `ccorrect`, `preserves_clean`, `cpreserves_clean`, `orderFinding_correct` stated at the submission |
+| `TreePolicyCheck.lean` | this repository | `lean_lib TreePolicySubmission` is rooted here: `#assert_axioms` on the policy, the design selectors resolved and held to the rules of `OptIn.lean`, and `correct`, `ccorrect`, `preserves_clean`, `cpreserves_clean`, `orderFinding_correct` stated at the submission |
 | `TreeDocument.lean`, `TreePolicyMain.lean` | this repository | `lean_exe forshor_tree_policy_submission` prints the submission as data (`raw`: bands, options, the tree in preorder), its node count and depth, and the Lean-model price at the widths it is given (`p<n>` and `m<n>` also walk the plan and the built circuit, as cross-checks) |
 | `TreeCorrect.lean` | this repository | `Shor.tree_submission_correct`, the counterpart of `policy_submission_correct` |
 | `TreeTests.lean` | this repository | `lean_lib TreeTests`: worked examples on the shipped tree, including siblings of different arity |
@@ -284,3 +284,12 @@ ranked qubit count from `Shor.Tree.signedPhaseProductQubitsF` at the board width
 only `TreePolicyTemplate`, `TreeDocument` and `TreeQubitsFast`, all built by `lake build TreePolicySubmission`).
 A tree adds one obligation to a policy's, `wellFormed`. A malformed node would still lower correctly (as a leaf);
 the check is there so that the tree that is priced is the tree that was submitted.
+
+A tree is one implementation of the PhaseProduct interface (`Implementation/Lowerer/Statement.lean`), so a tree
+submission takes every design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`,
+`submittedPrimitive`, `submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`,
+`submittedHybridStep3`), declared in `TreePolicyTemplate.lean` under `TreePolicySubmission`. `TreePolicyCheck.lean`
+resolves them as `PolicyCheck.lean` does and decides the same rules (`OptIn.lean`, shared by both), with the same
+messages; `TreePolicyMain.lean` appends the selections to the document in the keys a policy's export uses, and with
+the HRS-PP-hybrid comparator the `hybrid` block, whose census and pools are on the tree's own reserve function
+(`Extensions/HRSHybrid/Block.lean`, `lowererExtension`). Nothing in either file is specific to trees.

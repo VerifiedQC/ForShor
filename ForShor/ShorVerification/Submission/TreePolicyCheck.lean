@@ -4,6 +4,7 @@ import ForShor.ShorVerification.Submission.TreeDocument
 import ForShor.ShorVerification.Implementation.PhaseProduct.Tree
 import ForShor.ShorVerification.Implementation.PhaseProduct.TreeControlled
 import ForShor.ShorVerification.Submission.TreeCorrect
+import ForShor.ShorVerification.Submission.OptIn
 
 /-!
 # The acceptance check for a tree submission
@@ -72,6 +73,14 @@ and the precision are the ones every policy submission is scored at.
 
 So a tree submission is a certified order-finding circuit with a proved
 success bound, at an uncertified cost.
+
+## The design selectors
+
+A tree submission takes every selector a policy submission takes, resolved from
+`TreePolicyTemplate.lean` and decided by the same rules (`Submission/OptIn.lean`)
+as `PolicyCheck.lean` decides a policy's, with the same messages. The printed
+document carries the selections (`TreePolicyMain.lean`) in the same keys as a
+policy's export.
 -/
 
 namespace TreePolicySubmission
@@ -79,6 +88,197 @@ namespace TreePolicySubmission
 open Shor Shor.Audit
 
 #assert_axioms _root_.TreePolicySubmission.policy
+
+/-! ## The design selectors
+
+A tree PhaseProduct is one implementation of the PhaseProduct interface, so a tree submission takes every
+design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`, `submittedPrimitive`,
+`submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`),
+resolved from `TreePolicyTemplate.lean` by the same resolvers and held to the same rules (`Submission/OptIn.lean`),
+with the same messages. Nothing here is specific to trees. -/
+
+/-- The submitted readout design, or the legacy (coherent) one when the tree declares none: read from the
+tree template by the same resolver a policy submission's is (`Shor.SubmissionDesign.resolveDeclaration`). -/
+def resolvedDesign : _root_.Shor.SubmissionDesign := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.SubmissionDesign ``_root_.Shor.SubmissionDesign.legacy
+    `TreePolicySubmission.submittedDesign (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedDesign
+
+def resolvedPrimitive : _root_.Shor.PrimitiveSynthesis := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.PrimitiveSynthesis ``_root_.Shor.PrimitiveSynthesis.rossSelinger
+    `TreePolicySubmission.submittedPrimitive (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedPrimitive
+
+/-- The submitted full-run design, or `reference` when the policy declares none. -/
+def resolvedFullRun : _root_.Shor.FullRunDesign := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.FullRunDesign ``_root_.Shor.FullRunDesign.reference
+    `TreePolicySubmission.submittedFullRunDesign (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedFullRun
+
+/-- The submitted comparator, or `scratch` when the policy declares none. -/
+def resolvedComparator : _root_.Shor.ComparatorChoice := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.ComparatorChoice ``_root_.Shor.ComparatorChoice.scratch
+    `TreePolicySubmission.submittedComparator (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedComparator
+
+/-- The hybrid's approximate-CT cutoffs, or `none` (exact CT) when the policy declares none or declares
+one that cuts nothing (`HybridApproxCT.canon`). -/
+def resolvedHybridApproxCT : Option _root_.Shor.HybridApproxCT := _root_.Shor.HybridApproxCT.canon (by_elab
+  _root_.Shor.resolveOptionalSome ``_root_.Shor.HybridApproxCT
+    `TreePolicySubmission.submittedHybridApproxCT (some `ForShor.ShorVerification.Submission.TreePolicyTemplate))
+
+#assert_axioms _root_.TreePolicySubmission.resolvedHybridApproxCT
+
+/-- The route of the comparator's `a = −M` transform under a catalytic comparator family, or route A
+when the policy declares none. -/
+def resolvedScaledCatalyticRoute : _root_.Shor.ScaledCatalyticRoute := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.ScaledCatalyticRoute ``_root_.Shor.ScaledCatalyticRoute.inPlaceMultiply
+    `TreePolicySubmission.submittedScaledCatalyticRoute (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
+
+/-- The hybrid's Step 3, or `borrowedHelper` (the hybrid as built) when the policy declares none. -/
+def resolvedHybridStep3 : _root_.Shor.HybridStep3 := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.HybridStep3 ``_root_.Shor.HybridStep3.borrowedHelper
+    `TreePolicySubmission.submittedHybridStep3 (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedHybridStep3
+
+/-! ### Opt-in combinations, refused at build time
+
+These are properties of the declarations alone, so the kernel decides them here, as PTP's
+`check` is decided, and `lake build PolicySubmission` fails for a policy that breaks one, with a
+message that says which rule. Only the checks that depend on command-line flags stay in
+`PolicyMain.lean`. The rules are plain `Bool`s so that `PolicyTests` can pin each refusal. -/
+
+theorem fullRun_attestable :
+    _root_.Shor.OptIn.attestableOn _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedDesign.readout = true := by
+  full_run_attestable_check
+
+theorem fullRun_primitive_exclusive :
+    _root_.Shor.OptIn.exclusive _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedPrimitive = true := by
+  full_run_exclusive_check
+
+theorem fullRun_semiclassical :
+    _root_.Shor.OptIn.semiclassicalOnly _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedDesign.readout = true := by
+  full_run_semiclassical_check
+
+#assert_axioms _root_.TreePolicySubmission.fullRun_attestable
+#assert_axioms _root_.TreePolicySubmission.fullRun_primitive_exclusive
+#assert_axioms _root_.TreePolicySubmission.fullRun_semiclassical
+
+/-! The synthesis-method rules. Each holds for `reference` and for every qualified profile. -/
+
+theorem fallback_exponent :
+    _root_.Shor.OptIn.fallbackExponent _root_.TreePolicySubmission.resolvedFullRun = true := by
+  fallback_exponent_check
+
+theorem fallback_not_catalytic :
+    _root_.Shor.OptIn.fallbackNotCatalytic _root_.TreePolicySubmission.resolvedFullRun = true := by
+  fallback_catalytic_check
+
+#assert_axioms _root_.TreePolicySubmission.fallback_exponent
+#assert_axioms _root_.TreePolicySubmission.fallback_not_catalytic
+
+/-! The comparator rules. Each holds for the defaults (`.scratch` by its first disjunct; exact CT,
+route A and a design with no selective kick by their own first clause), so the policies that declared
+nothing before are decided exactly as before. -/
+
+theorem comparator_scratch_family :
+    _root_.Shor.OptIn.comparatorScratchFamily _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_scratch_family_check
+
+theorem comparator_family :
+    _root_.Shor.OptIn.comparatorFamilyNeedsHybrid _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_family_check
+
+theorem comparator_family_exact :
+    _root_.Shor.OptIn.comparatorFamilyExact _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_family_exact_check
+
+theorem comparator_multiplier :
+    _root_.Shor.OptIn.comparatorMultiplier _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_multiplier_check
+
+theorem comparator_negation :
+    _root_.Shor.OptIn.comparatorNegation _root_.TreePolicySubmission.resolvedComparator
+      (_root_.Shor.ShorTreeSubmission.policy _root_.TreePolicySubmission.policy).negation = true := by
+  comparator_negation_check
+
+theorem comparator_primitive_exclusive :
+    _root_.Shor.OptIn.comparatorExclusive _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedPrimitive = true := by
+  comparator_exclusive_check
+
+theorem comparator_selective_kick :
+    _root_.Shor.OptIn.comparatorSelectiveKick _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_selective_kick_check
+
+theorem approx_ct_hybrid :
+    _root_.Shor.OptIn.approxCTNeedsHybrid _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedHybridApproxCT = true := by
+  approx_ct_hybrid_check
+
+theorem approx_ct_not_stacked :
+    _root_.Shor.OptIn.approxCTNotStacked _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedHybridApproxCT _root_.TreePolicySubmission.resolvedFullRun = true := by
+  approx_ct_stacked_check
+
+theorem scaled_route_catalytic :
+    _root_.Shor.OptIn.scaledRouteNeedsCatalytic _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  scaled_route_check
+
+theorem hybrid_step3_needs_hybrid :
+    _root_.Shor.OptIn.step3NeedsHybrid _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedHybridStep3 = true := by
+  step3_hybrid_check
+
+theorem selective_kick_steps :
+    _root_.Shor.OptIn.selectiveKickSteps _root_.TreePolicySubmission.resolvedFullRun = true := by
+  selective_kick_steps_check
+
+theorem selective_kick_gradient_bits :
+    _root_.Shor.OptIn.selectiveKickGradientBits _root_.TreePolicySubmission.resolvedFullRun = true := by
+  selective_kick_gradient_bits_check
+
+theorem comparator_catalytic_step :
+    _root_.Shor.OptIn.comparatorCatalyticStep _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_catalytic_step_check
+
+theorem catalytic_step_primitive :
+    _root_.Shor.OptIn.catalyticStepPrimitive _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedPrimitive = true := by
+  catalytic_step_primitive_check
+
+#assert_axioms _root_.TreePolicySubmission.comparator_scratch_family
+#assert_axioms _root_.TreePolicySubmission.comparator_family
+#assert_axioms _root_.TreePolicySubmission.comparator_family_exact
+#assert_axioms _root_.TreePolicySubmission.comparator_multiplier
+#assert_axioms _root_.TreePolicySubmission.comparator_negation
+#assert_axioms _root_.TreePolicySubmission.comparator_primitive_exclusive
+#assert_axioms _root_.TreePolicySubmission.comparator_selective_kick
+#assert_axioms _root_.TreePolicySubmission.approx_ct_hybrid
+#assert_axioms _root_.TreePolicySubmission.approx_ct_not_stacked
+#assert_axioms _root_.TreePolicySubmission.scaled_route_catalytic
+#assert_axioms _root_.TreePolicySubmission.selective_kick_steps
+#assert_axioms _root_.TreePolicySubmission.selective_kick_gradient_bits
+#assert_axioms _root_.TreePolicySubmission.hybrid_step3_needs_hybrid
+#assert_axioms _root_.TreePolicySubmission.comparator_catalytic_step
+#assert_axioms _root_.TreePolicySubmission.catalytic_step_primitive
 
 /-- The palette is admissible: exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible
