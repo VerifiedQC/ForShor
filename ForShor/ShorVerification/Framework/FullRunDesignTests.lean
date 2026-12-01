@@ -301,7 +301,65 @@ makes `compiledSelection?` total is visibly emitting THIS. -/
 #guard (FullRunDesign.json FullRunDesign.reference).compress
   == "{\"qft\":{},\"schema\":\"forshor.design-local/v1\"}"
 
-/-! ## 11. A catalytic phase-product step carries its own declared ceiling
+/-! ## 11. The `comparator` family is a defaulted key that changes nothing when absent
+
+Catches a port that gives the new field a non-`none` default (every existing design would then
+carry a `comparator` family and serialize differently), a qualified bundle that acquires it, and a
+serializer that writes it as an explicit null or under another family's key. The byte strings of
+§§7-10 are unchanged and still pass: they are the byte-identity half for the existing designs. -/
+#guard ({} : FullRunDesign).comparator == none
+#guard FullRunDesign.qualified.all fun p => p.1.comparator == none
+-- a design written without the field is the same value as one that names its default
+#guard ({ data := some apxCatalytic } : FullRunDesign)
+  == { data := some apxCatalytic, comparator := none }
+#guard (FullRunDesign.json { data := some apxCatalytic, comparator := none }).compress
+  == (FullRunDesign.json { data := some apxCatalytic }).compress
+-- the family serializes under its own key, in the consumer's key order
+#guard (FullRunDesign.json { comparator := some exactDirect }).compress
+  == "{\"qft\":{\"comparator\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\"}"
+-- not qualified, so never labelled; the design-level refusals are in `PolicyCheck` (`Shor.OptIn`)
+#guard ({ comparator := some exactDirect } : FullRunDesign).label? == none
+#guard ({ FullRunDesign.quotientExact with comparator := some exactDirect }).label? == none
+#guard ({ comparator := some exactDirect } : FullRunDesign).compiledSelection?.isSome
+
+/-- For EVERY design without the new family, the body is the four-family serialization it was before
+the field existed (this right-hand side is the pre-change definition of `FullRunDesign.json`, with
+its phase-product entries). -/
+example (d : FullRunDesign) (h : d.comparator = none) :
+    d.json = Lean.Json.mkObj ([("schema", Lean.Json.str "forshor.design-local/v1"),
+      ("qft", Lean.Json.mkObj ([("data", d.data), ("work", d.work), ("scratch", d.scratch),
+        ("exponent", d.exponent)].filterMap fun (name, q) => q.map fun v => (name, v.json)))]
+      ++ d.phaseProductEntries) := by
+  have absent : ∀ l : List (String × Option QftChoice),
+      (l ++ [("comparator", none)]).filterMap
+          (fun x : String × Option QftChoice => x.2.map fun v => (x.1, QftChoice.json v)) =
+        l.filterMap (fun x : String × Option QftChoice => x.2.map fun v => (x.1, QftChoice.json v)) := by
+    intro l
+    simp [List.filterMap_append]
+  simp only [FullRunDesign.json, h]
+  exact congrArg (fun q => Lean.Json.mkObj ([("schema", Lean.Json.str "forshor.design-local/v1"),
+      ("qft", Lean.Json.mkObj q)] ++ d.phaseProductEntries))
+    (absent [("data", d.data), ("work", d.work), ("scratch", d.scratch), ("exponent", d.exponent)])
+
+/-! ## 12. `selectiveKick` carries its research parameters, defaulted to what the profiles meant
+
+Catches a port that drops the parameter default (the qualified `split-step4-kicks*` profiles would
+change value and lose their labels), one that ignores the parameters in equality (a
+`maxGradientBits := 8` kick would take a qualified profile's label), and a serializer that starts
+writing a selective kick into the body (`body?` carries catalytic steps only, §13). -/
+#guard (PhaseBackend.selectiveKick : PhaseBackend) == .selectiveKick { maxGradientBits := 32, shell := .signedProduct }
+#guard FullRunDesign.splitStep4Kicks.label? == some "split-step4-kicks"
+#guard ({ FullRunDesign.splitStep4Kicks with step4 := some (.selectiveKick {}) }).label? == some "split-step4-kicks"
+#guard ({ FullRunDesign.splitStep4Kicks with step4 := some (.selectiveKick { maxGradientBits := 8 }) }).label? == none
+#guard (({ step2 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body? == none
+#guard PhaseBackend.isSelectiveKick (some (.selectiveKick { maxGradientBits := 5 }))
+#guard !PhaseBackend.isSelectiveKick (some .fallback) && !PhaseBackend.isSelectiveKick none
+#guard [3, 4, 32, 33].map (fun b => PhaseBackend.kickBitsOffered (some (.selectiveKick { maxGradientBits := b })))
+  == [false, true, true, false]
+#guard PhaseBackend.kickBitsOffered (some .rossSelinger) && PhaseBackend.kickBitsOffered none
+
+/-! ## 13. A catalytic phase-product step carries its own declared ceiling
 
 A step set to `.catalytic` is serialized under `phase_product`, beside the QFT families, with the
 ceiling spelled `<units>e-<scale>` in lowest terms like every other ceiling. An explicit

@@ -101,6 +101,62 @@ the typed choice, and the circuit and its price are checked by the consumer (the
 refuses any combination it cannot price. PhaseTripleProduct policies take `submittedPrimitive` only;
 `PTPPolicyCheck.lean` refuses `submittedFullRunDesign` at build time.
 
+### Comparator opt-in (declared; refused as unpriced for now)
+
+Three more optional, public declarations, after `import ForShor.ShorVerification.Framework.ComparatorChoice`,
+read the same way:
+
+```lean
+def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid   -- default .scratch
+-- absent (or `{}`) = exact CT; one optional cutoff per retained transform
+def submittedHybridApproxCT : Shor.HybridApproxCT :=
+  { t1 := some (.truncated 85), t5 := some (.truncated 85),   -- work: Steps 1, 5
+    t2 := some (.leadingBit 85),                              -- data: Step 2, ApproxQFT's leading-bit plan
+    wide := some 85, carry := some 85, accum := some 85, low := some 85 }  -- comparator a = 1 members
+-- only with a catalytic `comparator` family: how its a = -M transform is built (default route A)
+def submittedScaledCatalyticRoute : Shor.ScaledCatalyticRoute := .extendedHalf   -- A | B-Y | B-ext | B-pp
+```
+
+`.scratch` is the existing Step 3/4 comparator on the scratch register, and omitting the declaration and
+declaring `.scratch` are the same submission: every rule below passes for it, and the printed document
+gains no key; likewise a `HybridApproxCT` that cuts nothing and route A (`.inPlaceMultiply`).
+`.hrsPPHybrid` ("HRS-PP-hybrid") is the streamed PhaseProduct/CT comparator, which removes the
+scratch register and takes every phase product from the policy. `FullRunDesign` has a `comparator` QFT
+family (default `none`, serialized only when set) for the hybrid's comparator transforms.
+
+A `work`/`data` cutoff is a `HybridCut`: `.truncated t` is the hybrid's leading-bit truncated CT with
+the policy middle (`approx_qft`), `.leadingBit t` is ApproxQFT's leading-bit plan (`leading_qft`). Neither
+is a `QftChoice`'s `.approximate` target, which keeps its band meaning. The comparator's a = -M transform
+has no cutoff: it is exact only.
+
+`PhaseBackend.selectiveKick` is the research route (definition A): kicks into a shared phase gradient at
+the short-dyadic product-bit turns of the uncontrolled Step 2 and Step 4 products. It carries
+`{ maxGradientBits : Nat := 32, shell : KickShell := .signedProduct }`, so `.selectiveKick` is
+`.selectiveKick {}` and the qualified `split-step4-kicks*` profiles are unchanged.
+
+What `lake build PolicySubmission` refuses, each by its own kernel-checked rule in `PolicyCheck.lean`
+(`Shor.OptIn`), with a message naming the rule:
+
+| Rule | Refuses |
+|---|---|
+| `comparatorScratchFamily` | `.hrsPPHybrid` with any `scratch` or `scratchRotations` value, exact Ross-Selinger included |
+| `comparatorFamilyNeedsHybrid` | a `comparator` QFT family with the scratch comparator |
+| `comparatorFamilyExact` | an approximate target on the `comparator` family: it would approximate the a = -M member, which is exact only |
+| `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
+| `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
+| `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
+| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick`: not priced yet (after the CMA plumbing; temporary) |
+| `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
+| `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
+| `approxCTNeedsHybrid` | `submittedHybridApproxCT` that cuts something, with the scratch comparator |
+| `approxCTNotStacked` | a cutoff on a family together with a catalytic or approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); across families the two combine |
+| `scaledRouteNeedsCatalytic` | a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family |
+
+The executable refuses any of the three without `--balanced --readout submitted`, or with
+`--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
+`submitted_hybrid_approx_ct` (`forshor.hybrid-approx-ct/v2`) and `submitted_scaled_catalytic_route`
+only when they are not the default. `PTPPolicyCheck.lean` refuses all three.
+
 ## PhaseTripleProduct policy submissions
 
 A PhaseTripleProduct policy (a width-indexed list of `Shor.PTP.PTPTable`s, `2 ≤ k ≤ 8` per band) is submitted the same way as

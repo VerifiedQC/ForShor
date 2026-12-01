@@ -3,6 +3,7 @@ import ForShor.ShorVerification.Submission.PolicyDecide
 import ForShor.ShorVerification.Submission.Audit
 import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.FullRunDesign
+import ForShor.ShorVerification.Framework.ComparatorChoice
 import ForShor.ShorVerification.Submission.Correct
 import ForShor.ShorVerification.Submission.Score
 import ForShor.Emit.Reflect.Driver
@@ -126,6 +127,137 @@ open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign."
 
+/-! ### The comparator choice
+
+Each rule is one refusal class, true for the defaults (`.scratch`, exact CT, route A, no selective
+kick: so a policy that omits `submittedComparator` or declares `.scratch` passes every one of them
+exactly as before), and each
+names one cause, so that two causes never share a message. The hybrid itself is accepted: it is
+priced by the consumer's comparator overlay, and every rule below refuses only a combination it
+cannot take. -/
+
+/-- `R:cmp-scratch-family`. The hybrid has no scratch register, so no `scratch` family value names a
+site, the all-exact Ross–Selinger value included. -/
+def comparatorScratchFamily (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || (d.scratch.isNone && d.scratchRotations.isNone)
+
+/-- `R:cmp-family-without-hybrid`. The `comparator` QFT family names the hybrid's comparator
+transforms; the scratch comparator has none (its transform is the `scratch` family). -/
+def comparatorFamilyNeedsHybrid (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .hrsPPHybrid || d.comparator.isNone
+
+/-- `R:cmp-approx-inside`, the `a = −M` member only. A `QftChoice` on the `comparator` family applies
+to every comparator member, the `a = −M` transform on lowWork included, and that member is exact only
+(an approximate `a = −M` transform drops a phase factor). The `a = 1` members are approximated by
+`submittedHybridApproxCT`'s comparator cutoffs instead. -/
+def comparatorFamilyExact (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || d.comparator.all (fun q => q.target == .exact)
+
+/-- `R:cmp-multiplier`. The hybrid replaces the reference multiplier's Steps 3 and 4; it is a
+different construction from `quotientStream` and from `splitCompare`. -/
+def comparatorMultiplier (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || d.multiplier == .reference
+
+/-- `R:cmp-negation`. The hybrid route prices the default negation only; the `scratch` negation
+method adds to the very register the hybrid removes. -/
+def comparatorNegation (c : _root_.Shor.ComparatorChoice) (n : _root_.Shor.NegationMethod) : Bool :=
+  c == .scratch || n == .oneQubit
+
+/-- `R:exclusive`, the comparator form. A standalone primitive is a separate, non-publishing route,
+and no ranked board takes it together with the hybrid. -/
+def comparatorExclusive (c : _root_.Shor.ComparatorChoice) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  c == .scratch || p == .rossSelinger
+
+/-- `R:cmp-selective-kick`. `selectiveKick` (definition A) on the hybrid's Step 2 and Step 4 products
+(root R2, P4a/P4b) is not priced yet: it is wired after the phase-step catalysis (CMA) plumbing.
+Steps 1 and 5 are `R:kick-step`, for every comparator. Temporary. -/
+def comparatorSelectiveKick (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || !(_root_.Shor.PhaseBackend.isSelectiveKick d.step2 || _root_.Shor.PhaseBackend.isSelectiveKick d.step4)
+
+/-- `R:kick-step`. `selectiveKick` acts on the uncontrolled, fixed-coefficient products of Steps 2 and 4
+only; Steps 1 and 5 are controlled, with round-dependent angles (definition A). -/
+def selectiveKickSteps (d : _root_.Shor.FullRunDesign) : Bool :=
+  !(_root_.Shor.PhaseBackend.isSelectiveKick d.step1 || _root_.Shor.PhaseBackend.isSelectiveKick d.step5)
+
+/-- `R:kick-gradient-bits`. Every selective kick's `maxGradientBits` lies in 4..32 (the research
+contract). -/
+def selectiveKickGradientBits (d : _root_.Shor.FullRunDesign) : Bool :=
+  [d.step1, d.step2, d.step4, d.step5].all _root_.Shor.PhaseBackend.kickBitsOffered
+
+/-- `R:cmp-approx-ct-without-hybrid`. The cutoffs name the hybrid's own transforms (Steps 1, 2, 5 and
+the comparator members); the scratch comparator's core has no such transform. `a` is canonical
+(`HybridApproxCT.canon`): a declaration that cuts nothing is omission. -/
+def approxCTNeedsHybrid (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.HybridApproxCT) : Bool :=
+  c == .hrsPPHybrid || a.isNone
+
+/-- A family's `QftChoice` that leaves the family as built: absent, or Ross–Selinger exact (which
+collapses to the default). -/
+def leavesFamily (q : Option _root_.Shor.QftChoice) : Bool :=
+  q.all fun q => q.backend == .rossSelinger && q.target == .exact
+
+/-- `R:cmp-approx-stacked`, within one family only. A family whose transforms carry a
+cutoff is built by that cutoff, so a catalytic or approximate `QftChoice` on the same family would be a
+second construction of the same transforms. Across families (say `t1`/`t5` cut and a `data` choice)
+the two are priced together and admitted. -/
+def approxCTNotStacked (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.HybridApproxCT)
+    (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || a.all fun a =>
+    (!a.cutsWork || leavesFamily d.work) && (!a.cutsData || leavesFamily d.data) &&
+      (!a.cutsComparator || leavesFamily d.comparator)
+
+/-- `R:cmp-route-without-catalytic`. The route builds the comparator's `a = −M` transform under a
+catalytic `comparator` family; without one it names nothing. -/
+def scaledRouteNeedsCatalytic (r : _root_.Shor.ScaledCatalyticRoute) (d : _root_.Shor.FullRunDesign) : Bool :=
+  r == .inPlaceMultiply || d.comparator.any (·.backend == .catalytic)
+
+open Lean Elab Tactic in
+elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator := .hrsPPHybrid is refused together with a scratch QFT family (Shor.OptIn.comparatorScratchFamily): the hybrid has no scratch register, so no `scratch` or `scratchRotations` value names a site, the exact Ross-Selinger value included. Remove the scratch family from submittedFullRunDesign."
+
+open Lean Elab Tactic in
+elab "comparator_family_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyNeedsHybrid): the `comparator` QFT family names the HRS-PP-hybrid comparator transforms, and this policy keeps the scratch comparator, whose transform is the `scratch` family. Remove the comparator family, or select submittedComparator := .hrsPPHybrid."
+
+open Lean Elab Tactic in
+elab "comparator_family_exact_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExact): a QftChoice on the `comparator` family applies to every comparator member, including the a = -M transform on lowWork, which is exact only. Use `target := .exact` on the comparator family, and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low."
+
+open Lean Elab Tactic in
+elab "comparator_multiplier_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator := .hrsPPHybrid is refused together with a multiplier topology (Shor.OptIn.comparatorMultiplier): the hybrid replaces Steps 3 and 4 of the reference multiplier and is a different construction from quotientStream and splitCompare. Remove the multiplier topology (and every profile that sets one) from submittedFullRunDesign."
+
+open Lean Elab Tactic in
+elab "comparator_negation_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator := .hrsPPHybrid is refused together with `negation := .scratch` (Shor.OptIn.comparatorNegation): the hybrid route takes the default negation only. Set `negation := .oneQubit` or delete the line."
+
+open Lean Elab Tactic in
+elab "comparator_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): remove one of them."
+
+open Lean Elab Tactic in
+elab "comparator_selective_kick_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign."
+
+open Lean Elab Tactic in
+elab "selective_kick_steps_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.selectiveKickSteps): selectiveKick acts on the uncontrolled, fixed-coefficient phase products of Steps 2 and 4 only; Steps 1 and 5 are controlled, with angles that depend on the round. Remove selectiveKick from step1 and step5."
+
+open Lean Elab Tactic in
+elab "selective_kick_gradient_bits_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.selectiveKickGradientBits): a selectiveKick's maxGradientBits must lie in 4..32 (default 32)."
+
+open Lean Elab Tactic in
+elab "approx_ct_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedHybridApproxCT is refused (Shor.OptIn.approxCTNeedsHybrid): its cutoffs name the HRS-PP-hybrid's own transforms (Steps 1, 2, 5 and the comparator members), and this policy keeps the scratch comparator. Remove submittedHybridApproxCT, or select submittedComparator := .hrsPPHybrid."
+
+open Lean Elab Tactic in
+elab "approx_ct_stacked_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine."
+
+open Lean Elab Tactic in
+elab "scaled_route_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`."
+
 end Shor.OptIn
 
 namespace PolicySubmission
@@ -158,6 +290,29 @@ def resolvedFullRun : _root_.Shor.FullRunDesign := by_elab
 
 #assert_axioms _root_.PolicySubmission.resolvedFullRun
 
+/-- The submitted comparator, or `scratch` when the policy declares none. -/
+def resolvedComparator : _root_.Shor.ComparatorChoice := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.ComparatorChoice ``_root_.Shor.ComparatorChoice.scratch
+    `PolicySubmission.submittedComparator (some `ForShor.ShorVerification.Submission.PolicyTemplate)
+
+#assert_axioms _root_.PolicySubmission.resolvedComparator
+
+/-- The hybrid's approximate-CT cutoffs, or `none` (exact CT) when the policy declares none or declares
+one that cuts nothing (`HybridApproxCT.canon`). -/
+def resolvedHybridApproxCT : Option _root_.Shor.HybridApproxCT := _root_.Shor.HybridApproxCT.canon (by_elab
+  _root_.Shor.resolveOptionalSome ``_root_.Shor.HybridApproxCT
+    `PolicySubmission.submittedHybridApproxCT (some `ForShor.ShorVerification.Submission.PolicyTemplate))
+
+#assert_axioms _root_.PolicySubmission.resolvedHybridApproxCT
+
+/-- The route of the comparator's `a = −M` transform under a catalytic comparator family, or route A
+when the policy declares none. -/
+def resolvedScaledCatalyticRoute : _root_.Shor.ScaledCatalyticRoute := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.ScaledCatalyticRoute ``_root_.Shor.ScaledCatalyticRoute.inPlaceMultiply
+    `PolicySubmission.submittedScaledCatalyticRoute (some `ForShor.ShorVerification.Submission.PolicyTemplate)
+
+#assert_axioms _root_.PolicySubmission.resolvedScaledCatalyticRoute
+
 /-! ### Opt-in combinations, refused at build time
 
 These are properties of the declarations alone, so the kernel decides them here, as PTP's
@@ -182,6 +337,81 @@ theorem fullRun_semiclassical :
 #assert_axioms _root_.PolicySubmission.fullRun_attestable
 #assert_axioms _root_.PolicySubmission.fullRun_primitive_exclusive
 #assert_axioms _root_.PolicySubmission.fullRun_semiclassical
+
+/-! The comparator rules. Each holds for the defaults (`.scratch` by its first disjunct; exact CT,
+route A and a design with no selective kick by their own first clause), so the policies that declared
+nothing before are decided exactly as before. -/
+
+theorem comparator_scratch_family :
+    _root_.Shor.OptIn.comparatorScratchFamily _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_scratch_family_check
+
+theorem comparator_family :
+    _root_.Shor.OptIn.comparatorFamilyNeedsHybrid _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_family_check
+
+theorem comparator_family_exact :
+    _root_.Shor.OptIn.comparatorFamilyExact _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_family_exact_check
+
+theorem comparator_multiplier :
+    _root_.Shor.OptIn.comparatorMultiplier _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_multiplier_check
+
+theorem comparator_negation :
+    _root_.Shor.OptIn.comparatorNegation _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.policy.negation = true := by
+  comparator_negation_check
+
+theorem comparator_primitive_exclusive :
+    _root_.Shor.OptIn.comparatorExclusive _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedPrimitive = true := by
+  comparator_exclusive_check
+
+theorem comparator_selective_kick :
+    _root_.Shor.OptIn.comparatorSelectiveKick _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_selective_kick_check
+
+theorem approx_ct_hybrid :
+    _root_.Shor.OptIn.approxCTNeedsHybrid _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedHybridApproxCT = true := by
+  approx_ct_hybrid_check
+
+theorem approx_ct_not_stacked :
+    _root_.Shor.OptIn.approxCTNotStacked _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedHybridApproxCT _root_.PolicySubmission.resolvedFullRun = true := by
+  approx_ct_stacked_check
+
+theorem scaled_route_catalytic :
+    _root_.Shor.OptIn.scaledRouteNeedsCatalytic _root_.PolicySubmission.resolvedScaledCatalyticRoute
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  scaled_route_check
+
+theorem selective_kick_steps :
+    _root_.Shor.OptIn.selectiveKickSteps _root_.PolicySubmission.resolvedFullRun = true := by
+  selective_kick_steps_check
+
+theorem selective_kick_gradient_bits :
+    _root_.Shor.OptIn.selectiveKickGradientBits _root_.PolicySubmission.resolvedFullRun = true := by
+  selective_kick_gradient_bits_check
+
+#assert_axioms _root_.PolicySubmission.comparator_scratch_family
+#assert_axioms _root_.PolicySubmission.comparator_family
+#assert_axioms _root_.PolicySubmission.comparator_family_exact
+#assert_axioms _root_.PolicySubmission.comparator_multiplier
+#assert_axioms _root_.PolicySubmission.comparator_negation
+#assert_axioms _root_.PolicySubmission.comparator_primitive_exclusive
+#assert_axioms _root_.PolicySubmission.comparator_selective_kick
+#assert_axioms _root_.PolicySubmission.approx_ct_hybrid
+#assert_axioms _root_.PolicySubmission.approx_ct_not_stacked
+#assert_axioms _root_.PolicySubmission.scaled_route_catalytic
+#assert_axioms _root_.PolicySubmission.selective_kick_steps
+#assert_axioms _root_.PolicySubmission.selective_kick_gradient_bits
 
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible

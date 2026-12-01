@@ -1,0 +1,285 @@
+import ForShor.Extensions.HRSHybrid.Block
+import ForShor.Emit.Reflect.Driver
+import ForShor.ShorVerification.Implementation.Reference.Standard.Main
+
+/-!
+# Tests of the hybrid templates (positive controls and mutants)
+
+Build-time evaluation (`#guard`) on a one-band `k = 2` policy whose threshold is above every width the
+reference instances reach (so every product is the schoolbook leaf and the checks stay cheap under the
+interpreter); the reference document is extracted at build time (`extract_policy_ir_doc`). The engaged
+bands are exercised by the executable's tier (own-rule probe).
+
+Every mutant names the production change it stands for and must be refused by at least one check:
+
+| mutant | production change | refused by |
+|---|---|---|
+| `m1` | `scaled_qft` replaced by `qft` (`a = 1` for `a = −M`) | census (template), agreement |
+| `m2` | P4 called twice instead of four times (`pb` dropped) | census (count), agreement |
+| `m3` | the adjoint stream body dropped (half of Step 4) | census (count, direction), agreement |
+| `m4` | phase gradient without the sign (`+N` for `−N`) | agreement (census is angle-blind) |
+| `m5` | pools one qubit short | agreement (a site falls off `PoolFit`) |
+| `m6` | even modulus (`N = 20`, valuation 2) | refused before any comparison |
+| `m8` | the core body passed through `Balanced.retarget` (P3 balanced, hazard H2) | census only: at `N = 15` the balanced template takes its fallback, so instantiation agrees |
+| `m9` | a comparator member cut silently ignored by the selector (`shapeOf` dropping `wide`/`carry`/`accum`/`low`, or one of them, or putting a cutoff on the wrong member) | `selectionCheck` (the declarations against the emitted census); the templates and the vendored provider would still agree with each other |
+| `m10` | a comparator member cut silently ignored by the template (`approx_qft` member call emitted as `qft`) | census (template), agreement |
+-/
+
+namespace Shor.IR.HRSHybrid.Tests
+
+open Shor Shor.Reflect Hybrid ArithmeticAQFT
+
+def testSubmission : ShorPolicySubmission where
+  bands := [(64, standardLoweringSetup 2 (by decide))]
+  sorted := by decide
+  widthRule := .exact
+
+set_option maxHeartbeats 4000000 in
+extract_policy_ir_doc testDoc testSubmission
+
+def ref : Doc := IR.Balanced.balanceDoc testDoc
+
+def exactBalanced : Shape := ⟨true, .exact, .exact, .exact, {}⟩
+def exactPolicy : Shape := ⟨false, .exact, .exact, .exact, {}⟩
+def stacked : Shape := ⟨true, .approx 1, .approx 2, .approx 1, {}⟩
+/-- The comparator members cut at `1` on the balanced provider. -/
+def membersBalanced : Shape := ⟨true, .exact, .exact, .exact, ⟨some 1, some 1, some 1, some 1⟩⟩
+
+def ctx15 (P : ShorLoweringPolicy) : ArithmeticContext :=
+  let L := Reference.allocateReferenceLayout P canaryInst 0
+  refContext P canaryInst 0 (canaryInst.a % canaryInst.N) (L.x.active.qubits.headD 0)
+
+/-! ## Positive controls -/
+
+#guard sampleShapes.all fun sh => (withReference ref sh true).wellFormed
+#guard sampleShapes.all fun sh => okB (hybridRowsCheck testSubmission.policy sh 15 4 8 9 9)
+#guard sampleShapes.all fun sh => okB (hybridRowsCheck testSubmission.policy sh 143 8 12 9 9)
+#guard okB (hybridRowsCheck testSubmission.policy exactBalanced (2 ^ 2047 + 1) 2048 2347 3298 3297)
+#guard [1, 2, 3, 4, 5, 7, 8].all fun w =>
+  okB (checkTransformsAt testSubmission (withReference ref exactBalanced true) w [1, 15] [0, 1, 2, w])
+#guard [1, 2, 6].all fun n => okB (checkGradientAt testSubmission (withReference ref exactBalanced true) n 15)
+#guard [exactBalanced, exactPolicy, stacked].all fun sh =>
+  okB (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy))
+-- Every member-cut sample shape agrees (withCmp; L3's approxCmpCoreWithMid; cmpStackedProvider),
+-- its pools satisfy CmpApproxSitesFit, and its cuts change the core at `N = 15`
+#guard sampleShapes.memberShapes.all fun sh =>
+  (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy)).map (·.membersCut) == .ok true
+-- each member alone: the cut changes the core (each slot reaches the circuit)
+#guard [(⟨some 1, none, none, none⟩ : MemberCuts), ⟨none, some 1, none, none⟩, ⟨none, none, some 1, none⟩,
+    ⟨none, none, none, some 1⟩].all fun c =>
+  let sh := { exactBalanced with cmp := c }
+  (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy)).map (·.membersCut) == .ok true
+-- a cutoff at or above every member's half width is the exact member (15c): agreement holds, no change
+#guard let sh := { exactBalanced with cmp := ⟨some 64, some 64, some 64, some 64⟩ }
+  (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy)).map (·.membersCut) == .ok false
+#guard okB (checkMeasuredAt testSubmission (withReference ref membersBalanced true) membersBalanced canaryInst 0)
+#guard okB (checkCoherentAt testSubmission (withReference ref membersBalanced true) membersBalanced canaryInst 0)
+#guard okB (checkMeasuredAt testSubmission (withReference ref exactBalanced true) exactBalanced canaryInst 0)
+#guard okB (checkCoherentAt testSubmission (withReference ref exactBalanced true) exactBalanced canaryInst 0)
+
+/-! ## Mutants -/
+
+partial def mentions (t : String) : Node → Bool
+  | .call t' _ _ _ => t' == t
+  | .seq b => b.any (mentions t)
+  | .adj b => mentions t b
+  | .cond _ a b => mentions t a || mentions t b
+  | .loop _ _ _ b => mentions t b
+  | .op .. => false
+
+partial def Node.rewrite (f : Node → Option Node) (nd : Node) : Node :=
+  match f nd with
+  | some n' => n'
+  | none =>
+    match nd with
+    | .seq b => .seq (b.map (Node.rewrite f))
+    | .adj b => .adj (Node.rewrite f b)
+    | .cond g a b => .cond g (Node.rewrite f a) (Node.rewrite f b)
+    | .loop v lo hi b => .loop v lo hi (Node.rewrite f b)
+    | n => n
+
+/-- `ref` plus the hybrid templates of `shape`, with `hybrid_core` (or `phase_gradient`) rewritten. -/
+def mutantDoc (shape : Shape) (onCore : Node → Node) (onGradient : Template → Template := id) : Doc :=
+  let d := withReference ref shape true
+  { d with templates := d.templates.map fun t =>
+      if t.name == coreName then { t with body := onCore t.body }
+      else if t.name == gradientName then onGradient t else t }
+
+def m1 : Node → Node := Node.rewrite fun
+  | .call t w a r => if t == scaledName then some (.call "qft" (w.take 3) a r) else none
+  | _ => none
+
+def m2 : Node → Node := Node.rewrite fun
+  | .seq [fz, pa, x, _pb, adjFz] => if mentions scaledName x then some (.seq [fz, pa, x, adjFz]) else none
+  | _ => none
+
+def m3 : Node → Node := Node.rewrite fun
+  | .adj b => if mentions scaledName b then some (.op "id" [] [] none []) else none
+  | _ => none
+
+def m4 (t : Template) : Template :=
+  { t with body := Node.rewrite (fun
+      | .op "Phase" r n (some (.neg a)) f => some (.op "Phase" r n (some a) f)
+      | _ => none) t.body }
+
+def m8 : Node → Node := IR.Balanced.retarget
+
+def checkMutant (shape : Shape) (d : Doc) : Bool :=
+  okB (checkCoreAt testSubmission d shape (ctx15 testSubmission.policy))
+
+def censusMutant (shape : Shape) (onCore : Node → Node) : Bool :=
+  let P := testSubmission.policy
+  let wk := walk P (HRSHybrid.doc shape true) 4 (coreWalkEnv 15 4 8 9 9) (onCore (coreTemplate shape).body)
+  match wk with
+  | .error _ => false
+  | .ok w => w.sites.map SiteCall.key == (hybridRows shape.labels 4 8 0).map rowKey &&
+      w.sites.map (·.adjoint) == ((siteList shapeOnly shape.labels (ctx15 P)).map (·.adj))
+
+-- the controls pass both
+#guard checkMutant exactBalanced (mutantDoc exactBalanced id)
+#guard censusMutant exactBalanced id
+-- every mutant is refused
+#guard !checkMutant exactBalanced (mutantDoc exactBalanced m1) && !censusMutant exactBalanced m1
+#guard !checkMutant exactBalanced (mutantDoc exactBalanced m2) && !censusMutant exactBalanced m2
+#guard !checkMutant exactBalanced (mutantDoc exactBalanced m3) && !censusMutant exactBalanced m3
+#guard !checkMutant exactBalanced (mutantDoc exactBalanced id m4) && censusMutant exactBalanced id
+-- m8: the census refuses a balanced P3. Instantiation alone does not, at `N = 15`: the balanced site
+-- template takes its fallback there (the original `phase_product` call), so the circuits agree; this is
+-- why the census is checked against the vendored site list at every width, not only sampled.
+#guard !censusMutant exactBalanced m8 && !censusMutant exactPolicy m8
+#guard checkMutant exactBalanced (mutantDoc exactBalanced m8)
+
+/-- The roomy layout: pools `need + 16`; the balanced split engages there (the balanced core differs
+from the policy core), and `m8` is then refused by instantiation too. -/
+def roomy : Except String ArithmeticContext := roomyContext 15 2 4 8 (1 + 16 + 1) (1 + 16)
+#guard match roomy with
+  | .ok ctx => [exactBalanced, exactPolicy, stacked].all fun sh =>
+      okB (checkCoreAt testSubmission (withReference ref sh true) sh ctx 16)
+  | .error _ => false
+#guard match roomy with
+  | .ok ctx => checkCoreAt testSubmission (withReference ref exactBalanced true) exactBalanced ctx 16 ==
+      .ok { balancedSplit := true }
+  | .error _ => false
+#guard match roomy with
+  | .ok ctx => checkCoreAt testSubmission (withReference ref membersBalanced true) membersBalanced ctx 16 ==
+      .ok { balancedSplit := true, membersCut := true }
+  | .error _ => false
+#guard match roomy with
+  | .ok ctx => !okB (checkCoreAt testSubmission (mutantDoc exactBalanced m8) exactBalanced ctx 16)
+  | .error _ => false
+
+/-- m5: the core instantiated on pools one qubit short of the need. -/
+def m5 : Bool :=
+  let P := testSubmission.policy
+  let ctx := ctx15 P
+  match coreSetup P exactBalanced ctx with
+  | .error _ => false
+  | .ok su =>
+    let real := (provider exactBalanced P su.pl su.roots).coreFor ctx su.layout
+    match instantiate (withReference ref exactBalanced true) coreName (coreEnv testSubmission ctx (su.pX - 1) su.pZ) fuel with
+    | .ok g => lowGateAgrees g real
+    | .error _ => false
+#guard !m5
+
+/-- m6: an even modulus is refused by name before anything is compared. -/
+def evenInst : ShorOrderFindingInstance := ⟨3, 20, by decide, by decide⟩
+#guard match checkCoreAt testSubmission (withReference ref exactBalanced true) exactBalanced
+    (refContext testSubmission.policy evenInst 0 3 ((Reference.allocateReferenceLayout testSubmission.policy evenInst 0).x.active.qubits.headD 0)) with
+  | .error e => e.startsWith "even modulus"
+  | .ok _ => false
+
+/-! The submitted selectors reach the shape: each `work`/`data` slot takes
+its own cutoff and construction, each comparator member its truncated cutoff, an unset slot stays
+`qft`. -/
+#guard shapeOf none == ⟨true, .exact, .exact, .exact, {}⟩
+#guard shapeOf (some {}) == ⟨true, .exact, .exact, .exact, {}⟩
+#guard shapeOf (some { t1 := some (.truncated 85), t2 := some (.leadingBit 12) }) == ⟨true, .approx 85, .leading 12, .exact, {}⟩
+#guard shapeOf (some { t5 := some (.leadingBit 3), wide := some 9 }) == ⟨true, .exact, .exact, .leading 3, ⟨some 9, none, none, none⟩⟩
+#guard shapeOf (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 }) ==
+  ⟨true, .exact, .exact, .exact, ⟨some 85, some 85, some 85, some 85⟩⟩
+
+/-! ## The comparator members at 2048 -/
+
+/-- The fully stacked shape of the hybrid repo's census theorems: balanced, ApproxQFT's plan on `work`
+at 85, the truncated CT on `data` and on the four `a = 1` members at 85. -/
+def cmpStacked85 : Shape := ⟨true, .leading 85, .approx 85, .leading 85, ⟨some 85, some 85, some 85, some 85⟩⟩
+
+/-- The emitter's labels of that shape are the vendored `cmpStackedLabels85`. -/
+theorem cmpStacked85_labels : cmpStacked85.labels = cmpStackedLabels85 := by
+  funext s
+  cases s <;> rfl
+
+/-- **The emitted census of the fully stacked shape is the vendored, kernel-checked table**
+(`Hybrid.cmpStackedCensus_2347`): `approx_qft(85)` at 2049 ×8 (qft2 ×2, cmpCarry ×2, cmpAccum ×4),
+at 2050 ×4 (cmpWide), at 2347 ×2 (cmpLow); `scaled_qft` 2347 ×2 (`a = −M`, exact). -/
+theorem cmpStacked85_census_2347 :
+    tabulate (hybridCallList cmpStacked85.labels 2048 2347 0) =
+      [((.balancedCPhaseProduct, 2049, 2348), 1), ((.leadingQft 85, 2347, 0), 2),
+        ((.approxQft 85, 2049, 0), 8), ((.balancedPhaseProduct, 2348, 2050), 5),
+        ((.approxQft 85, 2050, 0), 4), ((.phaseProduct, 2, 2050), 1), ((.scaledQft, 2347, 0), 2),
+        ((.approxQft 85, 2347, 0), 2), ((.balancedCPhaseProduct, 2050, 2348), 1)] := by
+  rw [cmpStacked85_labels]
+  exact cmpStackedCensus_2347
+
+theorem cmpStacked85_census_2153 :
+    tabulate (hybridCallList cmpStacked85.labels 2048 2153 0) =
+      [((.balancedCPhaseProduct, 2049, 2154), 1), ((.leadingQft 85, 2153, 0), 2),
+        ((.approxQft 85, 2049, 0), 8), ((.balancedPhaseProduct, 2154, 2050), 5),
+        ((.approxQft 85, 2050, 0), 4), ((.phaseProduct, 2, 2050), 1), ((.scaledQft, 2153, 0), 2),
+        ((.approxQft 85, 2153, 0), 2), ((.balancedCPhaseProduct, 2050, 2154), 1)] := by
+  rw [cmpStacked85_labels]
+  exact cmpStackedCensus_2153
+
+/-- The walked 2048 rows of a shape (the walk is checked against `hybridRows` position by position). -/
+def rows2048 (sh : Shape) (w : ℕ := 2347) : List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ) :=
+  match hybridRowsCheck testSubmission.policy sh (2 ^ 2047 + 1) 2048 w 3298 3297 with
+  | .ok (rows, _) => rows
+  | .error _ => []
+
+-- the walk at 2048 is the closed form for the fully stacked shape (so its table is the theorem's), and
+-- for the members-only shape the menu's comparator-cutoff designs select
+#guard okB (hybridRowsCheck testSubmission.policy cmpStacked85 (2 ^ 2047 + 1) 2048 2347 3298 3297)
+#guard okB (hybridRowsCheck testSubmission.policy cmpStacked85 (2 ^ 2047 + 1) 2048 2153 3298 3297)
+#guard (rows2048 cmpStacked85).map (·.2) == hybridCallList cmpStackedLabels85 2048 2347 0
+def members85 : Option _root_.Shor.HybridApproxCT :=
+  some { wide := some 85, carry := some 85, accum := some 85, low := some 85 }
+#guard okB (hybridRowsCheck testSubmission.policy (shapeOf members85) (2 ^ 2047 + 1) 2048 2347 3298 3297)
+#guard tabulate ((rows2048 (shapeOf members85)).map (·.2)) ==
+  [((.balancedCPhaseProduct, 2049, 2348), 1), ((.qft, 2347, 0), 2), ((.qft, 2049, 0), 2),
+    ((.balancedPhaseProduct, 2348, 2050), 5), ((.approxQft 85, 2050, 0), 4), ((.approxQft 85, 2049, 0), 6),
+    ((.phaseProduct, 2, 2050), 1), ((.scaledQft, 2347, 0), 2), ((.approxQft 85, 2347, 0), 2),
+    ((.balancedCPhaseProduct, 2050, 2348), 1)]
+
+/-! ### `selectionCheck` and mutant `m9` (a member cut silently ignored by the selector) -/
+
+def cmpStacked85CT : Option _root_.Shor.HybridApproxCT :=
+  some { t1 := some (.leadingBit 85), t2 := some (.truncated 85), t5 := some (.leadingBit 85),
+         wide := some 85, carry := some 85, accum := some 85, low := some 85 }
+#guard shapeOf cmpStacked85CT == cmpStacked85
+-- controls: the selector's shape carries every declaration into the census
+#guard ([none, some {}, members85, cmpStacked85CT, some { low := some 40 },
+    some { carry := some 1, t2 := some (.leadingBit 3) }] : List (Option _root_.Shor.HybridApproxCT)).all
+  fun a => okB (selectionCheck a (rows2048 (shapeOf a)))
+-- m9: the member cuts dropped (all, or one), or moved to another member: refused (on real rows: every
+-- mutant shape walks to the 26 sites of a round, so no refusal below comes from an empty walk)
+#guard [{ shapeOf members85 with cmp := {} }, { shapeOf cmpStacked85CT with cmp := {} },
+    { shapeOf members85 with cmp := ⟨some 85, some 85, some 85, none⟩ }, { cmpStacked85 with q2 := .exact },
+    { shapeOf (some { wide := some 1, accum := some 2 }) with cmp := ⟨some 2, none, some 1, none⟩ }].all
+  fun sh => (rows2048 sh).length == 26
+#guard [members85, cmpStacked85CT].all fun a => !okB (selectionCheck a (rows2048 { shapeOf a with cmp := {} }))
+#guard !okB (selectionCheck members85 (rows2048 { shapeOf members85 with cmp := ⟨some 85, some 85, some 85, none⟩ }))
+#guard !okB (selectionCheck (some { wide := some 1, accum := some 2 })
+  (rows2048 { shapeOf (some { wide := some 1, accum := some 2 }) with cmp := ⟨some 2, none, some 1, none⟩ }))
+-- …and a work/data cut dropped is refused the same way
+#guard !okB (selectionCheck cmpStacked85CT (rows2048 { cmpStacked85 with q2 := .exact }))
+
+/-! ### Mutant `m10`: the template emits a cut member as `qft` -/
+
+def m10 : Node → Node := Node.rewrite fun
+  | .call t w a r => if t == approxName then some (.call "qft" [w.getD 0 (.lit 0), w.getD 2 (.lit 0), w.getD 3 (.lit 0)] a r) else none
+  | _ => none
+
+#guard checkMutant membersBalanced (mutantDoc membersBalanced id) && censusMutant membersBalanced id
+#guard !checkMutant membersBalanced (mutantDoc membersBalanced m10) && !censusMutant membersBalanced m10
+
+end Shor.IR.HRSHybrid.Tests

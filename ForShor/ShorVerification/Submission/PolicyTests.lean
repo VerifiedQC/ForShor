@@ -387,3 +387,529 @@ example : semiclassicalOnly FullRunDesign.quotientExact .coherent = true := by
   full_run_semiclassical_check
 
 end Shor.OptInTests
+
+/-! ## The comparator opt-in (`submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`)
+
+Read by the same resolver as the other opt-ins, so each is pinned the same way: absent chooses the
+default, the explicit default is the same value as omission, a declared value is read, and a
+private, wrongly typed or unchecked one is an error. Then the printed shapes (the defaults add no
+key, so the document is byte-identical to the one printed before the options existed), the flag
+refusals, and every build-time rule with passing examples, at least two refused examples and its
+exact message. The rule section is generated from `PolicyCheck.lean`'s messages
+(a generator script run once; the pins below are its output). -/
+
+namespace Shor.ComparatorTests
+
+open Shor.OptIn
+
+def explicitScratch : ComparatorChoice := .scratch
+def hybridDecl : ComparatorChoice := .hrsPPHybrid
+def ct85 : HybridApproxCT := { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) }
+def emptyCT : HybridApproxCT := {}
+def explicitRouteA : ScaledCatalyticRoute := .inPlaceMultiply
+def routeBY : ScaledCatalyticRoute := .leafY
+def ceil25e5 : ErrorCeiling := ⟨25, 5, by decide, by decide, by decide⟩
+
+private def omittedC : ComparatorChoice := by_elab
+  resolveOptional ``Shor.ComparatorChoice ``Shor.ComparatorChoice.scratch `Shor.ComparatorTests.absent
+
+private def scratchC : ComparatorChoice := by_elab
+  resolveOptional ``Shor.ComparatorChoice ``Shor.ComparatorChoice.scratch `Shor.ComparatorTests.explicitScratch
+
+private def hybridC : ComparatorChoice := by_elab
+  resolveOptional ``Shor.ComparatorChoice ``Shor.ComparatorChoice.scratch `Shor.ComparatorTests.hybridDecl
+
+-- omission and the explicit default are the same value, so every rule and every printed byte agrees
+example : omittedC = scratchC := rfl
+example : omittedC = .scratch := rfl
+example : hybridC = .hrsPPHybrid := rfl
+-- the shipped template declares none of the three
+example : PolicySubmission.resolvedComparator = .scratch := rfl
+example : PolicySubmission.resolvedHybridApproxCT = none := rfl
+example : PolicySubmission.resolvedScaledCatalyticRoute = .inPlaceMultiply := rfl
+
+private def noCT : Option HybridApproxCT := by_elab
+  resolveOptionalSome ``Shor.HybridApproxCT `Shor.ComparatorTests.absent
+
+private def someCT : Option HybridApproxCT := by_elab
+  resolveOptionalSome ``Shor.HybridApproxCT `Shor.ComparatorTests.ct85
+
+private def emptyDeclCT : Option HybridApproxCT := by_elab
+  resolveOptionalSome ``Shor.HybridApproxCT `Shor.ComparatorTests.emptyCT
+
+example : noCT = none := rfl
+example : someCT = some ct85 := rfl
+-- a declaration that cuts nothing is read, and canonicalises to omission (exact CT)
+example : emptyDeclCT = some {} := rfl
+example : HybridApproxCT.canon emptyDeclCT = none := rfl
+example : HybridApproxCT.canon someCT = some ct85 := rfl
+example : HybridApproxCT.canon noCT = none := rfl
+
+private def omittedR : ScaledCatalyticRoute := by_elab
+  resolveOptional ``Shor.ScaledCatalyticRoute ``Shor.ScaledCatalyticRoute.inPlaceMultiply `Shor.ComparatorTests.absent
+
+private def explicitR : ScaledCatalyticRoute := by_elab
+  resolveOptional ``Shor.ScaledCatalyticRoute ``Shor.ScaledCatalyticRoute.inPlaceMultiply `Shor.ComparatorTests.explicitRouteA
+
+private def declaredR : ScaledCatalyticRoute := by_elab
+  resolveOptional ``Shor.ScaledCatalyticRoute ``Shor.ScaledCatalyticRoute.inPlaceMultiply `Shor.ComparatorTests.routeBY
+
+example : omittedR = explicitR := rfl
+example : omittedR = .inPlaceMultiply := rfl
+example : declaredR = .leafY := rfl
+
+def wrongType : Nat := 1
+
+/-- error: optional declaration 'Shor.ComparatorTests.wrongType' must have type Shor.ComparatorChoice -/
+#guard_msgs in
+example : ComparatorChoice := by_elab
+  resolveOptional ``Shor.ComparatorChoice ``Shor.ComparatorChoice.scratch `Shor.ComparatorTests.wrongType
+
+/-- error: optional declaration 'Shor.ComparatorTests.wrongType' must have type Shor.HybridApproxCT -/
+#guard_msgs in
+example : Option HybridApproxCT := by_elab
+  resolveOptionalSome ``Shor.HybridApproxCT `Shor.ComparatorTests.wrongType
+
+/-- error: optional declaration 'Shor.ComparatorTests.wrongType' must have type Shor.ScaledCatalyticRoute -/
+#guard_msgs in
+example : ScaledCatalyticRoute := by_elab
+  resolveOptional ``Shor.ScaledCatalyticRoute ``Shor.ScaledCatalyticRoute.inPlaceMultiply `Shor.ComparatorTests.wrongType
+
+private def hiddenHybrid : ComparatorChoice := .hrsPPHybrid
+private def hiddenCT : HybridApproxCT := ct85
+private def hiddenRoute : ScaledCatalyticRoute := .extendedHalf
+
+/-- error: optional declaration 'Shor.ComparatorTests.hiddenHybrid' must be public; remove 'private' to opt in -/
+#guard_msgs in
+example : ComparatorChoice := by_elab
+  resolveOptional ``Shor.ComparatorChoice ``Shor.ComparatorChoice.scratch `Shor.ComparatorTests.hiddenHybrid
+
+/-- error: optional declaration 'Shor.ComparatorTests.hiddenCT' must be public; remove 'private' to opt in -/
+#guard_msgs in
+example : Option HybridApproxCT := by_elab
+  resolveOptionalSome ``Shor.HybridApproxCT `Shor.ComparatorTests.hiddenCT
+
+/-- error: optional declaration 'Shor.ComparatorTests.hiddenRoute' must be public; remove 'private' to opt in -/
+#guard_msgs in
+example : ScaledCatalyticRoute := by_elab
+  resolveOptional ``Shor.ScaledCatalyticRoute ``Shor.ScaledCatalyticRoute.inPlaceMultiply `Shor.ComparatorTests.hiddenRoute
+
+axiom uncheckedHybrid : ComparatorChoice
+
+noncomputable def uncheckedComparator : ComparatorChoice := by_elab
+  resolveOptional ``Shor.ComparatorChoice ``Shor.ComparatorChoice.scratch `Shor.ComparatorTests.uncheckedHybrid
+
+/--
+error: 'Shor.ComparatorTests.uncheckedComparator' is not kernel-checked. Axioms outside the allowlist (propext, Classical.choice, Quot.sound):
+  Shor.ComparatorTests.uncheckedHybrid  -- declared by the submission
+-/
+#guard_msgs in
+#assert_axioms _root_.Shor.ComparatorTests.uncheckedComparator
+
+/-! ### The printed shapes
+
+The defaults add nothing, for every document, by definition: these are the byte-identity half of
+default preservation (`PolicyMain.main` prints `ScaledCatalyticRoute.attest r (HybridApproxCT.attest a
+(ComparatorChoice.attest c doc))`, so with the defaults it prints `doc`, the document it printed
+before). -/
+
+theorem attest_scratch (out : Lean.Json) : ComparatorChoice.attest .scratch out = out := rfl
+theorem attest_exactCT (out : Lean.Json) : HybridApproxCT.attest none out = out := rfl
+theorem attest_emptyCT (out : Lean.Json) : HybridApproxCT.attest (some {}) out = out := rfl
+theorem attest_routeA (out : Lean.Json) : ScaledCatalyticRoute.attest .inPlaceMultiply out = out := rfl
+
+private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base")]
+
+#guard (HybridApproxCT.attest none (ComparatorChoice.attest omittedC base)).compress == base.compress
+#guard (ScaledCatalyticRoute.attest explicitR (HybridApproxCT.attest emptyDeclCT (ComparatorChoice.attest scratchC base))).compress
+  == base.compress
+#guard (ComparatorChoice.attest .hrsPPHybrid base).compress
+  == "{\"schema\":\"base\",\"submitted_comparator\":\"HRS-PP-hybrid\"}"
+#guard (HybridApproxCT.attest (some { t1 := some (.truncated 85), t2 := some (.leadingBit 38), low := some 40 }) base).compress
+  == "{\"schema\":\"base\",\"submitted_hybrid_approx_ct\":{\"low\":{\"cut\":\"truncated\",\"t\":40},"
+     ++ "\"schema\":\"forshor.hybrid-approx-ct/v2\",\"t1\":{\"cut\":\"truncated\",\"t\":85},"
+     ++ "\"t2\":{\"cut\":\"leading_bit\",\"t\":38}}}"
+-- the leading-bit label is never the Python band's `approximate`
+#guard (HybridCut.json (.leadingBit 3)).compress == "{\"cut\":\"leading_bit\",\"t\":3}"
+#guard [ScaledCatalyticRoute.leafY, .extendedHalf, .partialProductKicks].map
+    (fun r => (ScaledCatalyticRoute.attest r base).compress)
+  == ["{\"schema\":\"base\",\"submitted_scaled_catalytic_route\":\"B-Y\"}",
+      "{\"schema\":\"base\",\"submitted_scaled_catalytic_route\":\"B-ext\"}",
+      "{\"schema\":\"base\",\"submitted_scaled_catalytic_route\":\"B-pp\"}"]
+#guard ComparatorChoice.label? .scratch == none
+#guard ComparatorChoice.label? .hrsPPHybrid == some "HRS-PP-hybrid"
+
+/-! ### `comparatorOptInRefusal`: every refusal, and the combinations that pass -/
+
+-- args: comparator approxCT submitted balanced widthTable (route)
+#guard (comparatorOptInRefusal .scratch none false false false).isNone
+#guard (comparatorOptInRefusal .scratch none false false true).isNone
+#guard (comparatorOptInRefusal .scratch none false false true .inPlaceMultiply).isNone
+#guard (comparatorOptInRefusal .hrsPPHybrid none true true false).isNone
+#guard (comparatorOptInRefusal .hrsPPHybrid (some ct85) true true false).isNone
+#guard (comparatorOptInRefusal .hrsPPHybrid none true true false .leafY).isNone
+#guard comparatorOptInRefusal .hrsPPHybrid none false true false
+  == some "the HRS-PP-hybrid comparator requires --balanced --readout submitted and cannot be used with --width-table"
+#guard comparatorOptInRefusal .hrsPPHybrid none true false false
+  == some "the HRS-PP-hybrid comparator requires --balanced --readout submitted and cannot be used with --width-table"
+#guard comparatorOptInRefusal .hrsPPHybrid none true true true
+  == some "the HRS-PP-hybrid comparator requires --balanced --readout submitted and cannot be used with --width-table"
+#guard comparatorOptInRefusal .scratch (some ct85) false true false
+  == some "the hybrid approximate CT requires --balanced --readout submitted and cannot be used with --width-table"
+#guard comparatorOptInRefusal .scratch (some ct85) true true true
+  == some "the hybrid approximate CT requires --balanced --readout submitted and cannot be used with --width-table"
+#guard comparatorOptInRefusal .scratch none false true false .partialProductKicks
+  == some "the catalytic a = -M route requires --balanced --readout submitted and cannot be used with --width-table"
+#guard comparatorOptInRefusal .scratch none true true true .leafY
+  == some "the catalytic a = -M route requires --balanced --readout submitted and cannot be used with --width-table"
+-- the pre-existing flag rule is untouched by the comparator: same answers as before
+#guard (optInRefusal .reference .rossSelinger false false false false).isNone
+
+/-! ### The build-time rules
+
+Each rule passes for the defaults whatever else is declared, and each refused example fails with that
+rule's own message (no two causes share one). -/
+
+#guard [fun c => comparatorScratchFamily c FullRunDesign.splitStep4Kicks,
+        fun c => comparatorMultiplier c FullRunDesign.quotientExact,
+        fun c => comparatorNegation c .scratch, fun c => comparatorExclusive c .catalyticB2,
+        fun c => comparatorSelectiveKick c FullRunDesign.splitStep4Kicks,
+        fun c => comparatorFamilyExact c { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ },
+        fun c => approxCTNotStacked c (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ }].all
+  (· .scratch)
+#guard [fun d => scaledRouteNeedsCatalytic .inPlaceMultiply d, selectiveKickSteps, selectiveKickGradientBits].all
+  (· .reference)
+-- the qualified profiles keep their labels: `.selectiveKick` is `.selectiveKick {}`
+#guard FullRunDesign.splitStep4Kicks.step4 == some (.selectiveKick {})
+#guard FullRunDesign.qualified.all fun p => selectiveKickSteps p.1 && selectiveKickGradientBits p.1
+
+/-! ### The hybrid itself is accepted
+
+`R:cmp-unpriced` (the temporary rule `comparatorPriced`) was lifted once the consumer's comparator overlay
+prices the `hybrid` block. `allRules` is the conjunction of every build-time rule `PolicyCheck`
+decides, so the hybrid with the defaults, and every design of the offered hybrid menu, passes them all;
+the other refusal classes still bite (the last three guards). -/
+
+def allRules (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCatalyticRoute)
+    (r : SubmissionReadout) (n : NegationMethod) (p : PrimitiveSynthesis) (d : FullRunDesign) : Bool :=
+  attestable d && exclusive d p && semiclassicalOnly d r && comparatorScratchFamily c d &&
+    comparatorFamilyNeedsHybrid c d && comparatorFamilyExact c d && comparatorMultiplier c d &&
+    comparatorNegation c n && comparatorExclusive c p && comparatorSelectiveKick c d &&
+    selectiveKickSteps d && selectiveKickGradientBits d && approxCTNeedsHybrid c a &&
+    approxCTNotStacked c a d && scaledRouteNeedsCatalytic rt d
+
+-- the declarations alone, as `PolicyCheck` resolves them
+#guard allRules hybridDecl none .inPlaceMultiply .coherent .oneQubit .rossSelinger .reference
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger .reference
+#guard allRules .hrsPPHybrid (HybridApproxCT.canon (some ct85)) .inPlaceMultiply .semiclassical .oneQubit
+  .rossSelinger .reference
+#guard allRules .hrsPPHybrid (HybridApproxCT.canon (some emptyCT)) explicitRouteA .coherent .oneQubit
+  .rossSelinger .reference
+
+/-- The offered hybrid menu: 44 designs (approximate CT,
+route, readout, full-run design), RS primitive and the default negation. -/
+def offeredHybridMenu : List (Option HybridApproxCT × ScaledCatalyticRoute × SubmissionReadout × FullRunDesign) := [
+    (none, .inPlaceMultiply, .coherent, FullRunDesign.reference),
+    (none, .inPlaceMultiply, .semiclassical, FullRunDesign.reference),
+    (none, .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ data := some ⟨.catalytic, .approximate ceil25e5⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ work := some ⟨.rossSelinger, .approximate ceil25e5⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ data := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .approximate ceil25e5⟩, comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    (none, .inPlaceMultiply, .semiclassical, ({ work := some ⟨.catalytic, .approximate ceil25e5⟩, comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    (none, .extendedHalf, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    (none, .extendedHalf, .semiclassical, ({ work := some ⟨.catalytic, .approximate ceil25e5⟩, comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .coherent, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t2 := some (.truncated 85), t5 := some (.truncated 85) })), .extendedHalf, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .coherent, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.catalytic, .approximate ceil25e5⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .approximate ceil25e5⟩, comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })), .extendedHalf, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .coherent, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .semiclassical, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .semiclassical, ({ work := some ⟨.rossSelinger, .approximate ceil25e5⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .inPlaceMultiply, .semiclassical, ({ work := some ⟨.catalytic, .approximate ceil25e5⟩, comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .extendedHalf, .semiclassical, ({ comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { t2 := some (.leadingBit 85) })), .extendedHalf, .semiclassical, ({ work := some ⟨.catalytic, .approximate ceil25e5⟩, comparator := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .coherent, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, FullRunDesign.reference),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.catalytic, .approximate ceil25e5⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, ({ work := some ⟨.rossSelinger, .approximate ceil25e5⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.catalytic, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, ({ comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign)),
+    ((HybridApproxCT.canon (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 })), .inPlaceMultiply, .semiclassical, ({ data := some ⟨.rossSelinger, .approximate ceil25e5⟩, comparator := some ⟨.rossSelinger, .exact⟩ } : FullRunDesign))]
+
+#guard offeredHybridMenu.length == 44
+#guard offeredHybridMenu.all fun (a, rt, r, d) => allRules .hrsPPHybrid a rt r .oneQubit .rossSelinger d
+-- the guard can fail: off the menu, the remaining rules still refuse the hybrid
+#guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .scratch .rossSelinger .reference)
+#guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 .reference)
+#guard !(allRules .hrsPPHybrid none routeBY .semiclassical .oneQubit .rossSelinger .reference)
+
+-- comparator_scratch_family_check
+#guard comparatorScratchFamily .scratch { scratch := some ⟨.rossSelinger, .exact⟩ }
+example : comparatorScratchFamily .scratch { scratch := some ⟨.rossSelinger, .exact⟩ } = true := by comparator_scratch_family_check
+#guard comparatorScratchFamily .hrsPPHybrid { data := some ⟨.rossSelinger, .exact⟩ }
+example : comparatorScratchFamily .hrsPPHybrid { data := some ⟨.rossSelinger, .exact⟩ } = true := by comparator_scratch_family_check
+#guard !(comparatorScratchFamily .hrsPPHybrid { scratch := some ⟨.rossSelinger, .exact⟩ })
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a scratch QFT family (Shor.OptIn.comparatorScratchFamily): the hybrid has no scratch register, so no `scratch` or `scratchRotations` value names a site, the exact Ross-Selinger value included. Remove the scratch family from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorScratchFamily .hrsPPHybrid { scratch := some ⟨.rossSelinger, .exact⟩ } = true := by
+  comparator_scratch_family_check
+#guard !(comparatorScratchFamily .hrsPPHybrid { scratch := some ⟨.catalytic, .approximate ceil25e5⟩ })
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a scratch QFT family (Shor.OptIn.comparatorScratchFamily): the hybrid has no scratch register, so no `scratch` or `scratchRotations` value names a site, the exact Ross-Selinger value included. Remove the scratch family from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorScratchFamily .hrsPPHybrid { scratch := some ⟨.catalytic, .approximate ceil25e5⟩ } = true := by
+  comparator_scratch_family_check
+#guard !(comparatorScratchFamily .hrsPPHybrid { scratchRotations := some .fallback })
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a scratch QFT family (Shor.OptIn.comparatorScratchFamily): the hybrid has no scratch register, so no `scratch` or `scratchRotations` value names a site, the exact Ross-Selinger value included. Remove the scratch family from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorScratchFamily .hrsPPHybrid { scratchRotations := some .fallback } = true := by
+  comparator_scratch_family_check
+
+-- comparator_family_check
+#guard comparatorFamilyNeedsHybrid .hrsPPHybrid { comparator := some ⟨.rossSelinger, .exact⟩ }
+example : comparatorFamilyNeedsHybrid .hrsPPHybrid { comparator := some ⟨.rossSelinger, .exact⟩ } = true := by comparator_family_check
+#guard comparatorFamilyNeedsHybrid .scratch FullRunDesign.quotientExact
+example : comparatorFamilyNeedsHybrid .scratch FullRunDesign.quotientExact = true := by comparator_family_check
+#guard !(comparatorFamilyNeedsHybrid .scratch { comparator := some ⟨.rossSelinger, .exact⟩ })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyNeedsHybrid): the `comparator` QFT family names the HRS-PP-hybrid comparator transforms, and this policy keeps the scratch comparator, whose transform is the `scratch` family. Remove the comparator family, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : comparatorFamilyNeedsHybrid .scratch { comparator := some ⟨.rossSelinger, .exact⟩ } = true := by
+  comparator_family_check
+#guard !(comparatorFamilyNeedsHybrid .scratch { data := some ⟨.catalytic, .exact⟩, comparator := some ⟨.catalytic, .exact⟩ })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyNeedsHybrid): the `comparator` QFT family names the HRS-PP-hybrid comparator transforms, and this policy keeps the scratch comparator, whose transform is the `scratch` family. Remove the comparator family, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : comparatorFamilyNeedsHybrid .scratch { data := some ⟨.catalytic, .exact⟩, comparator := some ⟨.catalytic, .exact⟩ } = true := by
+  comparator_family_check
+
+-- comparator_family_exact_check
+#guard comparatorFamilyExact .hrsPPHybrid { comparator := some ⟨.catalytic, .exact⟩ }
+example : comparatorFamilyExact .hrsPPHybrid { comparator := some ⟨.catalytic, .exact⟩ } = true := by comparator_family_exact_check
+#guard comparatorFamilyExact .scratch { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+example : comparatorFamilyExact .scratch { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by comparator_family_exact_check
+#guard !(comparatorFamilyExact .hrsPPHybrid { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExact): a QftChoice on the `comparator` family applies to every comparator member, including the a = -M transform on lowWork, which is exact only. Use `target := .exact` on the comparator family, and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low. -/
+#guard_msgs in
+example : comparatorFamilyExact .hrsPPHybrid { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by
+  comparator_family_exact_check
+#guard !(comparatorFamilyExact .hrsPPHybrid { comparator := some ⟨.catalytic, .approximate ceil25e5⟩ })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExact): a QftChoice on the `comparator` family applies to every comparator member, including the a = -M transform on lowWork, which is exact only. Use `target := .exact` on the comparator family, and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low. -/
+#guard_msgs in
+example : comparatorFamilyExact .hrsPPHybrid { comparator := some ⟨.catalytic, .approximate ceil25e5⟩ } = true := by
+  comparator_family_exact_check
+
+-- comparator_multiplier_check
+#guard comparatorMultiplier .scratch FullRunDesign.quotientExact
+example : comparatorMultiplier .scratch FullRunDesign.quotientExact = true := by comparator_multiplier_check
+#guard comparatorMultiplier .hrsPPHybrid { data := some ⟨.catalytic, .exact⟩ }
+example : comparatorMultiplier .hrsPPHybrid { data := some ⟨.catalytic, .exact⟩ } = true := by comparator_multiplier_check
+#guard !(comparatorMultiplier .hrsPPHybrid FullRunDesign.quotientExact)
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a multiplier topology (Shor.OptIn.comparatorMultiplier): the hybrid replaces Steps 3 and 4 of the reference multiplier and is a different construction from quotientStream and splitCompare. Remove the multiplier topology (and every profile that sets one) from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorMultiplier .hrsPPHybrid FullRunDesign.quotientExact = true := by
+  comparator_multiplier_check
+#guard !(comparatorMultiplier .hrsPPHybrid FullRunDesign.splitStep4Kicks)
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a multiplier topology (Shor.OptIn.comparatorMultiplier): the hybrid replaces Steps 3 and 4 of the reference multiplier and is a different construction from quotientStream and splitCompare. Remove the multiplier topology (and every profile that sets one) from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorMultiplier .hrsPPHybrid FullRunDesign.splitStep4Kicks = true := by
+  comparator_multiplier_check
+#guard !(comparatorMultiplier .hrsPPHybrid { multiplier := .splitCompare })
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a multiplier topology (Shor.OptIn.comparatorMultiplier): the hybrid replaces Steps 3 and 4 of the reference multiplier and is a different construction from quotientStream and splitCompare. Remove the multiplier topology (and every profile that sets one) from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorMultiplier .hrsPPHybrid { multiplier := .splitCompare } = true := by
+  comparator_multiplier_check
+
+-- comparator_negation_check
+#guard comparatorNegation .hrsPPHybrid .oneQubit
+example : comparatorNegation .hrsPPHybrid .oneQubit = true := by comparator_negation_check
+#guard comparatorNegation .scratch .scratch
+example : comparatorNegation .scratch .scratch = true := by comparator_negation_check
+#guard !(comparatorNegation .hrsPPHybrid .scratch)
+/-- error: submittedComparator := .hrsPPHybrid is refused together with `negation := .scratch` (Shor.OptIn.comparatorNegation): the hybrid route takes the default negation only. Set `negation := .oneQubit` or delete the line. -/
+#guard_msgs in
+example : comparatorNegation .hrsPPHybrid .scratch = true := by
+  comparator_negation_check
+#guard !(comparatorNegation .hrsPPHybrid PolicySubmission.policyScratch.negation)
+/-- error: submittedComparator := .hrsPPHybrid is refused together with `negation := .scratch` (Shor.OptIn.comparatorNegation): the hybrid route takes the default negation only. Set `negation := .oneQubit` or delete the line. -/
+#guard_msgs in
+example : comparatorNegation .hrsPPHybrid PolicySubmission.policyScratch.negation = true := by
+  comparator_negation_check
+
+-- comparator_exclusive_check
+#guard comparatorExclusive .hrsPPHybrid .rossSelinger
+example : comparatorExclusive .hrsPPHybrid .rossSelinger = true := by comparator_exclusive_check
+#guard comparatorExclusive .scratch .catalyticB2
+example : comparatorExclusive .scratch .catalyticB2 = true := by comparator_exclusive_check
+#guard !(comparatorExclusive .hrsPPHybrid .catalyticB2)
+/-- error: submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): remove one of them. -/
+#guard_msgs in
+example : comparatorExclusive .hrsPPHybrid .catalyticB2 = true := by
+  comparator_exclusive_check
+#guard !(comparatorExclusive .hrsPPHybrid .adaptiveB3)
+/-- error: submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): remove one of them. -/
+#guard_msgs in
+example : comparatorExclusive .hrsPPHybrid .adaptiveB3 = true := by
+  comparator_exclusive_check
+
+-- comparator_selective_kick_check
+#guard comparatorSelectiveKick .scratch FullRunDesign.splitStep4Kicks
+example : comparatorSelectiveKick .scratch FullRunDesign.splitStep4Kicks = true := by comparator_selective_kick_check
+#guard comparatorSelectiveKick .hrsPPHybrid { step2 := some .fallback }
+example : comparatorSelectiveKick .hrsPPHybrid { step2 := some .fallback } = true := by comparator_selective_kick_check
+#guard comparatorSelectiveKick .hrsPPHybrid { step1 := some .selectiveKick }
+example : comparatorSelectiveKick .hrsPPHybrid { step1 := some .selectiveKick } = true := by comparator_selective_kick_check
+#guard !(comparatorSelectiveKick .hrsPPHybrid { step4 := some .selectiveKick })
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorSelectiveKick .hrsPPHybrid { step4 := some .selectiveKick } = true := by
+  comparator_selective_kick_check
+#guard !(comparatorSelectiveKick .hrsPPHybrid FullRunDesign.splitStep2FallbackStep4Kicks)
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorSelectiveKick .hrsPPHybrid FullRunDesign.splitStep2FallbackStep4Kicks = true := by
+  comparator_selective_kick_check
+#guard !(comparatorSelectiveKick .hrsPPHybrid { step2 := some (.selectiveKick { maxGradientBits := 8 }) })
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign. -/
+#guard_msgs in
+example : comparatorSelectiveKick .hrsPPHybrid { step2 := some (.selectiveKick { maxGradientBits := 8 }) } = true := by
+  comparator_selective_kick_check
+
+-- selective_kick_steps_check
+#guard selectiveKickSteps FullRunDesign.splitStep4Kicks
+example : selectiveKickSteps FullRunDesign.splitStep4Kicks = true := by selective_kick_steps_check
+#guard selectiveKickSteps { step2 := some .selectiveKick, step4 := some .selectiveKick, step1 := some .rossSelinger }
+example : selectiveKickSteps { step2 := some .selectiveKick, step4 := some .selectiveKick, step1 := some .rossSelinger } = true := by selective_kick_steps_check
+#guard !(selectiveKickSteps { step1 := some .selectiveKick })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.selectiveKickSteps): selectiveKick acts on the uncontrolled, fixed-coefficient phase products of Steps 2 and 4 only; Steps 1 and 5 are controlled, with angles that depend on the round. Remove selectiveKick from step1 and step5. -/
+#guard_msgs in
+example : selectiveKickSteps { step1 := some .selectiveKick } = true := by
+  selective_kick_steps_check
+#guard !(selectiveKickSteps { step5 := some (.selectiveKick { maxGradientBits := 16 }) })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.selectiveKickSteps): selectiveKick acts on the uncontrolled, fixed-coefficient phase products of Steps 2 and 4 only; Steps 1 and 5 are controlled, with angles that depend on the round. Remove selectiveKick from step1 and step5. -/
+#guard_msgs in
+example : selectiveKickSteps { step5 := some (.selectiveKick { maxGradientBits := 16 }) } = true := by
+  selective_kick_steps_check
+#guard !(selectiveKickSteps { FullRunDesign.splitStep4Kicks with step1 := some .selectiveKick })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.selectiveKickSteps): selectiveKick acts on the uncontrolled, fixed-coefficient phase products of Steps 2 and 4 only; Steps 1 and 5 are controlled, with angles that depend on the round. Remove selectiveKick from step1 and step5. -/
+#guard_msgs in
+example : selectiveKickSteps { FullRunDesign.splitStep4Kicks with step1 := some .selectiveKick } = true := by
+  selective_kick_steps_check
+
+-- selective_kick_gradient_bits_check
+#guard selectiveKickGradientBits FullRunDesign.splitStep4Kicks
+example : selectiveKickGradientBits FullRunDesign.splitStep4Kicks = true := by selective_kick_gradient_bits_check
+#guard selectiveKickGradientBits { step2 := some (.selectiveKick { maxGradientBits := 4 }), step4 := some (.selectiveKick { maxGradientBits := 32 }) }
+example : selectiveKickGradientBits { step2 := some (.selectiveKick { maxGradientBits := 4 }), step4 := some (.selectiveKick { maxGradientBits := 32 }) } = true := by selective_kick_gradient_bits_check
+#guard !(selectiveKickGradientBits { step4 := some (.selectiveKick { maxGradientBits := 3 }) })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.selectiveKickGradientBits): a selectiveKick's maxGradientBits must lie in 4..32 (default 32). -/
+#guard_msgs in
+example : selectiveKickGradientBits { step4 := some (.selectiveKick { maxGradientBits := 3 }) } = true := by
+  selective_kick_gradient_bits_check
+#guard !(selectiveKickGradientBits { step2 := some (.selectiveKick { maxGradientBits := 33 }) })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.selectiveKickGradientBits): a selectiveKick's maxGradientBits must lie in 4..32 (default 32). -/
+#guard_msgs in
+example : selectiveKickGradientBits { step2 := some (.selectiveKick { maxGradientBits := 33 }) } = true := by
+  selective_kick_gradient_bits_check
+#guard !(selectiveKickGradientBits { step5 := some (.selectiveKick { maxGradientBits := 0 }) })
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.selectiveKickGradientBits): a selectiveKick's maxGradientBits must lie in 4..32 (default 32). -/
+#guard_msgs in
+example : selectiveKickGradientBits { step5 := some (.selectiveKick { maxGradientBits := 0 }) } = true := by
+  selective_kick_gradient_bits_check
+
+-- approx_ct_hybrid_check
+#guard approxCTNeedsHybrid .hrsPPHybrid (some ct85)
+example : approxCTNeedsHybrid .hrsPPHybrid (some ct85) = true := by approx_ct_hybrid_check
+#guard approxCTNeedsHybrid .scratch none
+example : approxCTNeedsHybrid .scratch none = true := by approx_ct_hybrid_check
+#guard approxCTNeedsHybrid .scratch (HybridApproxCT.canon (some {}))
+example : approxCTNeedsHybrid .scratch (HybridApproxCT.canon (some {})) = true := by approx_ct_hybrid_check
+#guard !(approxCTNeedsHybrid .scratch (some ct85))
+/-- error: submittedHybridApproxCT is refused (Shor.OptIn.approxCTNeedsHybrid): its cutoffs name the HRS-PP-hybrid's own transforms (Steps 1, 2, 5 and the comparator members), and this policy keeps the scratch comparator. Remove submittedHybridApproxCT, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : approxCTNeedsHybrid .scratch (some ct85) = true := by
+  approx_ct_hybrid_check
+#guard !(approxCTNeedsHybrid .scratch (some { wide := some 40 }))
+/-- error: submittedHybridApproxCT is refused (Shor.OptIn.approxCTNeedsHybrid): its cutoffs name the HRS-PP-hybrid's own transforms (Steps 1, 2, 5 and the comparator members), and this policy keeps the scratch comparator. Remove submittedHybridApproxCT, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : approxCTNeedsHybrid .scratch (some { wide := some 40 }) = true := by
+  approx_ct_hybrid_check
+#guard !(approxCTNeedsHybrid .scratch (some { t2 := some (.leadingBit 12) }))
+/-- error: submittedHybridApproxCT is refused (Shor.OptIn.approxCTNeedsHybrid): its cutoffs name the HRS-PP-hybrid's own transforms (Steps 1, 2, 5 and the comparator members), and this policy keeps the scratch comparator. Remove submittedHybridApproxCT, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : approxCTNeedsHybrid .scratch (some { t2 := some (.leadingBit 12) }) = true := by
+  approx_ct_hybrid_check
+
+-- approx_ct_stacked_check
+#guard approxCTNotStacked .hrsPPHybrid (some { t1 := some (.truncated 85), t5 := some (.truncated 85) }) { data := some ⟨.catalytic, .approximate ceil25e5⟩ }
+example : approxCTNotStacked .hrsPPHybrid (some { t1 := some (.truncated 85), t5 := some (.truncated 85) }) { data := some ⟨.catalytic, .approximate ceil25e5⟩ } = true := by approx_ct_stacked_check
+#guard approxCTNotStacked .hrsPPHybrid (some { t2 := some (.truncated 85) }) { work := some ⟨.rossSelinger, .approximate ceil25e5⟩, comparator := some ⟨.catalytic, .exact⟩ }
+example : approxCTNotStacked .hrsPPHybrid (some { t2 := some (.truncated 85) }) { work := some ⟨.rossSelinger, .approximate ceil25e5⟩, comparator := some ⟨.catalytic, .exact⟩ } = true := by approx_ct_stacked_check
+#guard approxCTNotStacked .hrsPPHybrid (some ct85) { data := some ⟨.rossSelinger, .exact⟩, comparator := some ⟨.catalytic, .exact⟩ }
+example : approxCTNotStacked .hrsPPHybrid (some ct85) { data := some ⟨.rossSelinger, .exact⟩, comparator := some ⟨.catalytic, .exact⟩ } = true := by approx_ct_stacked_check
+#guard approxCTNotStacked .hrsPPHybrid (some { wide := some 40 }) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+example : approxCTNotStacked .hrsPPHybrid (some { wide := some 40 }) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by approx_ct_stacked_check
+#guard approxCTNotStacked .hrsPPHybrid none { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+example : approxCTNotStacked .hrsPPHybrid none { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by approx_ct_stacked_check
+#guard approxCTNotStacked .scratch (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+example : approxCTNotStacked .scratch (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by approx_ct_stacked_check
+#guard !(approxCTNotStacked .hrsPPHybrid (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ })
+/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
+#guard_msgs in
+example : approxCTNotStacked .hrsPPHybrid (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by
+  approx_ct_stacked_check
+#guard !(approxCTNotStacked .hrsPPHybrid (some ct85) { work := some ⟨.catalytic, .approximate ceil25e5⟩ })
+/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
+#guard_msgs in
+example : approxCTNotStacked .hrsPPHybrid (some ct85) { work := some ⟨.catalytic, .approximate ceil25e5⟩ } = true := by
+  approx_ct_stacked_check
+#guard !(approxCTNotStacked .hrsPPHybrid (some { t2 := some (.leadingBit 12) }) { data := some ⟨.catalytic, .exact⟩ })
+/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
+#guard_msgs in
+example : approxCTNotStacked .hrsPPHybrid (some { t2 := some (.leadingBit 12) }) { data := some ⟨.catalytic, .exact⟩ } = true := by
+  approx_ct_stacked_check
+#guard !(approxCTNotStacked .hrsPPHybrid (some { low := some 40 }) { comparator := some ⟨.catalytic, .exact⟩ })
+/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
+#guard_msgs in
+example : approxCTNotStacked .hrsPPHybrid (some { low := some 40 }) { comparator := some ⟨.catalytic, .exact⟩ } = true := by
+  approx_ct_stacked_check
+
+-- scaled_route_check
+#guard scaledRouteNeedsCatalytic .inPlaceMultiply .reference
+example : scaledRouteNeedsCatalytic .inPlaceMultiply .reference = true := by scaled_route_check
+#guard scaledRouteNeedsCatalytic .extendedHalf { comparator := some ⟨.catalytic, .exact⟩ }
+example : scaledRouteNeedsCatalytic .extendedHalf { comparator := some ⟨.catalytic, .exact⟩ } = true := by scaled_route_check
+#guard scaledRouteNeedsCatalytic explicitRouteA { comparator := some ⟨.rossSelinger, .exact⟩ }
+example : scaledRouteNeedsCatalytic explicitRouteA { comparator := some ⟨.rossSelinger, .exact⟩ } = true := by scaled_route_check
+#guard !(scaledRouteNeedsCatalytic .leafY .reference)
+/-- error: submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`. -/
+#guard_msgs in
+example : scaledRouteNeedsCatalytic .leafY .reference = true := by
+  scaled_route_check
+#guard !(scaledRouteNeedsCatalytic .partialProductKicks { comparator := some ⟨.rossSelinger, .exact⟩ })
+/-- error: submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`. -/
+#guard_msgs in
+example : scaledRouteNeedsCatalytic .partialProductKicks { comparator := some ⟨.rossSelinger, .exact⟩ } = true := by
+  scaled_route_check
+#guard !(scaledRouteNeedsCatalytic .extendedHalf { data := some ⟨.catalytic, .exact⟩ })
+/-- error: submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`. -/
+#guard_msgs in
+example : scaledRouteNeedsCatalytic .extendedHalf { data := some ⟨.catalytic, .exact⟩ } = true := by
+  scaled_route_check
+
+end Shor.ComparatorTests

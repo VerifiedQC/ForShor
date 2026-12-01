@@ -3,6 +3,7 @@ import ForShor.Emit.Json.Common
 import ForShor.Emit.Symbolic.ExactWidthJson
 import ForShor.Emit.Balanced.Verify
 import ForShor.Emit.Reflect.PolicyReadout
+import ForShor.Extensions.HRSHybrid.Block
 
 /-!
 # `forshor_policy_submission`: what a policy submission hands over
@@ -56,6 +57,11 @@ the IR.
     With no flag, use `PolicySubmission.submittedDesign` (coherent when omitted).
  * `--readout submitted`: use the saved choice and report it as `submitted_readout`
    for the verifier. This mode and semiclassical readout require `--balanced`.
+ * `submittedComparator := .hrsPPHybrid`, `submittedHybridApproxCT` and a non-default
+   `submittedScaledCatalyticRoute` (refused at build time until the hybrid is priced) require
+   `--balanced --readout submitted`; when declared they are reported as `submitted_comparator`,
+   `submitted_hybrid_approx_ct` and `submitted_scaled_catalytic_route`. Omitted, `.scratch`, a
+   declaration that cuts nothing, or route A: no key.
 * `--width-table`: print the compiler's widths per band on the chosen rule
   (not a submission document; no extraction, no checks).
 
@@ -335,12 +341,29 @@ def widthTableJson (s : ShorPolicySubmission) : Json :=
       ("ops", _root_.Shor.progJson b.2.ops)]).toArray),
     ("rows", Json.arr ((diag ++ qftPairs ++ rect).map row).toArray)]
 
+/-- The `hybrid` block (`ForShor/Extensions/HRSHybrid/`), merged only when the submission declares
+`submittedComparator := .hrsPPHybrid`; `none` returns `out` unchanged. -/
+def withHybrid (hybrid : Option (ShorPolicySubmission → _root_.Shor.IR.Doc → Bool → IO (Except String Json)))
+    (s : ShorPolicySubmission) (ref : _root_.Shor.IR.Doc) (measured : Bool) (out : Json) :
+    IO (Except String Json) := do
+  match hybrid with
+  | none => return .ok out
+  | some ext =>
+    let t0 ← IO.monoMsNow
+    match ← ext s ref measured with
+    | .error e => return .error s!"hybrid tier FAILED: {e}"
+    | .ok blk =>
+      IO.eprintln s!"forshor_policy_submission: hybrid tier passed in {(← IO.monoMsNow) - t0} ms"
+      return .ok (out.mergeObj blk)
+
 /-- One attempt at the current `Shor.Reflect.lookupBudget`: extract the IR, check it
 (well-formedness, then the evaluation tier; with `--balanced` also the balanced
 tier). `.ok` is the document to print; `.error` is why it was refused. Progress
 goes to stderr. -/
 unsafe def attempt (s : ShorPolicySubmission) (exact balanced probeOwnRule : Bool)
-    (measured : Bool := false) : IO (Except String Json) := do
+    (measured : Bool := false)
+    (hybrid : Option (ShorPolicySubmission → _root_.Shor.IR.Doc → Bool → IO (Except String Json)) := none) :
+    IO (Except String Json) := do
   let budget ← _root_.Shor.Reflect.lookupBudget.get
   let t0 ← IO.monoMsNow
   match ← extractWithReadout measured with
@@ -378,9 +401,10 @@ unsafe def attempt (s : ShorPolicySubmission) (exact balanced probeOwnRule : Boo
         | .error e => return .error e
         | .ok () =>
           IO.eprintln "forshor_policy_submission: semiclassical IR agreement passed"
-          return .ok (semiclassicalJson s measuredDoc base)
+          withHybrid hybrid s measuredDoc true (semiclassicalJson s measuredDoc base)
       else
-        return .ok (base.mergeObj (Json.mkObj (balancedFields s doc sites)))
+        withHybrid hybrid s (_root_.Shor.IR.Balanced.balanceDoc doc) false
+          (base.mergeObj (Json.mkObj (balancedFields s doc sites)))
     else
       return .ok base
 
@@ -394,6 +418,23 @@ def optInRefusal (fullRun : _root_.Shor.FullRunDesign) (primitive : _root_.Shor.
     some "full-run synthesis requires saved semiclassical readout and --balanced --readout submitted"
   else if primitive != .rossSelinger && (!exact || widthTable) then
     some "primitive synthesis requires exact widths and a checked policy export"
+  else none
+
+/-- The command-line preconditions of the comparator opt-ins, as `some message` for a refusal (exit 2),
+like `optInRefusal` and kept separate from it so that its signature and callers are unchanged. The
+declaration-only rules (`comparator_*`, `approx_ct_*`) are kernel-checked by `PolicyCheck`. The hybrid
+route is the balanced one (exact widths and the balanced tier) and records the saved readout, either
+readout. `route` is last and defaulted, so the earlier callers are unchanged. Pure, so `PolicyTests`
+can pin every refusal. -/
+def comparatorOptInRefusal (comparator : _root_.Shor.ComparatorChoice)
+    (approxCT : Option _root_.Shor.HybridApproxCT) (submitted balanced widthTable : Bool)
+    (route : _root_.Shor.ScaledCatalyticRoute := .inPlaceMultiply) : Option String :=
+  if comparator != .scratch && (!submitted || !balanced || widthTable) then
+    some "the HRS-PP-hybrid comparator requires --balanced --readout submitted and cannot be used with --width-table"
+  else if approxCT.isSome && (!submitted || !balanced || widthTable) then
+    some "the hybrid approximate CT requires --balanced --readout submitted and cannot be used with --width-table"
+  else if route != .inPlaceMultiply && (!submitted || !balanced || widthTable) then
+    some "the catalytic a = -M route requires --balanced --readout submitted and cannot be used with --width-table"
   else none
 
 /-- Declare the full-run selection in `doc` (a submitter declaration, not a Lean-certified claim). `reference` is "no design at all": no key, not an
@@ -469,6 +510,13 @@ unsafe def main (args : List String) : IO UInt32 := do
       (args.contains "--width-table") then
     IO.eprintln msg
     return 2
+  let comparator := _root_.PolicySubmission.resolvedComparator
+  let approxCT := _root_.PolicySubmission.resolvedHybridApproxCT
+  let route := _root_.PolicySubmission.resolvedScaledCatalyticRoute
+  if let some msg := comparatorOptInRefusal comparator approxCT (request == .submitted) balanced
+      (args.contains "--width-table") route then
+    IO.eprintln msg
+    return 2
   if (measured || request == .submitted) && (!balanced || args.contains "--width-table") then
     IO.eprintln "semiclassical or submitted readout requires --balanced and cannot be used with --width-table"
     return 2
@@ -478,15 +526,19 @@ unsafe def main (args : List String) : IO UInt32 := do
   let printOutput (out : Json) :=
     let doc := if request == .submitted then
       out.mergeObj (Json.mkObj [("submitted_readout", Json.str saved.label)]) else out
-    IO.println (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc)).compress
-  match ← attempt s exact balanced probeOwnRule measured with
+    IO.println (_root_.Shor.ScaledCatalyticRoute.attest route (_root_.Shor.HybridApproxCT.attest approxCT
+      (_root_.Shor.ComparatorChoice.attest comparator
+        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc))))).compress
+  let hybrid := if comparator == .hrsPPHybrid then
+      some (_root_.Shor.IR.HRSHybrid.extension approxCT) else none
+  match ← attempt s exact balanced probeOwnRule measured hybrid with
   | .ok out =>
     printOutput out
     return 0
   | .error e =>
     IO.eprintln s!"forshor_policy_submission: {e} at lookup budget {_root_.Shor.Reflect.lookupDefEqBudget}; retrying once at {_root_.Shor.Reflect.lookupDefEqBudgetFull}"
     _root_.Shor.Reflect.lookupBudget.set _root_.Shor.Reflect.lookupDefEqBudgetFull
-    match ← attempt s exact balanced probeOwnRule measured with
+    match ← attempt s exact balanced probeOwnRule measured hybrid with
     | .ok out =>
       printOutput out
       return 0

@@ -75,12 +75,45 @@ def QftChoice.json (q : QftChoice) : Json :=
   | .approximate e => Json.mkObj (common ++ [("target", Json.str "approximate"),
       ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")])
 
+/-- The leaf shell a selective kick acts inside: the research route's signed product.
+The board's own leaf product is not offered for kicks. -/
+inductive KickShell where
+  | signedProduct
+  deriving BEq, DecidableEq, Repr
+
+/-- The parameters of `PhaseBackend.selectiveKick`, as in the research contract
+(`forshor.design-local/v1`, `phase_product.step2|step4`): `maxGradientBits` (offered 4..32, default
+32; `PolicyCheck`'s `selectiveKickGradientBits` refuses anything else) and the leaf shell. The
+defaults are the values the qualified `split-step4-kicks*` profiles always meant. -/
+structure SelectiveKick where
+  maxGradientBits : Nat := 32
+  shell : KickShell := .signedProduct
+  deriving BEq, DecidableEq, Repr
+
 /-- The phase-product route for one step. Named as in the consumer's per-step backend field.
-    `catalytic` carries the step's declared error ceiling, in the same exact form as a QFT
-    family's ceiling; it is compared as a number, so `250e-6` equals `25e-5`. -/
+
+`selectiveKick` is the research route (definition A): at each policy leaf of an
+uncontrolled, fixed-coefficient Step 2 or Step 4 product, a product-bit turn within the site's
+Ross–Selinger allowance of a short dyadic grid point (at most `maxGradientBits` bits) is applied by a
+constant kick into a shared phase gradient instead of a synthesised rotation; every other turn keeps
+its rotation. Steps 1 and 5 are out of its scope (controlled, round-dependent angles). Its parameter
+defaults, so `.selectiveKick` is `.selectiveKick {}`.
+
+`catalytic` carries the step's declared error ceiling, in the same exact form as a QFT family's
+ceiling; it is compared as a number, so `250e-6` equals `25e-5`. -/
 inductive PhaseBackend where
-  | rossSelinger | fallback | selectiveKick | catalytic (ceiling : ErrorCeiling)
+  | rossSelinger | fallback | selectiveKick (kick : SelectiveKick := {}) | catalytic (ceiling : ErrorCeiling)
   deriving BEq
+
+/-- The step's backend is a selective kick, whatever its parameters. -/
+def PhaseBackend.isSelectiveKick : Option PhaseBackend → Bool
+  | some (.selectiveKick _) => true
+  | _ => false
+
+/-- Every selective kick's `maxGradientBits` on this step lies in the offered range 4..32. -/
+def PhaseBackend.kickBitsOffered : Option PhaseBackend → Bool
+  | some (.selectiveKick k) => 4 ≤ k.maxGradientBits && k.maxGradientBits ≤ 32
+  | _ => true
 
 inductive RotationBackend where
   | rossSelinger | fallback
@@ -105,6 +138,12 @@ structure FullRunDesign where
   step2 : Option PhaseBackend := none
   step4 : Option PhaseBackend := none
   step5 : Option PhaseBackend := none
+  /-- The `comparator` QFT family: the transforms of the HRS-PP-hybrid comparator (`wide`,
+      `accum`, the Step 3 dataCarry translation, `lowWork` including the `a = −M` transform).
+      It names a site only with `submittedComparator := .hrsPPHybrid`; the scratch comparator's
+      transform is the `scratch` family. Last, and `none` by default, so every existing value,
+      constructor and serialization is unchanged when it is absent. -/
+  comparator : Option QftChoice := none
   deriving BEq
 
 /-- No selection at all. For the consumer this is "no compiled selection", *not* an empty
@@ -201,7 +240,7 @@ def FullRunDesign.qftOnly (d : FullRunDesign) : Bool :=
     default equals omission), or a catalytic step with its declared ceiling. -/
 def PhaseBackend.bodyAdmissible : Option PhaseBackend → Bool
   | none | some .rossSelinger | some (.catalytic _) => true
-  | some .fallback | some .selectiveKick => false
+  | some .fallback | some (.selectiveKick _) => false
 
 /-- `qftOnly` with the four phase-product step conjuncts relaxed from "unset" to "unset, default
     or catalytic". Everything else the body cannot carry stays refused: the multiplier topology,
@@ -226,6 +265,16 @@ def FullRunDesign.phaseCatalysed (d : FullRunDesign) : Bool :=
     on the reference topology. -/
 def FullRunDesign.bodyAdmissible (d : FullRunDesign) : Bool := d.qftOnlyExceptSteps
 
+/-- The `phase_product` entry of the body: each catalytic step under its step name, with its
+    ceiling in lowest terms, in step order; no entry when no step is catalytic. -/
+def FullRunDesign.phaseProductEntries (d : FullRunDesign) : List (String × Json) :=
+  let steps := [("step1", d.step1), ("step2", d.step2), ("step4", d.step4), ("step5", d.step5)]
+  let phase := steps.filterMap fun (name, b) => match b with
+    | some (.catalytic e) => some (name, Json.mkObj [("backend", Json.str "catalytic"),
+        ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")])
+    | _ => none
+  if phase.isEmpty then [] else [("phase_product", Json.mkObj phase)]
+
 /-- The `forshor.design-local/v1` body, mirroring the consumer's design serialization
     restricted to the keys that carry the QFT families and the catalytic phase-product steps.
     A step set to the default route is omitted: an explicit default equals omission.
@@ -233,18 +282,15 @@ def FullRunDesign.bodyAdmissible (d : FullRunDesign) : Bool := d.qftOnlyExceptSt
     `readout` is not a body key: production carries `submitted_readout` as its own top-level
     key beside `submitted_full_run`, and the consumer refuses `readout` inside the body as an
     `unknown-body-key`. A family the design leaves `none` is omitted, which the consumer reads as
-    "unchanged from the engine default"; it is not written as an explicit null. -/
+    "unchanged from the engine default"; it is not written as an explicit null. The
+    `comparator` family follows the same rule, so a design without it serializes byte for byte as
+    before. -/
 def FullRunDesign.json (d : FullRunDesign) : Json :=
   let families := [("data", d.data), ("work", d.work), ("scratch", d.scratch),
-                   ("exponent", d.exponent)]
-  let steps := [("step1", d.step1), ("step2", d.step2), ("step4", d.step4), ("step5", d.step5)]
-  let phase := steps.filterMap fun (name, b) => match b with
-    | some (.catalytic e) => some (name, Json.mkObj [("backend", Json.str "catalytic"),
-        ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")])
-    | _ => none
+                   ("exponent", d.exponent), ("comparator", d.comparator)]
   Json.mkObj ([("schema", Json.str "forshor.design-local/v1"),
     ("qft", Json.mkObj (families.filterMap fun (name, q) => q.map fun v => (name, v.json)))]
-    ++ if phase.isEmpty then [] else [("phase_product", Json.mkObj phase)])
+    ++ d.phaseProductEntries)
 
 /-- The body to declare for an unlabelled selection, or `none` when the design sets an axis
     `json` does not serialize. The caller refuses on `none`; it must never serialize the design

@@ -511,6 +511,7 @@ window.GRAPH = {
   "Framework": {
    "children": [
     "Framework/AbstractMachine",
+    "Framework/ComparatorChoice.lean",
     "Framework/FullRunDesign.lean",
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
@@ -521,8 +522,8 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 337,
-   "fileCount": 21,
+   "declCount": 357,
+   "fileCount": 22,
    "fsPath": "Framework",
    "kind": "folder",
    "name": "Framework",
@@ -755,6 +756,100 @@ window.GRAPH = {
    "name": "MLowGate.lean",
    "path": "Framework/AbstractMachine/MLowGate.lean"
   },
+  "Framework/ComparatorChoice.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 18,
+     "name": "Shor.ComparatorChoice"
+    },
+    {
+     "kind": "def",
+     "line": 26,
+     "name": "Shor.ComparatorChoice.label?"
+    },
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.ComparatorChoice.attest"
+    },
+    {
+     "kind": "inductive",
+     "line": 43,
+     "name": "Shor.HybridCut"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.HybridCut.json"
+    },
+    {
+     "kind": "structure",
+     "line": 71,
+     "name": "Shor.HybridApproxCT"
+    },
+    {
+     "kind": "def",
+     "line": 84,
+     "name": "Shor.HybridApproxCT.cutsWork"
+    },
+    {
+     "kind": "def",
+     "line": 87,
+     "name": "Shor.HybridApproxCT.cutsData"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.HybridApproxCT.cutsComparator"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.HybridApproxCT.canon"
+    },
+    {
+     "kind": "def",
+     "line": 99,
+     "name": "Shor.HybridApproxCT.json"
+    },
+    {
+     "kind": "def",
+     "line": 108,
+     "name": "Shor.HybridApproxCT.attest"
+    },
+    {
+     "kind": "inductive",
+     "line": 118,
+     "name": "Shor.ScaledCatalyticRoute"
+    },
+    {
+     "kind": "def",
+     "line": 131,
+     "name": "Shor.ScaledCatalyticRoute.label"
+    },
+    {
+     "kind": "def",
+     "line": 138,
+     "name": "Shor.ScaledCatalyticRoute.attest"
+    },
+    {
+     "kind": "def",
+     "line": 148,
+     "name": "Shor.resolveOptionalSome"
+    }
+   ],
+   "docstring": "# The comparator choice\n\nWhich comparator Steps 3 and 4 of the controlled modular multiplication use. `scratch` is the\nexisting comparator on the scratch register (Step 3 `CmpGeConst`/`CSubConst` on dataCarry and\nscratch, Step 4 `cmpLtNW`); it is the default, and omitting the declaration chooses it.\n`hrsPPHybrid` is the HRS streamed PhaseProduct/CT comparator, which removes the scratch register\nand takes every phase product from the submission's policy.\n\nLike `PrimitiveSynthesis` and `FullRunDesign`, these are typed *declarations*: this repository\nchecks their types and which combinations it admits (`Submission/PolicyCheck.lean`), not that a\ncircuit realises them. The hybrid is priced by the consumer's comparator overlay from the `hybrid`\nblock the executable prints (`Extensions/HRSHybrid`).",
+   "fsPath": "Framework/ComparatorChoice.lean",
+   "importedBy": [],
+   "imports": [
+    "Framework/PrimitiveSynthesis.lean"
+   ],
+   "kind": "file",
+   "lines": 154,
+   "name": "ComparatorChoice.lean",
+   "path": "Framework/ComparatorChoice.lean"
+  },
   "Framework/FullRunDesign.lean": {
    "declarations": [
     {
@@ -799,107 +894,127 @@ window.GRAPH = {
     },
     {
      "kind": "inductive",
-     "line": 79,
-     "name": "Shor.PhaseBackend"
-    },
-    {
-     "kind": "inductive",
-     "line": 83,
-     "name": "Shor.RotationBackend"
+     "line": 80,
+     "name": "Shor.KickShell"
     },
     {
      "kind": "structure",
-     "line": 92,
-     "name": "Shor.FullRunDesign"
+     "line": 88,
+     "name": "Shor.SelectiveKick"
+    },
+    {
+     "kind": "inductive",
+     "line": 101,
+     "name": "Shor.PhaseBackend"
+    },
+    {
+     "kind": "def",
+     "line": 106,
+     "name": "Shor.PhaseBackend.isSelectiveKick"
     },
     {
      "kind": "def",
      "line": 111,
+     "name": "Shor.PhaseBackend.kickBitsOffered"
+    },
+    {
+     "kind": "inductive",
+     "line": 115,
+     "name": "Shor.RotationBackend"
+    },
+    {
+     "kind": "structure",
+     "line": 124,
+     "name": "Shor.FullRunDesign"
+    },
+    {
+     "kind": "def",
+     "line": 149,
      "name": "Shor.FullRunDesign.reference"
     },
     {
      "kind": "def",
-     "line": 113,
+     "line": 151,
      "name": "Shor.ceil25e5"
     },
     {
      "kind": "def",
-     "line": 114,
+     "line": 152,
      "name": "Shor.exactDirect"
     },
     {
      "kind": "def",
-     "line": 115,
+     "line": 153,
      "name": "Shor.bandedDirect"
     },
     {
      "kind": "def",
-     "line": 116,
+     "line": 154,
      "name": "Shor.apxCatalytic"
     },
     {
      "kind": "def",
-     "line": 118,
+     "line": 156,
      "name": "Shor.FullRunDesign.quotientExact"
     },
     {
      "kind": "def",
-     "line": 121,
+     "line": 159,
      "name": "Shor.FullRunDesign.quotientCatalytic"
     },
     {
      "kind": "def",
-     "line": 124,
+     "line": 162,
      "name": "Shor.FullRunDesign.quotientBandedDataCatalyticWork"
     },
     {
      "kind": "def",
-     "line": 127,
+     "line": 165,
      "name": "Shor.FullRunDesign.quotientFallbackDataCatalyticWork"
     },
     {
      "kind": "def",
-     "line": 130,
+     "line": 168,
      "name": "Shor.FullRunDesign.quotientStep2Fallback"
     },
     {
      "kind": "def",
-     "line": 133,
+     "line": 171,
      "name": "Shor.FullRunDesign.splitStep4Kicks"
     },
     {
      "kind": "def",
-     "line": 137,
+     "line": 175,
      "name": "Shor.FullRunDesign.splitStep2FallbackStep4Kicks"
     },
     {
      "kind": "def",
-     "line": 143,
+     "line": 181,
      "name": "Shor.FullRunDesign.qualified"
     },
     {
      "kind": "def",
-     "line": 155,
+     "line": 193,
      "name": "Shor.FullRunDesign.label?"
     },
     {
      "kind": "def",
-     "line": 162,
+     "line": 200,
      "name": "Shor.FullRunDesign.compiledSelection?"
     },
     {
      "kind": "def",
-     "line": 190,
+     "line": 228,
      "name": "Shor.FullRunDesign.qftOnly"
     },
     {
      "kind": "def",
-     "line": 203,
+     "line": 243,
      "name": "Shor.FullRunDesign.json"
     },
     {
      "kind": "def",
-     "line": 212,
+     "line": 252,
      "name": "Shor.FullRunDesign.body?"
     }
    ],
@@ -910,7 +1025,7 @@ window.GRAPH = {
    ],
    "imports": [],
    "kind": "file",
-   "lines": 215,
+   "lines": 255,
    "name": "FullRunDesign.lean",
    "path": "Framework/FullRunDesign.lean"
   },
@@ -954,7 +1069,7 @@ window.GRAPH = {
     "Framework/FullRunDesign.lean"
    ],
    "kind": "file",
-   "lines": 305,
+   "lines": 361,
    "name": "FullRunDesignTests.lean",
    "path": "Framework/FullRunDesignTests.lean"
   },
@@ -1620,7 +1735,9 @@ window.GRAPH = {
    ],
    "docstring": null,
    "fsPath": "Framework/PrimitiveSynthesis.lean",
-   "importedBy": [],
+   "importedBy": [
+    "Framework/ComparatorChoice.lean"
+   ],
    "imports": [],
    "kind": "file",
    "lines": 69,
@@ -39862,6 +39979,7 @@ window.GRAPH = {
   "Framework": {
    "children": [
     "Framework/AbstractMachine",
+    "Framework/ComparatorChoice.lean",
     "Framework/FullRunDesign.lean",
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
@@ -39945,6 +40063,17 @@ window.GRAPH = {
       ]
      ],
      "to": "Framework/Gatecount",
+     "weight": 1
+    },
+    {
+     "from": "Framework/PrimitiveSynthesis.lean",
+     "pairs": [
+      [
+       "Framework/PrimitiveSynthesis.lean",
+       "Framework/ComparatorChoice.lean"
+      ]
+     ],
+     "to": "Framework/ComparatorChoice.lean",
      "weight": 1
     },
     {
