@@ -97,7 +97,8 @@ open Shor Shor.Audit
 
 A tree PhaseProduct is one implementation of the PhaseProduct interface, so a tree submission takes every
 design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`, `submittedPrimitive`,
-`submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`),
+`submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`,
+`submittedAqftDriver`),
 resolved from `TreePolicyTemplate.lean` by the same resolvers and held to the same rules (`Submission/OptIn.lean`),
 with the same messages. Nothing here is specific to trees. -/
 
@@ -151,11 +152,18 @@ def resolvedHybridStep3 : _root_.Shor.HybridStep3 := by_elab
     `TreePolicySubmission.submittedHybridStep3 (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
 
 #assert_axioms _root_.TreePolicySubmission.resolvedHybridStep3
+/-- The approximate-QFT driver, or `none` when the policy declares none or declares the all-exact
+driver (`AqftDriver.canon`). -/
+def resolvedAqftDriver : Option _root_.Shor.AqftDriver := _root_.Shor.AqftDriver.canon (by_elab
+  _root_.Shor.resolveOptionalSome ``_root_.Shor.AqftDriver
+    `TreePolicySubmission.submittedAqftDriver (some `ForShor.ShorVerification.Submission.TreePolicyTemplate))
+
+#assert_axioms _root_.TreePolicySubmission.resolvedAqftDriver
 
 /-! ### Opt-in combinations, refused at build time
 
 These are properties of the declarations alone, so the kernel decides them here, as PTP's
-`check` is decided, and `lake build PolicySubmission` fails for a policy that breaks one, with a
+`check` is decided, and `lake build TreePolicySubmission` fails for a policy that breaks one, with a
 message that says which rule. Only the checks that depend on command-line flags stay in
 `PolicyMain.lean`. The rules are plain `Bool`s so that `PolicyTests` can pin each refusal. -/
 
@@ -188,8 +196,14 @@ theorem fallback_not_catalytic :
     _root_.Shor.OptIn.fallbackNotCatalytic _root_.TreePolicySubmission.resolvedFullRun = true := by
   fallback_catalytic_check
 
+theorem comparator_step4_method :
+    _root_.Shor.OptIn.comparatorStep4Method _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_step4_method_check
+
 #assert_axioms _root_.TreePolicySubmission.fallback_exponent
 #assert_axioms _root_.TreePolicySubmission.fallback_not_catalytic
+#assert_axioms _root_.TreePolicySubmission.comparator_step4_method
 
 /-! The comparator rules. Each holds for the defaults (`.scratch` by its first disjunct; exact CT,
 route A and a design with no selective kick by their own first clause), so the policies that declared
@@ -283,6 +297,51 @@ theorem catalytic_step_primitive :
 #assert_axioms _root_.TreePolicySubmission.hybrid_step3_needs_hybrid
 #assert_axioms _root_.TreePolicySubmission.comparator_catalytic_step
 #assert_axioms _root_.TreePolicySubmission.catalytic_step_primitive
+
+/-! The driver's rules. Each holds for omission and for the all-exact driver. -/
+
+theorem aqft_parameter :
+    _root_.Shor.OptIn.aqftParameter _root_.TreePolicySubmission.resolvedAqftDriver = true := by
+  aqft_parameter_check
+
+theorem aqft_multiplier :
+    _root_.Shor.OptIn.aqftMultiplier _root_.TreePolicySubmission.resolvedAqftDriver
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  aqft_multiplier_check
+
+theorem aqft_not_stacked :
+    _root_.Shor.OptIn.aqftNotStacked _root_.TreePolicySubmission.resolvedAqftDriver
+      _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedHybridApproxCT = true := by
+  aqft_stacked_check
+
+theorem aqft_hybrid_scratch :
+    _root_.Shor.OptIn.aqftHybridScratch _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedAqftDriver = true := by
+  aqft_hybrid_scratch_check
+
+theorem aqft_primitive_exclusive :
+    _root_.Shor.OptIn.aqftExclusive _root_.TreePolicySubmission.resolvedAqftDriver
+      _root_.TreePolicySubmission.resolvedPrimitive = true := by
+  aqft_exclusive_check
+
+#assert_axioms _root_.TreePolicySubmission.aqft_parameter
+#assert_axioms _root_.TreePolicySubmission.aqft_multiplier
+#assert_axioms _root_.TreePolicySubmission.aqft_not_stacked
+#assert_axioms _root_.TreePolicySubmission.aqft_hybrid_scratch
+#assert_axioms _root_.TreePolicySubmission.aqft_primitive_exclusive
+
+theorem aqft_catalytic_step :
+    _root_.Shor.OptIn.aqftCatalyticStep _root_.TreePolicySubmission.resolvedAqftDriver
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  aqft_catalytic_step_check
+
+theorem aqft_synthesis :
+    _root_.Shor.OptIn.aqftSynthesis _root_.TreePolicySubmission.resolvedAqftDriver
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  aqft_synthesis_check
+
+#assert_axioms _root_.TreePolicySubmission.aqft_catalytic_step
+#assert_axioms _root_.TreePolicySubmission.aqft_synthesis
 
 /-! ## The palette's tables
 

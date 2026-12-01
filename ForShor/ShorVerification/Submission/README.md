@@ -297,7 +297,7 @@ the check is there so that the tree that is priced is the tree that was submitte
 A tree is one implementation of the PhaseProduct interface (`Implementation/Lowerer/Statement.lean`), so a tree
 submission takes every design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`,
 `submittedPrimitive`, `submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`,
-`submittedHybridStep3`), declared in `TreePolicyTemplate.lean` under `TreePolicySubmission`. `TreePolicyCheck.lean`
+`submittedHybridStep3`, `submittedAqftDriver`), declared in `TreePolicyTemplate.lean` under `TreePolicySubmission`. `TreePolicyCheck.lean`
 resolves them as `PolicyCheck.lean` does and decides the same rules (`OptIn.lean`, shared by both), with the same
 messages; `TreePolicyMain.lean` appends the selections to the document in the keys a policy's export uses, and with
 the HRS-PP-hybrid comparator the `hybrid` block, whose census and pools are on the tree's own reserve function

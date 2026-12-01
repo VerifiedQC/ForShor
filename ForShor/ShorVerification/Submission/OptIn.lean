@@ -9,7 +9,8 @@ import ForShor.ShorVerification.Submission.Audit
 # The opt-in rules of a submission's design selectors
 
 The rules every submission's selectors (`submittedDesign`, `submittedFullRunDesign`, `submittedPrimitive`,
-`submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`) are held to,
+`submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`,
+`submittedAqftDriver`) are held to,
 as plain `Bool`s, with the tactics that decide each in the kernel and refuse with its message. They are properties of
 the declarations alone, not of the PhaseProduct construction, so a policy submission (`PolicyCheck.lean`) and a tree
 submission (`TreePolicyCheck.lean`) apply the same rules to their own resolved declarations.

@@ -52,12 +52,13 @@ def attestTreeFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
 def attestSelections : Json :=
   let saved := _root_.TreePolicySubmission.resolvedDesign.readout
   let doc := Json.mkObj [("submitted_readout", Json.str saved.label)]
-  _root_.Shor.HybridStep3.attest _root_.TreePolicySubmission.resolvedHybridStep3
+  _root_.Shor.AqftDriver.attest _root_.TreePolicySubmission.resolvedAqftDriver
+  (_root_.Shor.HybridStep3.attest _root_.TreePolicySubmission.resolvedHybridStep3
     (_root_.Shor.ScaledCatalyticRoute.attest _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
       (_root_.Shor.HybridApproxCT.attest _root_.TreePolicySubmission.resolvedHybridApproxCT
         (_root_.Shor.ComparatorChoice.attest _root_.TreePolicySubmission.resolvedComparator
           (_root_.Shor.PrimitiveSynthesis.attest _root_.TreePolicySubmission.resolvedPrimitive .pp
-            (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved)))))
+            (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved))))))
 
 /-- What `board_tables` (`TreePolicyCheck.lean`) kernel-checked, for every palette (dyadic or not);
 `point_rule` records whether every point is `0`, `∞`, `±2^e`, `±1/2^e`. -/
@@ -96,8 +97,10 @@ def main (args : List String) : IO UInt32 := do
             return 2
   let mut extra := attestSelections.mergeObj (boardTables s)
   if _root_.TreePolicySubmission.resolvedComparator == .hrsPPHybrid then
+    -- on the hybrid the driver's roles are realised in their slots, as for a policy (`AqftDriver.mergeInto`)
     match _root_.Shor.IR.HRSHybrid.lowererExtension
-        _root_.TreePolicySubmission.resolvedHybridApproxCT _root_.TreePolicySubmission.resolvedHybridStep3
+        (_root_.Shor.AqftDriver.mergeInto _root_.TreePolicySubmission.resolvedAqftDriver
+          _root_.TreePolicySubmission.resolvedHybridApproxCT) _root_.TreePolicySubmission.resolvedHybridStep3
         (PhaseProductLowerer.ofTree s.bands.policy s.tree)
         (_root_.TreePolicySubmission.resolvedDesign.readout == .semiclassical) with
     | .ok h => extra := extra.mergeObj h
