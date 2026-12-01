@@ -3,6 +3,8 @@ import ForShor.ShorVerification.Implementation.Readout.Proofs.LowFootprintNamed
 import ForShor.ShorVerification.Implementation.Readout.Proofs.LowFootprintReach
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PhaseProduct
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreePeak
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeCPeak
+import ForShor.ShorVerification.Implementation.Readout.Proofs.LowFootprintTree
 
 /-!
 # What a consumer reads from a phase-product lowerer
@@ -14,17 +16,19 @@ policy read two further kinds of fact from it, and this file states them over th
 
 | Fact | Where a policy consumer reads it | `ofPolicy` | `ofTree` |
 |---|---|---|---|
-| `Footprint.low`, `.clow` | `Readout.lowerGateRec_lowFootprint` (the lowered circuit names only its gate's qubits) | proved | obligation |
-| `Footprint.owned`, `.cowned` | `Readout.lowerGateRec_ownedFoot` | proved | obligation |
+| `Footprint.low`, `.clow` | `Readout.lowerGateRec_lowFootprint` (the lowered circuit names only its gate's qubits) | proved | proved (`Readout.lowerGateRec_lowFootprint_of`) |
+| `Footprint.owned`, `.cowned` | `Readout.lowerGateRec_ownedFoot` | proved | proved (`Readout.lowerGateRec_ownedFoot_of`) |
 | `Peak.need`, `Peak.walk` | `QubitCount.signedPhaseProductPeak` (live set returned, peak = live + `need`, well formed) | proved (`Rec.peakReserve`) | proved (`Tree.peakNeed`, `Tree.signedPhaseProductPeak`) |
-| `Peak.cwalk` | `QubitCount.cSignedPhaseProductPeak` | proved | obligation |
+| `Peak.cwalk` | `QubitCount.cSignedPhaseProductPeak` | proved | proved (`Tree.cSignedPhaseProductPeak`) |
 
 Every `ofPolicy` fact is the existing upstream lemma at the policy's own plans, so no statement of an
-existing theorem changes. The `ofTree` facts not yet proved are not assumed: they are the fields of
-`TreeObligations`, which a consumer of a tree must be handed (`ofTreeFacts`). The upstream policy
-lemmas are proved by induction over valid plans; a tree's plans are not `Valid` (they choose their
-tables per call and narrow their children, `signedVia`), so each obligation is the same induction
-over plans whose steps satisfy `StepsOK`, with the narrowed registers' qubits inside their slots'.
+existing theorem changes. The upstream policy lemmas are proved by induction over valid plans; a
+tree's plans are not `Valid` (they choose their tables per call and narrow their children,
+`signedVia`), so the footprint facts are the same induction over plans whose steps satisfy `StepsOK`
+and whose narrowings keep the child's operands inside the slot's (`ViaOK`), and the controlled walk is
+the uncontrolled one's recursion on the tree with the control live. `TreeObligations` (what a
+consumer of a tree reads beyond the interface) holds for every tree (`treeObligations`), so
+`treeFacts` needs no hypothesis.
 -/
 
 namespace Shor
@@ -112,8 +116,8 @@ theorem ofTree_walk (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
   fun hP phi x z hws Ls hx hz hres =>
     Tree.signedPhaseProductPeak P hP t phi x z (workspaceOKOf_tree_iff (P := P) (t := t).mp hws) Ls hx hz hres
 
-/-- The facts of `ofTree P t` that are not proved yet. Each is the tree counterpart of an upstream
-policy lemma (see the module docstring); none is assumed anywhere. -/
+/-- The facts of `ofTree P t` beyond its walk. Each is the tree counterpart of an upstream policy
+lemma (see the module docstring); every tree has them (`treeObligations`). -/
 structure TreeObligations (P : ShorLoweringPolicy) (t : ShorLoweringTree) : Prop where
   /-- `Readout.lowerGateRec_lowFootprint` / `lowerGateRec_ownedFoot` for the tree's plans. -/
   footprint : Footprint (ofTree P t)
@@ -125,6 +129,34 @@ def ofTreeFacts (P : ShorLoweringPolicy) (t : ShorLoweringTree) (h : TreeObligat
     Facts (ofTree P t) where
   footprint := h.footprint
   peak := ⟨Tree.peakNeed P t, ofTree_walk P t, h.cwalk⟩
+
+theorem ofTree_footprint (P : ShorLoweringPolicy) (t : ShorLoweringTree) : Footprint (ofTree P t) where
+  low phi x z hws := Readout.lowerGateRec_lowFootprint_of (Tree.signedPlan P t phi x z)
+    (Tree.signedPlanOf_stepsOK P t phi x z _ (workspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+    (Tree.signedPlanOf_viaOK P t phi x z _ (workspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+  clow ctrl phi x z hws := Readout.lowerGateRec_lowFootprint_of (Tree.cSignedPlan P t ctrl phi x z)
+    (Tree.cSignedPlanOf_stepsOK P ctrl t phi x z _ (cWorkspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+    (Tree.cSignedPlanOf_viaOK P ctrl t phi x z _ (cWorkspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+  owned phi x z hws := Readout.lowerGateRec_ownedFoot_of (Tree.signedPlan P t phi x z)
+    (Tree.signedPlanOf_stepsOK P t phi x z _ (workspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+    (Tree.signedPlanOf_viaOK P t phi x z _ (workspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+  cowned ctrl phi x z hws := Readout.lowerGateRec_ownedFoot_of (Tree.cSignedPlan P t ctrl phi x z)
+    (Tree.cSignedPlanOf_stepsOK P ctrl t phi x z _ (cWorkspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+    (Tree.cSignedPlanOf_viaOK P ctrl t phi x z _ (cWorkspaceOKOf_tree_iff (P := P) (t := t).mp hws))
+
+theorem ofTree_cwalk (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
+    CPlanWalk (ofTree P t) (Tree.peakNeed P t) :=
+  fun hP ctrl phi x z hws Ls hc hx hz hres =>
+    Tree.cSignedPhaseProductPeak P hP t ctrl phi x z (cWorkspaceOKOf_tree_iff (P := P) (t := t).mp hws)
+      Ls hc hx hz hres
+
+/-- **Every tree has its obligations**: the footprint and the controlled walk. -/
+theorem treeObligations (P : ShorLoweringPolicy) (t : ShorLoweringTree) : TreeObligations P t :=
+  ⟨ofTree_footprint P t, ofTree_cwalk P t⟩
+
+/-- A tree's facts, with no hypothesis. -/
+def treeFacts (P : ShorLoweringPolicy) (t : ShorLoweringTree) : Facts (ofTree P t) :=
+  ofTreeFacts P t (treeObligations P t)
 
 /-- The tree `bands` is the band policy. -/
 theorem ofTree_bands_eq_ofPolicy (P : ShorLoweringPolicy) : ofTree P .bands = ofPolicy P := rfl

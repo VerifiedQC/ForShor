@@ -79,4 +79,7 @@ open Shor
 #print axioms PhaseProductLowerer.ofPolicyFacts
 #print axioms PhaseProductLowerer.ofTree_walk
 #print axioms PhaseProductLowerer.ofTreeFacts
+#print axioms PhaseProductLowerer.treeObligations
+#print axioms PhaseProductLowerer.treeFacts
+#print axioms Tree.cSignedPhaseProductPeak
 #print axioms PhaseProductLowerer.bands_obligations
