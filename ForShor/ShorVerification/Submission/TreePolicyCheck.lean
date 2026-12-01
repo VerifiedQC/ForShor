@@ -4,6 +4,7 @@ import ForShor.ShorVerification.Submission.TreeDocument
 import ForShor.ShorVerification.Implementation.PhaseProduct.Tree
 import ForShor.ShorVerification.Implementation.PhaseProduct.TreeControlled
 import ForShor.ShorVerification.Submission.TreeCorrect
+import ForShor.ShorVerification.Submission.TreeCorrectSemiclassical
 import ForShor.ShorVerification.Submission.OptIn
 import ForShor.ShorVerification.Submission.BoardCheck
 
@@ -348,6 +349,14 @@ theorem orderFinding_correct {qs : QSemantics} [RegEncoding qs.Basis] [MeasureCl
     type_of% (_root_.Shor.tree_submission_correct (qs := qs) policy) :=
   _root_.Shor.tree_submission_correct (qs := qs) policy
 
+/-- The semiclassical order-finding certificate at this tree submission: the semiclassical
+reference program with every phase product lowered through the tree meets the same declared
+success bound (`Shor.tree_submission_correct_semiclassical`, generic in the submission). -/
+theorem orderFinding_correct_semiclassical {qs : QSemantics.{0}} [RegEncoding qs.Basis]
+    [MeasureClass qs] [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.tree_submission_correct_semiclassical (qs := qs) policy) :=
+  _root_.Shor.tree_submission_correct_semiclassical (qs := qs) policy
+
 end TreePolicySubmission
 
 /-! ## The generic theorems this check relies on -/
@@ -366,6 +375,9 @@ end TreePolicySubmission
 #assert_axioms _root_.Shor.tree_submission_correct
 #assert_axioms _root_.Shor.referenceProgramAt_ofPolicy
 #assert_axioms _root_.TreePolicySubmission.orderFinding_correct
+#assert_axioms _root_.Shor.tree_submission_correct_semiclassical
+#assert_axioms _root_.Shor.PhaseProductLowerer.Reference.referenceSemiclassicalProgramAt_ofPolicy
+#assert_axioms _root_.TreePolicySubmission.orderFinding_correct_semiclassical
 
 #print axioms Shor.Tree.lowerSignedPhaseProduct_correct
 #print axioms Shor.Tree.submission_correct
