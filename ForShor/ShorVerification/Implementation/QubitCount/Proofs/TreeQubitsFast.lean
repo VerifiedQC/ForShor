@@ -361,8 +361,76 @@ theorem signedPhaseProductQubitsF (P : ShorLoweringPolicy) (hP : P.Admissible) (
   rw [forceTables_eq, litsOfF_eq, peakNeedF_eq]
   exact signedPhaseProductQubits P hP t phi x z hws
 
+/-! ## The widths a tree's calls run at
+
+The price of a tree and the figure the results site draws read, for every call, the widths the lowering
+hands it. `widthCode` lists them in preorder, from the same definitions the lowering uses
+(`nextWidthBy`, `checkpointWidth`): `[0, wx, wz]` a call lowered as a leaf (a leaf, or a node whose band
+is missing, whose arity is not its table's `2k − 1`, or whose common width does not shrink the call),
+`[1, wx, wz]` a call handed to the thresholds, and `[2, band, k, wx, wz, W, arity]` followed by the
+children's codes for a node that recurses: its common width `W < max wx wz` and each child called on
+two operands of its own checkpoint width. A node is emitted only when it shrinks its call, so every
+node of a kernel-checked code shrinks. `widthCodeF` is the same list with each table's rows and each
+node's widths forced once (`widthCodeF_eq`). -/
+
+def widthCode (P : ShorLoweringPolicy) : ShorLoweringTree → ℕ → ℕ → List ℕ
+  | .leaf, wx, wz => [0, wx, wz]
+  | .bands, wx, wz => [1, wx, wz]
+  | .node band arity children, wx, wz =>
+      match P.tableAt band with
+      | none => [0, wx, wz]
+      | some T =>
+          if arity = q T.k ∧ nextWidthBy P.widthRule T.ops wx wz < max wx wz then
+            [2, band, T.k, wx, wz, nextWidthBy P.widthRule T.ops wx wz, arity] ++
+              ((List.finRange arity).map fun l =>
+                widthCode P (children l) (checkpointWidth P.widthRule T wx wz l.val)
+                  (checkpointWidth P.widthRule T wx wz l.val)).flatten
+          else [0, wx, wz]
+
+def widthCodeF (P : ShorLoweringPolicy) (L : List TableRows) : ShorLoweringTree → ℕ → ℕ → List ℕ
+  | .leaf, wx, wz => [0, wx, wz]
+  | .bands, wx, wz => [1, wx, wz]
+  | .node band arity children, wx, wz =>
+      match P.tableAt band with
+      | none => [0, wx, wz]
+      | some T =>
+          forceN (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) fun W =>
+            if arity = q T.k ∧ W < max wx wz then
+              forceNs ((List.range (q T.k)).map (cpWidthL T (L.getD band ⟨[], []⟩) W wx wz)) fun cs =>
+                [2, band, T.k, wx, wz, W, arity] ++
+                  ((List.finRange arity).map fun l =>
+                    widthCodeF P L (children l) (cs.getD l.val W) (cs.getD l.val W)).flatten
+            else [0, wx, wz]
+
+theorem widthCodeF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
+    ∀ wx wz, widthCodeF P (litsOf P) t wx wz = widthCode P t wx wz := by
+  induction t with
+  | leaf => intro _ _; rfl
+  | bands => intro _ _; rfl
+  | node band arity children ih =>
+      intro wx wz
+      simp only [widthCodeF, widthCode]
+      cases hT : P.tableAt band with
+      | none => rfl
+      | some T =>
+          simp only [litsOf_getD hT, forceN_eq, widthL_ofTable, forceNs_eq]
+          by_cases h : arity = q T.k ∧ nextWidthBy P.widthRule T.ops wx wz < max wx wz
+          · rw [if_pos h, if_pos h]
+            congr 2
+            apply List.map_congr_left
+            intro l _
+            have hl : l.val < q T.k := h.1 ▸ l.isLt
+            have hget : ((List.range (q T.k)).map
+                (cpWidthL T (TableRows.ofTable T) (nextWidthBy P.widthRule T.ops wx wz) wx wz)).getD l.val
+                  (nextWidthBy P.widthRule T.ops wx wz) = checkpointWidth P.widthRule T wx wz l.val := by
+              rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hl]
+              exact cpWidthL_ofTable _ _ _ _ _
+            rw [hget, ih]
+          · rw [if_neg h, if_neg h]
+
 end Tree
 end Shor
 
 #print axioms Shor.Tree.peakNeedF_eq
 #print axioms Shor.Tree.signedPhaseProductQubitsF
+#print axioms Shor.Tree.widthCodeF_eq
