@@ -7,6 +7,8 @@ import ForShor.ShorVerification.Implementation.Lowerer.Shor.Correctness
 import ForShor.ShorVerification.Implementation.Lowerer.Reference.Main
 import ForShor.ShorVerification.Implementation.Lowerer.Forest
 import ForShor.ShorVerification.Implementation.Lowerer.Facts
+import ForShor.ShorVerification.Implementation.Lowerer.Balanced
+import ForShor.ShorVerification.Implementation.Lowerer.Readout.Reference
 
 /-!
 # Axiom audit for the abstract-lowerer chain
@@ -83,3 +85,15 @@ open Shor
 #print axioms PhaseProductLowerer.treeFacts
 #print axioms Tree.cSignedPhaseProductPeak
 #print axioms PhaseProductLowerer.bands_obligations
+
+-- The balanced split through a lowerer (`Balanced.lean`)
+#print axioms PhaseProductLowerer.Balanced.balance_ok
+#print axioms PhaseProductLowerer.Balanced.balance_correct
+#print axioms PhaseProductLowerer.Balanced.lowerGate_balance_correctness
+#print axioms PhaseProductLowerer.Balanced.balance_ofPolicy
+
+-- The semiclassical readout through a lowerer (`Readout/`)
+#print axioms PhaseProductLowerer.lowerM_eval
+#print axioms PhaseProductLowerer.ofPolicy_lowerM
+#print axioms PhaseProductLowerer.semiclassical_lowerM_eval
+#print axioms PhaseProductLowerer.Reference.referenceSemiclassicalLow_success
