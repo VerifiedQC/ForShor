@@ -59,6 +59,18 @@ def attestSelections : Json :=
           (_root_.Shor.PrimitiveSynthesis.attest _root_.TreePolicySubmission.resolvedPrimitive .pp
             (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved)))))
 
+/-- For a palette with a point other than `0`, `∞`, `±2^e`, `±1/2^e`: what `board_tables`
+(`TreePolicyCheck.lean`) kernel-checked. A dyadic palette gets no key, so its document is unchanged. -/
+def boardTables (s : ShorTreeSubmission) : Json :=
+  if _root_.Shor.Board.allDyadic s.policy then Json.mkObj [] else
+    Json.mkObj [("board_tables", Json.mkObj [
+      ("point_rule", Json.str (_root_.Shor.Board.pointRuleLabel s.policy)),
+      ("theorem", Json.str "TreePolicySubmission.board_tables"),
+      ("statement", Json.str "Shor.Board.tableObligation (Shor.ShorTreeSubmission.policy TreePolicySubmission.policy) = true"),
+      ("checks", Json.str
+        "every band's table passes STO's per-table contract without validPoint? \
+         (Shor.Board.tableObligation_iff, Shor.Board.tableCheckGeneral_iff_framework), by decide +kernel")])]
+
 /-- `document` with the keys of `extra` appended, in `jObject`'s format. The printed document is
 left byte for byte as `document` prints it up to its closing brace. -/
 def withKeys (doc : String) (extra : Json) : String :=
@@ -83,7 +95,7 @@ def main (args : List String) : IO UInt32 := do
         | .error e =>
             IO.eprintln e
             return 2
-  let mut extra := attestSelections
+  let mut extra := attestSelections.mergeObj (boardTables s)
   if _root_.TreePolicySubmission.resolvedComparator == .hrsPPHybrid then
     match _root_.Shor.IR.HRSHybrid.lowererExtension
         _root_.TreePolicySubmission.resolvedHybridApproxCT _root_.TreePolicySubmission.resolvedHybridStep3

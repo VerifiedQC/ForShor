@@ -5,6 +5,7 @@ import ForShor.ShorVerification.Implementation.PhaseProduct.Tree
 import ForShor.ShorVerification.Implementation.PhaseProduct.TreeControlled
 import ForShor.ShorVerification.Submission.TreeCorrect
 import ForShor.ShorVerification.Submission.OptIn
+import ForShor.ShorVerification.Submission.BoardCheck
 
 /-!
 # The acceptance check for a tree submission
@@ -279,6 +280,20 @@ theorem catalytic_step_primitive :
 #assert_axioms _root_.TreePolicySubmission.hybrid_step3_needs_hybrid
 #assert_axioms _root_.TreePolicySubmission.comparator_catalytic_step
 #assert_axioms _root_.TreePolicySubmission.catalytic_step_primitive
+
+/-! ## The palette's tables
+
+A tree has no width-keyed chain, so the board's check of its bands is the per-table part
+(`Shor.Board.tableObligation`, `BoardCheck.lean`): `true` outright when every point of every band is
+dyadic (STO's mirror then checks the tables, as for a band policy), and otherwise STO's per-table
+contract without its point clause on every band (`Shor.Board.tableObligation_iff`,
+`Shor.Board.tableCheckGeneral_iff_framework`), decided here. The tree's own widths, per call, are
+kernel-checked in a generated module (`Shor.Tree.widthCode`). -/
+theorem board_tables :
+    Shor.Board.tableObligation (_root_.Shor.ShorTreeSubmission.policy _root_.TreePolicySubmission.policy) = true := by
+  decide +kernel
+
+#assert_axioms _root_.TreePolicySubmission.board_tables
 
 /-- The palette is admissible: exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible
