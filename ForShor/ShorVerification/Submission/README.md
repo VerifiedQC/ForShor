@@ -86,7 +86,7 @@ def submittedFullRunDesign : Shor.FullRunDesign := Shor.FullRunDesign.quotientCa
 What `lake build PolicySubmission` refuses, as kernel-checked theorems in `PolicyCheck.lean`:
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
 design body on the reference topology (the QFT backend axis, catalytic phase-product steps
-`stepN := some (.catalytic ceiling)`, or rotation-fallback backends); a full-run design (or the HRS-PP-hybrid comparator)
+`stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design (or the HRS-PP-hybrid comparator)
 together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
 deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
 gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
@@ -94,6 +94,28 @@ a full run is priced on the semiclassical readout, which has no exponent registe
 as a number and printed in lowest terms: `250e-6` is `25e-5`. What the executable refuses, because it depends on flags: a full-run
 design needs `--balanced --readout submitted`; a non-default primitive needs `--balanced` or `--exact-widths`;
 neither works with `--width-table`.
+
+**Synthesis methods.** Every synthesised rotation has a method, `Shor.RotationBackend` (also named
+`Shor.SynthesisMethod`): `rossSelinger` (the board formula, the default), `fallback` (KLMPP fallback
+synthesis), `mixedFallback` (KLMPP mixed fallback) or `direct` (a certified Ross–Selinger word per
+angle). A full-run design sets them with the global `synthesis` field, per QFT family with
+`dataRotations`/`workRotations`/`scratchRotations`/`comparatorRotations`, and per step with
+`step1`/`step2`/`step4`/`step5`; a per-site field overrides the global one. For example:
+
+```lean
+def submittedFullRunDesign : Shor.FullRunDesign := { synthesis := some .mixedFallback, step2 := some .direct }
+```
+
+Such a design is declared as its body (`FullRunDesign.jsonWithSynthesis`): `rotation_backend` inside a
+family object, `phase_product.<step>.backend` and `synthesis.global`. Refused at build time: a method on
+`exponentRotations` (the semiclassical full run has no exponent QFT), a method on a catalytic family
+(no synthesised rotation), a selective kick or a catalytic step beside a method, and any multiplier
+topology other than the reference one. Beside the HRS-PP-hybrid every method is offered at the hybrid's
+own sites: the global method, the families' methods (the comparator family included) and the steps'
+methods, which there name the hybrid's own Step 1, 2, 4 and 5 phase products. The consumer prices
+`fallback` and `mixedFallback` by the engine's KLMPP mean-T laws and `direct` by its measured mean T per
+angle (upper 95%); the two fallback methods add one measured ancilla to the peak, and mixed fallback
+needs fresh random draws at every site on every shot.
 
 Each optional declaration is read as its kernel value, not by name, so a compiled-code attribute cannot make
 the printed selection differ from the one the build-time rules judged.

@@ -260,19 +260,23 @@ a quotient-stream run on reference-topology numbers. Each guard names the axis i
 #guard (({ multiplier := .quotientStream, data := some apxCatalytic } : FullRunDesign)).body?
   == none
 #guard (({ multiplier := .splitCompare, data := some apxCatalytic } : FullRunDesign)).body? == none
--- A `fallback` rotation backend on data/work/scratch/comparator now serializes (inside the
--- family's object, `jsonWithRotations`); a catalytic family with one is refused by `PolicyCheck`'s
--- `fallbackNotCatalytic` instead. An explicit Ross-Selinger rotation backend still does not.
+-- A synthesis method on a family (data/work/scratch/comparator), on a step or globally serializes
+-- (the synthesis body, §9b); a catalytic family with one is refused by `PolicyCheck`'s
+-- `fallbackNotCatalytic` instead. An explicit Ross-Selinger method is serialized too: under a global
+-- method it is an override.
 #guard (({ data := some apxCatalytic, dataRotations := some .fallback } : FullRunDesign)).body?.isSome
-#guard (({ workRotations := some .rossSelinger } : FullRunDesign)).body? == none
+#guard (({ workRotations := some .rossSelinger } : FullRunDesign)).body?.isSome
 #guard (({ scratchRotations := some .fallback } : FullRunDesign)).body?.isSome
-#guard (({ scratchRotations := some .fallback, workRotations := some .rossSelinger } : FullRunDesign)).body? == none
-#guard (({ scratchRotations := some .fallback, step2 := some .rossSelinger } : FullRunDesign)).body? == none
+#guard (({ scratchRotations := some .fallback, workRotations := some .rossSelinger } : FullRunDesign)).body?.isSome
+#guard (({ scratchRotations := some .fallback, step2 := some .rossSelinger } : FullRunDesign)).body?.isSome
 #guard (({ multiplier := .quotientStream, scratchRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ multiplier := .quotientStream, synthesis := some .mixedFallback } : FullRunDesign)).body? == none
 #guard (({ exponentRotations := some .fallback } : FullRunDesign)).body? == none
-#guard (({ step1 := some .fallback } : FullRunDesign)).body? == none
-#guard (({ step2 := some .fallback } : FullRunDesign)).body? == none
+#guard (({ exponentRotations := some .direct, synthesis := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step1 := some .fallback } : FullRunDesign)).body?.isSome
+#guard (({ step2 := some .mixedFallback } : FullRunDesign)).body?.isSome
 #guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ step4 := some .selectiveKick, synthesis := some .direct } : FullRunDesign)).body? == none
 -- The semiclassical readout the full run is priced on has no exponent register, so an exponent
 -- choice would attest something that cannot take effect.
 #guard (({ exponent := some exactDirect } : FullRunDesign)).body? == none
@@ -289,6 +293,46 @@ a quotient-stream run on reference-topology numbers. Each guard names the axis i
 #guard (({ data := some apxCatalytic } : FullRunDesign)).coherentBody? == none
 #guard FullRunDesign.reference.coherentBody? == none
 #guard FullRunDesign.qualified.all fun p => p.1.coherentBody?.isNone
+
+/-! ## 9b. The synthesis body
+
+Synthesis methods on the reference topology serialize through `jsonWithSynthesis`: a family's
+`rotation_backend` inside its object, each step's method under `phase_product`, and the global
+method under `synthesis`. Each guard pins the compressed bytes, so it catches a renamed label (the
+consumer reads `RotationBackend.label`), a key emitted in the wrong place, and a synthesis design
+serialized by `json`, which would drop the method and price the default. -/
+#guard (({ synthesis := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some "{\"qft\":{},\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"fallback\"}}"
+#guard (({ data := some exactDirect, dataRotations := some .mixedFallback } : FullRunDesign)).body?.map
+    Lean.Json.compress
+  == some ("{\"qft\":{\"data\":{\"backend\":\"ross_selinger\","
+     ++ "\"rotation_backend\":\"mixed_fallback\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ comparatorRotations := some .direct } : FullRunDesign)).body?.map Lean.Json.compress
+  == some "{\"qft\":{\"comparator\":{\"rotation_backend\":\"direct\"}},\"schema\":\"forshor.design-local/v1\"}"
+#guard (({ step1 := some .fallback, step5 := some .rossSelinger, synthesis := some .direct } :
+    FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step1\":{\"backend\":\"fallback\"},"
+     ++ "\"step5\":{\"backend\":\"ross_selinger\"}},\"qft\":{},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"direct\"}}")
+-- a rotation-fallback design is serialized exactly as the rotation body serialized it
+#guard (({ dataRotations := some .fallback, comparatorRotations := some .fallback } : FullRunDesign)).body?.map
+    Lean.Json.compress
+  == some (({ dataRotations := some .fallback, comparatorRotations := some .fallback } : FullRunDesign)).jsonWithRotations.compress
+-- a QFT-only design is still serialized by `json`; a global method is never serialized away
+#guard (({ data := some apxCatalytic } : FullRunDesign)).body?.map Lean.Json.compress
+  == some (FullRunDesign.json { data := some apxCatalytic }).compress
+#guard !(({ data := some apxCatalytic, synthesis := some .fallback } : FullRunDesign)).bodyAdmissible
+#guard !(({ exponent := some exactDirect, synthesis := some .fallback } : FullRunDesign)).exponentOnly
+-- a step construction is not a method
+#guard PhaseBackend.selectiveKick.method? == none
+#guard (PhaseBackend.catalytic ceil).method? == none
+#guard PhaseBackend.fallback.method? == some .fallback
+#guard PhaseBackend.direct.method? == some .direct
+#guard PhaseBackend.mixedFallback.method? == some .mixedFallback
+#guard RotationBackend.mixedFallback.label == "mixed_fallback" && RotationBackend.direct.label == "direct"
+#guard RotationBackend.isMethod (some .direct) && !RotationBackend.isMethod (some .rossSelinger)
+  && !RotationBackend.isMethod none
 
 /-! Every one of the seven non-reference qualified bundles selects a topology, so NONE of them is
 body-serializable: all seven stay on the profile path. Catches a `qftOnly` that ignores the
@@ -381,8 +425,9 @@ writing a selective kick into the body (`body?` carries catalytic steps only, §
 A step set to `.catalytic` is serialized under `phase_product`, beside the QFT families, with the
 ceiling spelled `<units>e-<scale>` in lowest terms like every other ceiling. An explicit
 `.rossSelinger` step is the default, so it is omitted: explicit default equals omission.
-Every other phase-product route stays refused (`body? = none`), and so does every non-reference
-topology and every rotation backend (the `comparator` family's included).
+Every other phase-product construction stays refused (`body? = none`), and so does every
+non-reference topology, and every synthesis method beside a catalytic step (the `comparator` family's
+included); a step synthesis method without a catalytic step is the synthesis body's (§9b).
 -/
 private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
 private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by decide⟩
@@ -406,9 +451,10 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
      ++ "\"step5\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
      ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
 
--- refusals that must stay
-#guard (({ step2 := some .fallback } : FullRunDesign)).body? == none
+-- refusals that must stay (a step synthesis method is the synthesis body's, §9b)
+#guard (({ step2 := some .fallback } : FullRunDesign)).body?.isSome
 #guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), step4 := some .selectiveKick } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), step1 := some .fallback } : FullRunDesign)).body? == none
 #guard (({ multiplier := .splitCompare, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none

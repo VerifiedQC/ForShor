@@ -100,9 +100,13 @@ its rotation. Steps 1 and 5 are out of its scope (controlled, round-dependent an
 defaults, so `.selectiveKick` is `.selectiveKick {}`.
 
 `catalytic` carries the step's declared error ceiling, in the same exact form as a QFT family's
-ceiling; it is compared as a number, so `250e-6` equals `25e-5`. -/
+ceiling; it is compared as a number, so `250e-6` equals `25e-5`.
+
+`rossSelinger`, `fallback`, `direct` and `mixedFallback` are synthesis methods for the step's own
+rotations (`PhaseBackend.method?`); `selectiveKick` and `catalytic` are constructions. -/
 inductive PhaseBackend where
   | rossSelinger | fallback | selectiveKick (kick : SelectiveKick := {}) | catalytic (ceiling : ErrorCeiling)
+  | direct | mixedFallback
   deriving BEq
 
 /-- The step's backend is a selective kick, whatever its parameters. -/
@@ -115,18 +119,45 @@ def PhaseBackend.kickBitsOffered : Option PhaseBackend → Bool
   | some (.selectiveKick k) => 4 ≤ k.maxGradientBits && k.maxGradientBits ≤ 32
   | _ => true
 
-/-- How a QFT family's synthesised rotations are synthesised. `fallback` is the KLMPP 2023 fallback
-synthesis (a projective-rotation word, one measured ancilla, and a classically controlled fallback
-word on failure): the circuit is unchanged, its T is an expectation, and it applies only where a
-rotation is uncontrolled after its And, which is how every board rotation is built. -/
+/-- How a site's synthesised rotations are synthesised: a QFT family's (`<family>Rotations`), a
+phase-product step's (through `PhaseBackend.method?`) or every site's (the global `synthesis`).
+
+* `rossSelinger`: the board's formula (the default).
+* `fallback`: KLMPP 2023 fallback synthesis (a projective-rotation word, one measured ancilla, and a
+  classically controlled fallback word on failure); its T is an expectation.
+* `mixedFallback`: KLMPP 2023 mixed fallback, a random mixture of fallback protocols drawn afresh at
+  every site on every shot; its T is an expectation.
+* `direct`: a certified Ross–Selinger word per angle, priced by its measured mean T per angle.
+
+The circuit is unchanged; the two fallback methods are channels with one measured ancilla, and apply
+only where a rotation is uncontrolled after its And, which is how every board rotation is built. -/
 inductive RotationBackend where
-  | rossSelinger | fallback
+  | rossSelinger | fallback | direct | mixedFallback
   deriving BEq
 
-/-- The consumer's `rotation_backend` label. -/
+/-- The synthesis-method name. It is `RotationBackend`, not a second type. -/
+abbrev SynthesisMethod := RotationBackend
+
+/-- The consumer's `rotation_backend` / step `backend` / `synthesis.global` label. -/
 def RotationBackend.label : RotationBackend → String
   | .rossSelinger => "ross_selinger"
   | .fallback => "fallback"
+  | .direct => "direct"
+  | .mixedFallback => "mixed_fallback"
+
+/-- The value is a synthesis method other than the default (`fallback`, `direct`, `mixedFallback`). -/
+def RotationBackend.isMethod : Option RotationBackend → Bool
+  | some .fallback | some .direct | some .mixedFallback => true
+  | _ => false
+
+/-- The synthesis method a step backend names, or `none` for a construction (`selectiveKick`,
+`catalytic`). -/
+def PhaseBackend.method? : PhaseBackend → Option RotationBackend
+  | .rossSelinger => some .rossSelinger
+  | .fallback => some .fallback
+  | .direct => some .direct
+  | .mixedFallback => some .mixedFallback
+  | _ => none
 
 /-- A typed full-run selection, separate from the table policy and standalone synthesis.
     The submitter *declares* the choice: this repository checks its type and which combinations it
@@ -156,6 +187,11 @@ structure FullRunDesign where
   /-- The rotation backend of the `comparator` family. Like `comparator`, it names a site only
       with `submittedComparator := .hrsPPHybrid`. Last, and `none` by default. -/
   comparatorRotations : Option RotationBackend := none
+  /-- The global synthesis method: every synthesised rotation of the run that no per-site field
+      names takes it (the readout's feed-forward phases and a catalyst's preparation included;
+      beside the HRS-PP-hybrid, every rotation of the hybrid that its family fields do not name).
+      Last, and `none` by default, so every existing value and serialization is unchanged. -/
+  synthesis : Option RotationBackend := none
   deriving BEq
 
 /-- No selection at all. For the consumer this is "no compiled selection", *not* an empty
@@ -227,8 +263,8 @@ Only the QFT BACKEND AXIS and catalytic phase-product steps are serialized -- th
 deliberately NOT emitted, because the consumer refuses both by name
 (`evaluation/export_v2/full_run_design.py`: the topology gate and the `rotation_backend`
 refusal), and no other phase-product route is carried either. Emitting them would turn a
-priceable design into a refusal. (A rotation-fallback design is the one exception: it has its own
-body, `jsonWithRotations` below.)
+priceable design into a refusal. (A synthesis design is the one exception: it has its own body,
+`jsonWithSynthesis` below, which the consumer splits off and prices.)
 -/
 
 /-- The QFT backend axis alone: no multiplier topology, no per-family rotation backend, no
@@ -248,13 +284,13 @@ def FullRunDesign.qftOnly (d : FullRunDesign) : Bool :=
     && d.dataRotations.isNone && d.workRotations.isNone
     && d.scratchRotations.isNone && d.exponentRotations.isNone
     && d.step1.isNone && d.step2.isNone && d.step4.isNone && d.step5.isNone
-    && d.comparatorRotations.isNone
+    && d.comparatorRotations.isNone && d.synthesis.isNone
 
 /-- A step the body can carry: unset, the default route (omitted from the body, since an explicit
     default equals omission), or a catalytic step with its declared ceiling. -/
 def PhaseBackend.bodyAdmissible : Option PhaseBackend → Bool
   | none | some .rossSelinger | some (.catalytic _) => true
-  | some .fallback | some (.selectiveKick _) => false
+  | some .fallback | some (.selectiveKick _) | some .direct | some .mixedFallback => false
 
 /-- `qftOnly` with the four phase-product step conjuncts relaxed from "unset" to "unset, default
     or catalytic". Everything else the body cannot carry stays refused: the multiplier topology,
@@ -263,6 +299,7 @@ def FullRunDesign.qftOnlyExceptSteps (d : FullRunDesign) : Bool :=
   d.multiplier == .reference && d.exponent.isNone
     && d.dataRotations.isNone && d.workRotations.isNone
     && d.scratchRotations.isNone && d.exponentRotations.isNone && d.comparatorRotations.isNone
+    && d.synthesis.isNone
     && PhaseBackend.bodyAdmissible d.step1 && PhaseBackend.bodyAdmissible d.step2
     && PhaseBackend.bodyAdmissible d.step4 && PhaseBackend.bodyAdmissible d.step5
 
@@ -331,7 +368,7 @@ explicit `rossSelinger` rotation backend is not serialized (it stays refused as 
 def RotationBackend.absentOrFallback : Option RotationBackend → Bool
   | none => true
   | some .fallback => true
-  | some .rossSelinger => false
+  | some _ => false
 
 /-- Every family that can carry a rotation backend in a body, with its QFT choice and its backend,
 in the serializer's key order. -/
@@ -369,11 +406,59 @@ def FullRunDesign.jsonWithRotations (d : FullRunDesign) : Json :=
     ("qft", Json.mkObj (d.rotationFamilies.filterMap fun (name, q, r) =>
       (FullRunDesign.familyJson q r).map fun v => (name, v)))]
 
+/-! ## The synthesis body
+
+A design that chooses synthesis methods -- the global `synthesis`, a QFT family's rotation backend, or
+a step's synthesis method -- on the reference topology, with no exponent family or exponent
+rotations and no step construction (`selectiveKick`, `catalytic`), is serialized as the rotation body
+(`rotation_backend` inside each family object) plus `"phase_product": {"<step>": {"backend": "<method>"}}`
+for each step that names a method and `"synthesis": {"global": "<method>"}` when the global method is
+set. Every explicitly set method is serialized, `rossSelinger` included: under a global method an
+explicit `rossSelinger` at a site is an override. A rotation-fallback design (`fallbackOnly`) is
+serialized byte for byte as `jsonWithRotations` serialized it. -/
+
+/-- Some synthesis field is set. -/
+def FullRunDesign.anySynthesis (d : FullRunDesign) : Bool :=
+  d.synthesis.isSome || d.dataRotations.isSome || d.workRotations.isSome
+    || d.scratchRotations.isSome || d.exponentRotations.isSome || d.comparatorRotations.isSome
+    || d.step1.isSome || d.step2.isSome || d.step4.isSome || d.step5.isSome
+
+/-- A step the synthesis body can carry: unset, or a synthesis method. -/
+def PhaseBackend.synthesisAdmissible : Option PhaseBackend → Bool
+  | none => true
+  | some b => b.method?.isSome
+
+/-- The design chooses synthesis methods and nothing the body cannot carry: the reference topology,
+no `exponent` family, no exponent rotations (the semiclassical readout has no exponent QFT), every set
+step a synthesis method, and some synthesis field set. -/
+def FullRunDesign.synthesisOnly (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference && d.exponent.isNone && d.exponentRotations.isNone
+    && PhaseBackend.synthesisAdmissible d.step1 && PhaseBackend.synthesisAdmissible d.step2
+    && PhaseBackend.synthesisAdmissible d.step4 && PhaseBackend.synthesisAdmissible d.step5
+    && d.anySynthesis
+
+/-- The steps, in the consumer's key order. -/
+def FullRunDesign.steps (d : FullRunDesign) : List (String × Option PhaseBackend) :=
+  [("step1", d.step1), ("step2", d.step2), ("step4", d.step4), ("step5", d.step5)]
+
+/-- The synthesis body: the rotation body, the steps' methods under `phase_product`, and the global
+method under `synthesis`. -/
+def FullRunDesign.jsonWithSynthesis (d : FullRunDesign) : Json :=
+  let steps : List (String × Json) := d.steps.filterMap fun (name, b) =>
+    (b.bind PhaseBackend.method?).map fun m => (name, Json.mkObj [("backend", Json.str m.label)])
+  let global : List (String × Json) := match d.synthesis with
+    | some m => [("synthesis", Json.mkObj [("global", Json.str m.label)])]
+    | none => []
+  Json.mkObj ([("schema", Json.str "forshor.design-local/v1"),
+    ("qft", Json.mkObj (d.rotationFamilies.filterMap fun (name, q, r) =>
+      (FullRunDesign.familyJson q r).map fun v => (name, v)))]
+    ++ (if steps.isEmpty then [] else [("phase_product", Json.mkObj steps)]) ++ global)
+
 /-- The body to declare for an unlabelled selection, or `none` when the design sets an axis
-    `json` does not serialize (a rotation-fallback design is serialized by `jsonWithRotations`). The caller refuses on `none`; it must never serialize the design
-    anyway, and must never fall back to the reference price. -/
+    neither `json` nor `jsonWithSynthesis` serializes. The caller refuses on `none`; it must never
+    serialize the design anyway, and must never fall back to the reference price. -/
 def FullRunDesign.body? (d : FullRunDesign) : Option Json :=
-  if d.bodyAdmissible then some d.json else if d.fallbackOnly then some d.jsonWithRotations else none
+  if d.bodyAdmissible then some d.json else if d.synthesisOnly then some d.jsonWithSynthesis else none
 
 /-- With no rotation backend and no phase-product step set, the rotation body is the QFT body, byte
 for byte. -/
@@ -382,7 +467,7 @@ theorem FullRunDesign.jsonWithRotations_eq_json (d : FullRunDesign)
     (h₄ : d.exponentRotations = none) (h₅ : d.comparatorRotations = none)
     (h₆ : d.step1 = none) (h₇ : d.step2 = none) (h₈ : d.step4 = none) (h₉ : d.step5 = none) :
     d.jsonWithRotations = d.json := by
-  obtain ⟨m, data, work, scratch, exponent, dr, wr, sr, er, s1, s2, s4, s5, comparator, cr⟩ := d
+  obtain ⟨m, data, work, scratch, exponent, dr, wr, sr, er, s1, s2, s4, s5, comparator, cr, syn⟩ := d
   simp only at h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉
   subst h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉
   cases data <;> cases work <;> cases scratch <;> cases exponent <;> cases comparator <;> rfl
@@ -390,7 +475,7 @@ theorem FullRunDesign.jsonWithRotations_eq_json (d : FullRunDesign)
 /-- `qftOnly` implies `bodyAdmissible`: every step conjunct `isNone` is relaxed to `bodyAdmissible`. -/
 theorem FullRunDesign.bodyAdmissible_of_qftOnly (d : FullRunDesign) (h : d.qftOnly = true) :
     d.bodyAdmissible = true := by
-  obtain ⟨m, data, work, scratch, exponent, dr, wr, sr, er, s1, s2, s4, s5, comparator, cr⟩ := d
+  obtain ⟨m, data, work, scratch, exponent, dr, wr, sr, er, s1, s2, s4, s5, comparator, cr, syn⟩ := d
   cases s1 <;> cases s2 <;> cases s4 <;> cases s5 <;>
     simp_all [FullRunDesign.qftOnly, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
       PhaseBackend.bodyAdmissible]
@@ -408,29 +493,30 @@ theorem FullRunDesign.multiplier_of_body?_isSome (d : FullRunDesign) (h : d.body
   | splitCompare =>
     have hq : d.bodyAdmissible = false := by
       unfold FullRunDesign.bodyAdmissible FullRunDesign.qftOnlyExceptSteps; rw [hm]; rfl
-    have hf : d.fallbackOnly = false := by unfold FullRunDesign.fallbackOnly; rw [hm]; rfl
+    have hf : d.synthesisOnly = false := by unfold FullRunDesign.synthesisOnly; rw [hm]; rfl
     simp [FullRunDesign.body?, hq, hf] at h
   | quotientStream =>
     have hq : d.bodyAdmissible = false := by
       unfold FullRunDesign.bodyAdmissible FullRunDesign.qftOnlyExceptSteps; rw [hm]; rfl
-    have hf : d.fallbackOnly = false := by unfold FullRunDesign.fallbackOnly; rw [hm]; rfl
+    have hf : d.synthesisOnly = false := by unfold FullRunDesign.synthesisOnly; rw [hm]; rfl
     simp [FullRunDesign.body?, hq, hf] at h
 
-/-- No body carries a Step 2 phase-product backend other than the default route or a catalytic step
-(`fallback`, `selectiveKick`), so such a step backend is never serialized and never priced as if it
-were absent. -/
+/-- No body carries a Step 2 construction other than a catalytic step (`selectiveKick`), so such a
+step backend is never serialized and never priced as if it were absent. A Step 2 synthesis method
+(`fallback`, `direct`, `mixedFallback`) is carried by the synthesis body. -/
 theorem FullRunDesign.body?_eq_none_of_step2 (d : FullRunDesign) (v : PhaseBackend)
-    (hv : d.step2 = some v) (h : PhaseBackend.bodyAdmissible (some v) = false) :
+    (hv : d.step2 = some v) (h : PhaseBackend.bodyAdmissible (some v) = false)
+    (hm : v.method? = none) :
     d.body? = none := by
   simp [FullRunDesign.body?, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
-    FullRunDesign.fallbackOnly, hv, h]
+    FullRunDesign.synthesisOnly, PhaseBackend.synthesisAdmissible, hv, h, hm]
 
 /-- No body carries an exponent rotation backend (the full run has no exponent QFT). -/
 theorem FullRunDesign.body?_eq_none_of_exponentRotations (d : FullRunDesign)
     (h : d.exponentRotations.isSome = true) : d.body? = none := by
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp h
   simp [FullRunDesign.body?, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
-    FullRunDesign.fallbackOnly, hv]
+    FullRunDesign.synthesisOnly, hv]
 
 /-- The design sets the `exponent` QFT family and nothing else: the reference multiplier topology,
     no other family, no rotation backend, no phase step. On the coherent readout the exponent
@@ -443,7 +529,7 @@ def FullRunDesign.exponentOnly (d : FullRunDesign) : Bool :=
     && d.data.isNone && d.work.isNone && d.scratch.isNone && d.comparator.isNone
     && d.dataRotations.isNone && d.workRotations.isNone
     && d.scratchRotations.isNone && d.exponentRotations.isNone && d.comparatorRotations.isNone
-    && d.step1.isNone && d.step2.isNone && d.step4.isNone && d.step5.isNone
+    && d.step1.isNone && d.step2.isNone && d.step4.isNone && d.step5.isNone && d.synthesis.isNone
 
 /-- The body for an exponent-only design, declared beside the coherent readout only (the caller
     passes the readout). Disjoint from `body?`, which is `none` whenever `exponent` is set, so a

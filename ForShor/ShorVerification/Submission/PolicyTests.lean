@@ -304,8 +304,14 @@ private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base"
   == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{\"data\":"
      ++ "{\"backend\":\"catalytic\",\"target\":\"exact\"}},\"schema\":\"forshor.design-local/v1\"},"
      ++ "\"schema\":\"forshor.full-run-selection/v1\"}}"
+-- a synthesis design carries the synthesis body: the global method under `synthesis`
+#guard (attestFullRun { synthesis := some .mixedFallback } base).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"mixed_fallback\"}},"
+     ++ "\"schema\":\"forshor.full-run-selection/v1\"}}"
 -- an unattestable selection adds nothing; `PolicyCheck.fullRun_attestable` refuses it at build time
-#guard (attestFullRun { step1 := some .fallback } base).compress == base.compress
+#guard (attestFullRun { step4 := some .selectiveKick } base).compress == base.compress
+#guard (attestFullRun { exponentRotations := some .fallback } base).compress == base.compress
 -- An exponent-only design carries its body beside the coherent readout, and nothing beside the
 -- semiclassical one (the default argument, so every earlier shape above is unchanged)
 #guard (attestFullRun { exponent := some ⟨.catalytic, .exact⟩ } base .coherent).compress
@@ -375,8 +381,13 @@ private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide�
 #guard attestable FullRunDesign.quotientExact
 #guard attestable { data := some ⟨.catalytic, .exact⟩ }
 #guard !attestable { exponent := some ⟨.rossSelinger, .exact⟩ }
-#guard !attestable { step1 := some .fallback }
+#guard attestable { step1 := some .fallback }
+#guard attestable { synthesis := some .direct }
+#guard attestable { data := some ⟨.catalytic, .exact⟩, synthesis := some .fallback, step2 := some .rossSelinger }
 #guard !attestable { step4 := some .selectiveKick }
+#guard !attestable { step4 := some .selectiveKick, synthesis := some .fallback }
+#guard !attestable { exponentRotations := some .mixedFallback }
+#guard !attestable { multiplier := .splitCompare, synthesis := some .fallback }
 #guard attestable { step2 := some (.catalytic ceil1e3) }
 #guard attestable { step2 := some .rossSelinger }
 #guard !attestable { multiplier := .splitCompare, step2 := some (.catalytic ceil1e3) }
@@ -415,19 +426,19 @@ example : attestableOn { exponent := some ⟨.catalytic, .exact⟩ } .coherent =
 example : semiclassicalOnly { exponent := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_semiclassical_check
 
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestable { exponent := some ⟨.rossSelinger, .exact⟩ } = true := by
   full_run_attestable_check
 
 -- The exponent family beside the semiclassical readout stays refused, with the same rule
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestableOn { exponent := some ⟨.rossSelinger, .exact⟩ } .semiclassical = true := by
   full_run_attestable_check
 
 -- Beside the coherent readout, the exponent family with another family is not exponent-only
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_attestable_check
@@ -1179,8 +1190,7 @@ open Shor.ComparatorTests (allRules ceil25e5 ct85 offeredHybridMenu)
 
 def allRulesW18 (c : ComparatorChoice) (a : Option HybridApproxCT) (r : SubmissionReadout)
     (d : FullRunDesign) : Bool :=
-  allRules c a .inPlaceMultiply r .oneQubit .rossSelinger d && fallbackSteps d && fallbackExponent d &&
-    fallbackNotCatalytic d
+  allRules c a .inPlaceMultiply r .oneQubit .rossSelinger d && fallbackExponent d && fallbackNotCatalytic d
 
 /-- The names of the rules that refuse `d` (beside comparator `c`, approximate CT `a`, readout `r`). -/
 def refusedBy (c : ComparatorChoice) (a : Option HybridApproxCT) (r : SubmissionReadout) (d : FullRunDesign) :
@@ -1190,7 +1200,7 @@ def refusedBy (c : ComparatorChoice) (a : Option HybridApproxCT) (r : Submission
     ("R:cmp-family-without-hybrid", comparatorFamilyNeedsHybrid c d),
     ("R:cmp-multiplier", comparatorMultiplier c d),
     ("R:cmp-approx-ct-without-hybrid", approxCTNeedsHybrid c a),
-    ("R:fallback-step", fallbackSteps d), ("R:fallback-exponent", fallbackExponent d),
+    ("R:fallback-exponent", fallbackExponent d),
     ("R:fallback-catalytic", fallbackNotCatalytic d)].filter fun p => !p.2).map Prod.fst
 
 private def rsApx : QftChoice := ⟨.rossSelinger, .approximate ceil25e5⟩
@@ -1227,12 +1237,15 @@ def f13 : FullRunDesign := { multiplier := .quotientStream, dataRotations := som
 #guard refusedBy .hrsPPHybrid none .semiclassical f7 == ["R:fallback-catalytic"]
 #guard refusedBy .scratch none .semiclassical f8 == ["R:cmp-family-without-hybrid", "R:fallback-catalytic"]
 #guard refusedBy .hrsPPHybrid none .semiclassical f8 == ["R:fallback-catalytic"]
-#guard refusedBy .scratch none .semiclassical f9 == ["R:attestable", "R:fallback-step"]
-#guard refusedBy .hrsPPHybrid none .semiclassical f9 == ["R:attestable", "R:fallback-step"]
-#guard refusedBy .scratch none .semiclassical f10 == ["R:attestable", "R:fallback-step"]
-#guard refusedBy .hrsPPHybrid none .semiclassical f10 == ["R:attestable", "R:fallback-step"]
-#guard refusedBy .scratch none .semiclassical f11 == ["R:attestable"]
-#guard refusedBy .hrsPPHybrid none .semiclassical f11 == ["R:attestable"]
+-- a step's synthesis method is priced on that step's phase products: the reference multiplier's, or
+-- beside the hybrid the hybrid's own
+#guard refusedBy .scratch none .semiclassical f9 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical f9 == []
+#guard refusedBy .scratch none .semiclassical f10 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical f10 == []
+-- an explicit Ross-Selinger method is serialized (an override under a global method)
+#guard refusedBy .scratch none .semiclassical f11 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical f11 == []
 #guard refusedBy .scratch none .semiclassical f12 == []
 #guard refusedBy .hrsPPHybrid none .semiclassical f12 == ["R:cmp-scratch-family"]
 #guard refusedBy .scratch none .semiclassical f13 == ["R:attestable"]
@@ -1253,20 +1266,16 @@ def f13 : FullRunDesign := { multiplier := .quotientStream, dataRotations := som
 
 -- nothing accepted before is refused: the defaults, every qualified profile, the 44 offered hybrid designs
 #guard allRulesW18 .scratch none .coherent .reference && allRulesW18 .hrsPPHybrid none .coherent .reference
-#guard FullRunDesign.qualified.all fun p => fallbackSteps p.1 && fallbackExponent p.1 && fallbackNotCatalytic p.1
-#guard offeredHybridMenu.all fun (_, _, _, d) => fallbackSteps d && fallbackExponent d && fallbackNotCatalytic d
+#guard FullRunDesign.qualified.all fun p => fallbackExponent p.1 && fallbackNotCatalytic p.1
+#guard offeredHybridMenu.all fun (_, _, _, d) => fallbackExponent d && fallbackNotCatalytic d
 
 -- each new rule refuses with its own message
-/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackSteps): `fallback` as a phase-product step backend is not priced. The Step 2 fallback costing (export_v2/sampled_fallback.py) prices the signed product-bit Step 2 construction with certified fallback words, which is not the board's Step 2, and Steps 1, 4 and 5 have no costing contract. Remove the step backend; a QFT family's rotations can take `fallback` (dataRotations, workRotations, scratchRotations, comparatorRotations). -/
-#guard_msgs in
-example : fallbackSteps f9 = true := by fallback_step_check
-/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackExponent): a full run is priced on the semiclassical readout, which has no exponent QFT, so `exponentRotations := some .fallback` names no rotation. Remove it. -/
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackExponent): a full run is priced on the semiclassical readout, which has no exponent QFT, so a synthesis method on `exponentRotations` names no rotation. Remove it. -/
 #guard_msgs in
 example : fallbackExponent f5 = true := by fallback_exponent_check
-/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackNotCatalytic): a catalytic QFT family applies its kept phases as exact additions into the shared phase gradient, so it has no synthesised rotation for the fallback backend. Drop that family's rotation backend, or use the Ross-Selinger backend for the family. -/
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackNotCatalytic): a catalytic QFT family applies its kept phases as exact additions into the shared phase gradient, so it has no synthesised rotation for a synthesis method. Drop that family's rotation backend, or use the Ross-Selinger backend for the family. -/
 #guard_msgs in
 example : fallbackNotCatalytic f7 = true := by fallback_catalytic_check
-example : fallbackSteps f1 = true := by fallback_step_check
 example : fallbackExponent f3 = true := by fallback_exponent_check
 example : fallbackNotCatalytic f6 = true := by fallback_catalytic_check
 
@@ -1283,10 +1292,60 @@ example : fallbackNotCatalytic f6 = true := by fallback_catalytic_check
      ++ "\"rotation_backend\":\"fallback\",\"target\":\"approximate\"}},\"schema\":\"forshor.design-local/v1\"}")
 #guard (f4.body?.map Lean.Json.compress)
   == some "{\"qft\":{\"comparator\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}"
-#guard f5.body?.isNone && f9.body?.isNone && f10.body?.isNone && f11.body?.isNone && f13.body?.isNone
+#guard f5.body?.isNone && f13.body?.isNone
+-- a step method, an explicit Ross-Selinger method and a global method are carried by the synthesis body
+#guard (f9.body?.map Lean.Json.compress)
+  == some "{\"phase_product\":{\"step2\":{\"backend\":\"fallback\"}},\"qft\":{},\"schema\":\"forshor.design-local/v1\"}"
+#guard (f11.body?.map Lean.Json.compress)
+  == some "{\"qft\":{\"data\":{\"rotation_backend\":\"ross_selinger\"}},\"schema\":\"forshor.design-local/v1\"}"
 -- a design that sets no rotation backend: the body is the QFT body it always was
 #guard (({ data := some catApx } : FullRunDesign).body?.map Lean.Json.compress)
   == some (FullRunDesign.json { data := some catApx }).compress
+
+/-! The synthesis methods: `mixedFallback` and `direct` beside `fallback`, per family, per step and
+globally. Every method is offered at the HRS-PP-hybrid's sites: through the global field, the
+families' fields (the comparator family included) and the steps' fields, which beside the hybrid name
+the hybrid's own Step 1, 2, 4 and 5 phase products. -/
+
+def g1 : FullRunDesign := { synthesis := some .mixedFallback }
+def g2 : FullRunDesign := { synthesis := some .direct, comparatorRotations := some .fallback }
+def g3 : FullRunDesign := { dataRotations := some .direct, step4 := some .mixedFallback }
+def g4 : FullRunDesign := { data := some catApx, dataRotations := some .direct }
+def g5 : FullRunDesign := { comparatorRotations := some .mixedFallback, workRotations := some .direct }
+
+#guard refusedBy .scratch none .semiclassical g1 == [] && refusedBy .hrsPPHybrid none .semiclassical g1 == []
+#guard refusedBy .scratch none .semiclassical g2 == ["R:cmp-family-without-hybrid"]
+#guard refusedBy .hrsPPHybrid none .semiclassical g2 == []
+#guard refusedBy .scratch none .semiclassical g3 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical g3 == []
+#guard refusedBy .scratch none .semiclassical g4 == ["R:fallback-catalytic"]
+#guard refusedBy .hrsPPHybrid none .semiclassical g5 == []
+#guard refusedBy .scratch none .coherent g1 == ["R:semiclassical"]
+#guard [g1, g2, g3, g4, g5].all fun d =>
+  [ComparatorChoice.scratch, .hrsPPHybrid].all fun c =>
+    allRulesW18 c none .semiclassical d == (refusedBy c none .semiclassical d).isEmpty
+
+example : fallbackNotCatalytic g3 = true := by fallback_catalytic_check
+example : attestable g5 = true := by full_run_attestable_check
+
+-- the hybrid's own steps take every method, alone or under a global method; every rule holds
+def g6 : FullRunDesign := { step2 := some .fallback, step5 := some .mixedFallback }
+def g7 : FullRunDesign := { synthesis := some .direct, step1 := some .fallback, step2 := some .mixedFallback,
+                            step4 := some .direct, step5 := some .rossSelinger }
+def g8 : FullRunDesign := { comparator := some ⟨.catalytic, .exact⟩, step2 := some .direct, step5 := some .fallback }
+#guard [g6, g7, g8].all fun d => refusedBy .hrsPPHybrid none .semiclassical d == []
+example : allRulesW18 .hrsPPHybrid none .semiclassical g6 = true := by decide +kernel
+example : allRulesW18 .hrsPPHybrid none .semiclassical g7 = true := by decide +kernel
+example : allRulesW18 .hrsPPHybrid none .semiclassical g8 = true := by decide +kernel
+example : attestable g6 = true := by full_run_attestable_check
+-- the step bodies beside the hybrid are the synthesis body
+#guard (g6.body?.map Lean.Json.compress)
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"fallback\"},\"step5\":{\"backend\":\"mixed_fallback\"}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackNotCatalytic): a catalytic QFT family applies its kept phases as exact additions into the shared phase gradient, so it has no synthesised rotation for a synthesis method. Drop that family's rotation backend, or use the Ross-Selinger backend for the family. -/
+#guard_msgs in
+example : fallbackNotCatalytic g4 = true := by fallback_catalytic_check
 
 end Shor.FallbackTests
 
