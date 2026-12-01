@@ -4,6 +4,7 @@ import ForShor.ShorVerification.Submission.Audit
 import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.FullRunDesign
 import ForShor.ShorVerification.Framework.ComparatorChoice
+import ForShor.ShorVerification.Framework.AqftDriver
 import ForShor.ShorVerification.Submission.Correct
 import ForShor.ShorVerification.Submission.Score
 import ForShor.Emit.Reflect.Driver
@@ -268,8 +269,8 @@ A synthesis method (`RotationBackend`: `fallback`, `mixedFallback`, `direct`) re
 rotations of the site it names: a QFT family, a phase-product step, or every site (the global
 `synthesis` field, which beside the HRS-PP-hybrid reaches the comparator's own rotations too). A
 step's method names that step's phase products on whichever multiplier the run has: the reference
-multiplier's Step 1, 2, 4 or 5 product, or beside the HRS-PP-hybrid the hybrid's own Step 1, 2, 4
-and 5 products. The rules below refuse what a method cannot name. Each holds for the defaults and
+multiplier's Step 1, 2, 4 or 5 product, or beside the HRS-PP-hybrid the hybrid's own Step 1, 2 and 5
+products (Step 4: `comparatorStep4Method`). The rules below refuse what a method cannot name. Each holds for the defaults and
 for every qualified profile, so nothing that was accepted before is refused. -/
 
 /-- `R:fallback-exponent`. A full run is priced on the semiclassical readout, which has no exponent
@@ -282,6 +283,19 @@ gradient, so the family has no synthesised rotation for a synthesis method to sy
 def fallbackNotCatalytic (d : _root_.Shor.FullRunDesign) : Bool :=
   d.rotationFamilies.all fun (_, q, r) =>
     !(_root_.Shor.RotationBackend.isMethod r && q.any (·.backend == .catalytic))
+
+/-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid. The hybrid removes the
+scratch comparator's work x scratch product, which is the Step 4 phase product a step method names on the
+reference multiplier; the hybrid's own Step 4 products (the streamed comparator's two halves) are a
+different inventory, and wave 1 offers step methods beside the hybrid on Steps 1, 2 and 5 only. The
+explicit Ross-Selinger default is accepted; the global `synthesis` field and the QFT families' rotation
+fields are not step fields and are unaffected. -/
+def comparatorStep4Method (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || !_root_.Shor.RotationBackend.isMethod (d.step4.bind _root_.Shor.PhaseBackend.method?)
+
+open Lean Elab Tactic in
+elab "comparator_step4_method_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator := .hrsPPHybrid is refused together with a synthesis method on `step4` (Shor.OptIn.comparatorStep4Method): a Step 4 method names the scratch comparator's work x scratch product, which the hybrid removes, and the hybrid's own Step 4 products are a different inventory. Beside the hybrid, step methods take Steps 1, 2 and 5; the QFT families' rotations and the global `synthesis` field take a method too."
 
 open Lean Elab Tactic in
 elab "fallback_exponent_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -313,6 +327,13 @@ leaves; the two are not priced together. -/
 def catalyticStepPrimitive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
   p == .rossSelinger || !d.anyCatalyticStep
 
+/-- `R:primitive-global-synthesis`. `catalyticB2` re-synthesises every phase-product leaf rotation of
+the run as a kick into its phase gradient, and the global `synthesis` method names every other rotation
+of the run; the two are not priced together. A method on a QFT family or a phase-product step stays
+admitted: its sites stay Ross-Selinger rotations of the primitive's projection. -/
+def primitiveGlobalSynthesis (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  p == .rossSelinger || !_root_.Shor.RotationBackend.isMethod d.synthesis
+
 open Lean Elab Tactic in
 elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedComparator := .hrsPPHybrid is refused together with a catalytic phase-product step (Shor.OptIn.comparatorCatalyticStep): a catalytic step is priced on the reference multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own. Remove the catalytic step from submittedFullRunDesign, or keep the scratch comparator."
@@ -320,6 +341,10 @@ elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step."
+
+open Lean Elab Tactic in
+elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedPrimitive is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): the primitive re-synthesises every phase-product leaf rotation of the run, and the global `synthesis` field names every other rotation, so the two are not priced together. Name the QFT families and phase-product steps instead, or remove submittedPrimitive."
 
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -372,6 +397,94 @@ elab "scaled_route_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "step3_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedHybridStep3 := .flagCarry is refused (Shor.OptIn.step3NeedsHybrid): the flag-carry Step 3 is a Step 3 of the HRS-PP-hybrid comparator, and this policy keeps the scratch comparator. Remove submittedHybridStep3, or select submittedComparator := .hrsPPHybrid."
+
+/-! ### The approximate-QFT driver (`submittedAqftDriver`)
+
+One rule per refusal class, each true for omission and for the all-exact driver (`AqftDriver.canon`),
+so a policy that declares nothing is decided exactly as before. -/
+
+/-- The driver's roles that are approximated, after canonicalisation. -/
+def aqftRoles (a : Option _root_.Shor.AqftDriver) : List (String × _root_.Shor.AqftChoice) :=
+  match _root_.Shor.AqftDriver.canon a with
+  | none => []
+  | some a => a.roles.filter fun (_, c) => !c.isExact
+
+/-- `R:aqft-parameter`. forshor_aqft's `ParameterOK`: a classic cutoff or a CT retention is positive. -/
+def aqftParameter (a : Option _root_.Shor.AqftDriver) : Bool :=
+  (aqftRoles a).all fun (_, c) => c.parameterOK
+
+/-- `R:aqft-multiplier`. The driver's roles are the reference multiplication's (or the hybrid's)
+transforms; `quotientStream` and `splitCompare` are other constructions. -/
+def aqftMultiplier (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) : Bool :=
+  (aqftRoles a).isEmpty || d.multiplier == .reference
+
+/-- `R:aqft-stacked`. A role the driver approximates is built by the driver, so a catalytic or
+approximate `QftChoice` on its family (`work`, `data`, `scratch`), or a hybrid cutoff on one of its
+slots (`t1`/`t5`: work; `t2`: dataCarry), would build the same transforms twice. Across families
+they combine. -/
+def aqftNotStacked (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign)
+    (ct : Option _root_.Shor.HybridApproxCT) : Bool :=
+  (aqftRoles a).all fun (role, _) =>
+    if role == "work" then leavesFamily d.work && ct.all (fun c => !c.cutsWork)
+    else if role == "dataCarry" then leavesFamily d.data && ct.all (fun c => !c.cutsData)
+    else leavesFamily d.scratch
+
+/-- `R:aqft-hybrid-scratch`. The hybrid has no scratch register, so the `scratch` role names no
+transform there. -/
+def aqftHybridScratch (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver) : Bool :=
+  c == .scratch || (aqftRoles a).all fun (role, _) => role != "scratch"
+
+/-- `R:exclusive`, the driver form: a standalone primitive is a separate, non-publishing route. -/
+def aqftExclusive (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  (aqftRoles a).isEmpty || p == .rossSelinger
+
+/-- The design names a synthesis method somewhere: the global `synthesis` field, a QFT family's
+rotation field, or a step's method (the explicit Ross-Selinger default is not a method). -/
+def anySynthesisMethod (d : _root_.Shor.FullRunDesign) : Bool :=
+  _root_.Shor.RotationBackend.isMethod d.synthesis
+    || d.rotationFamilies.any (fun (_, _, r) => _root_.Shor.RotationBackend.isMethod r)
+    || d.steps.any (fun (_, b) => _root_.Shor.RotationBackend.isMethod (b.bind _root_.Shor.PhaseBackend.method?))
+
+/-- `R:aqft-catalytic-step`. A catalytic phase-product step is priced with the semiclassical readout
+and the QFT families' designs out of one division of the synthesis pool, on the reference census;
+the driver rebuilds the work, dataCarry and scratch transforms and is priced by its own rule. The two
+divide the same pool by different rules and are not priced together. -/
+def aqftCatalyticStep (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) : Bool :=
+  (aqftRoles a).isEmpty || !d.anyCatalyticStep
+
+/-- `R:aqft-synthesis`. A synthesis method re-synthesises the run's rotation sites at the run's
+per-rotation budget; the driver's transforms have their own rotation inventory, priced at the
+Ross-Selinger rate inside the driver's own division of the pool. The two are not priced together. -/
+def aqftSynthesis (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) : Bool :=
+  (aqftRoles a).isEmpty || !anySynthesisMethod d
+
+open Lean Elab Tactic in
+elab "aqft_parameter_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver is refused (Shor.OptIn.aqftParameter): a `classic m`, `directCT t` or `arithmeticCT t` choice needs a positive cutoff or retention (forshor_aqft's ParameterOK)."
+
+open Lean Elab Tactic in
+elab "aqft_multiplier_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver is refused together with a multiplier topology (Shor.OptIn.aqftMultiplier): the driver chooses the reference multiplication's Fourier transforms, and quotientStream and splitCompare are other constructions. Remove the multiplier topology from submittedFullRunDesign."
+
+open Lean Elab Tactic in
+elab "aqft_stacked_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver is refused together with another construction of a role it approximates (Shor.OptIn.aqftNotStacked): a catalytic or approximate QftChoice on that role's family (work, data, scratch), or a submittedHybridApproxCT cutoff on its slots (t1, t5: work; t2: dataCarry), would build the same transforms twice. Keep one of them; across families they combine."
+
+open Lean Elab Tactic in
+elab "aqft_hybrid_scratch_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver is refused together with submittedComparator := .hrsPPHybrid (Shor.OptIn.aqftHybridScratch): the hybrid has no scratch register, so the `scratch` role names no transform. Set `scratch := .exact` (or omit it)."
+
+open Lean Elab Tactic in
+elab "aqft_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): remove one of them."
+
+open Lean Elab Tactic in
+elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver is refused together with a catalytic phase-product step (Shor.OptIn.aqftCatalyticStep): the catalytic step and the driver each divide the run's synthesis pool by their own rule, and the two are not priced together. Remove the catalytic step, or the driver."
+
+open Lean Elab Tactic in
+elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the driver's transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver."
 
 end Shor.OptIn
 
@@ -434,6 +547,13 @@ def resolvedHybridStep3 : _root_.Shor.HybridStep3 := by_elab
     `PolicySubmission.submittedHybridStep3 (some `ForShor.ShorVerification.Submission.PolicyTemplate)
 
 #assert_axioms _root_.PolicySubmission.resolvedHybridStep3
+/-- The approximate-QFT driver, or `none` when the policy declares none or declares the all-exact
+driver (`AqftDriver.canon`). -/
+def resolvedAqftDriver : Option _root_.Shor.AqftDriver := _root_.Shor.AqftDriver.canon (by_elab
+  _root_.Shor.resolveOptionalSome ``_root_.Shor.AqftDriver
+    `PolicySubmission.submittedAqftDriver (some `ForShor.ShorVerification.Submission.PolicyTemplate))
+
+#assert_axioms _root_.PolicySubmission.resolvedAqftDriver
 
 /-! ### Opt-in combinations, refused at build time
 
@@ -471,8 +591,14 @@ theorem fallback_not_catalytic :
     _root_.Shor.OptIn.fallbackNotCatalytic _root_.PolicySubmission.resolvedFullRun = true := by
   fallback_catalytic_check
 
+theorem comparator_step4_method :
+    _root_.Shor.OptIn.comparatorStep4Method _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_step4_method_check
+
 #assert_axioms _root_.PolicySubmission.fallback_exponent
 #assert_axioms _root_.PolicySubmission.fallback_not_catalytic
+#assert_axioms _root_.PolicySubmission.comparator_step4_method
 
 /-! The comparator rules. Each holds for the defaults (`.scratch` by its first disjunct; exact CT,
 route A and a design with no selective kick by their own first clause), so the policies that declared
@@ -551,6 +677,11 @@ theorem catalytic_step_primitive :
       _root_.PolicySubmission.resolvedPrimitive = true := by
   catalytic_step_primitive_check
 
+theorem primitive_global_synthesis :
+    _root_.Shor.OptIn.primitiveGlobalSynthesis _root_.PolicySubmission.resolvedFullRun
+      _root_.PolicySubmission.resolvedPrimitive = true := by
+  primitive_global_synthesis_check
+
 #assert_axioms _root_.PolicySubmission.comparator_scratch_family
 #assert_axioms _root_.PolicySubmission.comparator_family
 #assert_axioms _root_.PolicySubmission.comparator_family_exact
@@ -566,6 +697,52 @@ theorem catalytic_step_primitive :
 #assert_axioms _root_.PolicySubmission.hybrid_step3_needs_hybrid
 #assert_axioms _root_.PolicySubmission.comparator_catalytic_step
 #assert_axioms _root_.PolicySubmission.catalytic_step_primitive
+#assert_axioms _root_.PolicySubmission.primitive_global_synthesis
+
+/-! The driver's rules. Each holds for omission and for the all-exact driver. -/
+
+theorem aqft_parameter :
+    _root_.Shor.OptIn.aqftParameter _root_.PolicySubmission.resolvedAqftDriver = true := by
+  aqft_parameter_check
+
+theorem aqft_multiplier :
+    _root_.Shor.OptIn.aqftMultiplier _root_.PolicySubmission.resolvedAqftDriver
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  aqft_multiplier_check
+
+theorem aqft_not_stacked :
+    _root_.Shor.OptIn.aqftNotStacked _root_.PolicySubmission.resolvedAqftDriver
+      _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedHybridApproxCT = true := by
+  aqft_stacked_check
+
+theorem aqft_hybrid_scratch :
+    _root_.Shor.OptIn.aqftHybridScratch _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedAqftDriver = true := by
+  aqft_hybrid_scratch_check
+
+theorem aqft_primitive_exclusive :
+    _root_.Shor.OptIn.aqftExclusive _root_.PolicySubmission.resolvedAqftDriver
+      _root_.PolicySubmission.resolvedPrimitive = true := by
+  aqft_exclusive_check
+
+#assert_axioms _root_.PolicySubmission.aqft_parameter
+#assert_axioms _root_.PolicySubmission.aqft_multiplier
+#assert_axioms _root_.PolicySubmission.aqft_not_stacked
+#assert_axioms _root_.PolicySubmission.aqft_hybrid_scratch
+#assert_axioms _root_.PolicySubmission.aqft_primitive_exclusive
+
+theorem aqft_catalytic_step :
+    _root_.Shor.OptIn.aqftCatalyticStep _root_.PolicySubmission.resolvedAqftDriver
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  aqft_catalytic_step_check
+
+theorem aqft_synthesis :
+    _root_.Shor.OptIn.aqftSynthesis _root_.PolicySubmission.resolvedAqftDriver
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  aqft_synthesis_check
+
+#assert_axioms _root_.PolicySubmission.aqft_catalytic_step
+#assert_axioms _root_.PolicySubmission.aqft_synthesis
 
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible

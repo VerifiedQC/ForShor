@@ -181,6 +181,7 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
 | `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic phase-product step: the step is priced on the reference multiplier's products, which the hybrid replaces |
 | `catalyticStepPrimitive` | a catalytic phase-product step with a non-default `submittedPrimitive`, with any comparator |
+| `primitiveGlobalSynthesis` | a non-default `submittedPrimitive` with a global `synthesis` method (family and step methods stay admitted) |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
 `--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
@@ -192,6 +193,41 @@ hybrid (forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`
 transforms of width d+2 per Step 3 instead of four, one phase gradient, no helper CNOT; the same qubits.
 It is printed as `submitted_hybrid_step3: "flag_carry"`; omitted or `.borrowedHelper` prints nothing and
 the hybrid is the one built before. `PTPPolicyCheck.lean` refuses it.
+### Approximate-QFT driver opt-in (local draft)
+
+forshor_aqft's `FourierChoice`, one per Fourier role of the multiplication, after
+`import ForShor.ShorVerification.Framework.AqftDriver`:
+
+```lean
+def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85, dataCarry := .classic 60 }
+```
+
+Roles: `work` (Steps 1 and 5), `dataCarry` (Step 2), `scratch` (Step 4); each `.exact` (default), `.classic m`,
+`.directCT t` or `.arithmeticCT t`. Omitting it and declaring `{ }` are the same submission. It is printed as
+`submitted_aqft_driver` (`forshor.aqft-driver/v1`, approximated roles only) and requires `--balanced --readout submitted`.
+On the hybrid the roles are realised in the hybrid's slots (`directCT` as `leading_bit`, `arithmeticCT` as `truncated`,
+`classic` as `classic` (template `classic_qft`, ApproxQFT's `truncPlan`), `work` in t1 and t5, `dataCarry` in t2), and the
+hybrid block is emitted with those cuts. On the reference multiplication a full-run QFT design on the other families is priced beside the driver
+with one division of the pool (both ledgers carved; `aqftNotStacked` refuses a design family on a driver role).
+
+**Unchecked premise.** `arithmeticCT t` on any role is proved (`Hybrid.AqftPeak.aqftCore_factAll`,
+`Hybrid.aqftLowSpec`) **given** forshor_aqft's `ReserveFits`: the role's table (`tableWorkspaceNeed P t width`, both
+sides) fits its register's reserve on the reference layout. Neither this repository nor the pricer checks that
+premise; a submission that violates it is still built and priced. (The premise is width-only:
+`Hybrid.AqftPeak.reserveFits_arith_iff`.) The driver's theorems come from forshor-hrs-hybrid
+(`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`, `integration/AqftArithScratch.lean`) and are
+vendored with their proofs (`Extensions/HRSHybrid/Vendor/DriverProofs/`): CI builds them, and
+`scripts/AxiomCheck.lean` checks that each one depends only on `propext`, `Classical.choice` and `Quot.sound`.
+
+| Rule | Refuses |
+|---|---|
+| `aqftParameter` | a `classic`, `directCT` or `arithmeticCT` choice with parameter 0 |
+| `aqftMultiplier` | a driver with `quotientStream` or `splitCompare` |
+| `aqftNotStacked` | a driver role together with a catalytic or approximate `QftChoice` on its family, or a hybrid cutoff on its slots |
+| `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
+| `aqftExclusive` | a driver with a non-default `submittedPrimitive` |
+| `aqftCatalyticStep` | a driver with a catalytic phase-product step (each divides the synthesis pool by its own rule) |
+| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site |
 
 ## PhaseTripleProduct policy submissions
 

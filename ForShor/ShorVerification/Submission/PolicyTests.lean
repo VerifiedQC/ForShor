@@ -670,7 +670,7 @@ def allRules (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCata
     comparatorNegation c n && comparatorExclusive c p && comparatorSelectiveKick c d &&
     selectiveKickSteps d && selectiveKickGradientBits d && approxCTNeedsHybrid c a &&
     approxCTNotStacked c a d && scaledRouteNeedsCatalytic rt d &&
-    comparatorCatalyticStep c d && catalyticStepPrimitive d p
+    comparatorCatalyticStep c d && catalyticStepPrimitive d p && primitiveGlobalSynthesis d p
 
 -- the declarations alone, as `PolicyCheck` resolves them
 #guard allRules hybridDecl none .inPlaceMultiply .coherent .oneQubit .rossSelinger .reference
@@ -1190,7 +1190,8 @@ open Shor.ComparatorTests (allRules ceil25e5 ct85 offeredHybridMenu)
 
 def allRulesW18 (c : ComparatorChoice) (a : Option HybridApproxCT) (r : SubmissionReadout)
     (d : FullRunDesign) : Bool :=
-  allRules c a .inPlaceMultiply r .oneQubit .rossSelinger d && fallbackExponent d && fallbackNotCatalytic d
+  allRules c a .inPlaceMultiply r .oneQubit .rossSelinger d && fallbackExponent d && fallbackNotCatalytic d &&
+    comparatorStep4Method c d
 
 /-- The names of the rules that refuse `d` (beside comparator `c`, approximate CT `a`, readout `r`). -/
 def refusedBy (c : ComparatorChoice) (a : Option HybridApproxCT) (r : SubmissionReadout) (d : FullRunDesign) :
@@ -1201,7 +1202,8 @@ def refusedBy (c : ComparatorChoice) (a : Option HybridApproxCT) (r : Submission
     ("R:cmp-multiplier", comparatorMultiplier c d),
     ("R:cmp-approx-ct-without-hybrid", approxCTNeedsHybrid c a),
     ("R:fallback-exponent", fallbackExponent d),
-    ("R:fallback-catalytic", fallbackNotCatalytic d)].filter fun p => !p.2).map Prod.fst
+    ("R:fallback-catalytic", fallbackNotCatalytic d),
+    ("R:cmp-step4-method", comparatorStep4Method c d)].filter fun p => !p.2).map Prod.fst
 
 private def rsApx : QftChoice := ⟨.rossSelinger, .approximate ceil25e5⟩
 private def catApx : QftChoice := ⟨.catalytic, .approximate ceil25e5⟩
@@ -1317,7 +1319,7 @@ def g5 : FullRunDesign := { comparatorRotations := some .mixedFallback, workRota
 #guard refusedBy .scratch none .semiclassical g2 == ["R:cmp-family-without-hybrid"]
 #guard refusedBy .hrsPPHybrid none .semiclassical g2 == []
 #guard refusedBy .scratch none .semiclassical g3 == []
-#guard refusedBy .hrsPPHybrid none .semiclassical g3 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical g3 == ["R:cmp-step4-method"]
 #guard refusedBy .scratch none .semiclassical g4 == ["R:fallback-catalytic"]
 #guard refusedBy .hrsPPHybrid none .semiclassical g5 == []
 #guard refusedBy .scratch none .coherent g1 == ["R:semiclassical"]
@@ -1333,9 +1335,14 @@ def g6 : FullRunDesign := { step2 := some .fallback, step5 := some .mixedFallbac
 def g7 : FullRunDesign := { synthesis := some .direct, step1 := some .fallback, step2 := some .mixedFallback,
                             step4 := some .direct, step5 := some .rossSelinger }
 def g8 : FullRunDesign := { comparator := some ⟨.catalytic, .exact⟩, step2 := some .direct, step5 := some .fallback }
-#guard [g6, g7, g8].all fun d => refusedBy .hrsPPHybrid none .semiclassical d == []
+#guard [g6, g8].all fun d => refusedBy .hrsPPHybrid none .semiclassical d == []
+-- a Step 4 method beside the hybrid is refused by its own rule (the explicit default is not a method)
+#guard refusedBy .hrsPPHybrid none .semiclassical g7 == ["R:cmp-step4-method"]
+#guard refusedBy .scratch none .semiclassical g7 == []
 example : allRulesW18 .hrsPPHybrid none .semiclassical g6 = true := by decide +kernel
-example : allRulesW18 .hrsPPHybrid none .semiclassical g7 = true := by decide +kernel
+example : allRulesW18 .hrsPPHybrid none .semiclassical g7 = false := by decide +kernel
+example : allRulesW18 .scratch none .semiclassical g7 = true := by decide +kernel
+example : comparatorStep4Method .hrsPPHybrid { step4 := some .rossSelinger, step2 := some .fallback } = true := by decide +kernel
 example : allRulesW18 .hrsPPHybrid none .semiclassical g8 = true := by decide +kernel
 example : attestable g6 = true := by full_run_attestable_check
 -- the step bodies beside the hybrid are the synthesis body
@@ -1347,7 +1354,173 @@ example : attestable g6 = true := by full_run_attestable_check
 #guard_msgs in
 example : fallbackNotCatalytic g4 = true := by fallback_catalytic_check
 
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a synthesis method on `step4` (Shor.OptIn.comparatorStep4Method): a Step 4 method names the scratch comparator's work x scratch product, which the hybrid removes, and the hybrid's own Step 4 products are a different inventory. Beside the hybrid, step methods take Steps 1, 2 and 5; the QFT families' rotations and the global `synthesis` field take a method too. -/
+#guard_msgs in
+example : comparatorStep4Method .hrsPPHybrid g7 = true := by comparator_step4_method_check
+example : comparatorStep4Method .scratch g7 = true := by comparator_step4_method_check
+
 end Shor.FallbackTests
+/-! ## The approximate-QFT driver (`submittedAqftDriver`)
+
+Default preservation (omission and the all-exact driver print nothing and pass every rule), the
+offered menu (every rule accepts it), and one refusal pin per rule. -/
+
+namespace Shor.AqftTests
+
+open Shor.OptIn
+
+def allExact : AqftDriver := {}
+def workClassic : AqftDriver := { work := .classic 5 }
+
+private def noDriver : Option AqftDriver := by_elab
+  resolveOptionalSome ``Shor.AqftDriver `Shor.AqftTests.absent
+private def exactDriver : Option AqftDriver := by_elab
+  resolveOptionalSome ``Shor.AqftDriver `Shor.AqftTests.allExact
+private def classicDriver : Option AqftDriver := by_elab
+  resolveOptionalSome ``Shor.AqftDriver `Shor.AqftTests.workClassic
+
+example : noDriver = none := rfl
+example : exactDriver = some {} := rfl
+example : classicDriver = some workClassic := rfl
+-- the explicit all-exact driver canonicalises to omission
+example : AqftDriver.canon exactDriver = none := rfl
+example : AqftDriver.canon noDriver = none := rfl
+example : AqftDriver.canon classicDriver = some workClassic := rfl
+-- the shipped template declares none
+example : PolicySubmission.resolvedAqftDriver = none := rfl
+
+theorem attest_noDriver (out : Lean.Json) : AqftDriver.attest none out = out := rfl
+theorem attest_exactDriver (out : Lean.Json) : AqftDriver.attest (some {}) out = out := rfl
+-- on the hybrid, no driver leaves the submission's own cutoffs untouched
+theorem mergeInto_none (ct : Option HybridApproxCT) : AqftDriver.mergeInto none ct = ct := rfl
+
+private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base")]
+#guard (AqftDriver.attest exactDriver base).compress == base.compress
+#guard (AqftDriver.attest classicDriver base).compress ==
+  "{\"schema\":\"base\",\"submitted_aqft_driver\":{\"schema\":\"forshor.aqft-driver/v1\",\"work\":{\"choice\":\"classic\",\"m\":5}}}"
+#guard AqftDriver.mergeInto (some { work := .directCT 12, dataCarry := .arithmeticCT 9 }) none ==
+  some { t1 := some (.leadingBit 12), t2 := some (.truncated 9), t5 := some (.leadingBit 12) }
+#guard AqftDriver.mergeInto (some { work := .classic 60, dataCarry := .directCT 9 }) none ==
+  some { t1 := some (.classic 60), t2 := some (.leadingBit 9), t5 := some (.classic 60) }
+#guard AqftDriver.mergeInto (some { work := .directCT 12 }) (some { t2 := some (.truncated 85), wide := some 9 }) ==
+  some { t1 := some (.leadingBit 12), t2 := some (.truncated 85), t5 := some (.leadingBit 12), wide := some 9 }
+
+/-- Every driver rule at once (the readout is the one in `submittedDesign`). -/
+def allAqftRules (c : ComparatorChoice) (a : Option AqftDriver) (_r : SubmissionReadout)
+    (d : FullRunDesign) (ct : Option HybridApproxCT) (p : PrimitiveSynthesis) : Bool :=
+  aqftParameter a && aqftMultiplier a d && aqftNotStacked a d ct && aqftHybridScratch c a &&
+    aqftExclusive a p && aqftCatalyticStep a d && aqftSynthesis a d
+
+/-- The offered menu: on the reference core `classic`/`directCT` on every role (the scratch role's peak:
+`aqftCore_factS`; `arithmeticCT` on every role: `aqftCore_factA` / `aqftCore_factAll`, its reserve
+an unchecked premise, forshor_aqft's `ReserveFits`), alone or beside a full-run QFT design on the other families (one division of the pool); on the hybrid `classic`/`directCT`/`arithmeticCT` on
+`work` and `dataCarry` (`classic` as `classic_qft`, census `Hybrid.classicCensus_2347`), alone or across
+slots with the hybrid's own cutoffs. -/
+def offeredAqftMenu : List (ComparatorChoice × AqftDriver × FullRunDesign × Option HybridApproxCT) :=
+  [(.scratch, { work := .classic 5 }, .reference, none),
+   (.scratch, { work := .directCT 12 }, .reference, none),
+   (.scratch, { dataCarry := .classic 7 }, .reference, none),
+   (.scratch, { dataCarry := .directCT 9 }, .reference, none),
+   (.scratch, { work := .classic 5, dataCarry := .directCT 9 }, .reference, none),
+   (.scratch, { scratch := .classic 7 }, .reference, none),
+   (.scratch, { work := .directCT 12, dataCarry := .classic 7, scratch := .directCT 9 }, .reference, none),
+   (.scratch, { work := .arithmeticCT 85 }, .reference, none),
+   (.scratch, { work := .arithmeticCT 38, dataCarry := .arithmeticCT 85, scratch := .classic 60 }, .reference, none),
+   (.scratch, { scratch := .arithmeticCT 85 }, .reference, none),
+   (.scratch, { work := .arithmeticCT 85, dataCarry := .arithmeticCT 85, scratch := .arithmeticCT 85 }, .reference, none),
+   (.scratch, { work := .directCT 12 }, { work := some ⟨.rossSelinger, .exact⟩ }, none),
+   (.scratch, { work := .directCT 85 }, { data := some ⟨.catalytic, .exact⟩ }, none),
+   (.scratch, { dataCarry := .classic 60, scratch := .directCT 85 },
+     { work := some ⟨.rossSelinger, .approximate ⟨1, 4, by decide, by decide, by decide⟩⟩ }, none),
+   (.hrsPPHybrid, { work := .directCT 85 }, .reference, none),
+   (.hrsPPHybrid, { work := .arithmeticCT 85 }, .reference, none),
+   (.hrsPPHybrid, { dataCarry := .directCT 85 }, .reference, none),
+   (.hrsPPHybrid, { work := .directCT 85, dataCarry := .arithmeticCT 85 }, .reference, none),
+   (.hrsPPHybrid, { work := .classic 60, dataCarry := .classic 60 }, .reference, none),
+   (.hrsPPHybrid, { dataCarry := .classic 60 }, .reference, some { t1 := some (.leadingBit 85), t5 := some (.leadingBit 85) }),
+   (.hrsPPHybrid, { work := .directCT 85 }, .reference, some { t2 := some (.truncated 85) }),
+   (.hrsPPHybrid, { dataCarry := .directCT 85 }, .reference, some { wide := some 85 })]
+
+#guard offeredAqftMenu.all fun (c, a, d, ct) => allAqftRules c (some a) .semiclassical d ct .rossSelinger
+-- both readouts (the coherent seams: `aqftCoherent_dist`, `aqftHybridCoherent_dist`)
+#guard offeredAqftMenu.all fun (c, a, d, ct) => allAqftRules c (some a) .coherent d ct .rossSelinger
+-- the guard can fail: off the menu the rules still refuse
+#guard !(allAqftRules .scratch (some { scratch := .arithmeticCT 0 }) .semiclassical .reference none .rossSelinger)
+#guard !(allAqftRules .hrsPPHybrid (some { scratch := .classic 3 }) .semiclassical .reference none .rossSelinger)
+-- beside a design the driver's own family is still refused (aqftNotStacked); the other families combine
+#guard !(allAqftRules .scratch (some { work := .directCT 85 }) .semiclassical { work := some ⟨.catalytic, .exact⟩ } none .rossSelinger)
+
+-- aqft_parameter_check
+example : aqftParameter (some { work := .directCT 1 }) = true := by aqft_parameter_check
+example : aqftParameter (some {}) = true := by aqft_parameter_check
+/-- error: submittedAqftDriver is refused (Shor.OptIn.aqftParameter): a `classic m`, `directCT t` or `arithmeticCT t` choice needs a positive cutoff or retention (forshor_aqft's ParameterOK). -/
+#guard_msgs in
+example : aqftParameter (some { dataCarry := .classic 0 }) = true := by aqft_parameter_check
+
+-- aqft_multiplier_check
+example : aqftMultiplier (some { work := .directCT 4 }) .reference = true := by aqft_multiplier_check
+example : aqftMultiplier none FullRunDesign.quotientExact = true := by aqft_multiplier_check
+/-- error: submittedAqftDriver is refused together with a multiplier topology (Shor.OptIn.aqftMultiplier): the driver chooses the reference multiplication's Fourier transforms, and quotientStream and splitCompare are other constructions. Remove the multiplier topology from submittedFullRunDesign. -/
+#guard_msgs in
+example : aqftMultiplier (some { work := .directCT 4 }) FullRunDesign.quotientExact = true := by
+  aqft_multiplier_check
+
+-- aqft_stacked_check
+example : aqftNotStacked (some { work := .directCT 4 }) { data := some ⟨.catalytic, .exact⟩ } none = true := by
+  aqft_stacked_check
+example : aqftNotStacked (some { work := .directCT 4 }) { work := some ⟨.rossSelinger, .exact⟩ } none = true := by
+  aqft_stacked_check
+/-- error: submittedAqftDriver is refused together with another construction of a role it approximates (Shor.OptIn.aqftNotStacked): a catalytic or approximate QftChoice on that role's family (work, data, scratch), or a submittedHybridApproxCT cutoff on its slots (t1, t5: work; t2: dataCarry), would build the same transforms twice. Keep one of them; across families they combine. -/
+#guard_msgs in
+example : aqftNotStacked (some { work := .directCT 4 }) { work := some ⟨.catalytic, .exact⟩ } none = true := by
+  aqft_stacked_check
+/-- error: submittedAqftDriver is refused together with another construction of a role it approximates (Shor.OptIn.aqftNotStacked): a catalytic or approximate QftChoice on that role's family (work, data, scratch), or a submittedHybridApproxCT cutoff on its slots (t1, t5: work; t2: dataCarry), would build the same transforms twice. Keep one of them; across families they combine. -/
+#guard_msgs in
+example : aqftNotStacked (some { dataCarry := .directCT 4 }) .reference (some { t2 := some (.truncated 9) }) = true := by
+  aqft_stacked_check
+/-- error: submittedAqftDriver is refused together with another construction of a role it approximates (Shor.OptIn.aqftNotStacked): a catalytic or approximate QftChoice on that role's family (work, data, scratch), or a submittedHybridApproxCT cutoff on its slots (t1, t5: work; t2: dataCarry), would build the same transforms twice. Keep one of them; across families they combine. -/
+#guard_msgs in
+example : aqftNotStacked (some { work := .arithmeticCT 4 }) .reference (some { t5 := some (.leadingBit 9) }) = true := by
+  aqft_stacked_check
+
+-- aqft_hybrid_scratch_check
+example : aqftHybridScratch .scratch (some { scratch := .directCT 3 }) = true := by aqft_hybrid_scratch_check
+/-- error: submittedAqftDriver is refused together with submittedComparator := .hrsPPHybrid (Shor.OptIn.aqftHybridScratch): the hybrid has no scratch register, so the `scratch` role names no transform. Set `scratch := .exact` (or omit it). -/
+#guard_msgs in
+example : aqftHybridScratch .hrsPPHybrid (some { scratch := .directCT 3 }) = true := by
+  aqft_hybrid_scratch_check
+
+-- aqft_exclusive_check
+example : aqftExclusive (some { work := .classic 3 }) .rossSelinger = true := by aqft_exclusive_check
+/-- error: submittedAqftDriver and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): remove one of them. -/
+#guard_msgs in
+example : aqftExclusive (some { work := .classic 3 }) .catalyticB2 = true := by aqft_exclusive_check
+
+/-! The driver beside a catalytic phase-product step and beside a synthesis method: each pair is refused
+by its own rule; the defaults, every offered driver design and a driver beside a QFT design on another
+family still pass. -/
+
+private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
+#guard offeredAqftMenu.all fun (_, a, d, _) => aqftCatalyticStep (some a) d && aqftSynthesis (some a) d
+#guard aqftCatalyticStep none { step2 := some (.catalytic ceil1e3) } && aqftSynthesis none { synthesis := some .fallback }
+#guard aqftSynthesis (some workClassic) { step2 := some .rossSelinger, dataRotations := some .rossSelinger }
+example : aqftCatalyticStep (some workClassic) { step2 := some (.catalytic ceil1e3) } = false := by decide +kernel
+example : aqftSynthesis (some workClassic) { synthesis := some .mixedFallback } = false := by decide +kernel
+example : aqftSynthesis (some workClassic) { dataRotations := some .direct } = false := by decide +kernel
+example : aqftSynthesis (some workClassic) { step5 := some .fallback } = false := by decide +kernel
+example : aqftSynthesis (some {}) { synthesis := some .fallback } = true := by decide +kernel
+#guard !allAqftRules .scratch (some workClassic) .semiclassical { step2 := some (.catalytic ceil1e3) } none .rossSelinger
+#guard !allAqftRules .hrsPPHybrid (some workClassic) .semiclassical { step2 := some .fallback } none .rossSelinger
+
+/-- error: submittedAqftDriver is refused together with a catalytic phase-product step (Shor.OptIn.aqftCatalyticStep): the catalytic step and the driver each divide the run's synthesis pool by their own rule, and the two are not priced together. Remove the catalytic step, or the driver. -/
+#guard_msgs in
+example : aqftCatalyticStep (some workClassic) { step4 := some (.catalytic ceil1e3) } = true := by aqft_catalytic_step_check
+
+/-- error: submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the driver's transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver. -/
+#guard_msgs in
+example : aqftSynthesis (some workClassic) { synthesis := some .direct } = true := by aqft_synthesis_check
+
+end Shor.AqftTests
 
 /-! ## Integration seam: the exponent-only design beside the rotation-fallback backends
 
@@ -1411,5 +1584,22 @@ example : comparatorCatalyticStep .hrsPPHybrid step2Cat = true := by comparator_
 /-- error: submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step. -/
 #guard_msgs in
 example : catalyticStepPrimitive step2Cat .catalyticB2 = true := by catalytic_step_primitive_check
+
+-- catalyticB2 beside the global synthesis method is refused; beside a family or step method, or the
+-- explicit Ross-Selinger default, it is admitted
+#guard FullRunDesign.qualified.all fun p => primitiveGlobalSynthesis p.1 .catalyticB2
+#guard primitiveGlobalSynthesis { synthesis := some .fallback } .rossSelinger
+#guard primitiveGlobalSynthesis { synthesis := some .rossSelinger } .catalyticB2
+#guard primitiveGlobalSynthesis { dataRotations := some .fallback, step2 := some .mixedFallback } .catalyticB2
+#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { synthesis := some .fallback }
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { dataRotations := some .fallback }
+example : primitiveGlobalSynthesis { synthesis := some .fallback } .catalyticB2 = false := by decide +kernel
+example : primitiveGlobalSynthesis { synthesis := some .mixedFallback } .catalyticB2 = false := by decide +kernel
+example : primitiveGlobalSynthesis { synthesis := some .direct } .catalyticB2 = false := by decide +kernel
+
+/-- error: submittedPrimitive is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): the primitive re-synthesises every phase-product leaf rotation of the run, and the global `synthesis` field names every other rotation, so the two are not priced together. Name the QFT families and phase-product steps instead, or remove submittedPrimitive. -/
+#guard_msgs in
+example : primitiveGlobalSynthesis { synthesis := some .fallback } .catalyticB2 = true := by
+  primitive_global_synthesis_check
 
 end Shor.CatalyticStepSeamTests

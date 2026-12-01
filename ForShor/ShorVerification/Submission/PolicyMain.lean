@@ -439,6 +439,13 @@ def comparatorOptInRefusal (comparator : _root_.Shor.ComparatorChoice)
     some "the catalytic a = -M route requires --balanced --readout submitted and cannot be used with --width-table"
   else none
 
+/-- The approximate-QFT driver is priced on the readout route only, as the hybrid is. -/
+def aqftOptInRefusal (aqft : Option _root_.Shor.AqftDriver) (submitted balanced widthTable : Bool) :
+    Option String :=
+  if (_root_.Shor.AqftDriver.canon aqft).isSome && (!submitted || !balanced || widthTable) then
+    some "the approximate-QFT driver requires --balanced --readout submitted and cannot be used with --width-table"
+  else none
+
 /-- Declare the full-run selection in `doc` (a submitter declaration, not a Lean-certified claim). `reference` is "no design at all": no key, not an
 empty design object. A qualified selection names its `profile`; an unqualified one carries its
 `design` body. They are alternatives, exactly one, as the consumer requires
@@ -524,6 +531,10 @@ unsafe def main (args : List String) : IO UInt32 := do
       (args.contains "--width-table") route then
     IO.eprintln msg
     return 2
+  let aqft := _root_.PolicySubmission.resolvedAqftDriver
+  if let some msg := aqftOptInRefusal aqft (request == .submitted) balanced (args.contains "--width-table") then
+    IO.eprintln msg
+    return 2
   if (measured || request == .submitted) && (!balanced || args.contains "--width-table") then
     IO.eprintln "semiclassical or submitted readout requires --balanced and cannot be used with --width-table"
     return 2
@@ -533,11 +544,14 @@ unsafe def main (args : List String) : IO UInt32 := do
   let printOutput (out : Json) :=
     let doc := if request == .submitted then
       out.mergeObj (Json.mkObj [("submitted_readout", Json.str saved.label)]) else out
-    IO.println (_root_.Shor.HybridStep3.attest step3 (_root_.Shor.ScaledCatalyticRoute.attest route
-      (_root_.Shor.HybridApproxCT.attest approxCT (_root_.Shor.ComparatorChoice.attest comparator
-        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc saved)))))).compress
+    IO.println (_root_.Shor.AqftDriver.attest aqft (_root_.Shor.HybridStep3.attest step3
+      (_root_.Shor.ScaledCatalyticRoute.attest route (_root_.Shor.HybridApproxCT.attest approxCT
+      (_root_.Shor.ComparatorChoice.attest comparator
+        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc saved))))))).compress
+  -- on the hybrid the driver's roles are realised in their slots: the census is emitted with the
+  -- submission's cutoffs and the driver's (`AqftDriver.mergeInto`, disjoint by `aqft_not_stacked`)
   let hybrid := if comparator == .hrsPPHybrid then
-      some (_root_.Shor.IR.HRSHybrid.extension approxCT step3) else none
+      some (_root_.Shor.IR.HRSHybrid.extension (_root_.Shor.AqftDriver.mergeInto aqft approxCT) step3) else none
   match ← attempt s exact balanced probeOwnRule measured hybrid with
   | .ok out =>
     printOutput out

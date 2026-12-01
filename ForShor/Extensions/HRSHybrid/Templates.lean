@@ -15,6 +15,9 @@ core is a call to a template of the unchanged reference document (`phase_product
   `qft`'s recursion, the twiddle a policy product on the top `min(·, t)` bits of each half;
 * `leading_qft` — ApproxQFT's lowered leading-bit plan `lowerPlan (leadingPlan r t)` (direct `CPhase`
   rotations; its own label);
+* `classic_qft` — ApproxQFT's lowered order-truncated plan `lowerPlan (truncPlan r m)` (direct `CPhase`
+  on the cross pairs of order `≤ m`; forshor_aqft's `classic m`), in the block only when a slot
+  uses it;
 * `phase_gradient` — `phaseGradient r (−N)`: one `Phase` per wire, wire `i` at `−2^(i+1) N / 2^n`;
 * `hybrid_core` — one controlled hybrid multiplication (`SiteProvider.coreFor`), odd modulus only;
   its `work`/`data` slots and the comparator's four `a = 1` members (`withCmp`) are each
@@ -44,6 +47,8 @@ inductive QftChoice where
   | approx (t : ℕ)
   /-- ApproxQFT's lowered leading-bit plan, cutoff `t` (`leading_qft`). -/
   | leading (t : ℕ)
+  /-- ApproxQFT's lowered order-truncated plan, cutoff `m` (`classic_qft`). -/
+  | classic (m : ℕ)
   deriving BEq, DecidableEq, Repr
 
 /-- The cutoffs of the comparator's four `a = 1` members (L3): `wide`
@@ -85,6 +90,7 @@ def QftChoice.label : QftChoice → String
   | .exact => "qft"
   | .approx t => s!"approx_qft(t={t})"
   | .leading t => s!"leading_qft(t={t})"
+  | .classic m => s!"classic_qft(t={m})"
 
 /-- A one-line name for logs (the comparator members only when one is cut). -/
 def Shape.name (s : Shape) : String :=
@@ -97,6 +103,7 @@ def Shape.name (s : Shape) : String :=
 def scaledName : String := "scaled_qft"
 def approxName : String := "approx_qft"
 def leadingName : String := "leading_qft"
+def classicName : String := "classic_qft"
 def gradientName : String := "phase_gradient"
 def coreName : String := "hybrid_core"
 def roundName : String := "hybrid_round"
@@ -205,6 +212,27 @@ def leadingQftTemplate : Template :=
       (rec' l (leftHalf r)))
     provenance := "ArithmeticAQFT.lowerPlan (ArithmeticAQFT.leadingPlan r t) (built, not extracted)" }
 
+/-! ## `classic_qft` (ApproxQFT's order-truncated plan) -/
+
+/-- `classic_qft(w, t)`: at each split, `CPhase(left[i], right[j], 2·2^(i+j)/2^w)` for the cross pairs
+of order `w − (i + j) ≤ t` (`truncPairs`), `i` outer, `j` from `w − t − i` (truncated at 0). -/
+def classicQftTemplate : Template :=
+  let r := RegExpr.var "r"
+  let l := half (v "w")
+  let u := upper (v "w")
+  let rec' (w' : WExpr) (half' : RegExpr) : Node :=
+    .call classicName [w', v "t"] [] [half']
+  { name := classicName
+    wParams := ["w", "t"]
+    aParams := []
+    rParams := ["r"]
+    body := ctBase r (ctSplit r (rec' u (rightHalf r))
+      (.loop "i" (n 0) l (.loop "j" (.sub (.sub (v "w") (v "t")) (v "i")) u
+        (op "CPhase" [.qubit r (v "i"), .qubit r (.add l (v "j"))] []
+          (some (.ratio (.mul (n 2) (pow2 (.add (v "i") (v "j")))) (pow2 (v "w")))))))
+      (rec' l (leftHalf r)))
+    provenance := "ArithmeticAQFT.lowerPlan (ArithmeticAQFT.truncPlan r m) (built, not extracted)" }
+
 /-! ## T3 `phase_gradient` -/
 
 /-- `phase_gradient(n, N)` on `r`: wire `i` gets `Phase(−N · 2^(i+1) / 2^n)` (`phaseGradient r (−N)`). -/
@@ -226,6 +254,7 @@ def familyCall (q : QftChoice) (r poolX poolZ : RegExpr) (w' pX pZ : WExpr) : No
   | .exact => .call "qft" [w', pX, pZ] [] [r, poolX, poolZ]
   | .approx t => .call approxName [w', n t, pX, pZ] [] [r, poolX, poolZ]
   | .leading t => .call leadingName [w', n t] [] [r]
+  | .classic m => .call classicName [w', n m] [] [r]
 
 /-- `hybrid_core(c, N, d, w, pX, pZ)` on `ctrl, data, work, flag`: `SiteProvider.coreFor` of the
 `shape`'s provider, for an odd modulus. Pools: `poolX = data.reserve[1, 1 + pX)`,
@@ -338,10 +367,19 @@ def shorTemplate : Template :=
           .reserveSlice x (.opaque "qftXWork" [xw]) (.add (.opaque "qftXWork" [xw]) (.opaque "qftZWork" [xw]))]) ]
     provenance := "Hybrid.coherentCircuit with the core per exponent bit (built, not extracted)" }
 
-/-- Every hybrid template of a shape: the four transform/gradient templates, the core, both entries. -/
+def QftChoice.isClassic : QftChoice → Bool
+  | .classic _ => true
+  | _ => false
+
+/-- Some `work`/`data` slot of the shape is `classic_qft`. -/
+def Shape.usesClassic (s : Shape) : Bool := s.q1.isClassic || s.q2.isClassic || s.q5.isClassic
+
+/-- Every hybrid template of a shape: the four transform/gradient templates, the core, both entries, and
+`classic_qft` when a slot uses it (so a shape without it prints the block it printed before the classic cut existed). -/
 def templates (shape : Shape) : List Template :=
   [scaledQftTemplate, approxQftTemplate, leadingQftTemplate, phaseGradientTemplate,
-    coreTemplate shape, roundTemplate, shorTemplate]
+    coreTemplate shape, roundTemplate, shorTemplate] ++
+  (if shape.usesClassic then [classicQftTemplate] else [])
 
 /-- The opaque functions the hybrid templates call (a subset of the reference document's). -/
 def opaqueFns : List (String × ℕ) :=

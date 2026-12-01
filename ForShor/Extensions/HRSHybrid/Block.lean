@@ -45,6 +45,7 @@ def slotOf : Option _root_.Shor.HybridCut → QftChoice
   | none => .exact
   | some (.truncated t) => .approx t
   | some (.leadingBit t) => .leading t
+  | some (.classic m) => .classic m
 
 /-- The shape a submission's declarations select: the balanced provider (the hybrid route is
 `--balanced`), with each `work`/`data` slot's cutoff and each comparator
@@ -66,6 +67,7 @@ def selectedSlots (approxCT : Option HybridApproxCT) (step3 : HybridStep3 := .bo
     | none => ("qft", none)
     | some (.truncated t) => (approxName, some t)
     | some (.leadingBit t) => (leadingName, some t)
+    | some (.classic m) => (classicName, some m)
   let member : Option ℕ → String × Option ℕ
     | none => ("qft", none)
     | some t => (approxName, some t)
@@ -91,6 +93,7 @@ def QftChoice.json : QftChoice → Json
   | .exact => Json.mkObj [("template", Json.str "qft")]
   | .approx t => Json.mkObj [("template", Json.str approxName), ("t", (t : Json))]
   | .leading t => Json.mkObj [("template", Json.str leadingName), ("t", (t : Json))]
+  | .classic m => Json.mkObj [("template", Json.str classicName), ("t", (m : Json))]
 
 /-- A representative odd 2048-bit modulus: every odd `N` in `[2^2047, 2^2047.5)` has the same widths,
 rounds and census (the census depends on `(d, w, valuation)` only). -/
@@ -239,7 +242,8 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
         widths, direction); skeleton = census_coreSkeleton {h := 2w, x := 5, phase := 2(d+2), cnot := 2, \
         toffoli := 2}. Theorems (forshor-hrs-hybrid): Hybrid.siteList_rows, Hybrid.census_coreFor, \
         Hybrid.siteList_forShor, Hybrid.census_scaledQFTLowering; for the fully stacked labels the vendored \
-        Hybrid.cmpStackedCensus_2347 / _2153 (kernel-checked in this build)" ++
+        Hybrid.cmpStackedCensus_2347 / _2153, for classic 60 on the work and data slots Hybrid.classicCensus_2347 / \
+        _2153 (kernel-checked in this build)" ++
         (if flag then "; flag-carry Step 3: the rows are Hybrid.hybridRowsFlag and the vendored \
           siteListFlag (Hybrid.siteListFlag_rows, Hybrid.census_coreForFlag: skeleton {h := 2w, x := 5, \
           phase := d+2, toffoli := 2}), Hybrid.siteListFlag_forShor; core equivalence \
@@ -256,7 +260,7 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
         lowGateAgrees at the transform width ladder and cutoffs, phase gradients, and the cores, measured \
         and coherent circuits at the reference instances N = 15 (m = 0) and N = 143 (m = 1) on ForShor's \
         reference layout, for the submitted shape and the sampled shapes (policy and balanced providers, \
-        exact and approximate CT, ApproxQFT's plan, comparator members cut: withCmp, L3's \
+        exact and approximate CT, ApproxQFT's leading-bit and order-truncated plans, comparator members cut: withCmp, L3's \
         approxCmpCoreWithMid, cmpStackedProvider, with the cut required to change a checked core), on \
         both probe submissions"),
       ("ir_not_proved", Json.str "the templates are NOT proved equal to the hybrid circuit at every width: \

@@ -47,14 +47,19 @@ inductive HybridCut where
   /-- ApproxQFT's leading-bit plan, cutoff `t` (`lowerPlan (leadingPlan r t)`; template
   `leading_qft`). -/
   | leadingBit (t : Nat)
+  /-- ApproxQFT's order-truncated plan, cutoff `m` (`lowerPlan (truncPlan r m)`: the cross pairs of
+  order `≤ m` at every split, direct `CPhase`s; template `classic_qft`; forshor_aqft's `classic m`).
+  Its JSON carries `m` under the slot's parameter key `t`. -/
+  | classic (m : Nat)
   deriving BEq, DecidableEq, Repr
 
 namespace HybridCut
 
-/-- `cut` is `truncated` or `leading_bit`: never `approximate`, the Python band's label. -/
+/-- `cut` is `truncated`, `leading_bit` or `classic`: never `approximate`, the Python band's label. -/
 def json : HybridCut → Lean.Json
   | .truncated t => Lean.Json.mkObj [("cut", Lean.Json.str "truncated"), ("t", (t : Lean.Json))]
   | .leadingBit t => Lean.Json.mkObj [("cut", Lean.Json.str "leading_bit"), ("t", (t : Lean.Json))]
+  | .classic m => Lean.Json.mkObj [("cut", Lean.Json.str "classic"), ("t", (m : Lean.Json))]
 
 end HybridCut
 

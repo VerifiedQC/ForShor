@@ -61,7 +61,7 @@ def Walk.opCount (a : Walk) (name : String) : ℕ := ((a.ops.find? (·.1 == name
 def productTemplates : List String :=
   ["phase_product", "cphase_product", IR.Balanced.balancedName false, IR.Balanced.balancedName true]
 
-def transformTemplates : List String := ["qft", scaledName, approxName, leadingName]
+def transformTemplates : List String := ["qft", scaledName, approxName, leadingName, classicName]
 
 /-- Width evaluation with unknowns (`none`), the opaque functions a census needs evaluated. -/
 partial def evalWOpt (P : ShorLoweringPolicy) (env : String → Option ℕ) : WExpr → Option ℕ
@@ -124,7 +124,7 @@ partial def walk (P : ShorLoweringPolicy) (d : Doc) (fuel : ℕ) (env : String �
         return { sites := [⟨t, xw, zw, none, false⟩] }
       else if transformTemplates.contains t then
         let w ← known s!"{t} width" (ev (wArgs.getD 0 (.lit 0)))
-        let cut ← if t == approxName || t == leadingName then
+        let cut ← if t == approxName || t == leadingName || t == classicName then
             some <$> known s!"{t} cutoff" (ev (wArgs.getD 1 (.lit 0))) else pure none
         return { sites := [⟨t, w, 0, cut, false⟩] }
       else if t == gradientName then
@@ -147,6 +147,7 @@ def templateKey : Hybrid.Template → String × Option ℕ
   | .scaledQft => (scaledName, none)
   | .approxQft t => (approxName, some t)
   | .leadingQft t => (leadingName, some t)
+  | .classicQft m => (classicName, some m)
   | .phaseProduct => ("phase_product", none)
   | .cphaseProduct => ("cphase_product", none)
   | .balancedPhaseProduct => (IR.Balanced.balancedName false, none)
@@ -156,6 +157,7 @@ def QftChoice.template : QftChoice → Hybrid.Template
   | .exact => .qft
   | .approx t => .approxQft t
   | .leading t => .leadingQft t
+  | .classic m => .classicQft m
 
 /-- The vendored labels of a shape: `Hybrid.policyLabels` / `Hybrid.balancedLabels`, the family slots
 replaced by `Hybrid.labelsWithQFT`, the comparator's `a = 1` members by `Hybrid.labelsWithCmp`

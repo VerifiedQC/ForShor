@@ -61,6 +61,7 @@ def familySites (q : QftChoice) (w : ℕ) : List (ℕ × ℕ) :=
   | .exact => splitWidths w
   | .approx t => (splitWidths w).map fun p => (min p.1 t, min p.2 t)
   | .leading _ => []
+  | .classic _ => []
 
 /-- Every `PoolFit` site of the core at `(d, w)` (odd modulus): the three roots, every transform split
 (the comparator members `wide` `d + 2`, `dataCarry` `d + 1`, `accum` `d + 1`, `lowWork` `w` at their
@@ -121,6 +122,7 @@ def qftSlot (P : ShorLoweringPolicy) (pl : PolicyPools) : QftChoice → QFTSlot
   | .exact => scaledCT (policyMiddle P pl) 1
   | .approx t => approxCTWith (policyMiddle P pl) t
   | .leading t => fun r => lowerPlan (leadingPlan r t)
+  | .classic m => fun r => lowerPlan (truncPlan r m)
 
 /-- A comparator member's slot: the provider's own (exact) one, or the truncated CT at the cutoff. -/
 def memberSlot (P : ShorLoweringPolicy) (pl : PolicyPools) (exact : QFTSlot) : Option ℕ → QFTSlot
@@ -316,6 +318,10 @@ def checkTransformsAt (s : ShorPolicySubmission) (doc : Doc) (w : ℕ) (Ms cuts 
     let g ← instantiate doc leadingName (transformEnv s r pl [("t", t)]) fuel
     agree s!"leading_qft w={w} t={t}" g (lowerPlan (leadingPlan r t))
     n := n + 2
+    if doc.templates.any (·.name == classicName) then
+      let g ← instantiate doc classicName (transformEnv s r pl [("t", t)]) fuel
+      agree s!"classic_qft w={w} t={t}" g (lowerPlan (truncPlan r t))
+      n := n + 1
   -- the width-level split families are the vendored ones
   if (ctSplits (Reg.interval 0 w)).map (fun p => (regSize p.1, regSize p.2)) != splitWidths w then
     throw s!"ctSplits widths at w={w}"
@@ -483,7 +489,8 @@ with every slot cut (L3's `approxCmpCoreWithMid`), and on the stacked instance (
 def sampleShapes : List Shape :=
   [⟨false, .exact, .exact, .exact, {}, false⟩, ⟨true, .exact, .exact, .exact, {}, false⟩,
    ⟨false, .approx 1, .approx 2, .approx 1, {}, false⟩, ⟨true, .approx 1, .approx 2, .approx 1, {}, false⟩,
-   ⟨true, .leading 2, .approx 2, .leading 3, {}, false⟩, ⟨false, .approx 64, .approx 64, .approx 64, {}, false⟩] ++
+   ⟨true, .leading 2, .approx 2, .leading 3, {}, false⟩, ⟨false, .approx 64, .approx 64, .approx 64, {}, false⟩,
+   ⟨true, .classic 3, .classic 2, .classic 3, {}, false⟩] ++
   memberShapes
 where
   memberShapes : List Shape :=
@@ -534,7 +541,9 @@ dispatchers rebuilt for `s'`; the hybrid templates of each checked shape are add
 def tierOn (label : String) (s' : ShorPolicySubmission) (ref' : Doc) (submitted : Shape) (plan : Plan) :
     ExceptT String IO (List Item) := do
   let mut items : List Item := []
-  let base := withReference ref' submitted true
+  let base0 := withReference ref' submitted true
+  -- the transform ladder checks `classic_qft` on every probe, whether or not the submitted shape uses it
+  let base := if submitted.usesClassic then base0 else { base0 with templates := base0.templates ++ [classicQftTemplate] }
   if !base.wellFormed then throw s!"{label}: the document with the hybrid templates is not well formed"
   if plan.transforms then
     for w in transformWidths s'.policy do

@@ -8,17 +8,19 @@ is byte-identical to the pre-inclusion one.
 
 | file | role |
 |---|---|
-| `Vendor/…` (36 modules), `Vendor.lean` | the hybrid's construction definitions, verbatim excerpts of forshor-hrs-hybrid at the recorded commit (`Vendor/MANIFEST.json`) |
+| `Vendor/…` (39 modules), `Vendor.lean` | the hybrid's construction definitions, verbatim excerpts of forshor-hrs-hybrid at the recorded commit (`Vendor/MANIFEST.json`) |
+| `Vendor/DriverProofs/…` (92 modules), `DriverProofs.lean` | the declarations only the approximate-QFT driver's theorems need (`Framework/AqftDriver.lean`), with their proofs, verbatim from the same commit (`part: driver` in the manifest); not imported by the emitter, built by CI and audited by `scripts/AxiomCheck.lean` |
 | `Vendor/Namespaces.lean` | declares (empty) the namespaces a kept `open` line names whose members are not vendored |
-| `Templates.lean` | the built templates: `scaled_qft`, `approx_qft`, `leading_qft`, `phase_gradient`, `hybrid_core`, `hybrid_round`, `shor_hybrid` |
+| `Templates.lean` | the built templates: `scaled_qft`, `approx_qft`, `leading_qft`, `phase_gradient`, `hybrid_core`, `hybrid_round`, `shor_hybrid`, and `classic_qft` when a slot uses it |
 | `Census.lean` | the symbolic census walk and its comparison with the vendored `Hybrid.hybridRows` |
 | `Verify.lean` | the evaluation tier: `instantiate` = the vendored terms at sampled widths and odd reference instances |
 | `Block.lean` | the 2048-bit census, pools and balanced-split record; the JSON block; `extension` (what `PolicyMain` calls) |
 | `Tests.lean` | build-time positive controls and mutants (`lake build ForShor.Extensions.HRSHybrid.Tests`) |
-| `tools/` | `regenerate.sh` / `vendor.py` (vendoring), `crosscheck_vendor.py` (text and `--semantic` check), Lean templates they instantiate |
+| `tools/` | `regenerate.sh` / `vendor.py` / `ilean_refs.py` (vendoring), `crosscheck_vendor.py` (text and `--semantic` check), Lean templates they instantiate |
 
-Touch point outside this directory: `Submission/PolicyMain.lean` (one import; `withHybrid`; an optional
-`hybrid` argument of `attempt`, `none` by default; `main` passes it only for `.hrsPPHybrid`).
+Touch points outside this directory: `Submission/PolicyMain.lean` (one import; `withHybrid`; an optional
+`hybrid` argument of `attempt`, `none` by default; `main` passes it only for `.hrsPPHybrid`), and, for the driver's
+proofs only, `scripts/AxiomCheck.lean` (imports `DriverProofs`) and CI's build line (`ForShor.Extensions.HRSHybrid.DriverProofs`).
 No lakefile, manifest or toolchain change: `ForShor.Extensions.*` modules belong to the `ForShor` library
 by its root prefix.
 
@@ -26,11 +28,17 @@ Checks:
 
 ```bash
 python3 ForShor/Extensions/HRSHybrid/tools/crosscheck_vendor.py ../forshor-hrs-hybrid --semantic
-lake build ForShor.Extensions.HRSHybrid.Tests
+lake build ForShor.Extensions.HRSHybrid.Tests ForShor.Extensions.HRSHybrid.DriverProofs
 ```
 
+The closure (`tools/hybrid_closure.lean.in`) is what the targets' elaborated types and values use, what their source
+text names (the hybrid build's `.ilean` reference tables: `simp`/`rw` arguments the proof term drops), and the hybrid
+`@[simp]` lemmas stated over closure constants. A driver-proof file imports the vendored files of its source module's
+import closure and that closure's external imports (the tactics its proofs run). Per-file linter options are listed in
+`vendor.py` (`EXTRA_OPTIONS`) and in the manifest.
+
 Selectors read by the block (`Block.shapeOf`): `submittedHybridApproxCT`'s `t1`/`t2`/`t5` cutoffs pick each
-`work`/`data` slot's template (`.truncated t` → `approx_qft`, `.leadingBit t` → `leading_qft`, none → `qft`).
+`work`/`data` slot's template (`.truncated t` → `approx_qft`, `.leadingBit t` → `leading_qft`, `.classic m` → `classic_qft` (`lowerPlan (truncPlan r m)`), none → `qft`).
 The comparator member cutoffs (`wide`, `carry`, `accum`, `low`) pick the template of the
 comparator's four `a = 1` members (`cmpWide` ×4, `cmpCarry` ×2, `cmpAccum` ×4, `cmpLow` ×2 per round):
 `some t` → `approx_qft(t)` (the vendored `SiteProvider.withCmp` with `approxCTWith (policyMiddle P pl) t`),

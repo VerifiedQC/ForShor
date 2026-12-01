@@ -511,6 +511,7 @@ window.GRAPH = {
   "Framework": {
    "children": [
     "Framework/AbstractMachine",
+    "Framework/AqftDriver.lean",
     "Framework/CmaBound.lean",
     "Framework/ComparatorChoice.lean",
     "Framework/FullRunDesign.lean",
@@ -523,8 +524,8 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 413,
-   "fileCount": 23,
+   "declCount": 425,
+   "fileCount": 24,
    "fsPath": "Framework",
    "kind": "folder",
    "name": "Framework",
@@ -757,6 +758,80 @@ window.GRAPH = {
    "name": "MLowGate.lean",
    "path": "Framework/AbstractMachine/MLowGate.lean"
   },
+  "Framework/AqftDriver.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 29,
+     "name": "Shor.AqftChoice"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AqftChoice.isExact"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.AqftChoice.parameterOK"
+    },
+    {
+     "kind": "def",
+     "line": 51,
+     "name": "Shor.AqftChoice.json?"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.AqftChoice.hybridCut?"
+    },
+    {
+     "kind": "structure",
+     "line": 68,
+     "name": "Shor.AqftDriver"
+    },
+    {
+     "kind": "def",
+     "line": 77,
+     "name": "Shor.AqftDriver.roles"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.AqftDriver.canon"
+    },
+    {
+     "kind": "def",
+     "line": 85,
+     "name": "Shor.AqftDriver.json"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AqftDriver.attest"
+    },
+    {
+     "kind": "def",
+     "line": 96,
+     "name": "Shor.AqftDriver.hybridCuts"
+    },
+    {
+     "kind": "def",
+     "line": 102,
+     "name": "Shor.AqftDriver.mergeInto"
+    }
+   ],
+   "docstring": "# The approximate-QFT driver (forshor_aqft `FourierChoice`)\n\nforshor_aqft's `ArithmeticAQFT.FourierChoice`, one per Fourier **role** of the controlled modular\nmultiplication: `work` (Step 1 inverse QFT, Step 5 QFT), `dataCarry` (Step 2 QFT and inverse) and\n`scratch` (the four Step 4 transforms of the scratch comparator). The same choice is used at every\noccurrence of a role, an inverse site by its adjoint. Absent (or every role `exact`) is the run as\nbuilt: omission and the explicit all-exact value print the same document.\n\nThis is a different declaration from the hybrid's own approximate CT (`HybridApproxCT`: a cutoff\nper *slot*, two fixed constructions) and from a family's `QftChoice` (the Python band). Its proofs\nlive in the hybrid repo (`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`):\n\n* reference core: `aqftLowSpec` (error `2 \u03b5_work + 2 \u03b5_dataCarry + 4 \u03b5_scratch + stepErr 1600 \u03b7`,\n  forshor_aqft's `core_total_error_1600`), `aqftMeasured_dist` (the measured run), and the peak;\n* hybrid: `aqftHybridLowCore` (error and peak), `aqftHybridMeasured_dist`/`_fact`. On the hybrid a\n  role's choice is realised in the role's slots: `directCT t` is ApproxQFT's leading-bit plan\n  (`leading_bit` cut), `arithmeticCT t` is the leading-bit CT with the policy's phase products\n  (`truncated` cut), `classic m` is ApproxQFT's order-truncated plan (`classic` cut,\n  template `classic_qft`; hybrid `classicSlot`, census label `Hybrid.Template.classicQft`).\n\nLike the other opt-ins this is a typed *declaration*; `Submission/PolicyCheck.lean` decides which\ncombinations are admitted.",
+   "fsPath": "Framework/AqftDriver.lean",
+   "importedBy": [],
+   "imports": [
+    "Framework/ComparatorChoice.lean"
+   ],
+   "kind": "file",
+   "lines": 114,
+   "name": "AqftDriver.lean",
+   "path": "Framework/AqftDriver.lean"
+  },
   "Framework/CmaBound.lean": {
    "declarations": [
     {
@@ -898,88 +973,90 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 55,
+     "line": 59,
      "name": "Shor.HybridCut.json"
     },
     {
      "kind": "structure",
-     "line": 71,
+     "line": 76,
      "name": "Shor.HybridApproxCT"
     },
     {
      "kind": "def",
-     "line": 84,
+     "line": 89,
      "name": "Shor.HybridApproxCT.cutsWork"
     },
     {
      "kind": "def",
-     "line": 87,
+     "line": 92,
      "name": "Shor.HybridApproxCT.cutsData"
     },
     {
      "kind": "def",
-     "line": 90,
+     "line": 95,
      "name": "Shor.HybridApproxCT.cutsComparator"
     },
     {
      "kind": "def",
-     "line": 95,
+     "line": 100,
      "name": "Shor.HybridApproxCT.canon"
     },
     {
      "kind": "def",
-     "line": 99,
+     "line": 104,
      "name": "Shor.HybridApproxCT.json"
     },
     {
      "kind": "def",
-     "line": 108,
+     "line": 113,
      "name": "Shor.HybridApproxCT.attest"
     },
     {
      "kind": "inductive",
-     "line": 118,
+     "line": 123,
      "name": "Shor.ScaledCatalyticRoute"
     },
     {
      "kind": "def",
-     "line": 131,
+     "line": 136,
      "name": "Shor.ScaledCatalyticRoute.label"
     },
     {
      "kind": "def",
-     "line": 138,
+     "line": 143,
      "name": "Shor.ScaledCatalyticRoute.attest"
     },
     {
      "kind": "inductive",
-     "line": 150,
+     "line": 155,
      "name": "Shor.HybridStep3"
     },
     {
      "kind": "def",
-     "line": 157,
+     "line": 162,
      "name": "Shor.HybridStep3.label"
     },
     {
      "kind": "def",
-     "line": 163,
+     "line": 168,
      "name": "Shor.HybridStep3.attest"
     },
     {
      "kind": "def",
-     "line": 173,
+     "line": 178,
      "name": "Shor.resolveOptionalSome"
     }
    ],
    "docstring": "# The comparator choice\n\nWhich comparator Steps 3 and 4 of the controlled modular multiplication use. `scratch` is the\nexisting comparator on the scratch register (Step 3 `CmpGeConst`/`CSubConst` on dataCarry and\nscratch, Step 4 `cmpLtNW`); it is the default, and omitting the declaration chooses it.\n`hrsPPHybrid` is the HRS streamed PhaseProduct/CT comparator, which removes the scratch register\nand takes every phase product from the submission's policy.\n\nLike `PrimitiveSynthesis` and `FullRunDesign`, these are typed *declarations*: this repository\nchecks their types and which combinations it admits (`Submission/PolicyCheck.lean`), not that a\ncircuit realises them. The hybrid is priced by the consumer's comparator overlay from the `hybrid`\nblock the executable prints (`Extensions/HRSHybrid`).",
    "fsPath": "Framework/ComparatorChoice.lean",
-   "importedBy": [],
+   "importedBy": [
+    "Framework/AqftDriver.lean"
+   ],
    "imports": [
     "Framework/PrimitiveSynthesis.lean"
    ],
    "kind": "file",
-   "lines": 179,
+   "lines": 184,
    "name": "ComparatorChoice.lean",
    "path": "Framework/ComparatorChoice.lean"
   },
@@ -40272,6 +40349,7 @@ window.GRAPH = {
   "Framework": {
    "children": [
     "Framework/AbstractMachine",
+    "Framework/AqftDriver.lean",
     "Framework/CmaBound.lean",
     "Framework/ComparatorChoice.lean",
     "Framework/FullRunDesign.lean",
@@ -40314,6 +40392,17 @@ window.GRAPH = {
      ],
      "to": "Framework/Semantics",
      "weight": 3
+    },
+    {
+     "from": "Framework/ComparatorChoice.lean",
+     "pairs": [
+      [
+       "Framework/ComparatorChoice.lean",
+       "Framework/AqftDriver.lean"
+      ]
+     ],
+     "to": "Framework/AqftDriver.lean",
+     "weight": 1
     },
     {
      "from": "Framework/FullRunDesign.lean",

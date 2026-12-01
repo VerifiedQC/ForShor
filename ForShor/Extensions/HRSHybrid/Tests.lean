@@ -1,4 +1,5 @@
 import ForShor.Extensions.HRSHybrid.Block
+import ForShor.ShorVerification.Framework.AqftDriver
 import ForShor.Emit.Reflect.Driver
 import ForShor.ShorVerification.Implementation.Reference.Standard.Main
 
@@ -23,6 +24,8 @@ Every mutant names the production change it stands for and must be refused by at
 | `m8` | the core body passed through `Balanced.retarget` (P3 balanced, hazard H2) | census only: at `N = 15` the balanced template takes its fallback, so instantiation agrees |
 | `m9` | a comparator member cut silently ignored by the selector (`shapeOf` dropping `wide`/`carry`/`accum`/`low`, or one of them, or putting a cutoff on the wrong member) | `selectionCheck` (the declarations against the emitted census); the templates and the vendored provider would still agree with each other |
 | `m10` | a comparator member cut silently ignored by the template (`approx_qft` member call emitted as `qft`) | census (template), agreement |
+| `m11` | a `classic_qft` slot emitted as ApproxQFT's other plan (`leading_qft`) | census (template), agreement |
+| `m12` | `classic_qft` keeping one order too many (`t + 1` for `t`) | agreement (census carries the declared cutoff) |
 -/
 
 namespace Shor.IR.HRSHybrid.Tests
@@ -358,5 +361,64 @@ def censusMutantFlag (shape : Shape) (onCore : Node → Node) : Bool :=
 #guard !checkMutant flagBalanced (mutantDoc flagBalanced m13) && censusMutantFlag flagBalanced m13
 -- m13 touches the flag Step 3 only: the borrowed-helper core has no such angle
 #guard checkMutant exactBalanced (mutantDoc exactBalanced m13)
+
+/-! ## `classic_qft` (forshor_aqft's `classic m` in a hybrid slot) -/
+
+/-- The classic shape: balanced, `classic_qft` on `work` (3) and `data` (2). -/
+def classicShape : Shape := ⟨true, .classic 3, .classic 2, .classic 3, {}, false⟩
+
+#guard (withReference ref classicShape true).templates.any (·.name == classicName)
+#guard !(withReference ref exactBalanced true).templates.any (·.name == classicName)
+#guard [1, 2, 3, 4, 5, 7, 8].all fun w =>
+  okB (checkTransformsAt testSubmission (withReference ref classicShape true) w [1, 15] [0, 1, 2, 3, w])
+#guard okB (checkCoreAt testSubmission (withReference ref classicShape true) classicShape (ctx15 testSubmission.policy))
+-- the driver's `classic m` reaches the census: `mergeInto` gives `.classic` cuts, `shapeOf` the shape
+#guard shapeOf (_root_.Shor.AqftDriver.mergeInto (some { work := .classic 3, dataCarry := .classic 2 }) none) == classicShape
+
+/-- forshor_aqft's `classic 60` on `work` and `data`: the emitter's labels are the vendored `classicLabels60`. -/
+def classic60 : Shape := ⟨true, .classic 60, .classic 60, .classic 60, {}, false⟩
+
+theorem classic60_labels : classic60.labels = classicLabels60 := by
+  funext s
+  cases s <;> rfl
+
+/-- **The emitted census of `classic 60` is the vendored, kernel-checked table** (`Hybrid.classicCensus_2347`). -/
+theorem classic60_census_2347 :
+    tabulate (hybridCallList classic60.labels 2048 2347 0) =
+      [((.balancedCPhaseProduct, 2049, 2348), 1), ((.classicQft 60, 2347, 0), 2),
+        ((.classicQft 60, 2049, 0), 2), ((.balancedPhaseProduct, 2348, 2050), 5),
+        ((.qft, 2050, 0), 4), ((.qft, 2049, 0), 6), ((.phaseProduct, 2, 2050), 1),
+        ((.scaledQft, 2347, 0), 2), ((.qft, 2347, 0), 2),
+        ((.balancedCPhaseProduct, 2050, 2348), 1)] := by
+  rw [classic60_labels]
+  exact classicCensus_2347
+
+#guard okB (hybridRowsCheck testSubmission.policy classic60 (2 ^ 2047 + 1) 2048 2347 3298 3297)
+#guard (rows2048 classic60).map (·.2) == hybridCallList classicLabels60 2048 2347 0
+def classic60CT : Option _root_.Shor.HybridApproxCT :=
+  some { t1 := some (.classic 60), t2 := some (.classic 60), t5 := some (.classic 60) }
+#guard shapeOf classic60CT == classic60
+#guard okB (selectionCheck classic60CT (rows2048 classic60))
+#guard !okB (selectionCheck classic60CT (rows2048 { classic60 with q2 := .leading 60 }))
+
+/-! ### Mutants `m11`, `m12` -/
+
+def m11 : Node → Node := Node.rewrite fun
+  | .call t w a r => if t == classicName then some (.call leadingName w a r) else none
+  | _ => none
+
+/-- `classic_qft` with its order cutoff one too high: the template itself rewritten. -/
+def m12Doc : Doc :=
+  let d := withReference ref classicShape true
+  { d with templates := d.templates.map fun t =>
+      if t.name == classicName then
+        { t with body := Node.rewrite (fun
+            | .call nm w a r => if nm == classicName then some (.call nm [w.getD 0 (.lit 0), .add (w.getD 1 (.lit 0)) (.lit 1)] a r) else none
+            | _ => none) t.body }
+      else t }
+
+#guard checkMutant classicShape (mutantDoc classicShape id) && censusMutant classicShape id
+#guard !checkMutant classicShape (mutantDoc classicShape m11) && !censusMutant classicShape m11
+#guard !okB (checkTransformsAt testSubmission m12Doc 5 [1] [1, 2])
 
 end Shor.IR.HRSHybrid.Tests
