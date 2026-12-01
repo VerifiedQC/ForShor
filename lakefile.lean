@@ -60,6 +60,18 @@ lean_exe forshor_policy_submission where
   -- drop-in: the IR is extracted at run time (MetaM over the imported environment)
   supportInterpreter := true
 
+-- The PhaseProduct board's exact ladder of a policy with a non-dyadic interpolation point, as a literal
+-- the kernel checks equal to `Shor.Board.ladder` (`Submission/PolicyBoardLadder.lean`). The submissions
+-- verifier writes that file for such a policy and builds this after `PolicySubmission`, whose
+-- `board_check` already kernel-checked the tables, the threshold rule and the widths; the shipped file is
+-- the shipped template's ladder.
+lean_lib «PolicyBoardLadder» where
+  roots := #[`ForShor.ShorVerification.Submission.PolicyBoardLadder]
+
+-- Worked instances of the board's check on non-dyadic points (not part of PolicySubmission).
+lean_lib «BoardCheckTests» where
+  roots := #[`ForShor.ShorVerification.Submission.BoardCheckTests]
+
 -- The PhaseTripleProduct counterpart of the policy submission above. `Submission/PTPPolicyTemplate.lean` is the
 -- submitter's file (a `Shor.PTP.PTPPolicy`), `Submission/PTPPolicyCheck.lean` is the repo-owned root and is the
 -- check (the table contract, the strict decrease of the thresholds and the exact-width threshold rule by

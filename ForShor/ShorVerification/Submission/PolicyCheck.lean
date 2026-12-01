@@ -7,6 +7,7 @@ import ForShor.ShorVerification.Framework.FullRunDesign
 import ForShor.ShorVerification.Framework.ComparatorChoice
 import ForShor.ShorVerification.Framework.AqftDriver
 import ForShor.ShorVerification.Submission.Correct
+import ForShor.ShorVerification.Submission.BoardCheck
 import ForShor.ShorVerification.Submission.Score
 import ForShor.Emit.Reflect.Driver
 import ForShor.Emit.Reflect.PolicyVerify
@@ -358,6 +359,21 @@ theorem aqft_synthesis :
 
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible
+
+/-! ## The board's check, for any interpolation points
+
+STO's mirror checks a policy whose points are all dyadic (`0`, `∞`, signed powers of two and their
+reciprocals) for the boards. For a policy with any other point the board's check is
+`Shor.Board.generalCheck` at the board width (`BoardCheck.lean`): STO's per-table contract without its
+point clause, the exact-width threshold rule and the agreement of the compiler's exact widths with the
+board's. `board_check` decides `Shor.Board.obligation`, which is `true` outright for a dyadic policy and
+is that check otherwise, so this build is where a non-dyadic policy's tables and ladder are
+kernel-checked; `Shor.Board.generalCheck_of_obligation` and `Shor.Board.generalCheck_iff` say what it
+gives. The document records it (`board_check` in `forshor_policy_submission`'s output) for a non-dyadic
+policy only. -/
+theorem board_check : Shor.Board.obligation policy.policy = true := by decide +kernel
+
+#assert_axioms _root_.PolicySubmission.board_check
 
 /-! Nothing in this file names the shipped bands or thresholds: this library's
 build is the acceptance check, so every line here must hold for any

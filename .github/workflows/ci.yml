@@ -72,7 +72,7 @@ jobs:
         # the build log is grepped instead.
         run: |
           set -o pipefail
-          lake build ForShor EmitTests Submission PolicySubmission PTPPolicySubmission PolicyTests TreePolicySubmission TreeTests Balanced \
+          lake build ForShor EmitTests Submission PolicySubmission PolicyBoardLadder BoardCheckTests PTPPolicySubmission PolicyTests TreePolicySubmission TreeTests Balanced \
             ForShor.Extensions.HRSHybrid.Tests \
             ForShor.ShorVerification.Model.Standard.Headline \
             ForShor.ShorVerification.Model.Standard.PhaseTripleProductHeadline \
@@ -122,6 +122,8 @@ jobs:
           # Protect every field of the existing submission outputs, not just the schema and negation anchors.
           lake exe forshor_policy_submission | python3 scripts/check_coherent_policy_output.py policy
           lake exe forshor_policy_submission --balanced | python3 scripts/check_coherent_policy_output.py balanced
+          # The shipped template's points are dyadic: its document carries no board_check (byte-identical emission).
+          lake exe forshor_policy_submission --balanced | python3 -c 'import json,sys; assert "board_check" not in json.load(sys.stdin)'
           lake exe forshor_policy_submission --balanced --readout coherent | python3 scripts/check_coherent_policy_output.py balanced
           lake exe forshor_policy_submission --balanced --readout semiclassical | python3 scripts/check_compact_readout_output.py
           lake exe forshor_policy_submission --balanced --readout submitted | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["submitted_readout"]=="coherent" and d["schema"]=="forshor.policy-submission/v1"'
