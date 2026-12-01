@@ -347,11 +347,17 @@ declares nothing, so the refusals are pinned here on explicit values. -/
 
 open Shor.OptIn
 
+private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
+
 #guard attestable .reference
 #guard attestable FullRunDesign.quotientExact
 #guard attestable { data := some ⟨.catalytic, .exact⟩ }
 #guard !attestable { exponent := some ⟨.rossSelinger, .exact⟩ }
 #guard !attestable { step1 := some .fallback }
+#guard !attestable { step4 := some .selectiveKick }
+#guard attestable { step2 := some (.catalytic ceil1e3) }
+#guard attestable { step2 := some .rossSelinger }
+#guard !attestable { multiplier := .splitCompare, step2 := some (.catalytic ceil1e3) }
 #guard !attestable { multiplier := .quotientStream, data := some ⟨.catalytic, .exact⟩ }
 #guard exclusive FullRunDesign.quotientExact .rossSelinger
 #guard exclusive .reference .catalyticB2
@@ -365,7 +371,7 @@ example : exclusive .reference .catalyticB2 = true := by full_run_exclusive_chec
 example : semiclassicalOnly FullRunDesign.quotientExact .semiclassical = true := by
   full_run_semiclassical_check
 
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices on the reference multiplier topology: remove the multiplier topology, rotation backends, phase-product steps and the exponent family (a full run has no exponent register), or use a qualified profile. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. -/
 #guard_msgs in
 example : attestable { exponent := some ⟨.rossSelinger, .exact⟩ } = true := by
   full_run_attestable_check

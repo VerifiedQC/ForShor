@@ -75,9 +75,11 @@ def QftChoice.json (q : QftChoice) : Json :=
   | .approximate e => Json.mkObj (common ++ [("target", Json.str "approximate"),
       ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")])
 
-/-- The phase-product route for one step. Named as in the consumer's per-step backend field. -/
+/-- The phase-product route for one step. Named as in the consumer's per-step backend field.
+    `catalytic` carries the step's declared error ceiling, in the same exact form as a QFT
+    family's ceiling; it is compared as a number, so `250e-6` equals `25e-5`. -/
 inductive PhaseBackend where
-  | rossSelinger | fallback | selectiveKick
+  | rossSelinger | fallback | selectiveKick | catalytic (ceiling : ErrorCeiling)
   deriving BEq
 
 inductive RotationBackend where
@@ -168,21 +170,23 @@ A qualified selection is declared by its profile label. A well-typed selection t
 qualified has no label, and rather than naming nothing it declares its own design BODY: the
 serialization below, inside the envelope the compiled exports already use.
 
-Only the QFT BACKEND AXIS is serialized -- the four families' `backend`/`target` choices, on the
-reference topology. `modmul`, `phase_product` and the per-family `rotation_backend` are
-deliberately NOT emitted, because the consumer refuses every one of them by name
-(`evaluation/export_v2/full_run_design.py`: the topology gate, the `phase_product` refusal and
-the `rotation_backend` refusal). Emitting them would turn a priceable design into a refusal.
+Only the QFT BACKEND AXIS and catalytic phase-product steps are serialized -- the four families'
+`backend`/`target` choices and, for a step set to `.catalytic`, its declared ceiling under
+`phase_product`, on the reference topology. `modmul` and the per-family `rotation_backend` are
+deliberately NOT emitted, because the consumer refuses both by name
+(`evaluation/export_v2/full_run_design.py`: the topology gate and the `rotation_backend`
+refusal), and no other phase-product route is carried either. Emitting them would turn a
+priceable design into a refusal.
 -/
 
-/-- Everything outside the QFT backend axis that this design could set, and that `json` does not
-    serialize: the multiplier topology, the four per-family rotation backends and the four
-    per-step phase-product routes. The `exponent` family is excluded as well: a full-run design
-    is priced on the semiclassical readout, which has no exponent register, so an exponent QFT
-    choice would declare a choice that cannot take effect.
+/-- The QFT backend axis alone: no multiplier topology, no per-family rotation backend, no
+    phase-product step and no `exponent` family. The `exponent` family is excluded because a
+    full-run design is priced on the semiclassical readout, which has no exponent register, so an
+    exponent QFT choice would declare a choice that cannot take effect. `body?` uses the wider
+    `qftOnlyExceptSteps` below, which also admits default and catalytic steps.
 
-    A design setting any of them must NOT be serialized, and `body?` below is the only way to
-    reach `json` for that reason. The consumer reads an absent `modmul` as the reference topology
+    A design setting anything `json` does not serialize must NOT be serialized, and `body?` below
+    is the only way to reach `json` for that reason. The consumer reads an absent `modmul` as the reference topology
     (`full_run_design.py` `_design_of_body`: `body.get(MULTIPLIER_KEY) or MULTIPLIER_REFERENCE`),
     so emitting a body for a `quotientStream` design would price a quotient-stream run on
     REFERENCE-topology numbers -- the silent default the release forbids. It is refused at build time
@@ -193,8 +197,38 @@ def FullRunDesign.qftOnly (d : FullRunDesign) : Bool :=
     && d.scratchRotations.isNone && d.exponentRotations.isNone
     && d.step1.isNone && d.step2.isNone && d.step4.isNone && d.step5.isNone
 
+/-- A step the body can carry: unset, the default route (omitted from the body, since an explicit
+    default equals omission), or a catalytic step with its declared ceiling. -/
+def PhaseBackend.bodyAdmissible : Option PhaseBackend → Bool
+  | none | some .rossSelinger | some (.catalytic _) => true
+  | some .fallback | some .selectiveKick => false
+
+/-- `qftOnly` with the four phase-product step conjuncts relaxed from "unset" to "unset, default
+    or catalytic". Everything else the body cannot carry stays refused: the multiplier topology,
+    the four rotation backends and the exponent family. -/
+def FullRunDesign.qftOnlyExceptSteps (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference && d.exponent.isNone
+    && d.dataRotations.isNone && d.workRotations.isNone
+    && d.scratchRotations.isNone && d.exponentRotations.isNone
+    && PhaseBackend.bodyAdmissible d.step1 && PhaseBackend.bodyAdmissible d.step2
+    && PhaseBackend.bodyAdmissible d.step4 && PhaseBackend.bodyAdmissible d.step5
+
+/-- The design has at least one catalytic phase-product step, and every set step is catalytic or
+    the default route. -/
+def FullRunDesign.phaseCatalysed (d : FullRunDesign) : Bool :=
+  let steps := [d.step1, d.step2, d.step4, d.step5]
+  steps.all PhaseBackend.bodyAdmissible
+    && steps.any (fun
+      | some (.catalytic _) => true
+      | _ => false)
+
+/-- The design can be declared as a body: the QFT backend axis and catalytic phase-product steps,
+    on the reference topology. -/
+def FullRunDesign.bodyAdmissible (d : FullRunDesign) : Bool := d.qftOnlyExceptSteps
+
 /-- The `forshor.design-local/v1` body, mirroring the consumer's design serialization
-    restricted to the keys that carry the QFT families.
+    restricted to the keys that carry the QFT families and the catalytic phase-product steps.
+    A step set to the default route is omitted: an explicit default equals omission.
 
     `readout` is not a body key: production carries `submitted_readout` as its own top-level
     key beside `submitted_full_run`, and the consumer refuses `readout` inside the body as an
@@ -203,13 +237,19 @@ def FullRunDesign.qftOnly (d : FullRunDesign) : Bool :=
 def FullRunDesign.json (d : FullRunDesign) : Json :=
   let families := [("data", d.data), ("work", d.work), ("scratch", d.scratch),
                    ("exponent", d.exponent)]
-  Json.mkObj [("schema", Json.str "forshor.design-local/v1"),
+  let steps := [("step1", d.step1), ("step2", d.step2), ("step4", d.step4), ("step5", d.step5)]
+  let phase := steps.filterMap fun (name, b) => match b with
+    | some (.catalytic e) => some (name, Json.mkObj [("backend", Json.str "catalytic"),
+        ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")])
+    | _ => none
+  Json.mkObj ([("schema", Json.str "forshor.design-local/v1"),
     ("qft", Json.mkObj (families.filterMap fun (name, q) => q.map fun v => (name, v.json)))]
+    ++ if phase.isEmpty then [] else [("phase_product", Json.mkObj phase)])
 
 /-- The body to declare for an unlabelled selection, or `none` when the design sets an axis
     `json` does not serialize. The caller refuses on `none`; it must never serialize the design
     anyway, and must never fall back to the reference price. -/
 def FullRunDesign.body? (d : FullRunDesign) : Option Json :=
-  if d.qftOnly then some d.json else none
+  if d.bodyAdmissible then some d.json else none
 
 end Shor

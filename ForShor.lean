@@ -11,6 +11,7 @@ import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Witness
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Witness.ExactFault          -- and its width fault witness
 import ForShor.ShorVerification.Framework.Policy                         -- policy submissions
 import ForShor.ShorVerification.Framework.Gatecount.PolicyModel          -- the model a policy is priced under (its negation method)
+import ForShor.ShorVerification.Framework.CmaBound                       -- constant-multiply-accumulate phase leaf: rounding bound
 import ForShor.ShorVerification.Framework.Semantics.MSemanticsTests      -- measurement language MGate: syntax, record semantics, basic laws
 import ForShor.ShorVerification.Implementation.Readout.Proofs.DeferredTests  -- semiclassical readout: one-round identity, deferred measurement
 import ForShor.ShorVerification.Implementation.Readout.Tests  -- semiclassical readout: semiclassical_eq_iqft (equals the inverse-QFT readout)

@@ -103,7 +103,7 @@ submission. -/
 namespace Shor.OptIn
 
 /-- A full-run design is attestable: a qualified profile, or a design body the consumer can read
-(QFT backend axis on the reference topology). Anything else is refused, never priced. -/
+(QFT backend axis and catalytic phase-product steps on the reference topology). Anything else is refused, never priced. -/
 def attestable (d : _root_.Shor.FullRunDesign) : Bool := d.label?.isSome || d.body?.isSome
 
 /-- Full-run synthesis and a standalone primitive are not jointly qualified. -/
@@ -116,7 +116,7 @@ def semiclassicalOnly (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.Submissio
 
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices on the reference multiplier topology: remove the multiplier topology, rotation backends, phase-product steps and the exponent family (a full run has no exponent register), or use a qualified profile."
+  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile."
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse

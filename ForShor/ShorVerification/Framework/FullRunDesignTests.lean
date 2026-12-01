@@ -268,7 +268,6 @@ a quotient-stream run on reference-topology numbers. Each guard names the axis i
 #guard (({ step1 := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
-#guard (({ step5 := some .rossSelinger } : FullRunDesign)).body? == none
 -- The semiclassical readout the full run is priced on has no exponent register, so an exponent
 -- choice would attest something that cannot take effect.
 #guard (({ exponent := some exactDirect } : FullRunDesign)).body? == none
@@ -301,5 +300,76 @@ default emits no key at all rather than this empty-`qft` object. Pinned so that 
 makes `compiledSelection?` total is visibly emitting THIS. -/
 #guard (FullRunDesign.json FullRunDesign.reference).compress
   == "{\"qft\":{},\"schema\":\"forshor.design-local/v1\"}"
+
+/-! ## 11. A catalytic phase-product step carries its own declared ceiling
+
+A step set to `.catalytic` is serialized under `phase_product`, beside the QFT families, with the
+ceiling spelled `<units>e-<scale>` in lowest terms like every other ceiling. An explicit
+`.rossSelinger` step is the default, so it is omitted: explicit default equals omission.
+Every other phase-product route stays refused (`body? = none`), and so does every non-reference
+topology and every rotation backend.
+-/
+private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
+private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by decide⟩
+
+#guard (({ data := some apxCatalytic, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"data\":{\"backend\":\"catalytic\",\"max_error\":\"25e-5\","
+     ++ "\"target\":\"approximate\"}},\"schema\":\"forshor.design-local/v1\"}")
+-- 250e-6 is 25e-5
+#guard (({ step4 := some (.catalytic ceil250e6) } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step4\":{\"backend\":\"catalytic\",\"max_error\":\"25e-5\"}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+-- all four steps, in step order
+#guard (({ step1 := some (.catalytic ceil1e3), step2 := some (.catalytic ceil1e3),
+           step4 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3) }
+         : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{"
+     ++ "\"step1\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"},"
+     ++ "\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"},"
+     ++ "\"step4\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"},"
+     ++ "\"step5\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+
+-- refusals that must stay
+#guard (({ step2 := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), step1 := some .fallback } : FullRunDesign)).body? == none
+#guard (({ multiplier := .splitCompare, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
+#guard (({ multiplier := .quotientStream, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), dataRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect } : FullRunDesign)).body? == none
+
+-- an explicit default step is omitted: the body is byte-equal to the design without it
+#guard (({ data := some apxCatalytic, step1 := some .rossSelinger } : FullRunDesign)).body?.map Lean.Json.compress
+  == ({ data := some apxCatalytic } : FullRunDesign).body?.map Lean.Json.compress
+#guard (({ step5 := some .rossSelinger } : FullRunDesign)).body?.map Lean.Json.compress
+  == FullRunDesign.reference.body?.map Lean.Json.compress
+#guard (({ step1 := some .rossSelinger, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
+  == ({ step2 := some (.catalytic ceil1e3) } : FullRunDesign).body?.map Lean.Json.compress
+
+-- the predicates
+#guard !FullRunDesign.reference.phaseCatalysed
+#guard !(({ step2 := some .rossSelinger } : FullRunDesign)).phaseCatalysed
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).phaseCatalysed
+#guard (({ step1 := some .rossSelinger, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).phaseCatalysed
+#guard !(({ step2 := some (.catalytic ceil1e3), step4 := some .fallback } : FullRunDesign)).phaseCatalysed
+#guard !(({ step2 := some (.catalytic ceil1e3), step5 := some .selectiveKick } : FullRunDesign)).phaseCatalysed
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).bodyAdmissible
+#guard (({ step2 := some .rossSelinger } : FullRunDesign)).bodyAdmissible
+#guard !(({ step2 := some .fallback } : FullRunDesign)).bodyAdmissible
+
+-- the seven labelled designs (and `reference`) keep their labels, and none gains a body
+#guard FullRunDesign.qualified.all fun p => p.1.label? == some p.2
+#guard (FullRunDesign.qualified.filter fun p => p.1.body?.isSome).length == 1
+#guard FullRunDesign.qualified.all fun p => !p.1.phaseCatalysed
+
+-- a catalytic step compares by ceiling value, not spelling
+#guard (PhaseBackend.catalytic ceil250e6) == .catalytic ⟨25, 5, by decide, by decide, by decide⟩
+#guard !((PhaseBackend.catalytic ceil1e3) == .catalytic ceil250e6)
+#guard !((PhaseBackend.catalytic ceil1e3) == .rossSelinger)
+-- a catalytic step makes the design unlabelled
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).label? == none
 
 end Shor
