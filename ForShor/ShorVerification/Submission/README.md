@@ -85,7 +85,8 @@ def submittedFullRunDesign : Shor.FullRunDesign := Shor.FullRunDesign.quotientCa
 
 What `lake build PolicySubmission` refuses, as kernel-checked theorems in `PolicyCheck.lean`:
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
-QFT-backend-only design on the reference topology; a full-run design (or the HRS-PP-hybrid comparator)
+design body on the reference topology (the QFT backend axis, catalytic phase-product steps
+`stepN := some (.catalytic ceiling)`, or rotation-fallback backends); a full-run design (or the HRS-PP-hybrid comparator)
 together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
 deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
 gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
@@ -149,13 +150,15 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
 | `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
 | `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
-| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick`: not priced yet (after the CMA plumbing; temporary) |
+| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick`: not priced yet (temporary) |
 | `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
 | `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
 | `approxCTNeedsHybrid` | `submittedHybridApproxCT` that cuts something, with the scratch comparator |
 | `approxCTNotStacked` | a cutoff on a family together with a catalytic or approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); across families the two combine |
 | `scaledRouteNeedsCatalytic` | a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family |
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
+| `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic phase-product step: the step is priced on the reference multiplier's products, which the hybrid replaces |
+| `catalyticStepPrimitive` | a catalytic phase-product step with a non-default `submittedPrimitive`, with any comparator |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
 `--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),

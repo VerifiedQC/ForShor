@@ -275,6 +275,15 @@ def FullRunDesign.phaseCatalysed (d : FullRunDesign) : Bool :=
       | some (.catalytic _) => true
       | _ => false)
 
+/-- The step is a catalytic phase-product step. -/
+def PhaseBackend.isCatalytic : Option PhaseBackend → Bool
+  | some (.catalytic _) => true
+  | _ => false
+
+/-- Some phase-product step is catalytic (whatever the other steps are). -/
+def FullRunDesign.anyCatalyticStep (d : FullRunDesign) : Bool :=
+  [d.step1, d.step2, d.step4, d.step5].any PhaseBackend.isCatalytic
+
 /-- The design can be declared as a body: the QFT backend axis and catalytic phase-product steps,
     on the reference topology. -/
 def FullRunDesign.bodyAdmissible (d : FullRunDesign) : Bool := d.qftOnlyExceptSteps

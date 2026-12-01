@@ -420,7 +420,7 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
 #guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect } : FullRunDesign)).coherentBody? == none
 
 -- the `comparator` family and a catalytic step serialize side by side (the hybrid refuses the step:
--- at build time, `PolicyCheck`)
+-- `PolicyCheck`'s `comparatorCatalyticStep`)
 #guard (({ comparator := some exactDirect, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
   == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
      ++ "\"qft\":{\"comparator\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},"

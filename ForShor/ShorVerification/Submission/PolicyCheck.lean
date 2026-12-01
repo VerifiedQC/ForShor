@@ -300,6 +300,32 @@ comparator has no such step. -/
 def step3NeedsHybrid (c : _root_.Shor.ComparatorChoice) (s : _root_.Shor.HybridStep3) : Bool :=
   c == .hrsPPHybrid || s == .borrowedHelper
 
+/-! ### Catalytic phase-product steps beside the other opt-ins
+
+A catalytic step (`PhaseBackend.catalytic`) is priced on the reference multiplier's own Step 1/2/4/5
+products, with the semiclassical readout and the QFT families on one catalyst register. The two rules
+below refuse the two opt-ins that act on those same products and are not composed with it. Each holds
+for the defaults and for every qualified profile (no profile has a catalytic step). -/
+
+/-- `R:cmp-catalytic-step`. The HRS-PP-hybrid builds its own Step 1, 2, 4 and 5 phase products; a
+catalytic step names the reference multiplier's products, which the hybrid does not run. -/
+def comparatorCatalyticStep (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || !d.anyCatalyticStep
+
+/-- `R:catalytic-step-primitive`. `catalyticB2` re-synthesises every phase-product leaf rotation of the
+run, and a catalytic step replaces those same leaves of its step by constant-multiply-accumulate
+leaves; the two are not priced together. -/
+def catalyticStepPrimitive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  p == .rossSelinger || !d.anyCatalyticStep
+
+open Lean Elab Tactic in
+elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedComparator := .hrsPPHybrid is refused together with a catalytic phase-product step (Shor.OptIn.comparatorCatalyticStep): a catalytic step is priced on the reference multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own. Remove the catalytic step from submittedFullRunDesign, or keep the scratch comparator."
+
+open Lean Elab Tactic in
+elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step."
+
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedComparator := .hrsPPHybrid is refused together with a scratch QFT family (Shor.OptIn.comparatorScratchFamily): the hybrid has no scratch register, so no `scratch` or `scratchRotations` value names a site, the exact Ross-Selinger value included. Remove the scratch family from submittedFullRunDesign."
@@ -525,6 +551,16 @@ theorem selective_kick_gradient_bits :
     _root_.Shor.OptIn.selectiveKickGradientBits _root_.PolicySubmission.resolvedFullRun = true := by
   selective_kick_gradient_bits_check
 
+theorem comparator_catalytic_step :
+    _root_.Shor.OptIn.comparatorCatalyticStep _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  comparator_catalytic_step_check
+
+theorem catalytic_step_primitive :
+    _root_.Shor.OptIn.catalyticStepPrimitive _root_.PolicySubmission.resolvedFullRun
+      _root_.PolicySubmission.resolvedPrimitive = true := by
+  catalytic_step_primitive_check
+
 #assert_axioms _root_.PolicySubmission.comparator_scratch_family
 #assert_axioms _root_.PolicySubmission.comparator_family
 #assert_axioms _root_.PolicySubmission.comparator_family_exact
@@ -538,6 +574,8 @@ theorem selective_kick_gradient_bits :
 #assert_axioms _root_.PolicySubmission.selective_kick_steps
 #assert_axioms _root_.PolicySubmission.selective_kick_gradient_bits
 #assert_axioms _root_.PolicySubmission.hybrid_step3_needs_hybrid
+#assert_axioms _root_.PolicySubmission.comparator_catalytic_step
+#assert_axioms _root_.PolicySubmission.catalytic_step_primitive
 
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible

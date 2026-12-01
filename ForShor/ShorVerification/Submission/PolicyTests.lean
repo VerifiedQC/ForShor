@@ -658,7 +658,8 @@ def allRules (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCata
     comparatorFamilyNeedsHybrid c d && comparatorFamilyExact c d && comparatorMultiplier c d &&
     comparatorNegation c n && comparatorExclusive c p && comparatorSelectiveKick c d &&
     selectiveKickSteps d && selectiveKickGradientBits d && approxCTNeedsHybrid c a &&
-    approxCTNotStacked c a d && scaledRouteNeedsCatalytic rt d
+    approxCTNotStacked c a d && scaledRouteNeedsCatalytic rt d &&
+    comparatorCatalyticStep c d && catalyticStepPrimitive d p
 
 -- the declarations alone, as `PolicyCheck` resolves them
 #guard allRules hybridDecl none .inPlaceMultiply .coherent .oneQubit .rossSelinger .reference
@@ -1311,3 +1312,45 @@ def withRotation : List FullRunDesign :=
 #guard Shor.FallbackTests.allRulesW18 .hrsPPHybrid none .coherent { exponent := some ⟨.catalytic, .exact⟩ }
 
 end Shor.IntegrationSeamTests
+
+/-! ## Integration seam: catalytic phase-product steps beside the comparator, the primitive and the readout
+
+A catalytic step is priced on the reference multiplier's Step 1/2/4/5 products with the semiclassical readout. Beside
+the HRS-PP-hybrid and beside `catalyticB2` it is refused by its own rule (`R:cmp-catalytic-step`,
+`R:catalytic-step-primitive`); beside a rotation backend it has no body, so `attestable` refuses it; on the coherent
+readout `semiclassicalOnly` refuses it. The defaults and every qualified profile pass both new rules. -/
+
+namespace Shor.CatalyticStepSeamTests
+
+open Shor.OptIn
+open Shor.ComparatorTests (allRules)
+
+private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
+def step2Cat : FullRunDesign := { step2 := some (.catalytic ceil1e3) }
+
+#guard step2Cat.anyCatalyticStep && !FullRunDesign.reference.anyCatalyticStep
+#guard !(({ step2 := some .fallback, step4 := some .selectiveKick } : FullRunDesign)).anyCatalyticStep
+#guard FullRunDesign.qualified.all fun p =>
+  comparatorCatalyticStep .hrsPPHybrid p.1 && catalyticStepPrimitive p.1 .catalyticB2
+#guard comparatorCatalyticStep .scratch step2Cat && catalyticStepPrimitive step2Cat .rossSelinger
+-- accepted with the defaults: the scratch comparator, the Ross-Selinger primitive, the semiclassical readout
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
+-- refused beside the hybrid, beside either primitive, and on the coherent readout
+#guard !comparatorCatalyticStep .hrsPPHybrid step2Cat
+#guard !catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
+#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
+#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
+#guard !allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger step2Cat
+-- beside a rotation backend there is no body
+#guard !attestable { step2Cat with dataRotations := some .fallback }
+#guard !attestable { step2Cat with comparatorRotations := some .fallback }
+
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a catalytic phase-product step (Shor.OptIn.comparatorCatalyticStep): a catalytic step is priced on the reference multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own. Remove the catalytic step from submittedFullRunDesign, or keep the scratch comparator. -/
+#guard_msgs in
+example : comparatorCatalyticStep .hrsPPHybrid step2Cat = true := by comparator_catalytic_step_check
+
+/-- error: submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step. -/
+#guard_msgs in
+example : catalyticStepPrimitive step2Cat .catalyticB2 = true := by catalytic_step_primitive_check
+
+end Shor.CatalyticStepSeamTests

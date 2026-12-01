@@ -291,7 +291,8 @@ window.ANNOTATIONS = {
      "Framework/Gatecount"
     ],
     [
-     "Framework/ToomCookTable.lean"
+     "Framework/ToomCookTable.lean",
+     "Framework/CmaBound.lean"
     ],
     [
      "Framework/NegationMethod.lean",
