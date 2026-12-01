@@ -49,17 +49,19 @@ def slotOf : Option _root_.Shor.HybridCut → QftChoice
 /-- The shape a submission's declarations select: the balanced provider (the hybrid route is
 `--balanced`), with each `work`/`data` slot's cutoff and each comparator
 member's cutoff (`withCmp`) where declared. -/
-def shapeOf (approxCT : Option HybridApproxCT) : Shape :=
+def shapeOf (approxCT : Option HybridApproxCT) (step3 : HybridStep3 := .borrowedHelper) : Shape :=
+  let flag := step3 == .flagCarry
   match approxCT with
-  | none => ⟨true, .exact, .exact, .exact, {}⟩
-  | some a => ⟨true, slotOf a.t1, slotOf a.t2, slotOf a.t5, ⟨a.wide, a.carry, a.accum, a.low⟩⟩
+  | none => ⟨true, .exact, .exact, .exact, {}, flag⟩
+  | some a => ⟨true, slotOf a.t1, slotOf a.t2, slotOf a.t5, ⟨a.wide, a.carry, a.accum, a.low⟩, flag⟩
 
 /-- The template and cutoff each transform slot must carry under the declarations, read from them
 directly (not through `shapeOf`), with the slot's number of calls per round: `qft1`, `qft5` (work,
 once), `qft2` (data, forward and adjoint), the comparator members `cmpWide` (×4: `A`, `A†` of the
 compute–copy–uncompute, each `F ;; G ;; F†`), `cmpCarry` (×2), `cmpAccum` (×4: two stream bodies,
 each `Fz ;; … ;; Fz†`), `cmpLow` (×2), and `cmpLowM` (`a = −M`, ×2, always `scaled_qft`). -/
-def selectedSlots (approxCT : Option HybridApproxCT) : List (Hybrid.Slot × (String × Option ℕ) × ℕ) :=
+def selectedSlots (approxCT : Option HybridApproxCT) (step3 : HybridStep3 := .borrowedHelper) :
+    List (Hybrid.Slot × (String × Option ℕ) × ℕ) :=
   let cut : Option HybridCut → String × Option ℕ
     | none => ("qft", none)
     | some (.truncated t) => (approxName, some t)
@@ -69,16 +71,17 @@ def selectedSlots (approxCT : Option HybridApproxCT) : List (Hybrid.Slot × (Str
     | some t => (approxName, some t)
   let a := approxCT.getD {}
   [(.qft1, cut a.t1, 1), (.qft2, cut a.t2, 2), (.qft5, cut a.t5, 1),
-   (.cmpWide, member a.wide, 4), (.cmpCarry, member a.carry, 2), (.cmpAccum, member a.accum, 4),
+   (.cmpWide, member a.wide, if step3 == .flagCarry then 2 else 4), (.cmpCarry, member a.carry, 2),
+   (.cmpAccum, member a.accum, 4),
    (.cmpLow, member a.low, 2), (.cmpLowM, (scaledName, none), 2)]
 
 /-- **The declarations reach the census.** Every transform slot of the emitted rows carries exactly the
 template and cutoff the declarations select (`selectedSlots`), as many times per round as the core
 calls it. A cutoff the emitter dropped (emitted as `qft`) or applied to the wrong slot is refused here
 by name, even though the templates and the vendored provider would still agree with each other. -/
-def selectionCheck (approxCT : Option HybridApproxCT) (rows : List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ)) :
-    Except String Unit := do
-  for (slot, want, k) in selectedSlots approxCT do
+def selectionCheck (approxCT : Option HybridApproxCT) (rows : List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ))
+    (step3 : HybridStep3 := .borrowedHelper) : Except String Unit := do
+  for (slot, want, k) in selectedSlots approxCT step3 do
     let got := (rows.filter (·.1 == slot)).map fun r => templateKey r.2.1
     if got.length != k || got.any (· != want) then
       throw s!"the emitted census does not carry the declared construction at {slotName slot}: \
@@ -138,7 +141,7 @@ def census2048 (P : ShorLoweringPolicy) (shape : Shape) : Except String Census20
   let w := ctx.work.width
   let (pX, pZ) := poolNeed P shape d w
   let (rows, wk) ← hybridRowsCheck P shape inst.N d w pX pZ
-  let entries := siteList shapeOnly shape.labels ctx
+  let entries := siteListOf shape shapeOnly shape.labels ctx
   if entries.map SiteEntry.row != rows then throw "2048: siteList rows differ from hybridRows"
   if (entries.map (·.adj)) != wk.sites.map (·.adjoint) then
     throw "2048: walked directions differ from siteList"
@@ -155,8 +158,9 @@ def itemsJson (items : List Item) : Json :=
 
 /-- The `hybrid` block. -/
 def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
-    (items : List Item) (c : Census2048) : Json :=
-  let shape := shapeOf approxCT
+    (items : List Item) (c : Census2048) (step3 : HybridStep3 := .borrowedHelper) : Json :=
+  let shape := shapeOf approxCT step3
+  let flag := shape.step3Flag
   let siteJson (p : (Hybrid.Slot × Hybrid.Template × ℕ × ℕ) × Bool) : Json :=
     let (r, adj) := p
     let (t, cut) := templateKey r.2.1
@@ -182,14 +186,19 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
     ("readout", Json.str (if measured then "semiclassical" else "coherent")),
     ("provider", Json.str (if shape.q1 == .exact && shape.q2 == .exact && shape.q5 == .exact then "balanced"
       else "stacked")),
-    ("families", Json.mkObj [("qft1", shape.q1.json), ("qft2", shape.q2.json), ("qft5", shape.q5.json),
+    ("families", Json.mkObj ([("qft1", shape.q1.json), ("qft2", shape.q2.json), ("qft5", shape.q5.json),
       ("comparator", Json.str (if shape.cmp.any then "a = 1 members as in cmpWide, cmpCarry, cmpAccum, \
           cmpLow (approx_qft: SiteProvider.withCmp with approxCTWith (policyMiddle P pl) t; qft: exact); \
           scaled_qft (a = -M) on lowWork, exact only"
         else "exact: qft on wide, dataCarry, accum, lowWork; scaled_qft (a = -M) on lowWork")),
       ("cmpWide", (memberChoice shape.cmp.wide).json), ("cmpCarry", (memberChoice shape.cmp.carry).json),
       ("cmpAccum", (memberChoice shape.cmp.accum).json), ("cmpLow", (memberChoice shape.cmp.low).json),
-      ("cmpLowM", Json.mkObj [("template", Json.str scaledName)])]),
+      ("cmpLowM", Json.mkObj [("template", Json.str scaledName)])] ++
+      (if flag then [("step3", Json.mkObj [("form", Json.str "flag_carry"),
+        ("construction", Json.str "Hybrid.Step3.step3FlagG (SiteProvider.coreForFlag): constant \
+          translation by -N on dataCarry ++ [flag] (cmpWide at flagWordOf, d+2, twice), the +N translation \
+          on dataCarry controlled by the flag (cmpCarry twice, P3 at +2N/2^(d+1)), X flag; no helper, no \
+          CNOT, one phase gradient")])] else []))),
     ("approx_ct", match approxCT with
       | none => Json.null
       | some a => a.json),
@@ -216,7 +225,8 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
       ("grouped", Json.arr ((groupedRows c.rows).map groupJson).toArray),
       ("ops", Json.mkObj [("H", (c.walk.opCount "H" : Json)), ("X", (c.walk.opCount "X" : Json)),
         ("CNOT", (c.walk.opCount "CNOT" : Json)), ("Toffoli", (c.walk.opCount "Toffoli" : Json)),
-        ("phase_gradient", Json.arr #[Json.mkObj [("n", ((c.d + 2 : ℕ) : Json)), ("calls", (2 : Json))]])]),
+        ("phase_gradient", Json.arr #[Json.mkObj [("n", ((c.d + 2 : ℕ) : Json)),
+          ("calls", ((if flag then 1 else 2 : ℕ) : Json))]])]),
       ("site_ops", Json.str "every product site includes its zeroExtend/zeroDealloc pair per operand \
         (ForShor's Policy.lowerGate of Gate.(C)PhaseProdUsing)")]),
     ("checks", Json.mkObj [
@@ -224,15 +234,23 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
         ("manifest", Json.str "ForShor/Extensions/HRSHybrid/Vendor/MANIFEST.json"),
         ("crosscheck", Json.str "tools/crosscheck_vendor.py: verbatim source lines; every vendored constant's \
           type and (definitions) value equal to the source constant's")]),
-      ("census", Json.str "the walked sites equal Hybrid.hybridRows (labels of the shape, d, w, valuation 0) \
+      ("census", Json.str ("the walked sites equal Hybrid.hybridRows (labels of the shape, d, w, valuation 0) \
         position by position, and the vendored siteList of the 2048-bit reference context (slot, template, \
         widths, direction); skeleton = census_coreSkeleton {h := 2w, x := 5, phase := 2(d+2), cnot := 2, \
         toffoli := 2}. Theorems (forshor-hrs-hybrid): Hybrid.siteList_rows, Hybrid.census_coreFor, \
         Hybrid.siteList_forShor, Hybrid.census_scaledQFTLowering; for the fully stacked labels the vendored \
-        Hybrid.cmpStackedCensus_2347 / _2153 (kernel-checked in this build)"),
-      ("selection", Json.str "every transform slot of the census carries the template and cutoff the \
+        Hybrid.cmpStackedCensus_2347 / _2153 (kernel-checked in this build)" ++
+        (if flag then "; flag-carry Step 3: the rows are Hybrid.hybridRowsFlag and the vendored \
+          siteListFlag (Hybrid.siteListFlag_rows, Hybrid.census_coreForFlag: skeleton {h := 2w, x := 5, \
+          phase := d+2, toffoli := 2}), Hybrid.siteListFlag_forShor; core equivalence \
+          Hybrid.SiteProvider.coreFlag_eq_core" else ""))),
+      ("selection", Json.str (if flag then "every transform slot of the census carries the template and \
+        cutoff the declarations select (submitted_hybrid_approx_ct and submitted_hybrid_step3 read \
+        directly), per round qft1 1, qft2 2, qft5 1, cmpWide 2 (flag-carry Step 3), cmpCarry 2, cmpAccum 4, \
+        cmpLow 2, cmpLowM 2 (scaled_qft)"
+        else "every transform slot of the census carries the template and cutoff the \
         declarations select (submitted_hybrid_approx_ct read directly), per round qft1 1, qft2 2, qft5 1, \
-        cmpWide 4, cmpCarry 2, cmpAccum 4, cmpLow 2, cmpLowM 2 (scaled_qft)"),
+        cmpWide 4, cmpCarry 2, cmpAccum 4, cmpLow 2, cmpLowM 2 (scaled_qft)")),
       ("ir_agreement", itemsJson items),
       ("ir_agreement_scope", Json.str "Shor.IR.HRSHybrid.hybridTier: instantiate = the vendored term by \
         lowGateAgrees at the transform width ladder and cutoffs, phase gradients, and the cores, measured \
@@ -248,19 +266,19 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
 
 /-- What `PolicyMain` merges into the document: `("hybrid", block)`, or why the hybrid tier refused.
 Per-check wall times go to stderr (they are not part of the document, so it stays reproducible). -/
-def extension (approxCT : Option HybridApproxCT) (s : ShorPolicySubmission) (ref : Doc) (measured : Bool) :
-    IO (Except String Json) := ExceptT.run do
-  let shape := shapeOf approxCT
+def extension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (s : ShorPolicySubmission)
+    (ref : Doc) (measured : Bool) : IO (Except String Json) := ExceptT.run do
+  let shape := shapeOf approxCT step3
   let items ← hybridTier s ref shape
   let t0 ← IO.monoMsNow
   let c ← match census2048 s.policy shape with
     | .ok c => pure c
     | .error e => throw s!"2048 census: {e}"
-  match selectionCheck approxCT c.rows with
+  match selectionCheck approxCT c.rows step3 with
   | .ok () => pure ()
   | .error e => throw s!"2048 census: {e}"
   IO.eprintln s!"  hybrid 2048 census and pools: {(← IO.monoMsNow) - t0} ms"
-  return Json.mkObj [("hybrid", blockJson approxCT measured items c)]
+  return Json.mkObj [("hybrid", blockJson approxCT measured items c step3)]
 
 end HRSHybrid
 end IR

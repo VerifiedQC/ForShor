@@ -260,10 +260,15 @@ a quotient-stream run on reference-topology numbers. Each guard names the axis i
 #guard (({ multiplier := .quotientStream, data := some apxCatalytic } : FullRunDesign)).body?
   == none
 #guard (({ multiplier := .splitCompare, data := some apxCatalytic } : FullRunDesign)).body? == none
-#guard (({ data := some apxCatalytic, dataRotations := some .fallback } : FullRunDesign)).body?
-  == none
+-- A `fallback` rotation backend on data/work/scratch/comparator now serializes (inside the
+-- family's object, `jsonWithRotations`); a catalytic family with one is refused by `PolicyCheck`'s
+-- `fallbackNotCatalytic` instead. An explicit Ross-Selinger rotation backend still does not.
+#guard (({ data := some apxCatalytic, dataRotations := some .fallback } : FullRunDesign)).body?.isSome
 #guard (({ workRotations := some .rossSelinger } : FullRunDesign)).body? == none
-#guard (({ scratchRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ scratchRotations := some .fallback } : FullRunDesign)).body?.isSome
+#guard (({ scratchRotations := some .fallback, workRotations := some .rossSelinger } : FullRunDesign)).body? == none
+#guard (({ scratchRotations := some .fallback, step2 := some .rossSelinger } : FullRunDesign)).body? == none
+#guard (({ multiplier := .quotientStream, scratchRotations := some .fallback } : FullRunDesign)).body? == none
 #guard (({ exponentRotations := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step1 := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some .fallback } : FullRunDesign)).body? == none
@@ -272,6 +277,18 @@ a quotient-stream run on reference-topology numbers. Each guard names the axis i
 -- choice would attest something that cannot take effect.
 #guard (({ exponent := some exactDirect } : FullRunDesign)).body? == none
 #guard (({ data := some apxCatalytic, exponent := some exactDirect } : FullRunDesign)).body? == none
+-- The coherent readout keeps its exponent QFT, so an exponent-only design has a coherent body,
+-- disjoint from `body?`; with any other field it has none.
+#guard (({ exponent := some exactDirect } : FullRunDesign)).coherentBody?.isSome
+#guard (({ exponent := some apxCatalytic } : FullRunDesign)).coherentBody? ==
+  some (({ exponent := some apxCatalytic } : FullRunDesign)).json
+#guard (({ data := some apxCatalytic, exponent := some exactDirect } : FullRunDesign)).coherentBody? == none
+#guard (({ exponent := some exactDirect, comparator := some exactDirect } : FullRunDesign)).coherentBody? == none
+#guard (({ exponent := some exactDirect, multiplier := .quotientStream } : FullRunDesign)).coherentBody? == none
+#guard (({ exponent := some exactDirect, step2 := some .fallback } : FullRunDesign)).coherentBody? == none
+#guard (({ data := some apxCatalytic } : FullRunDesign)).coherentBody? == none
+#guard FullRunDesign.reference.coherentBody? == none
+#guard FullRunDesign.qualified.all fun p => p.1.coherentBody?.isNone
 
 /-! Every one of the seven non-reference qualified bundles selects a topology, so NONE of them is
 body-serializable: all seven stay on the profile path. Catches a `qftOnly` that ignores the
@@ -365,7 +382,7 @@ A step set to `.catalytic` is serialized under `phase_product`, beside the QFT f
 ceiling spelled `<units>e-<scale>` in lowest terms like every other ceiling. An explicit
 `.rossSelinger` step is the default, so it is omitted: explicit default equals omission.
 Every other phase-product route stays refused (`body? = none`), and so does every non-reference
-topology and every rotation backend.
+topology and every rotation backend (the `comparator` family's included).
 -/
 private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
 private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by decide⟩
@@ -398,6 +415,18 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
 #guard (({ multiplier := .quotientStream, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), dataRotations := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), comparatorRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), scratchRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect } : FullRunDesign)).coherentBody? == none
+
+-- the `comparator` family and a catalytic step serialize side by side (the hybrid refuses the step:
+-- at build time, `PolicyCheck`)
+#guard (({ comparator := some exactDirect, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"comparator\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\"}")
+-- a parameterised selective kick is refused beside a catalytic step, like the default one
+#guard (({ step2 := some (.catalytic ceil1e3), step4 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body? == none
 
 -- an explicit default step is omitted: the body is byte-equal to the design without it
 #guard (({ data := some apxCatalytic, step1 := some .rossSelinger } : FullRunDesign)).body?.map Lean.Json.compress

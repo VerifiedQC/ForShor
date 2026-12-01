@@ -87,6 +87,8 @@ def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid   -- default .sc
 def submittedHybridApproxCT : Shor.HybridApproxCT := { t1 := some (.truncated 85), t5 := some (.truncated 85) }
 -- only with a catalytic `comparator` family; absent = route A
 def submittedScaledCatalyticRoute : Shor.ScaledCatalyticRoute := .extendedHalf
+-- only with the hybrid; absent = the hybrid's Step 3 as built (.borrowedHelper)
+def submittedHybridStep3 : Shor.HybridStep3 := .flagCarry
 ```
 
 Omitting `submittedComparator` and declaring `.scratch` are the same submission. The HRS-PP-hybrid

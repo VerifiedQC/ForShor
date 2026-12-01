@@ -39,11 +39,11 @@ extract_policy_ir_doc testDoc testSubmission
 
 def ref : Doc := IR.Balanced.balanceDoc testDoc
 
-def exactBalanced : Shape := ⟨true, .exact, .exact, .exact, {}⟩
-def exactPolicy : Shape := ⟨false, .exact, .exact, .exact, {}⟩
-def stacked : Shape := ⟨true, .approx 1, .approx 2, .approx 1, {}⟩
+def exactBalanced : Shape := ⟨true, .exact, .exact, .exact, {}, false⟩
+def exactPolicy : Shape := ⟨false, .exact, .exact, .exact, {}, false⟩
+def stacked : Shape := ⟨true, .approx 1, .approx 2, .approx 1, {}, false⟩
 /-- The comparator members cut at `1` on the balanced provider. -/
-def membersBalanced : Shape := ⟨true, .exact, .exact, .exact, ⟨some 1, some 1, some 1, some 1⟩⟩
+def membersBalanced : Shape := ⟨true, .exact, .exact, .exact, ⟨some 1, some 1, some 1, some 1⟩, false⟩
 
 def ctx15 (P : ShorLoweringPolicy) : ArithmeticContext :=
   let L := Reference.allocateReferenceLayout P canaryInst 0
@@ -191,18 +191,18 @@ def evenInst : ShorOrderFindingInstance := ⟨3, 20, by decide, by decide⟩
 /-! The submitted selectors reach the shape: each `work`/`data` slot takes
 its own cutoff and construction, each comparator member its truncated cutoff, an unset slot stays
 `qft`. -/
-#guard shapeOf none == ⟨true, .exact, .exact, .exact, {}⟩
-#guard shapeOf (some {}) == ⟨true, .exact, .exact, .exact, {}⟩
-#guard shapeOf (some { t1 := some (.truncated 85), t2 := some (.leadingBit 12) }) == ⟨true, .approx 85, .leading 12, .exact, {}⟩
-#guard shapeOf (some { t5 := some (.leadingBit 3), wide := some 9 }) == ⟨true, .exact, .exact, .leading 3, ⟨some 9, none, none, none⟩⟩
+#guard shapeOf none == ⟨true, .exact, .exact, .exact, {}, false⟩
+#guard shapeOf (some {}) == ⟨true, .exact, .exact, .exact, {}, false⟩
+#guard shapeOf (some { t1 := some (.truncated 85), t2 := some (.leadingBit 12) }) == ⟨true, .approx 85, .leading 12, .exact, {}, false⟩
+#guard shapeOf (some { t5 := some (.leadingBit 3), wide := some 9 }) == ⟨true, .exact, .exact, .leading 3, ⟨some 9, none, none, none⟩, false⟩
 #guard shapeOf (some { wide := some 85, carry := some 85, accum := some 85, low := some 85 }) ==
-  ⟨true, .exact, .exact, .exact, ⟨some 85, some 85, some 85, some 85⟩⟩
+  ⟨true, .exact, .exact, .exact, ⟨some 85, some 85, some 85, some 85⟩, false⟩
 
 /-! ## The comparator members at 2048 -/
 
 /-- The fully stacked shape of the hybrid repo's census theorems: balanced, ApproxQFT's plan on `work`
 at 85, the truncated CT on `data` and on the four `a = 1` members at 85. -/
-def cmpStacked85 : Shape := ⟨true, .leading 85, .approx 85, .leading 85, ⟨some 85, some 85, some 85, some 85⟩⟩
+def cmpStacked85 : Shape := ⟨true, .leading 85, .approx 85, .leading 85, ⟨some 85, some 85, some 85, some 85⟩, false⟩
 
 /-- The emitter's labels of that shape are the vendored `cmpStackedLabels85`. -/
 theorem cmpStacked85_labels : cmpStacked85.labels = cmpStackedLabels85 := by
@@ -281,5 +281,82 @@ def m10 : Node → Node := Node.rewrite fun
 
 #guard checkMutant membersBalanced (mutantDoc membersBalanced id) && censusMutant membersBalanced id
 #guard !checkMutant membersBalanced (mutantDoc membersBalanced m10) && !censusMutant membersBalanced m10
+
+/-! ## The flag-carry Step 3 (`submittedHybridStep3 := .flagCarry`)
+
+| mutant | production change | refused by |
+|---|---|---|
+| `m11` | the declaration dropped by the selector (`shapeOf` ignoring `submittedHybridStep3`) | `selectionCheck` (`cmpWide` ×2 declared, ×4 emitted) |
+| `m12` | the flag shape emitted with the borrowed-helper Step 3 | census (count), agreement with `coreForFlag` |
+| `m13` | the flag Step 3's P3 at `−2N/2^(d+1)` (the borrowed-helper sign) | agreement (census is angle-blind) |
+-/
+
+def flagBalanced : Shape := { exactBalanced with step3Flag := true }
+def flagPolicy : Shape := { exactPolicy with step3Flag := true }
+def flagStacked : Shape := { stacked with step3Flag := true }
+def flagMembers : Shape := { membersBalanced with step3Flag := true }
+
+#guard shapeOf none .flagCarry == flagBalanced
+#guard shapeOf none .borrowedHelper == exactBalanced
+#guard shapeOf none == exactBalanced
+#guard (shapeOf (some { wide := some 1, carry := some 1, accum := some 1, low := some 1 }) .flagCarry) ==
+  { flagMembers with balanced := true }
+#guard [flagBalanced, flagPolicy, flagStacked, flagMembers].all fun sh => (withReference ref sh true).wellFormed
+#guard [flagBalanced, flagPolicy, flagStacked, flagMembers].all fun sh =>
+  okB (hybridRowsCheck testSubmission.policy sh 15 4 8 9 9) && okB (hybridRowsCheck testSubmission.policy sh 143 8 12 9 9)
+-- agreement with the vendored `coreForFlag` and the walked census with the vendored `siteListFlag`
+#guard [flagBalanced, flagPolicy, flagStacked].all fun sh =>
+  okB (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy))
+#guard (checkCoreAt testSubmission (withReference ref flagMembers true) flagMembers (ctx15 testSubmission.policy)).map
+  (·.membersCut) == .ok true
+#guard match roomy with
+  | .ok ctx => checkCoreAt testSubmission (withReference ref flagBalanced true) flagBalanced ctx 16 ==
+      .ok { balancedSplit := true }
+  | .error _ => false
+#guard okB (checkMeasuredAt testSubmission (withReference ref flagBalanced true) flagBalanced canaryInst 0)
+#guard okB (checkCoherentAt testSubmission (withReference ref flagBalanced true) flagBalanced canaryInst 0)
+-- non-vacuity: the flag core is a different circuit from the borrowed-helper core
+#guard match coreSetup testSubmission.policy flagBalanced (ctx15 testSubmission.policy) with
+  | .ok su =>
+    let S := provider flagBalanced testSubmission.policy su.pl su.roots
+    !lowGateAgrees (S.coreForFlag (ctx15 testSubmission.policy) su.layout)
+      (S.coreFor (ctx15 testSubmission.policy) su.layout)
+  | .error _ => false
+
+-- 2048: 24 sites per round, `cmpWide` (qft 2050) ×2; every other row as the borrowed-helper census
+#guard okB (hybridRowsCheck testSubmission.policy flagBalanced (2 ^ 2047 + 1) 2048 2347 3298 3297)
+#guard (rows2048 flagBalanced).length == 24 && (rows2048 exactBalanced).length == 26
+#guard tabulate ((rows2048 flagBalanced).map (·.2)) ==
+  [((.balancedCPhaseProduct, 2049, 2348), 1), ((.qft, 2347, 0), 4), ((.qft, 2049, 0), 8),
+    ((.balancedPhaseProduct, 2348, 2050), 5), ((.qft, 2050, 0), 2), ((.phaseProduct, 2, 2050), 1),
+    ((.scaledQft, 2347, 0), 2), ((.balancedCPhaseProduct, 2050, 2348), 1)]
+#guard rows2048 flagBalanced == Hybrid.hybridRowsFlag Hybrid.balancedLabels 2048 2347 0
+#guard (rows2048 { cmpStacked85 with step3Flag := true }).map (·.2) == hybridCallListFlag cmpStackedLabels85 2048 2347 0
+
+-- m11: the selection check reads the declaration directly
+#guard okB (selectionCheck none (rows2048 flagBalanced) .flagCarry)
+#guard okB (selectionCheck members85 (rows2048 (shapeOf members85 .flagCarry)) .flagCarry)
+#guard !okB (selectionCheck none (rows2048 exactBalanced) .flagCarry)
+#guard !okB (selectionCheck none (rows2048 flagBalanced))
+
+def m13 : Node → Node := Node.rewrite fun
+  | .call t w [.ratio (.mul (.lit 2) (.var "N")) den] r =>
+      some (.call t w [.neg (.ratio (.mul (.lit 2) (.var "N")) den)] r)
+  | _ => none
+
+def censusMutantFlag (shape : Shape) (onCore : Node → Node) : Bool :=
+  let P := testSubmission.policy
+  let wk := walk P (HRSHybrid.doc shape true) 4 (coreWalkEnv 15 4 8 9 9) (onCore (coreTemplate shape).body)
+  match wk with
+  | .error _ => false
+  | .ok w => w.sites.map SiteCall.key == (hybridRowsFlag shape.labels 4 8 0).map rowKey &&
+      w.sites.map (·.adjoint) == ((siteListFlag shapeOnly shape.labels (ctx15 P)).map (·.adj))
+
+#guard checkMutant flagBalanced (mutantDoc flagBalanced id) && censusMutantFlag flagBalanced id
+#guard !checkMutant flagBalanced (mutantDoc flagBalanced fun _ => (coreTemplate exactBalanced).body) &&
+  !censusMutantFlag flagBalanced fun _ => (coreTemplate exactBalanced).body
+#guard !checkMutant flagBalanced (mutantDoc flagBalanced m13) && censusMutantFlag flagBalanced m13
+-- m13 touches the flag Step 3 only: the borrowed-helper core has no such angle
+#guard checkMutant exactBalanced (mutantDoc exactBalanced m13)
 
 end Shor.IR.HRSHybrid.Tests

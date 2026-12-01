@@ -55,6 +55,10 @@ run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedScaledCatalyti
   `ForShor.ShorVerification.Submission.PTPPolicyTemplate
   "the catalytic a = -M route is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
 
+run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedHybridStep3
+  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
+  "the hybrid's Step 3 is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
+
 /-- The benchmark width the threshold rule is checked from. -/
 def target : ℕ := 2048
 

@@ -306,6 +306,28 @@ private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base"
      ++ "\"schema\":\"forshor.full-run-selection/v1\"}}"
 -- an unattestable selection adds nothing; `PolicyCheck.fullRun_attestable` refuses it at build time
 #guard (attestFullRun { step1 := some .fallback } base).compress == base.compress
+-- An exponent-only design carries its body beside the coherent readout, and nothing beside the
+-- semiclassical one (the default argument, so every earlier shape above is unchanged)
+#guard (attestFullRun { exponent := some ⟨.catalytic, .exact⟩ } base .coherent).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{\"exponent\":"
+     ++ "{\"backend\":\"catalytic\",\"target\":\"exact\"}},\"schema\":\"forshor.design-local/v1\"},"
+     ++ "\"schema\":\"forshor.full-run-selection/v1\"}}"
+#guard (attestFullRun { exponent := some ⟨.catalytic, .exact⟩ } base).compress == base.compress
+#guard (attestFullRun { exponent := some ⟨.catalytic, .exact⟩ } base .semiclassical).compress == base.compress
+-- the exponent family with anything else is not exponent-only: no body on either readout
+#guard (attestFullRun { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } base
+  .coherent).compress == base.compress
+-- a body-serializable design is printed the same way on both readouts
+#guard (attestFullRun { data := some ⟨.catalytic, .exact⟩ } base .coherent).compress
+  == (attestFullRun { data := some ⟨.catalytic, .exact⟩ } base).compress
+-- catalyticB2 beside a full-run design prints both selections (the full board's consumer reads both), and the
+-- flag rule admits the pair on the balanced submitted build
+#guard (PrimitiveSynthesis.attest .catalyticB2 .pp (attestFullRun { data := some ⟨.catalytic, .exact⟩ } base)).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{\"data\":"
+     ++ "{\"backend\":\"catalytic\",\"target\":\"exact\"}},\"schema\":\"forshor.design-local/v1\"},"
+     ++ "\"schema\":\"forshor.full-run-selection/v1\"},\"submitted_primitive\":{\"backend\":\"catalytic-b2\","
+     ++ "\"schema\":\"forshor.primitive-selection/v1\",\"scope\":\"pp\"}}"
+#guard (optInRefusal { data := some ⟨.catalytic, .exact⟩ } .catalyticB2 true true true false).isNone
 
 /-! ### The resolved value is the kernel value
 
@@ -361,29 +383,69 @@ private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide�
 #guard !attestable { multiplier := .quotientStream, data := some ⟨.catalytic, .exact⟩ }
 #guard exclusive FullRunDesign.quotientExact .rossSelinger
 #guard exclusive .reference .catalyticB2
-#guard !exclusive FullRunDesign.quotientExact .catalyticB2
+-- catalyticB2 is priced on the full board beside a full-run design; adaptiveB3 stays refused (a ranked board takes deterministic T only)
+#guard exclusive FullRunDesign.quotientExact .catalyticB2
+#guard exclusive { data := some ⟨.catalytic, .exact⟩ } .catalyticB2
+#guard exclusive .reference .adaptiveB3
+#guard !exclusive FullRunDesign.quotientExact .adaptiveB3
+#guard !exclusive { data := some ⟨.catalytic, .exact⟩ } .adaptiveB3
+#guard FullRunDesign.qualified.all fun p => exclusive p.1 .catalyticB2
 #guard semiclassicalOnly FullRunDesign.quotientExact .semiclassical
 #guard semiclassicalOnly .reference .coherent
 #guard !semiclassicalOnly FullRunDesign.quotientExact .coherent
+-- The exponent family alone, beside the coherent readout, passes both rules; beside the
+-- semiclassical readout `attestableOn` is `attestable` and still refuses it
+#guard attestableOn { exponent := some ⟨.rossSelinger, .exact⟩ } .coherent
+#guard attestableOn { exponent := some ⟨.catalytic, .approximate ⟨25, 5, by decide, by decide, by decide⟩⟩ } .coherent
+#guard semiclassicalOnly { exponent := some ⟨.catalytic, .exact⟩ } .coherent
+#guard !attestableOn { exponent := some ⟨.rossSelinger, .exact⟩ } .semiclassical
+#guard !attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } .coherent
+#guard !attestableOn { exponent := some ⟨.catalytic, .exact⟩, multiplier := .quotientStream } .coherent
+#guard !attestableOn { exponent := some ⟨.catalytic, .exact⟩, exponentRotations := some .fallback } .coherent
+#guard !semiclassicalOnly { data := some ⟨.catalytic, .exact⟩ } .coherent
+#guard !semiclassicalOnly { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } .coherent
+#guard FullRunDesign.qualified.all fun p => !p.1.exponentOnly
 
 example : attestable FullRunDesign.quotientExact = true := by full_run_attestable_check
 example : exclusive .reference .catalyticB2 = true := by full_run_exclusive_check
 example : semiclassicalOnly FullRunDesign.quotientExact .semiclassical = true := by
   full_run_semiclassical_check
+example : attestableOn { exponent := some ⟨.catalytic, .exact⟩ } .coherent = true := by
+  full_run_attestable_check
+example : semiclassicalOnly { exponent := some ⟨.catalytic, .exact⟩ } .coherent = true := by
+  full_run_semiclassical_check
 
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestable { exponent := some ⟨.rossSelinger, .exact⟩ } = true := by
   full_run_attestable_check
 
-/-- error: submittedFullRunDesign and submittedPrimitive are both set, and that pair is not qualified: remove one of them. -/
+-- The exponent family beside the semiclassical readout stays refused, with the same rule
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
-example : exclusive FullRunDesign.quotientExact .catalyticB2 = true := by
+example : attestableOn { exponent := some ⟨.rossSelinger, .exact⟩ } .semiclassical = true := by
+  full_run_attestable_check
+
+-- Beside the coherent readout, the exponent family with another family is not exponent-only
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+#guard_msgs in
+example : attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } .coherent = true := by
+  full_run_attestable_check
+
+example : exclusive FullRunDesign.quotientExact .catalyticB2 = true := by full_run_exclusive_check
+
+/-- error: submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
+#guard_msgs in
+example : exclusive FullRunDesign.quotientExact .adaptiveB3 = true := by
   full_run_exclusive_check
 
-/-- error: submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. -/
+/-- error: submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : semiclassicalOnly FullRunDesign.quotientExact .coherent = true := by
+  full_run_semiclassical_check
+/-- error: submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered: a design that sets `exponent` and nothing else. -/
+#guard_msgs in
+example : semiclassicalOnly { data := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_semiclassical_check
 
 end Shor.OptInTests
@@ -592,7 +654,7 @@ the other refusal classes still bite (the last three guards). -/
 
 def allRules (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCatalyticRoute)
     (r : SubmissionReadout) (n : NegationMethod) (p : PrimitiveSynthesis) (d : FullRunDesign) : Bool :=
-  attestable d && exclusive d p && semiclassicalOnly d r && comparatorScratchFamily c d &&
+  attestableOn d r && exclusive d p && semiclassicalOnly d r && comparatorScratchFamily c d &&
     comparatorFamilyNeedsHybrid c d && comparatorFamilyExact c d && comparatorMultiplier c d &&
     comparatorNegation c n && comparatorExclusive c p && comparatorSelectiveKick c d &&
     selectiveKickSteps d && selectiveKickGradientBits d && approxCTNeedsHybrid c a &&
@@ -658,7 +720,10 @@ def offeredHybridMenu : List (Option HybridApproxCT × ScaledCatalyticRoute × S
 #guard offeredHybridMenu.all fun (a, rt, r, d) => allRules .hrsPPHybrid a rt r .oneQubit .rossSelinger d
 -- the guard can fail: off the menu, the remaining rules still refuse the hybrid
 #guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .scratch .rossSelinger .reference)
-#guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 .reference)
+#guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 .reference)
+-- Every offered hybrid design also passes with catalyticB2, and none with adaptiveB3
+#guard offeredHybridMenu.all fun (a, rt, r, d) => allRules .hrsPPHybrid a rt r .oneQubit .catalyticB2 d
+#guard offeredHybridMenu.all fun (a, rt, r, d) => !allRules .hrsPPHybrid a rt r .oneQubit .adaptiveB3 d
 #guard !(allRules .hrsPPHybrid none routeBY .semiclassical .oneQubit .rossSelinger .reference)
 
 -- comparator_scratch_family_check
@@ -756,13 +821,11 @@ example : comparatorNegation .hrsPPHybrid PolicySubmission.policyScratch.negatio
 example : comparatorExclusive .hrsPPHybrid .rossSelinger = true := by comparator_exclusive_check
 #guard comparatorExclusive .scratch .catalyticB2
 example : comparatorExclusive .scratch .catalyticB2 = true := by comparator_exclusive_check
-#guard !(comparatorExclusive .hrsPPHybrid .catalyticB2)
-/-- error: submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): remove one of them. -/
-#guard_msgs in
-example : comparatorExclusive .hrsPPHybrid .catalyticB2 = true := by
-  comparator_exclusive_check
+-- catalyticB2 with the hybrid is accepted; adaptiveB3 stays refused (a ranked board takes deterministic T only)
+#guard comparatorExclusive .hrsPPHybrid .catalyticB2
+example : comparatorExclusive .hrsPPHybrid .catalyticB2 = true := by comparator_exclusive_check
 #guard !(comparatorExclusive .hrsPPHybrid .adaptiveB3)
-/-- error: submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): remove one of them. -/
+/-- error: submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3's T is an expected count, and the hybrid is priced on ranked boards, which take deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
 #guard_msgs in
 example : comparatorExclusive .hrsPPHybrid .adaptiveB3 = true := by
   comparator_exclusive_check
@@ -912,4 +975,339 @@ example : scaledRouteNeedsCatalytic .partialProductKicks { comparator := some �
 example : scaledRouteNeedsCatalytic .extendedHalf { data := some ⟨.catalytic, .exact⟩ } = true := by
   scaled_route_check
 
+
+/-! ### The hybrid's Step 3 (`submittedHybridStep3`, opt-in)
+
+Absent and `.borrowedHelper` are the same value and print nothing (the hybrid as built); `.flagCarry`
+is read, printed as `submitted_hybrid_step3`, and refused with the scratch comparator by its own rule.
+Every offered hybrid design gains a `flagCarry` twin that passes every rule. -/
+
+def explicitBorrowed : HybridStep3 := .borrowedHelper
+def flagDecl : HybridStep3 := .flagCarry
+
+private def omittedS3 : HybridStep3 := by_elab
+  resolveOptional ``Shor.HybridStep3 ``Shor.HybridStep3.borrowedHelper `Shor.ComparatorTests.absent
+
+private def explicitS3 : HybridStep3 := by_elab
+  resolveOptional ``Shor.HybridStep3 ``Shor.HybridStep3.borrowedHelper `Shor.ComparatorTests.explicitBorrowed
+
+private def flagS3 : HybridStep3 := by_elab
+  resolveOptional ``Shor.HybridStep3 ``Shor.HybridStep3.borrowedHelper `Shor.ComparatorTests.flagDecl
+
+example : omittedS3 = explicitS3 := rfl
+example : omittedS3 = .borrowedHelper := rfl
+example : flagS3 = .flagCarry := rfl
+example : PolicySubmission.resolvedHybridStep3 = .borrowedHelper := rfl
+
+/-- error: optional declaration 'Shor.ComparatorTests.wrongType' must have type Shor.HybridStep3 -/
+#guard_msgs in
+example : HybridStep3 := by_elab
+  resolveOptional ``Shor.HybridStep3 ``Shor.HybridStep3.borrowedHelper `Shor.ComparatorTests.wrongType
+
+theorem attest_borrowedHelper (out : Lean.Json) : HybridStep3.attest .borrowedHelper out = out := rfl
+
+#guard (HybridStep3.attest omittedS3 (ScaledCatalyticRoute.attest explicitR (HybridApproxCT.attest emptyDeclCT
+    (ComparatorChoice.attest scratchC base)))).compress == base.compress
+#guard (HybridStep3.attest .flagCarry base).compress
+  == "{\"schema\":\"base\",\"submitted_hybrid_step3\":\"flag_carry\"}"
+
+-- step3_hybrid_check
+#guard step3NeedsHybrid .hrsPPHybrid .flagCarry
+example : step3NeedsHybrid .hrsPPHybrid .flagCarry = true := by step3_hybrid_check
+#guard step3NeedsHybrid .hrsPPHybrid .borrowedHelper
+example : step3NeedsHybrid .hrsPPHybrid .borrowedHelper = true := by step3_hybrid_check
+#guard step3NeedsHybrid .scratch omittedS3
+example : step3NeedsHybrid .scratch omittedS3 = true := by step3_hybrid_check
+#guard !(step3NeedsHybrid .scratch .flagCarry)
+/-- error: submittedHybridStep3 := .flagCarry is refused (Shor.OptIn.step3NeedsHybrid): the flag-carry Step 3 is a Step 3 of the HRS-PP-hybrid comparator, and this policy keeps the scratch comparator. Remove submittedHybridStep3, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : step3NeedsHybrid .scratch .flagCarry = true := by
+  step3_hybrid_check
+#guard !(step3NeedsHybrid omittedC flagS3)
+/-- error: submittedHybridStep3 := .flagCarry is refused (Shor.OptIn.step3NeedsHybrid): the flag-carry Step 3 is a Step 3 of the HRS-PP-hybrid comparator, and this policy keeps the scratch comparator. Remove submittedHybridStep3, or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : step3NeedsHybrid omittedC flagS3 = true := by
+  step3_hybrid_check
+
+-- the flag-carry twin of every offered hybrid design passes every rule (88 = 44 + 44 accepted)
+#guard offeredHybridMenu.all fun (a, rt, r, d) =>
+  allRules .hrsPPHybrid a rt r .oneQubit .rossSelinger d && step3NeedsHybrid .hrsPPHybrid .flagCarry
+-- the declaration changes no other rule's answer
+#guard [comparatorScratchFamily .scratch .reference, comparatorFamilyNeedsHybrid .scratch .reference].all id
+
 end Shor.ComparatorTests
+
+/-! ## The exponent QFT family beside the coherent readout
+
+On the coherent readout the exponent register's inverse QFT is a QFT site of the run, for the
+reference multiplier and for the HRS-PP-hybrid alike, so a design that sets the `exponent` family
+and nothing else is accepted there (`attestableOn`, `semiclassicalOnly`), and its body is printed
+(`FullRunDesign.coherentBody?`). The theorems state the judgment of the relaxed rule: what it opens
+(exactly the exponent-only designs, on the coherent readout), what it leaves as it was (every design
+without the exponent family, on either readout; every design on the semiclassical readout, where the
+exponent family stays refused), and that no comparator rule refuses an exponent-only design, so with
+the hybrid it is decided by the readout rules alone. -/
+
+namespace Shor.ExponentCoherentTests
+
+open Shor.OptIn
+
+private theorem beq_coh_sc : (SubmissionReadout.coherent == SubmissionReadout.semiclassical) = false := rfl
+private theorem beq_sc_coh : (SubmissionReadout.semiclassical == SubmissionReadout.coherent) = false := rfl
+private theorem beq_coh_coh : (SubmissionReadout.coherent == SubmissionReadout.coherent) = true := rfl
+private theorem beq_routeA : (ScaledCatalyticRoute.inPlaceMultiply == ScaledCatalyticRoute.inPlaceMultiply) = true := rfl
+private theorem beq_rs : (PrimitiveSynthesis.rossSelinger == PrimitiveSynthesis.rossSelinger) = true := rfl
+private theorem bne_rs_b3 : (PrimitiveSynthesis.rossSelinger != PrimitiveSynthesis.adaptiveB3) = true := rfl
+
+/-- A design without the exponent family is not exponent-only. -/
+theorem exponentOnly_of_exponent_none {d : FullRunDesign} (h : d.exponent = none) :
+    d.exponentOnly = false := by
+  simp [FullRunDesign.exponentOnly, h]
+
+/-- Back-compatibility: without the exponent family, `attestableOn` is the old `attestable` on both readouts. -/
+theorem attestableOn_of_exponent_none {d : FullRunDesign} (h : d.exponent = none) (r : SubmissionReadout) :
+    attestableOn d r = attestable d := by
+  simp [attestableOn, exponentOnly_of_exponent_none h]
+
+/-- Back-compatibility: without the exponent family, `semiclassicalOnly` is the old rule on both readouts. -/
+theorem semiclassicalOnly_of_exponent_none {d : FullRunDesign} (h : d.exponent = none) (r : SubmissionReadout) :
+    semiclassicalOnly d r = (d == .reference || r == .semiclassical) := by
+  simp [semiclassicalOnly, exponentOnly_of_exponent_none h]
+
+/-- The semiclassical readout is unchanged for every design: there the exponent family stays refused
+(`R:exponent-measured`), exactly as before. -/
+theorem attestableOn_semiclassical (d : FullRunDesign) : attestableOn d .semiclassical = attestable d := by
+  simp [attestableOn, beq_sc_coh]
+
+/-- What the coherent-readout exponent family opens: an exponent-only design passes both readout rules beside the coherent readout. -/
+theorem coherent_of_exponentOnly {d : FullRunDesign} (h : d.exponentOnly = true) :
+    attestableOn d .coherent = true ∧ semiclassicalOnly d .coherent = true := by
+  simp [attestableOn, semiclassicalOnly, h, beq_coh_coh]
+
+/-- And nothing else: beside the coherent readout, a design the readout rule passes is the reference
+design or exponent-only. -/
+theorem coherent_only_exponentOnly {d : FullRunDesign} (h : semiclassicalOnly d .coherent = true) :
+    (d == .reference || d.exponentOnly) = true := by
+  simpa [semiclassicalOnly, beq_coh_sc] using h
+
+/-- An exponent-only design sets no other field. -/
+theorem fields_of_exponentOnly {d : FullRunDesign} (h : d.exponentOnly = true) :
+    (d.multiplier == .reference) = true ∧ d.data = none ∧ d.work = none ∧ d.scratch = none ∧
+      d.comparator = none ∧ d.dataRotations = none ∧ d.workRotations = none ∧
+      d.scratchRotations = none ∧ d.exponentRotations = none ∧ d.step1 = none ∧ d.step2 = none ∧
+      d.step4 = none ∧ d.step5 = none ∧ d.comparatorRotations = none := by
+  simp only [FullRunDesign.exponentOnly, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+  tauto
+
+/-- No comparator rule refuses an exponent-only design, whichever comparator and cutoffs are declared
+(route A, the RS primitive): with the hybrid the design is decided by the readout rules alone. -/
+theorem comparatorRules_of_exponentOnly {d : FullRunDesign} (h : d.exponentOnly = true)
+    (c : ComparatorChoice) (a : Option HybridApproxCT) :
+    comparatorScratchFamily c d = true ∧ comparatorFamilyNeedsHybrid c d = true ∧
+      comparatorFamilyExact c d = true ∧ comparatorMultiplier c d = true ∧
+      comparatorSelectiveKick c d = true ∧ selectiveKickSteps d = true ∧
+      selectiveKickGradientBits d = true ∧ scaledRouteNeedsCatalytic .inPlaceMultiply d = true ∧
+      approxCTNotStacked c a d = true ∧ exclusive d .rossSelinger = true := by
+  obtain ⟨hm, hd, hw, hs, hc, _, _, hsr, _, h1, h2, h4, h5, hcr⟩ := fields_of_exponentOnly h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [comparatorScratchFamily, comparatorFamilyNeedsHybrid, comparatorFamilyExact,
+      comparatorMultiplier, comparatorSelectiveKick, selectiveKickSteps, selectiveKickGradientBits,
+      scaledRouteNeedsCatalytic, approxCTNotStacked, leavesFamily, exclusive,
+      PhaseBackend.isSelectiveKick, PhaseBackend.kickBitsOffered, hm, hd, hw, hs, hc, hsr, h1, h2,
+      h4, h5, hcr, beq_routeA, bne_rs_b3]
+
+#assert_axioms _root_.Shor.ExponentCoherentTests.exponentOnly_of_exponent_none
+#assert_axioms _root_.Shor.ExponentCoherentTests.attestableOn_of_exponent_none
+#assert_axioms _root_.Shor.ExponentCoherentTests.semiclassicalOnly_of_exponent_none
+#assert_axioms _root_.Shor.ExponentCoherentTests.attestableOn_semiclassical
+#assert_axioms _root_.Shor.ExponentCoherentTests.coherent_of_exponentOnly
+#assert_axioms _root_.Shor.ExponentCoherentTests.coherent_only_exponentOnly
+#assert_axioms _root_.Shor.ExponentCoherentTests.fields_of_exponentOnly
+#assert_axioms _root_.Shor.ExponentCoherentTests.comparatorRules_of_exponentOnly
+
+/-- The offered coherent-readout exponent menu: each exponent QftChoice corner (rs/cat × exact/approximate) beside the
+coherent readout, for the reference multiplier (scratch comparator) and for the hybrid (exact CT and a
+cut CT, across families: the exponent family is never cut). -/
+def exponentChoices : List QftChoice :=
+  [⟨.rossSelinger, .exact⟩, ⟨.rossSelinger, .approximate Shor.ComparatorTests.ceil25e5⟩,
+   ⟨.catalytic, .exact⟩, ⟨.catalytic, .approximate Shor.ComparatorTests.ceil25e5⟩]
+
+#guard exponentChoices.all fun q => ({ exponent := some q } : FullRunDesign).exponentOnly
+#guard exponentChoices.all fun q =>
+  Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger { exponent := some q }
+#guard exponentChoices.all fun q =>
+  Shor.ComparatorTests.allRules .hrsPPHybrid none .inPlaceMultiply .coherent .oneQubit .rossSelinger { exponent := some q }
+#guard exponentChoices.all fun q =>
+  Shor.ComparatorTests.allRules .hrsPPHybrid (HybridApproxCT.canon (some Shor.ComparatorTests.ct85)) .inPlaceMultiply
+    .coherent .oneQubit .rossSelinger { exponent := some q }
+-- the guards can fail: beside the semiclassical readout every corner is refused (R:exponent-measured), with
+-- either comparator; beside the coherent readout, another family, a topology, a rotation backend or
+-- adaptiveB3 still refuses (catalyticB2 on the full board narrowed R:exclusive to adaptiveB3; catalyticB2 is accepted, pinned below)
+#guard exponentChoices.all fun q =>
+  !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { exponent := some q }
+#guard exponentChoices.all fun q =>
+  !Shor.ComparatorTests.allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { exponent := some q }
+#guard !Shor.ComparatorTests.allRules .hrsPPHybrid none .inPlaceMultiply .coherent .oneQubit .rossSelinger
+  { exponent := some ⟨.catalytic, .exact⟩, comparator := some ⟨.catalytic, .exact⟩ }
+#guard !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger
+  { exponent := some ⟨.catalytic, .exact⟩, multiplier := .quotientStream }
+#guard !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger
+  { exponent := some ⟨.catalytic, .exact⟩, exponentRotations := some .fallback }
+#guard !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .adaptiveB3
+  { exponent := some ⟨.catalytic, .exact⟩ }
+#guard Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .catalyticB2
+  { exponent := some ⟨.catalytic, .exact⟩ }
+#guard !Shor.ComparatorTests.allRules .hrsPPHybrid none .leafY .coherent .oneQubit .rossSelinger
+  { exponent := some ⟨.catalytic, .exact⟩ }
+-- the 44 offered hybrid designs are still accepted (none sets the exponent family)
+#guard Shor.ComparatorTests.offeredHybridMenu.all fun (_, _, _, d) => d.exponent.isNone
+
+end Shor.ExponentCoherentTests
+/-! ## The fallback backends
+
+A QFT family's rotations may take `fallback` (`dataRotations`, `workRotations`, `scratchRotations`,
+`comparatorRotations`), on the reference topology and beside the semiclassical readout. The pins below
+were written as predictions before the build:
+`allRulesW18` is every build-time rule `PolicyCheck` decides, the three new ones included, and each
+refused row is pinned to the exact rules that refuse it. -/
+
+namespace Shor.FallbackTests
+
+open Shor.OptIn
+open Shor.ComparatorTests (allRules ceil25e5 ct85 offeredHybridMenu)
+
+def allRulesW18 (c : ComparatorChoice) (a : Option HybridApproxCT) (r : SubmissionReadout)
+    (d : FullRunDesign) : Bool :=
+  allRules c a .inPlaceMultiply r .oneQubit .rossSelinger d && fallbackSteps d && fallbackExponent d &&
+    fallbackNotCatalytic d
+
+/-- The names of the rules that refuse `d` (beside comparator `c`, approximate CT `a`, readout `r`). -/
+def refusedBy (c : ComparatorChoice) (a : Option HybridApproxCT) (r : SubmissionReadout) (d : FullRunDesign) :
+    List String :=
+  ([("R:attestable", attestable d), ("R:semiclassical", semiclassicalOnly d r),
+    ("R:cmp-scratch-family", comparatorScratchFamily c d),
+    ("R:cmp-family-without-hybrid", comparatorFamilyNeedsHybrid c d),
+    ("R:cmp-multiplier", comparatorMultiplier c d),
+    ("R:cmp-approx-ct-without-hybrid", approxCTNeedsHybrid c a),
+    ("R:fallback-step", fallbackSteps d), ("R:fallback-exponent", fallbackExponent d),
+    ("R:fallback-catalytic", fallbackNotCatalytic d)].filter fun p => !p.2).map Prod.fst
+
+private def rsApx : QftChoice := ⟨.rossSelinger, .approximate ceil25e5⟩
+private def catApx : QftChoice := ⟨.catalytic, .approximate ceil25e5⟩
+private def rsExact : QftChoice := ⟨.rossSelinger, .exact⟩
+private def t15 : Option HybridApproxCT := HybridApproxCT.canon (some { t1 := some (.truncated 85), t5 := some (.truncated 85) })
+
+def f1 : FullRunDesign := { dataRotations := some .fallback }
+def f2 : FullRunDesign := { workRotations := some .fallback }
+def f3 : FullRunDesign := { scratchRotations := some .fallback }
+def f4 : FullRunDesign := { comparatorRotations := some .fallback }
+def f5 : FullRunDesign := { exponentRotations := some .fallback }
+def f6 : FullRunDesign := { data := some rsApx, dataRotations := some .fallback }
+def f7 : FullRunDesign := { data := some catApx, dataRotations := some .fallback }
+def f8 : FullRunDesign := { comparator := some ⟨.catalytic, .exact⟩, comparatorRotations := some .fallback }
+def f9 : FullRunDesign := { step2 := some .fallback }
+def f10 : FullRunDesign := { step1 := some .fallback }
+def f11 : FullRunDesign := { dataRotations := some .rossSelinger }
+def f12 : FullRunDesign := { data := some rsExact, work := some rsApx, dataRotations := some .fallback,
+                             workRotations := some .fallback, scratchRotations := some .fallback }
+def f13 : FullRunDesign := { multiplier := .quotientStream, dataRotations := some .fallback }
+
+-- the seventeen fallback cases, scratch comparator then hybrid
+#guard refusedBy .scratch none .semiclassical f1 == [] && refusedBy .hrsPPHybrid none .semiclassical f1 == []
+#guard refusedBy .scratch none .semiclassical f2 == [] && refusedBy .hrsPPHybrid none .semiclassical f2 == []
+#guard refusedBy .scratch none .semiclassical f3 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical f3 == ["R:cmp-scratch-family"]
+#guard refusedBy .scratch none .semiclassical f4 == ["R:cmp-family-without-hybrid"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f4 == []
+#guard refusedBy .scratch none .semiclassical f5 == ["R:attestable", "R:fallback-exponent"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f5 == ["R:attestable", "R:fallback-exponent"]
+#guard refusedBy .scratch none .semiclassical f6 == [] && refusedBy .hrsPPHybrid none .semiclassical f6 == []
+#guard refusedBy .scratch none .semiclassical f7 == ["R:fallback-catalytic"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f7 == ["R:fallback-catalytic"]
+#guard refusedBy .scratch none .semiclassical f8 == ["R:cmp-family-without-hybrid", "R:fallback-catalytic"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f8 == ["R:fallback-catalytic"]
+#guard refusedBy .scratch none .semiclassical f9 == ["R:attestable", "R:fallback-step"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f9 == ["R:attestable", "R:fallback-step"]
+#guard refusedBy .scratch none .semiclassical f10 == ["R:attestable", "R:fallback-step"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f10 == ["R:attestable", "R:fallback-step"]
+#guard refusedBy .scratch none .semiclassical f11 == ["R:attestable"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f11 == ["R:attestable"]
+#guard refusedBy .scratch none .semiclassical f12 == []
+#guard refusedBy .hrsPPHybrid none .semiclassical f12 == ["R:cmp-scratch-family"]
+#guard refusedBy .scratch none .semiclassical f13 == ["R:attestable"]
+#guard refusedBy .hrsPPHybrid none .semiclassical f13 == ["R:attestable", "R:cmp-multiplier"]
+#guard refusedBy .scratch none .semiclassical FullRunDesign.quotientFallbackDataCatalyticWork == []
+#guard refusedBy .hrsPPHybrid none .semiclassical FullRunDesign.quotientFallbackDataCatalyticWork == ["R:cmp-multiplier"]
+#guard refusedBy .scratch none .semiclassical FullRunDesign.quotientStep2Fallback == []
+#guard refusedBy .hrsPPHybrid none .semiclassical FullRunDesign.quotientStep2Fallback == ["R:cmp-multiplier"]
+#guard refusedBy .scratch t15 .semiclassical f2 == ["R:cmp-approx-ct-without-hybrid"]
+#guard refusedBy .hrsPPHybrid t15 .semiclassical f2 == []
+#guard refusedBy .scratch none .coherent f1 == ["R:semiclassical"]
+#guard refusedBy .hrsPPHybrid none .coherent f1 == ["R:semiclassical"]
+
+-- `refusedBy` names every rule `allRulesW18` checks that can bite here, so the two agree on all seventeen cases
+#guard [f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13].all fun d =>
+  [ComparatorChoice.scratch, .hrsPPHybrid].all fun c =>
+    allRulesW18 c none .semiclassical d == (refusedBy c none .semiclassical d).isEmpty
+
+-- nothing accepted before is refused: the defaults, every qualified profile, the 44 offered hybrid designs
+#guard allRulesW18 .scratch none .coherent .reference && allRulesW18 .hrsPPHybrid none .coherent .reference
+#guard FullRunDesign.qualified.all fun p => fallbackSteps p.1 && fallbackExponent p.1 && fallbackNotCatalytic p.1
+#guard offeredHybridMenu.all fun (_, _, _, d) => fallbackSteps d && fallbackExponent d && fallbackNotCatalytic d
+
+-- each new rule refuses with its own message
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackSteps): `fallback` as a phase-product step backend is not priced. The Step 2 fallback costing (export_v2/sampled_fallback.py) prices the signed product-bit Step 2 construction with certified fallback words, which is not the board's Step 2, and Steps 1, 4 and 5 have no costing contract. Remove the step backend; a QFT family's rotations can take `fallback` (dataRotations, workRotations, scratchRotations, comparatorRotations). -/
+#guard_msgs in
+example : fallbackSteps f9 = true := by fallback_step_check
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackExponent): a full run is priced on the semiclassical readout, which has no exponent QFT, so `exponentRotations := some .fallback` names no rotation. Remove it. -/
+#guard_msgs in
+example : fallbackExponent f5 = true := by fallback_exponent_check
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackNotCatalytic): a catalytic QFT family applies its kept phases as exact additions into the shared phase gradient, so it has no synthesised rotation for the fallback backend. Drop that family's rotation backend, or use the Ross-Selinger backend for the family. -/
+#guard_msgs in
+example : fallbackNotCatalytic f7 = true := by fallback_catalytic_check
+example : fallbackSteps f1 = true := by fallback_step_check
+example : fallbackExponent f3 = true := by fallback_exponent_check
+example : fallbackNotCatalytic f6 = true := by fallback_catalytic_check
+
+-- the printed shapes (P-S): the rotation rides inside its family's object; a design without one is unchanged
+#guard (attestFullRun f1 (Lean.Json.mkObj [])).compress
+  == "{\"submitted_full_run\":{\"design\":{\"qft\":{\"data\":{\"rotation_backend\":\"fallback\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"}}"
+#guard (f6.body?.map Lean.Json.compress)
+  == some ("{\"qft\":{\"data\":{\"backend\":\"ross_selinger\",\"max_error\":\"25e-5\","
+     ++ "\"rotation_backend\":\"fallback\",\"target\":\"approximate\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (f12.body?.map Lean.Json.compress)
+  == some ("{\"qft\":{\"data\":{\"backend\":\"ross_selinger\",\"rotation_backend\":\"fallback\",\"target\":\"exact\"},"
+     ++ "\"scratch\":{\"rotation_backend\":\"fallback\"},\"work\":{\"backend\":\"ross_selinger\",\"max_error\":\"25e-5\","
+     ++ "\"rotation_backend\":\"fallback\",\"target\":\"approximate\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (f4.body?.map Lean.Json.compress)
+  == some "{\"qft\":{\"comparator\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}"
+#guard f5.body?.isNone && f9.body?.isNone && f10.body?.isNone && f11.body?.isNone && f13.body?.isNone
+-- a design that sets no rotation backend: the body is the QFT body it always was
+#guard (({ data := some catApx } : FullRunDesign).body?.map Lean.Json.compress)
+  == some (FullRunDesign.json { data := some catApx }).compress
+
+end Shor.FallbackTests
+
+/-! ## Integration seam: the exponent-only design beside the rotation-fallback backends
+
+`FullRunDesign.exponentOnly` is "the exponent family and nothing else"; the rotation fallback added `comparatorRotations` after it,
+so the integration adds that field to it. An exponent design beside a rotation backend (the comparator's included) is
+not exponent-only: it has no coherent body and is refused on both readouts, with either comparator. -/
+
+namespace Shor.IntegrationSeamTests
+
+def withRotation : List FullRunDesign :=
+  [{ exponent := some ⟨.catalytic, .exact⟩, comparatorRotations := some .fallback },
+   { exponent := some ⟨.catalytic, .exact⟩, dataRotations := some .fallback },
+   { exponent := some ⟨.rossSelinger, .exact⟩, scratchRotations := some .fallback }]
+
+#guard withRotation.all fun d => !d.exponentOnly && d.coherentBody?.isNone
+#guard withRotation.all fun d =>
+  !Shor.FallbackTests.allRulesW18 .hrsPPHybrid none .coherent d &&
+  !Shor.FallbackTests.allRulesW18 .hrsPPHybrid none .semiclassical d &&
+  !Shor.FallbackTests.allRulesW18 .scratch none .coherent d
+-- the guards can fail: the exponent family alone is still accepted beside the coherent readout
+#guard Shor.FallbackTests.allRulesW18 .hrsPPHybrid none .coherent { exponent := some ⟨.catalytic, .exact⟩ }
+
+end Shor.IntegrationSeamTests

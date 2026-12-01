@@ -141,6 +141,31 @@ def attest (route : ScaledCatalyticRoute) (out : Lean.Json) : Lean.Json :=
 
 end ScaledCatalyticRoute
 
+/-- How the HRS-PP-hybrid's Step 3 compares and subtracts `N` (an opt-in
+declaration). The default `borrowedHelper` is the hybrid as built (comparison on `dataCarry ++ [helper]`
+by compute–copy–uncompute, four `comparator` transforms of width d+2); `flagCarry` is the flag-carry
+Step 3 (forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): constant translation
+by `−N` on `dataCarry ++ [flag]`, the `+N` translation controlled by the flag, `X flag`; two `comparator`
+transforms of width d+2, one phase gradient, no CNOT. Meaningful only with `.hrsPPHybrid`. -/
+inductive HybridStep3 where
+  | borrowedHelper
+  | flagCarry
+  deriving BEq, DecidableEq, Repr
+
+namespace HybridStep3
+
+def label : HybridStep3 → String
+  | .borrowedHelper => "borrowed_helper"
+  | .flagCarry => "flag_carry"
+
+/-- The document, with the Step 3 declared unless it is the default, so a policy that omits the
+declaration or declares `.borrowedHelper` prints exactly the document it printed before. -/
+def attest (step3 : HybridStep3) (out : Lean.Json) : Lean.Json :=
+  if step3 == .borrowedHelper then out
+  else out.mergeObj (Lean.Json.mkObj [("submitted_hybrid_step3", Lean.Json.str step3.label)])
+
+end HybridStep3
+
 open Lean Elab Term in
 /-- `resolveOptional` for a declaration whose absence is not a value of its type: `some` of the
 declaration's kernel value when it is declared, `none` when it is absent. A private declaration or

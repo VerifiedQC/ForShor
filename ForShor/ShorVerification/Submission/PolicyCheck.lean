@@ -107,25 +107,37 @@ namespace Shor.OptIn
 (QFT backend axis and catalytic phase-product steps on the reference topology). Anything else is refused, never priced. -/
 def attestable (d : _root_.Shor.FullRunDesign) : Bool := d.label?.isSome || d.body?.isSome
 
-/-- Full-run synthesis and a standalone primitive are not jointly qualified. -/
-def exclusive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  d == .reference || p == .rossSelinger
+/-- `attestable`, and on the coherent readout also an exponent-only design: there the
+exponent register's inverse QFT is a site of the run, and its body is `FullRunDesign.coherentBody?`.
+On the semiclassical readout this is `attestable` exactly (`attestableOn_semiclassical`), so the
+exponent family stays refused there (`R:exponent-measured`). -/
+def attestableOn (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
+  attestable d || (r == .coherent && d.exponentOnly)
 
-/-- A full-run design is priced on the semiclassical readout only. -/
+/-- `R:exclusive`, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic
+worst-case T, so it is priced on the full order-finding board beside a full-run design, sharing the
+run's one phase gradient. `adaptiveB3`'s T is an expected count, which no ranked board takes: it stays
+a standalone-board primitive and is refused together with a full-run design. Every pair the earlier
+rule (`d == .reference || p == .rossSelinger`) accepted is still accepted (`exclusive_of_legacy`). -/
+def exclusive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  d == .reference || p != .adaptiveB3
+
+/-- A full-run design is priced on the semiclassical readout, except an exponent-only design, which
+names the coherent readout's exponent QFT (`attestableOn` refuses it on the semiclassical one). -/
 def semiclassicalOnly (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
-  d == .reference || r == .semiclassical
+  d == .reference || r == .semiclassical || d.exponentOnly
 
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile."
+  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices and catalytic phase-product steps on the reference multiplier topology: remove the multiplier topology, rotation backends, non-catalytic phase-product routes and the exponent family (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else."
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign and submittedPrimitive are both set, and that pair is not qualified: remove one of them."
+  "submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign."
+  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered: a design that sets `exponent` and nothing else."
 
 /-! ### The comparator choice
 
@@ -144,7 +156,7 @@ def comparatorScratchFamily (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.
 /-- `R:cmp-family-without-hybrid`. The `comparator` QFT family names the hybrid's comparator
 transforms; the scratch comparator has none (its transform is the `scratch` family). -/
 def comparatorFamilyNeedsHybrid (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .hrsPPHybrid || d.comparator.isNone
+  c == .hrsPPHybrid || (d.comparator.isNone && d.comparatorRotations.isNone)
 
 /-- `R:cmp-approx-inside`, the `a = −M` member only. A `QftChoice` on the `comparator` family applies
 to every comparator member, the `a = −M` transform on lowWork included, and that member is exact only
@@ -163,10 +175,49 @@ method adds to the very register the hybrid removes. -/
 def comparatorNegation (c : _root_.Shor.ComparatorChoice) (n : _root_.Shor.NegationMethod) : Bool :=
   c == .scratch || n == .oneQubit
 
-/-- `R:exclusive`, the comparator form. A standalone primitive is a separate, non-publishing route,
-and no ranked board takes it together with the hybrid. -/
+/-- `R:exclusive`, the comparator form, narrowed to `adaptiveB3`. `catalyticB2` is
+priced on the hybrid's phase-product sites, sharing the run's one phase gradient; `adaptiveB3`'s
+expected-count T is taken by no ranked board. Every pair the earlier rule
+(`c == .scratch || p == .rossSelinger`) accepted is still accepted (`comparatorExclusive_of_legacy`). -/
 def comparatorExclusive (c : _root_.Shor.ComparatorChoice) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  c == .scratch || p == .rossSelinger
+  c == .scratch || p != .adaptiveB3
+
+/-! The narrowing, as theorems: each rule only admits more than before, admits `catalyticB2`
+with every design and comparator, and still refuses `adaptiveB3` off the defaults. -/
+
+theorem exclusive_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : (d == .reference || p == .rossSelinger) = true) : exclusive d p = true := by
+  unfold exclusive; revert h; generalize (d == _root_.Shor.FullRunDesign.reference) = b
+  cases b <;> cases p <;> decide
+
+theorem exclusive_catalyticB2 (d : _root_.Shor.FullRunDesign) : exclusive d .catalyticB2 = true := by
+  unfold exclusive; generalize (d == _root_.Shor.FullRunDesign.reference) = b; cases b <;> decide
+
+theorem exclusive_reference (p : _root_.Shor.PrimitiveSynthesis) : exclusive .reference p = true := by
+  have h : (_root_.Shor.FullRunDesign.reference == _root_.Shor.FullRunDesign.reference) = true := by decide
+  unfold exclusive; rw [h]; rfl
+
+theorem exclusive_adaptiveB3 (d : _root_.Shor.FullRunDesign) (h : (d == .reference) = false) :
+    exclusive d .adaptiveB3 = false := by
+  unfold exclusive; rw [h]; rfl
+
+theorem comparatorExclusive_of_legacy (c : _root_.Shor.ComparatorChoice) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : (c == .scratch || p == .rossSelinger) = true) : comparatorExclusive c p = true := by
+  revert h; cases c <;> cases p <;> decide
+
+theorem comparatorExclusive_catalyticB2 (c : _root_.Shor.ComparatorChoice) :
+    comparatorExclusive c .catalyticB2 = true := by
+  cases c <;> decide
+
+theorem comparatorExclusive_adaptiveB3 : comparatorExclusive .hrsPPHybrid .adaptiveB3 = false := by decide
+
+#assert_axioms _root_.Shor.OptIn.exclusive_of_legacy
+#assert_axioms _root_.Shor.OptIn.exclusive_catalyticB2
+#assert_axioms _root_.Shor.OptIn.exclusive_reference
+#assert_axioms _root_.Shor.OptIn.exclusive_adaptiveB3
+#assert_axioms _root_.Shor.OptIn.comparatorExclusive_of_legacy
+#assert_axioms _root_.Shor.OptIn.comparatorExclusive_catalyticB2
+#assert_axioms _root_.Shor.OptIn.comparatorExclusive_adaptiveB3
 
 /-- `R:cmp-selective-kick`. `selectiveKick` (definition A) on the hybrid's Step 2 and Step 4 products
 (root R2, P4a/P4b) is not priced yet: it is wired after the phase-step catalysis (CMA) plumbing.
@@ -210,6 +261,45 @@ catalytic `comparator` family; without one it names nothing. -/
 def scaledRouteNeedsCatalytic (r : _root_.Shor.ScaledCatalyticRoute) (d : _root_.Shor.FullRunDesign) : Bool :=
   r == .inPlaceMultiply || d.comparator.any (·.backend == .catalytic)
 
+/-! ### The fallback backends
+
+`fallback` on a QFT family re-synthesises that family's rotations (`RotationBackend`); the rules
+below refuse what it cannot name. Each holds for the defaults and for every qualified profile, so
+nothing that was accepted before is refused. -/
+
+/-- `R:fallback-step`. `fallback` as a phase-product step backend, outside the qualified profiles:
+the Step 2 fallback route the consumer can cost (`sampled_fallback`) is the signed product-bit Step 2
+construction with certified fallback words, which is not the board's Step 2 and has no certified
+word synthesiser in the consumer; Steps 1, 4 and 5 have no costing contract at all. -/
+def fallbackSteps (d : _root_.Shor.FullRunDesign) : Bool :=
+  d.label?.isSome || [d.step1, d.step2, d.step4, d.step5].all (· != some .fallback)
+
+/-- `R:fallback-exponent`. A full run is priced on the semiclassical readout, which has no exponent
+QFT, so an exponent rotation backend names no rotation. -/
+def fallbackExponent (d : _root_.Shor.FullRunDesign) : Bool :=
+  d.label?.isSome || d.exponentRotations != some .fallback
+
+/-- `R:fallback-catalytic`. A catalytic family's kept phases are exact additions into the shared
+gradient, so the family has no synthesised rotation for `fallback` to synthesise. -/
+def fallbackNotCatalytic (d : _root_.Shor.FullRunDesign) : Bool :=
+  d.rotationFamilies.all fun (_, q, r) => !(r == some .fallback && q.any (·.backend == .catalytic))
+
+open Lean Elab Tactic in
+elab "fallback_step_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.fallbackSteps): `fallback` as a phase-product step backend is not priced. The Step 2 fallback costing (export_v2/sampled_fallback.py) prices the signed product-bit Step 2 construction with certified fallback words, which is not the board's Step 2, and Steps 1, 4 and 5 have no costing contract. Remove the step backend; a QFT family's rotations can take `fallback` (dataRotations, workRotations, scratchRotations, comparatorRotations)."
+
+open Lean Elab Tactic in
+elab "fallback_exponent_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.fallbackExponent): a full run is priced on the semiclassical readout, which has no exponent QFT, so `exponentRotations := some .fallback` names no rotation. Remove it."
+
+open Lean Elab Tactic in
+elab "fallback_catalytic_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.fallbackNotCatalytic): a catalytic QFT family applies its kept phases as exact additions into the shared phase gradient, so it has no synthesised rotation for the fallback backend. Drop that family's rotation backend, or use the Ross-Selinger backend for the family."
+/-- `R:step3-without-hybrid`. The flag-carry Step 3 is a Step 3 of the HRS-PP-hybrid; the scratch
+comparator has no such step. -/
+def step3NeedsHybrid (c : _root_.Shor.ComparatorChoice) (s : _root_.Shor.HybridStep3) : Bool :=
+  c == .hrsPPHybrid || s == .borrowedHelper
+
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedComparator := .hrsPPHybrid is refused together with a scratch QFT family (Shor.OptIn.comparatorScratchFamily): the hybrid has no scratch register, so no `scratch` or `scratchRotations` value names a site, the exact Ross-Selinger value included. Remove the scratch family from submittedFullRunDesign."
@@ -232,7 +322,7 @@ elab "comparator_negation_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "comparator_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): remove one of them."
+  "submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3's T is an expected count, and the hybrid is priced on ranked boards, which take deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "comparator_selective_kick_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -257,6 +347,10 @@ elab "approx_ct_stacked_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "scaled_route_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`."
+
+open Lean Elab Tactic in
+elab "step3_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedHybridStep3 := .flagCarry is refused (Shor.OptIn.step3NeedsHybrid): the flag-carry Step 3 is a Step 3 of the HRS-PP-hybrid comparator, and this policy keeps the scratch comparator. Remove submittedHybridStep3, or select submittedComparator := .hrsPPHybrid."
 
 end Shor.OptIn
 
@@ -313,6 +407,13 @@ def resolvedScaledCatalyticRoute : _root_.Shor.ScaledCatalyticRoute := by_elab
 
 #assert_axioms _root_.PolicySubmission.resolvedScaledCatalyticRoute
 
+/-- The hybrid's Step 3, or `borrowedHelper` (the hybrid as built) when the policy declares none. -/
+def resolvedHybridStep3 : _root_.Shor.HybridStep3 := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.HybridStep3 ``_root_.Shor.HybridStep3.borrowedHelper
+    `PolicySubmission.submittedHybridStep3 (some `ForShor.ShorVerification.Submission.PolicyTemplate)
+
+#assert_axioms _root_.PolicySubmission.resolvedHybridStep3
+
 /-! ### Opt-in combinations, refused at build time
 
 These are properties of the declarations alone, so the kernel decides them here, as PTP's
@@ -321,7 +422,8 @@ message that says which rule. Only the checks that depend on command-line flags 
 `PolicyMain.lean`. The rules are plain `Bool`s so that `PolicyTests` can pin each refusal. -/
 
 theorem fullRun_attestable :
-    _root_.Shor.OptIn.attestable _root_.PolicySubmission.resolvedFullRun = true := by
+    _root_.Shor.OptIn.attestableOn _root_.PolicySubmission.resolvedFullRun
+      _root_.Shor.SubmissionDesign.resolved.readout = true := by
   full_run_attestable_check
 
 theorem fullRun_primitive_exclusive :
@@ -337,6 +439,24 @@ theorem fullRun_semiclassical :
 #assert_axioms _root_.PolicySubmission.fullRun_attestable
 #assert_axioms _root_.PolicySubmission.fullRun_primitive_exclusive
 #assert_axioms _root_.PolicySubmission.fullRun_semiclassical
+
+/-! The fallback rules. Each holds for `reference` and for every qualified profile. -/
+
+theorem fallback_steps :
+    _root_.Shor.OptIn.fallbackSteps _root_.PolicySubmission.resolvedFullRun = true := by
+  fallback_step_check
+
+theorem fallback_exponent :
+    _root_.Shor.OptIn.fallbackExponent _root_.PolicySubmission.resolvedFullRun = true := by
+  fallback_exponent_check
+
+theorem fallback_not_catalytic :
+    _root_.Shor.OptIn.fallbackNotCatalytic _root_.PolicySubmission.resolvedFullRun = true := by
+  fallback_catalytic_check
+
+#assert_axioms _root_.PolicySubmission.fallback_steps
+#assert_axioms _root_.PolicySubmission.fallback_exponent
+#assert_axioms _root_.PolicySubmission.fallback_not_catalytic
 
 /-! The comparator rules. Each holds for the defaults (`.scratch` by its first disjunct; exact CT,
 route A and a design with no selective kick by their own first clause), so the policies that declared
@@ -392,6 +512,11 @@ theorem scaled_route_catalytic :
       _root_.PolicySubmission.resolvedFullRun = true := by
   scaled_route_check
 
+theorem hybrid_step3_needs_hybrid :
+    _root_.Shor.OptIn.step3NeedsHybrid _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedHybridStep3 = true := by
+  step3_hybrid_check
+
 theorem selective_kick_steps :
     _root_.Shor.OptIn.selectiveKickSteps _root_.PolicySubmission.resolvedFullRun = true := by
   selective_kick_steps_check
@@ -412,6 +537,7 @@ theorem selective_kick_gradient_bits :
 #assert_axioms _root_.PolicySubmission.scaled_route_catalytic
 #assert_axioms _root_.PolicySubmission.selective_kick_steps
 #assert_axioms _root_.PolicySubmission.selective_kick_gradient_bits
+#assert_axioms _root_.PolicySubmission.hybrid_step3_needs_hybrid
 
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible

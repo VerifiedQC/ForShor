@@ -211,7 +211,8 @@ carries its two pool moves (`zeroExtend`, `zeroDealloc` per operand). Returns th
 def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) :
     Except String (List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ) × Walk) := do
   let wk ← walkCore P shape N d w pX pZ
-  let rows := Hybrid.hybridRows shape.labels d w 0
+  let rows := if shape.step3Flag then Hybrid.hybridRowsFlag shape.labels d w 0
+    else Hybrid.hybridRows shape.labels d w 0
   if wk.sites.length != rows.length then
     throw s!"census: {wk.sites.length} walked sites, {rows.length} rows in Hybrid.hybridRows"
   for (s, r) in wk.sites.zip rows do
@@ -220,6 +221,11 @@ def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ)
         {slotName r.1} {repr (rowKey r)}"
   let products := (wk.sites.filter fun s => productTemplates.contains s.template).length
   let expect : List (String × ℕ) :=
+    if shape.step3Flag then
+      -- `census_coreSkeletonFlag`: one Step 3 gradient, no CNOT
+      [("H", 2 * w), ("X", 5), ("Phase", d + 2), ("Toffoli", 2),
+        ("zeroExtend", 2 * products), ("zeroDealloc", 2 * products)]
+    else
     [("H", 2 * w), ("X", 5), ("Phase", 2 * (d + 2)), ("CNOT", 2), ("Toffoli", 2),
       ("zeroExtend", 2 * products), ("zeroDealloc", 2 * products)]
   for (nm, k) in expect do
@@ -227,7 +233,8 @@ def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ)
       throw s!"census: skeleton {nm} = {wk.opCount nm}, expected {k}"
   if wk.ops.any (fun p => !(expect.map Prod.fst).contains p.1) then
     throw s!"census: unexpected ops {repr wk.ops}"
-  if wk.gradients != [d + 2, d + 2] then throw s!"census: phase gradients {repr wk.gradients}"
+  if wk.gradients != (if shape.step3Flag then [d + 2] else [d + 2, d + 2]) then
+    throw s!"census: phase gradients {repr wk.gradients}"
   return (rows, wk)
 
 /-- Grouped census rows, in order of first occurrence: `(slot, template, cutoff, xw, zw, count)`. -/

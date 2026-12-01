@@ -48,3 +48,13 @@ cut; member cuts are read from the member keys and the census).
 
 The hybrid declaration itself is accepted at build time: the temporary rule `Shor.OptIn.comparatorPriced`
 (`R:cmp-unpriced`) was removed once the consumer side prices the block.
+
+`submittedHybridStep3 := .flagCarry` selects the flag-carry Step 3
+(forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`, `integration/ProviderStep3Flag.lean`).
+`Shape.step3Flag` switches `hybrid_core`'s Step 3 to `Fw ;; G ;; Fw†` on `dataCarry ++ [flag]`, `Fd ;; P3(+N) ;; Fd†`,
+`X flag`; the census is the vendored `Hybrid.hybridRowsFlag` (24 sites: `cmpWide` ×2), the skeleton one phase gradient
+and no CNOT, `selectionCheck` reads the declaration (`cmpWide` ×2), and the tier compares `hybrid_core` with the
+vendored `coreForFlag` and the walk with `siteListFlag`. Block keys added only under the declaration:
+`families.step3` (`{"form": "flag_carry", "construction"}`); `census.ops.phase_gradient[0].calls` is 1. Without the
+declaration the block is the one printed before (sample shapes unchanged; only `checks.vendored_from.commit` moves
+with the re-vendor).

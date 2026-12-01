@@ -139,6 +139,17 @@ def provider (shape : Shape) (P : ShorLoweringPolicy) (pl : PolicyPools) {ctx : 
       (memberSlot P pl S.cmpAccum shape.cmp.accum) (memberSlot P pl S.cmpLow shape.cmp.low)
   else S
 
+/-- The core of a shape over a provider: `coreForFlag` under the flag-carry Step 3, else
+`coreFor`. -/
+def coreOf (shape : Shape) (S : SiteProvider) (ctx : ArithmeticContext)
+    (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag) : LowGate :=
+  if shape.step3Flag then S.coreForFlag ctx s else S.coreFor ctx s
+
+/-- The site list of a shape over a provider (`siteListFlag` under the flag-carry Step 3). -/
+def siteListOf (shape : Shape) (S : SiteProvider) (lab : Hybrid.Slot → Hybrid.Template)
+    (ctx : ArithmeticContext) : List Hybrid.SiteEntry :=
+  if shape.step3Flag then Hybrid.siteListFlag S lab ctx else Hybrid.siteList S lab ctx
+
 /-- A provider with no circuits: its `calls` and `siteList` are the shape's, without lowering anything
 (the slot sequence of `SiteProvider.calls` does not depend on the slot objects). -/
 def shapeOnly : SiteProvider where
@@ -340,12 +351,13 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
     (slack : ℕ := 0) : Except String CoreCheck := do
   let P := s.policy
   let su ← coreSetup P shape ctx slack
-  let real := (provider shape P su.pl su.roots).coreFor ctx su.layout
+  let real := coreOf shape (provider shape P su.pl su.roots) ctx su.layout
   let g ← instantiate doc coreName (coreEnv s ctx su.pX su.pZ) fuel
   agree s!"hybrid_core N={ctx.N} {shape.name}" g real
   -- the integration-level definitions of the same cores (by `rfl` or proved equal in the hybrid repo)
   let c := shape.cmp
-  if !shape.balanced then
+  if shape.step3Flag then pure ()
+  else if !shape.balanced then
     match shape.q1, shape.q2, shape.q5, c.wide, c.carry, c.accum, c.low with
     | .exact, .exact, .exact, none, none, none, none =>
         agree "hybridCoreWithFor" real (hybridCoreWithFor P ctx su.layout su.pl su.roots)
@@ -373,7 +385,7 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
       throw s!"pools ({su.pX}, {su.pZ}) do not satisfy CmpApproxSitesFit for {shape.name}"
   -- census: the walk at this context's widths is the vendored site list, with directions
   let wk ← walkCore P shape ctx.N ctx.data.width ctx.work.width su.pX su.pZ
-  let entries := siteList (provider shape P su.pl su.roots) shape.labels ctx
+  let entries := siteListOf shape (provider shape P su.pl su.roots) shape.labels ctx
   if wk.sites.length != entries.length then throw "census: site count differs from siteList"
   for (a, e) in wk.sites.zip entries do
     if a.key != rowKey e.row || a.adjoint != e.adj then
@@ -381,9 +393,9 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
   -- non-vacuity: does the balanced provider's core differ from the policy provider's here, and do the
   -- member cuts change the core?
   let split := shape.balanced &&
-    !lowGateAgrees real ((provider { shape with balanced := false } P su.pl su.roots).coreFor ctx su.layout)
+    !lowGateAgrees real (coreOf shape (provider { shape with balanced := false } P su.pl su.roots) ctx su.layout)
   let cut := c.any &&
-    !lowGateAgrees real ((provider { shape with cmp := {} } P su.pl su.roots).coreFor ctx su.layout)
+    !lowGateAgrees real (coreOf shape (provider { shape with cmp := {} } P su.pl su.roots) ctx su.layout)
   return { balancedSplit := split, membersCut := cut }
 
 /-- `agrees` of `Reflect/PolicyReadout.lean` (private there): measurement positions exact, unitary
@@ -409,7 +421,7 @@ def checkMeasuredAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
   let cores ← (List.range rounds).mapM fun j => do
     let ctx := refContext P inst m (mult j) ctrl
     let su ← coreSetup P shape ctx
-    return (provider shape P su.pl su.roots).coreFor ctx su.layout
+    return coreOf shape (provider shape P su.pl su.roots) ctx su.layout
   let real := measuredCircuit L.data.active (fun j => cores.getD j .id) ctrl rounds
   let env : Env :=
     { w := fun nm =>
@@ -441,7 +453,7 @@ def checkCoherentAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
   let cores ← (List.range xs.length).mapM fun e => do
     let ctx := refContext P inst m (inst.a ^ (2 ^ e) % inst.N) (xs.getD e 0)
     let su ← coreSetup P shape ctx
-    return (provider shape P su.pl su.roots).coreFor ctx su.layout
+    return coreOf shape (provider shape P su.pl su.roots) ctx su.layout
   if hq : Policy.QFTReserveOK P L.x then
     let real := coherentCircuit L.x.active L.data.active (fun e _ => cores.getD e .id)
       (Policy.lowerGate P (IQFT L.x) hq)
@@ -469,15 +481,15 @@ above `⌈w/2⌉` (15c: equal to the exact core); and the comparator members cut
 enough to truncate at the reference instances: on the balanced provider alone, on the policy provider
 with every slot cut (L3's `approxCmpCoreWithMid`), and on the stacked instance (`cmpStackedProvider`). -/
 def sampleShapes : List Shape :=
-  [⟨false, .exact, .exact, .exact, {}⟩, ⟨true, .exact, .exact, .exact, {}⟩,
-   ⟨false, .approx 1, .approx 2, .approx 1, {}⟩, ⟨true, .approx 1, .approx 2, .approx 1, {}⟩,
-   ⟨true, .leading 2, .approx 2, .leading 3, {}⟩, ⟨false, .approx 64, .approx 64, .approx 64, {}⟩] ++
+  [⟨false, .exact, .exact, .exact, {}, false⟩, ⟨true, .exact, .exact, .exact, {}, false⟩,
+   ⟨false, .approx 1, .approx 2, .approx 1, {}, false⟩, ⟨true, .approx 1, .approx 2, .approx 1, {}, false⟩,
+   ⟨true, .leading 2, .approx 2, .leading 3, {}, false⟩, ⟨false, .approx 64, .approx 64, .approx 64, {}, false⟩] ++
   memberShapes
 where
   memberShapes : List Shape :=
-    [⟨true, .exact, .exact, .exact, ⟨some 1, some 1, some 1, some 1⟩⟩,
-     ⟨false, .approx 1, .approx 2, .approx 1, ⟨some 1, some 2, some 1, some 2⟩⟩,
-     ⟨true, .leading 2, .approx 2, .leading 3, ⟨some 2, some 1, some 2, some 1⟩⟩]
+    [⟨true, .exact, .exact, .exact, ⟨some 1, some 1, some 1, some 1⟩, false⟩,
+     ⟨false, .approx 1, .approx 2, .approx 1, ⟨some 1, some 2, some 1, some 2⟩, false⟩,
+     ⟨true, .leading 2, .approx 2, .leading 3, ⟨some 2, some 1, some 2, some 1⟩, false⟩]
 
 /-- The transform width ladder: ForShor's `qft` ladder for the policy plus the small widths every split
 reaches. -/
@@ -586,7 +598,7 @@ def scanPlan : Plan :=
     roomyAt := submissionShorInstances }
 
 def ownRulePlan : Plan :=
-  { shapes := fun sh => sh.balanced || sh == ⟨false, .exact, .exact, .exact, {}⟩
+  { shapes := fun sh => sh.balanced || sh == ⟨false, .exact, .exact, .exact, {}, false⟩
     coreShapesAt := [(canaryInst, 0)], submittedCoreAt := [(largeInst, 1)],
     circuitsAt := [(canaryInst, 0)], roomyAt := [(canaryInst, 0)],
     roomyShapes := fun sh => sh.balanced }

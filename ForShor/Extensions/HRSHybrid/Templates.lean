@@ -71,6 +71,9 @@ structure Shape where
   q2 : QftChoice := .exact
   q5 : QftChoice := .exact
   cmp : MemberCuts := {}
+  /-- The flag-carry Step 3 (`submittedHybridStep3 := .flagCarry`): Step 3 is
+  `SiteProvider.stage3Flag` (`Hybrid.Step3.step3FlagG`) instead of `stage3`. -/
+  step3Flag : Bool := false
   deriving BEq, DecidableEq, Repr
 
 /-- A comparator member's construction: `qft`, or `approx_qft(t)` (truncated CT only). -/
@@ -89,7 +92,7 @@ def Shape.name (s : Shape) : String :=
     (if s.cmp.any then
       s!", cmpWide={(memberChoice s.cmp.wide).label}, cmpCarry={(memberChoice s.cmp.carry).label}, \
         cmpAccum={(memberChoice s.cmp.accum).label}, cmpLow={(memberChoice s.cmp.low).label}"
-    else "")
+    else "") ++ (if s.step3Flag then ", step3=flag_carry" else "")
 
 def scaledName : String := "scaled_qft"
 def approxName : String := "approx_qft"
@@ -268,6 +271,15 @@ def coreTemplate (shape : Shape) : Template :=
   let p3 := product "phase_product" none (.var "flag") D poolX poolZ (n 1) (.add d (n 1)) pX pZ
     (.neg (.ratio (.mul (n 2) N) (pow2 (.add d (n 1)))))
   let step3 := Node.seq [.seq [.seq [C, .seq [A, C, .adj A]], op "X" [flagQ]], .seq [Fd, p3, .adj Fd]]
+  -- the flag-carry Step 3 (`Step3.step3FlagG`): translation by −N on `flagWord = dataCarry ++ [flag]`
+  -- (`Fw'` = `cmpWide` there, one gradient), the `+N` translation on `dataCarry` controlled by the
+  -- flag (P3 at `+2N/2^(d+1)`), `X flag`; no helper, no CNOT
+  let flagWord := RegExpr.grow (.ext D flagQ) (n 1)
+  let FwF := fam (memberChoice shape.cmp.wide) flagWord (.add d (n 2))
+  let p3F := product "phase_product" none (.var "flag") D poolX poolZ (n 1) (.add d (n 1)) pX pZ
+    (.ratio (.mul (n 2) N) (pow2 (.add d (n 1))))
+  let step3F := Node.seq [.seq [FwF, .call gradientName [.add d (n 2), N] [] [flagWord], .adj FwF],
+    .seq [Fd, p3F, .adj Fd], op "X" [flagQ]]
   -- Step 4: the streamed comparator, `lowWork = work` (odd modulus); `Fz`, `F1` are the members
   -- `cmpAccum`, `cmpLow`; `Fa` (`a = −M`, `cmpScaled`) is exact only
   let Fz := fam (memberChoice shape.cmp.accum) accum (.add d (n 1))
@@ -287,11 +299,11 @@ def coreTemplate (shape : Shape) : Template :=
     body := .seq [
       .seq [hadamards, load, .adj (fam shape.q1 W w)],
       .seq [fam shape.q2 D (.add d (n 1)), subtract, .adj (fam shape.q2 D (.add d (n 1)))],
-      step3,
+      (if shape.step3Flag then step3F else step3),
       step4,
       .adj (.seq [hadamards, unload, .adj (fam shape.q5 W w)]) ]
-    provenance := s!"Hybrid.SiteProvider.coreFor of the {if shape.balanced then "balanced" else "policy"} \
-      provider (built, not extracted; odd modulus)" }
+    provenance := s!"Hybrid.SiteProvider.{if shape.step3Flag then "coreForFlag" else "coreFor"} of the \
+      {if shape.balanced then "balanced" else "policy"} provider (built, not extracted; odd modulus)" }
 
 /-- `hybrid_round(a, N, rounds, j, yW, workW, pX, pZ)`: round `j` of the measured readout's multiply
 step, the core with multiplier `a^(2^(rounds−1−j)) mod N`. -/

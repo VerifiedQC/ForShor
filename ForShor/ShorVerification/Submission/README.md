@@ -85,8 +85,10 @@ def submittedFullRunDesign : Shor.FullRunDesign := Shor.FullRunDesign.quotientCa
 
 What `lake build PolicySubmission` refuses, as kernel-checked theorems in `PolicyCheck.lean`:
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
-QFT-backend-only design on the reference topology; a full-run design together with a non-default
-primitive; a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
+QFT-backend-only design on the reference topology; a full-run design (or the HRS-PP-hybrid comparator)
+together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
+deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
+gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
 a full run is priced on the semiclassical readout, which has no exponent register. A ceiling is compared
 as a number and printed in lowest terms: `250e-6` is `25e-5`. What the executable refuses, because it depends on flags: a full-run
 design needs `--balanced --readout submitted`; a non-default primitive needs `--balanced` or `--exact-widths`;
@@ -115,6 +117,8 @@ def submittedHybridApproxCT : Shor.HybridApproxCT :=
     wide := some 85, carry := some 85, accum := some 85, low := some 85 }  -- comparator a = 1 members
 -- only with a catalytic `comparator` family: how its a = -M transform is built (default route A)
 def submittedScaledCatalyticRoute : Shor.ScaledCatalyticRoute := .extendedHalf   -- A | B-Y | B-ext | B-pp
+-- only with the hybrid: the flag-carry Step 3 (default .borrowedHelper, the hybrid as built)
+def submittedHybridStep3 : Shor.HybridStep3 := .flagCarry
 ```
 
 `.scratch` is the existing Step 3/4 comparator on the scratch register, and omitting the declaration and
@@ -151,11 +155,18 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `approxCTNeedsHybrid` | `submittedHybridApproxCT` that cuts something, with the scratch comparator |
 | `approxCTNotStacked` | a cutoff on a family together with a catalytic or approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); across families the two combine |
 | `scaledRouteNeedsCatalytic` | a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family |
+| `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
 `--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
 `submitted_hybrid_approx_ct` (`forshor.hybrid-approx-ct/v2`) and `submitted_scaled_catalytic_route`
 only when they are not the default. `PTPPolicyCheck.lean` refuses all three.
+
+`submittedHybridStep3 := .flagCarry` (opt-in) selects the flag-carry Step 3 of the
+hybrid (forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): two `comparator`
+transforms of width d+2 per Step 3 instead of four, one phase gradient, no helper CNOT; the same qubits.
+It is printed as `submitted_hybrid_step3: "flag_carry"`; omitted or `.borrowedHelper` prints nothing and
+the hybrid is the one built before. `PTPPolicyCheck.lean` refuses it.
 
 ## PhaseTripleProduct policy submissions
 

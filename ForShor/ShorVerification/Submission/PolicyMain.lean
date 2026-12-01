@@ -62,6 +62,8 @@ the IR.
    `--balanced --readout submitted`; when declared they are reported as `submitted_comparator`,
    `submitted_hybrid_approx_ct` and `submitted_scaled_catalytic_route`. Omitted, `.scratch`, a
    declaration that cuts nothing, or route A: no key.
+   `submittedHybridStep3 := .flagCarry` (only with the hybrid, kernel rule `step3NeedsHybrid`) is
+   reported as `submitted_hybrid_step3`; omitted or `.borrowedHelper`: no key.
 * `--width-table`: print the compiler's widths per band on the chosen rule
   (not a submission document; no extraction, no checks).
 
@@ -440,11 +442,15 @@ def comparatorOptInRefusal (comparator : _root_.Shor.ComparatorChoice)
 /-- Declare the full-run selection in `doc` (a submitter declaration, not a Lean-certified claim). `reference` is "no design at all": no key, not an
 empty design object. A qualified selection names its `profile`; an unqualified one carries its
 `design` body. They are alternatives, exactly one, as the consumer requires
-(`evaluation/export_v2/full_run_design.py` `design_of`: both at once is `profile-and-design`). -/
-def attestFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json) : Json :=
+(`evaluation/export_v2/full_run_design.py` `design_of`: both at once is `profile-and-design`).
+On the coherent readout an exponent-only design carries its body too (`FullRunDesign.coherentBody?`,
+the coherent-readout exponent family); `readout` is last and defaulted, so the earlier callers are unchanged. -/
+def attestFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
+    (readout : SubmissionReadout := .semiclassical) : Json :=
   let sel (k : String) (v : Json) := doc.mergeObj (Json.mkObj [("submitted_full_run", Json.mkObj [
     ("schema", Json.str "forshor.full-run-selection/v1"), (k, v)])])
-  match fullRun.compiledSelection?, fullRun.label?, fullRun.body? with
+  let body := fullRun.body? <|> (if readout == .coherent then fullRun.coherentBody? else none)
+  match fullRun.compiledSelection?, fullRun.label?, body with
   | some _, some profile, _ => sel "profile" (Json.str profile)
   | some _, none, some body => sel "design" body
   | _, _, _ => doc
@@ -513,6 +519,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let comparator := _root_.PolicySubmission.resolvedComparator
   let approxCT := _root_.PolicySubmission.resolvedHybridApproxCT
   let route := _root_.PolicySubmission.resolvedScaledCatalyticRoute
+  let step3 := _root_.PolicySubmission.resolvedHybridStep3
   if let some msg := comparatorOptInRefusal comparator approxCT (request == .submitted) balanced
       (args.contains "--width-table") route then
     IO.eprintln msg
@@ -526,11 +533,11 @@ unsafe def main (args : List String) : IO UInt32 := do
   let printOutput (out : Json) :=
     let doc := if request == .submitted then
       out.mergeObj (Json.mkObj [("submitted_readout", Json.str saved.label)]) else out
-    IO.println (_root_.Shor.ScaledCatalyticRoute.attest route (_root_.Shor.HybridApproxCT.attest approxCT
-      (_root_.Shor.ComparatorChoice.attest comparator
-        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc))))).compress
+    IO.println (_root_.Shor.HybridStep3.attest step3 (_root_.Shor.ScaledCatalyticRoute.attest route
+      (_root_.Shor.HybridApproxCT.attest approxCT (_root_.Shor.ComparatorChoice.attest comparator
+        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc saved)))))).compress
   let hybrid := if comparator == .hrsPPHybrid then
-      some (_root_.Shor.IR.HRSHybrid.extension approxCT) else none
+      some (_root_.Shor.IR.HRSHybrid.extension approxCT step3) else none
   match ← attempt s exact balanced probeOwnRule measured hybrid with
   | .ok out =>
     printOutput out
