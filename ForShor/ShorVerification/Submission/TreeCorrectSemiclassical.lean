@@ -60,7 +60,8 @@ theorem referenceSemiclassicalProgramAt_ofPolicy (P : ShorLoweringPolicy) (hP : 
   have hcircuit :
       (referenceSemiclassicalProgramAt (ofPolicy P) hP m inst).circuit
         = (Readout.referenceSemiclassicalProgramAt P hP m inst).circuit :=
-    ofPolicy_lowerM P _ _ _
+    ofPolicy_lowerM P _ (referenceSemiclassicalWorkspaceOK (ofPolicy P) inst m _)
+      (Readout.referenceSemiclassicalWorkspaceOK P inst m _)
   have hrounds :
       (referenceSemiclassicalProgramAt (ofPolicy P) hP m inst).rounds
         = (Readout.referenceSemiclassicalProgramAt P hP m inst).rounds := rfl

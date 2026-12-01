@@ -107,7 +107,9 @@ theorem cbody_plan_walk (m : NegationMethod) {P : ShorLoweringPolicy} (hk : 1 < 
           | some l =>
               obtain ⟨a1, p1, w1⟩ := hrec l i (phi * coeff l)
               simp only [planCompileAnnotatedOpsToCSignedGateAuxL, lowerGateRec, after_seq, peak_seq, wf_seq]
-              rw [a1, ia, p1, ip]
+              -- the leaf's plan is indexed by `controlPhaseLeaves ctrl (SignedPhaseProd …)` here and by
+              -- `CSignedPhaseProd …` in `hrec` (equal by unfolding), so rewrite up to unfolding
+              erw [a1, ia, p1, ip]
               refine ⟨rfl, ?_, w1, ig⟩
               simp only [annMax, annScratch, Policy.opScratch]
               omega

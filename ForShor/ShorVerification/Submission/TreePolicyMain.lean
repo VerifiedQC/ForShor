@@ -77,7 +77,7 @@ def withKeys (doc : String) (extra : Json) : String :=
   | .ok kvs =>
       let fields := kvs.toList.map fun (k, v) => "\"" ++ k ++ "\": " ++ v.compress
       if fields.isEmpty || !doc.endsWith "}" then doc
-      else (doc.dropRight 1) ++ ", " ++ ", ".intercalate fields ++ "}"
+      else (doc.dropEnd 1).toString ++ ", " ++ ", ".intercalate fields ++ "}"
   | .error _ => doc
 
 def main (args : List String) : IO UInt32 := do

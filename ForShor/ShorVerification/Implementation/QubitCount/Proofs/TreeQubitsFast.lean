@@ -415,7 +415,7 @@ theorem widthCodeF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
       | some T =>
           simp only [litsOf_getD hT, forceN_eq, widthL_ofTable, forceNs_eq]
           by_cases h : arity = q T.k ∧ nextWidthBy P.widthRule T.ops wx wz < max wx wz
-          · rw [if_pos h, if_pos h]
+          · rw [ite_eq_left h, ite_eq_left h]
             congr 2
             apply List.map_congr_left
             intro l _
@@ -426,7 +426,7 @@ theorem widthCodeF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
               rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hl]
               exact cpWidthL_ofTable _ _ _ _ _
             rw [hget, ih]
-          · rw [if_neg h, if_neg h]
+          · rw [ite_eq_right h, ite_eq_right h]
 
 end Tree
 end Shor

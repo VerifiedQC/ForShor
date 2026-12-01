@@ -98,7 +98,7 @@ theorem support_signedPhaseProd_narrow (phi : Angle) (x z : ExtReg) (c c' : ℕ)
     ∀ p ∈ (Gate.SignedPhaseProd phi (x.narrow c) (z.narrow c')).qubitSupport,
       p ∈ (Gate.SignedPhaseProd phi x z).qubitSupport := by
   intro p hp
-  simp only [Gate.qubitSupport, Set.mem_setOf_eq] at hp ⊢
+  simp only [Gate.qubitSupport, Set.mem_ofPred_eq] at hp ⊢
   rcases hp with h | h
   · exact Or.inl (ExtReg.narrow_owned_subset x c h)
   · exact Or.inr (ExtReg.narrow_owned_subset z c' h)
@@ -108,7 +108,7 @@ theorem support_cSignedPhaseProd_narrow (ctrl : ℕ) (phi : Angle) (x z : ExtReg
     ∀ p ∈ (Gate.CSignedPhaseProd ctrl phi (x.narrow c) (z.narrow c')).qubitSupport,
       p ∈ (Gate.CSignedPhaseProd ctrl phi x z).qubitSupport := by
   intro p hp
-  simp only [Gate.qubitSupport, Set.mem_setOf_eq] at hp ⊢
+  simp only [Gate.qubitSupport, Set.mem_ofPred_eq] at hp ⊢
   rcases hp with h | h | h
   · exact Or.inl h
   · exact Or.inr (Or.inl (ExtReg.narrow_owned_subset x c h))
