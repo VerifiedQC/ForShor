@@ -1,0 +1,101 @@
+-- Instantiated by crosscheck_vendor.py --semantic, once in the hybrid repo (source modules) and once
+-- in ForShor (vendored modules). For every constant defined in the listed modules it prints the
+-- constant's kind and a structural fingerprint of its type and (definitions only) value, with module
+-- names inside private names mapped to the source module, binder names and metadata ignored.
+-- Theorems are compared by statement only (proofs are kernel-checked in both builds). Auxiliary constants
+-- Lean generates and numbers per file (matchers `f.match_n`, `_proof_n`, `_simp_n`, `_sparseCasesOn_n`,
+-- splitters, equation lemmas) are compared by content where they are used, not by name: their numbering
+-- depends on what else the file declares (a matcher is reused when an earlier one has the same shape).
+{{IMPORTS}}
+
+open Lean Elab Command
+
+/-- (module in this environment, source module name) -/
+def fpModules : List (Name × Name) := {{MODULES}}
+
+def mapModule (m : Name) : Name :=
+  match fpModules.find? (·.1 == m) with
+  | some (_, src) => src
+  | none => m
+
+/-- Strip the root component `_private` and the trailing `0` of a private prefix. -/
+def privateModule : Name → Name
+  | .num p 0 => (p.componentsRev.dropLast.reverse).foldl (fun acc c => Name.appendCore acc c) .anonymous
+  | n => n
+
+/-- Module names occur inside private names (`_private.M.0.x`) and hygienic names (`x._@.M._hyg.n`,
+e.g. auto-bound universe parameters); map them to the source module, structurally. -/
+partial def normName (n : Name) : Name :=
+  if n.hasMacroScopes then
+    let v := extractMacroScopes n
+    let re (x : Name) := fpModules.foldl (fun c p => c.replacePrefix p.1 p.2) x
+    { v with name := normName v.name, imported := re v.imported, ctx := re v.ctx }.review
+  else match privatePrefix? n with
+    | some pre =>
+      let user := privateToUserName n
+      Name.appendCore (.num (Name.appendCore `_private (mapModule (privateModule pre))) 0) user
+    | none => n
+
+partial def normLevel : Level → Level
+  | .param n => .param (normName n)
+  | .succ l => .succ (normLevel l)
+  | .max a b => .max (normLevel a) (normLevel b)
+  | .imax a b => .imax (normLevel a) (normLevel b)
+  | l => l
+
+def isAux : Name → Bool
+  | .str _ s => s.startsWith "match_" || s.startsWith "_proof_" || s.startsWith "proof_" ||
+      s.startsWith "_simp_" || s.startsWith "_sparseCasesOn_" || s.startsWith "eq_" || s == "splitter" ||
+      s == "else_eq" || s == "congr_simp"
+  | _ => false
+
+partial def fpExpr (env : Environment) (e : Expr) : StateM (Std.HashMap Expr UInt64) UInt64 := do
+  if let some h := (← get)[e]? then return h
+  let h ← match e with
+    | .bvar i => pure (mixHash 11 (hash i))
+    | .fvar _ => pure 13
+    | .mvar _ => pure 17
+    | .sort l => pure (mixHash 19 (hash (normLevel l)))
+    | .const n ls =>
+      if isAux n then
+        match env.find? n with
+        | some (.defnInfo d) => return mixHash 53 (mixHash (← fpExpr env d.value) (hash (ls.map normLevel)))
+        | some ci => return mixHash 59 (mixHash (← fpExpr env ci.type) (hash (ls.map normLevel)))
+        | none => pure (mixHash 23 (mixHash (hash (normName n)) (hash (ls.map normLevel))))
+      else pure (mixHash 23 (mixHash (hash (normName n)) (hash (ls.map normLevel))))
+    | .app f a => return mixHash 29 (mixHash (← fpExpr env f) (← fpExpr env a))
+    | .lam _ t b bi => return mixHash 31 (mixHash (← fpExpr env t) (mixHash (← fpExpr env b) (hash bi)))
+    | .forallE _ t b bi => return mixHash 37 (mixHash (← fpExpr env t) (mixHash (← fpExpr env b) (hash bi)))
+    | .letE _ t v b nd => return mixHash 41 (mixHash (← fpExpr env t) (mixHash (← fpExpr env v)
+        (mixHash (← fpExpr env b) (hash nd))))
+    | .lit l => pure (mixHash 43 (hash l))
+    | .mdata _ e => fpExpr env e
+    | .proj s i x => return mixHash 47 (mixHash (hash (normName s)) (mixHash (hash i) (← fpExpr env x)))
+  modify (·.insert e h)
+  return h
+
+def fp (env : Environment) (e : Expr) : UInt64 := (fpExpr env e).run' {}
+
+elab "#fingerprint" : command => do
+  let env ← getEnv
+  let mut out : Array String := #[]
+  for (n, ci) in env.constants.map₁.toList do
+    let some mi := env.getModuleIdxFor? n | continue
+    let m := env.header.moduleNames[mi.toNat]!
+    let some (_, src) := fpModules.find? (·.1 == m) | continue
+    let (kind, v) := match ci with
+      | .defnInfo d => ("def", toString (fp env d.value))
+      | .thmInfo _ => ("thm", "-")
+      | .opaqueInfo d => ("opaque", toString (fp env d.value))
+      | .axiomInfo _ => ("axiom", "-")
+      | .inductInfo i => ("induct", s!"{i.numParams}/{i.numIndices}/{i.ctors.map normName}")
+      | .ctorInfo c => ("ctor", s!"{c.cidx}/{c.numParams}/{c.numFields}")
+      | .recInfo r => ("rec", s!"{r.numParams}/{r.numMotives}/{r.numMinors}")
+      | .quotInfo _ => ("quot", "-")
+    out := out.push s!"{src}\t{normName n}\t{kind}\t{fp env ci.type}\t{v}\t{ci.levelParams.map normName}"
+  IO.FS.writeFile "{{OUT}}" (String.intercalate "\n" (out.qsort (· < ·)).toList ++ "\n")
+  logInfo m!"fingerprinted {out.size} constants"
+
+#fingerprint
+
+{{EXTRA}}

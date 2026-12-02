@@ -291,7 +291,8 @@ window.ANNOTATIONS = {
      "Framework/Gatecount"
     ],
     [
-     "Framework/ToomCookTable.lean"
+     "Framework/ToomCookTable.lean",
+     "Framework/CmaBound.lean"
     ],
     [
      "Framework/NegationMethod.lean",
@@ -300,7 +301,9 @@ window.ANNOTATIONS = {
     ],
     [
      "Framework/Policy.lean",
-     "Framework/FullRunDesignTests.lean"
+     "Framework/ComparatorChoice.lean",
+     "Framework/FullRunDesignTests.lean",
+     "Framework/AqftDriver.lean"
     ]
    ],
    "edges": [

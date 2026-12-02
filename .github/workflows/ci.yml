@@ -41,6 +41,50 @@ jobs:
           # it, so any diff means it was not regenerated with the change.
           git diff --exit-code docs/data/graph.js
 
+      - name: Vendored hybrid integrity
+        # The part of ForShor/Extensions/HRSHybrid/tools/crosscheck_vendor.py that needs no hybrid
+        # checkout (the full text and --semantic checks read the source repository at the recorded
+        # commit and run locally): every vendored file has its manifest sha256 and header, no other
+        # .lean file is under Vendor/, Vendor.lean and DriverProofs.lean import exactly the manifest's two parts,
+        # Namespaces.lean is the recorded one, and Block.lean's vendorCommit is the manifest's commit.
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, os, re, sys
+          ext = "ForShor/Extensions/HRSHybrid"
+          man = json.load(open(f"{ext}/Vendor/MANIFEST.json", encoding="utf-8"))
+          sha = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
+          bad = []
+          commit = man["source_commit"]
+          for f in man["files"]:
+              p = f["vendored_path"]
+              if sha(p) != f["vendored_sha256"]:
+                  bad.append(f"{p}: sha256 differs from the manifest")
+              if not open(p, encoding="utf-8").read().startswith("".join(f["header"])) or commit not in f["header"][0]:
+                  bad.append(f"{p}: header is not the manifest's")
+              if os.path.join(*f["vendored_module"].split(".")) + ".lean" != p:
+                  bad.append(f"{p}: path does not match the module name")
+          ns = man["namespaces_module"]
+          ns_path = os.path.join(*ns["module"].split(".")) + ".lean"
+          if sha(ns_path) != ns["sha256"]:
+              bad.append(f"{ns_path}: sha256 differs from the manifest")
+          listed = {f["vendored_path"] for f in man["files"]} | {ns_path}
+          for d, _, fs in os.walk(f"{ext}/Vendor"):
+              bad += [f"{os.path.join(d, x)}: not in the manifest" for x in fs
+                      if x.endswith(".lean") and os.path.join(d, x) not in listed]
+          # Vendor.lean imports the emitter part, DriverProofs.lean the driver part (the driver's theorems).
+          for umbrella, part in (("Vendor.lean", "emitter"), ("DriverProofs.lean", "driver")):
+              imports = [l for l in open(f"{ext}/{umbrella}", encoding="utf-8").read().splitlines() if l.startswith("import ")]
+              if imports != [f"import {f['vendored_module']}" for f in man["files"] if f.get("part", "emitter") == part]:
+                  bad.append(f"{umbrella} does not import exactly the manifest's {part} modules")
+          m = re.search(r'def vendorCommit : String := "([0-9a-f]+)"', open(f"{ext}/Block.lean", encoding="utf-8").read())
+          if not m or m.group(1) != commit:
+              bad.append("Block.lean's vendorCommit is not the manifest's source commit")
+          for b in bad:
+              print(f"::error::{b}")
+          print(f"vendored hybrid: {len(man['files'])} files at {commit[:7]}, {len(bad)} failures")
+          sys.exit(1 if bad else 0)
+          EOF
+
       - name: Install elan
         # Pinned: `releases/latest` would let a new elan change the toolchain
         # installer under the job with no commit in this repository.
@@ -73,12 +117,14 @@ jobs:
         run: |
           set -o pipefail
           lake build ForShor EmitTests Submission PolicySubmission PTPPolicySubmission PolicyTests Balanced \
+            ForShor.Extensions.HRSHybrid.Tests \
             ForShor.ShorVerification.Model.Standard.Headline \
             ForShor.ShorVerification.Model.Standard.PhaseTripleProductHeadline \
             ForShor.ShorVerification.Model.Standard.MSemanticsModel \
             ForShor.ShorVerification.Model.Standard.SemiclassicalSubmissionModel \
             ForShor.ShorVerification.Submission.CorrectSemiclassicalEmit \
-            ForShor.ShorVerification.Model.QuantumLib.Headline 2>&1 | tee build.log
+            ForShor.ShorVerification.Model.QuantumLib.Headline \
+            ForShor.Extensions.HRSHybrid.DriverProofs 2>&1 | tee build.log
           if grep -q "warning:" build.log; then
             echo "::error::build produced warnings:"
             grep "warning:" build.log

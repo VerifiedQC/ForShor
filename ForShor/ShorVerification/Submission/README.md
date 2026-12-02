@@ -85,12 +85,37 @@ def submittedFullRunDesign : Shor.FullRunDesign := Shor.FullRunDesign.quotientCa
 
 What `lake build PolicySubmission` refuses, as kernel-checked theorems in `PolicyCheck.lean`:
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
-QFT-backend-only design on the reference topology; a full-run design together with a non-default
-primitive; a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
+design body on the reference topology (the QFT backend axis, catalytic phase-product steps
+`stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design (or the HRS-PP-hybrid comparator)
+together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
+deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
+gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
 a full run is priced on the semiclassical readout, which has no exponent register. A ceiling is compared
 as a number and printed in lowest terms: `250e-6` is `25e-5`. What the executable refuses, because it depends on flags: a full-run
 design needs `--balanced --readout submitted`; a non-default primitive needs `--balanced` or `--exact-widths`;
 neither works with `--width-table`.
+
+**Synthesis methods.** Every synthesised rotation has a method, `Shor.RotationBackend` (also named
+`Shor.SynthesisMethod`): `rossSelinger` (the board formula, the default), `fallback` (KLMPP fallback
+synthesis), `mixedFallback` (KLMPP mixed fallback) or `direct` (a certified Ross–Selinger word per
+angle). A full-run design sets them with the global `synthesis` field, per QFT family with
+`dataRotations`/`workRotations`/`scratchRotations`/`comparatorRotations`, and per step with
+`step1`/`step2`/`step4`/`step5`; a per-site field overrides the global one. For example:
+
+```lean
+def submittedFullRunDesign : Shor.FullRunDesign := { synthesis := some .mixedFallback, step2 := some .direct }
+```
+
+Such a design is declared as its body (`FullRunDesign.jsonWithSynthesis`): `rotation_backend` inside a
+family object, `phase_product.<step>.backend` and `synthesis.global`. Refused at build time: a method on
+`exponentRotations` (the semiclassical full run has no exponent QFT), a method on a catalytic family
+(no synthesised rotation), a selective kick or a catalytic step beside a method, and any multiplier
+topology other than the reference one. Beside the HRS-PP-hybrid every method is offered at the hybrid's
+own sites: the global method, the families' methods (the comparator family included) and the steps'
+methods, which there name the hybrid's own Step 1, 2, 4 and 5 phase products. The consumer prices
+`fallback` and `mixedFallback` by the engine's KLMPP mean-T laws and `direct` by its measured mean T per
+angle (upper 95%); the two fallback methods add one measured ancilla to the peak, and mixed fallback
+needs fresh random draws at every site on every shot.
 
 Each optional declaration is read as its kernel value, not by name, so a compiled-code attribute cannot make
 the printed selection differ from the one the build-time rules judged.
@@ -100,6 +125,109 @@ The output then carries `submitted_full_run` (`profile`, or `design` for a body,
 the typed choice, and the circuit and its price are checked by the consumer (the results engine), which
 refuses any combination it cannot price. PhaseTripleProduct policies take `submittedPrimitive` only;
 `PTPPolicyCheck.lean` refuses `submittedFullRunDesign` at build time.
+
+### Comparator opt-in (declared; refused as unpriced for now)
+
+Three more optional, public declarations, after `import ForShor.ShorVerification.Framework.ComparatorChoice`,
+read the same way:
+
+```lean
+def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid   -- default .scratch
+-- absent (or `{}`) = exact CT; one optional cutoff per retained transform
+def submittedHybridApproxCT : Shor.HybridApproxCT :=
+  { t1 := some (.truncated 85), t5 := some (.truncated 85),   -- work: Steps 1, 5
+    t2 := some (.leadingBit 85),                              -- data: Step 2, ApproxQFT's leading-bit plan
+    wide := some 85, carry := some 85, accum := some 85, low := some 85 }  -- comparator a = 1 members
+-- only with a catalytic `comparator` family: how its a = -M transform is built (default route A)
+def submittedScaledCatalyticRoute : Shor.ScaledCatalyticRoute := .extendedHalf   -- A | B-Y | B-ext | B-pp
+-- only with the hybrid: the flag-carry Step 3 (default .borrowedHelper, the hybrid as built)
+def submittedHybridStep3 : Shor.HybridStep3 := .flagCarry
+```
+
+`.scratch` is the existing Step 3/4 comparator on the scratch register, and omitting the declaration and
+declaring `.scratch` are the same submission: every rule below passes for it, and the printed document
+gains no key; likewise a `HybridApproxCT` that cuts nothing and route A (`.inPlaceMultiply`).
+`.hrsPPHybrid` ("HRS-PP-hybrid") is the streamed PhaseProduct/CT comparator, which removes the
+scratch register and takes every phase product from the policy. `FullRunDesign` has a `comparator` QFT
+family (default `none`, serialized only when set) for the hybrid's comparator transforms.
+
+A `work`/`data` cutoff is a `HybridCut`: `.truncated t` is the hybrid's leading-bit truncated CT with
+the policy middle (`approx_qft`), `.leadingBit t` is ApproxQFT's leading-bit plan (`leading_qft`). Neither
+is a `QftChoice`'s `.approximate` target, which keeps its band meaning. The comparator's a = -M transform
+has no cutoff: it is exact only.
+
+`PhaseBackend.selectiveKick` is the research route (definition A): kicks into a shared phase gradient at
+the short-dyadic product-bit turns of the uncontrolled Step 2 and Step 4 products. It carries
+`{ maxGradientBits : Nat := 32, shell : KickShell := .signedProduct }`, so `.selectiveKick` is
+`.selectiveKick {}` and the qualified `split-step4-kicks*` profiles are unchanged.
+
+What `lake build PolicySubmission` refuses, each by its own kernel-checked rule in `PolicyCheck.lean`
+(`Shor.OptIn`), with a message naming the rule:
+
+| Rule | Refuses |
+|---|---|
+| `comparatorScratchFamily` | `.hrsPPHybrid` with any `scratch` or `scratchRotations` value, exact Ross-Selinger included |
+| `comparatorFamilyNeedsHybrid` | a `comparator` QFT family with the scratch comparator |
+| `comparatorFamilyExact` | an approximate target on the `comparator` family: it would approximate the a = -M member, which is exact only |
+| `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
+| `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
+| `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
+| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick`: not priced yet (temporary) |
+| `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
+| `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
+| `approxCTNeedsHybrid` | `submittedHybridApproxCT` that cuts something, with the scratch comparator |
+| `approxCTNotStacked` | a cutoff on a family together with a catalytic or approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); across families the two combine |
+| `scaledRouteNeedsCatalytic` | a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family |
+| `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
+| `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic phase-product step: the step is priced on the reference multiplier's products, which the hybrid replaces |
+| `catalyticStepPrimitive` | a catalytic phase-product step with a non-default `submittedPrimitive`, with any comparator |
+| `primitiveGlobalSynthesis` | a non-default `submittedPrimitive` with a global `synthesis` method (family and step methods stay admitted) |
+
+The executable refuses any of the three without `--balanced --readout submitted`, or with
+`--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
+`submitted_hybrid_approx_ct` (`forshor.hybrid-approx-ct/v2`) and `submitted_scaled_catalytic_route`
+only when they are not the default. `PTPPolicyCheck.lean` refuses all three.
+
+`submittedHybridStep3 := .flagCarry` (opt-in) selects the flag-carry Step 3 of the
+hybrid (forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): two `comparator`
+transforms of width d+2 per Step 3 instead of four, one phase gradient, no helper CNOT; the same qubits.
+It is printed as `submitted_hybrid_step3: "flag_carry"`; omitted or `.borrowedHelper` prints nothing and
+the hybrid is the one built before. `PTPPolicyCheck.lean` refuses it.
+### Approximate-QFT driver opt-in (local draft)
+
+forshor_aqft's `FourierChoice`, one per Fourier role of the multiplication, after
+`import ForShor.ShorVerification.Framework.AqftDriver`:
+
+```lean
+def submittedAqftDriver : Shor.AqftDriver := { work := .directCT 85, dataCarry := .classic 60 }
+```
+
+Roles: `work` (Steps 1 and 5), `dataCarry` (Step 2), `scratch` (Step 4); each `.exact` (default), `.classic m`,
+`.directCT t` or `.arithmeticCT t`. Omitting it and declaring `{ }` are the same submission. It is printed as
+`submitted_aqft_driver` (`forshor.aqft-driver/v1`, approximated roles only) and requires `--balanced --readout submitted`.
+On the hybrid the roles are realised in the hybrid's slots (`directCT` as `leading_bit`, `arithmeticCT` as `truncated`,
+`classic` as `classic` (template `classic_qft`, ApproxQFT's `truncPlan`), `work` in t1 and t5, `dataCarry` in t2), and the
+hybrid block is emitted with those cuts. On the reference multiplication a full-run QFT design on the other families is priced beside the driver
+with one division of the pool (both ledgers carved; `aqftNotStacked` refuses a design family on a driver role).
+
+**Unchecked premise.** `arithmeticCT t` on any role is proved (`Hybrid.AqftPeak.aqftCore_factAll`,
+`Hybrid.aqftLowSpec`) **given** forshor_aqft's `ReserveFits`: the role's table (`tableWorkspaceNeed P t width`, both
+sides) fits its register's reserve on the reference layout. Neither this repository nor the pricer checks that
+premise; a submission that violates it is still built and priced. (The premise is width-only:
+`Hybrid.AqftPeak.reserveFits_arith_iff`.) The driver's theorems come from forshor-hrs-hybrid
+(`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`, `integration/AqftArithScratch.lean`) and are
+vendored with their proofs (`Extensions/HRSHybrid/Vendor/DriverProofs/`): CI builds them, and
+`scripts/AxiomCheck.lean` checks that each one depends only on `propext`, `Classical.choice` and `Quot.sound`.
+
+| Rule | Refuses |
+|---|---|
+| `aqftParameter` | a `classic`, `directCT` or `arithmeticCT` choice with parameter 0 |
+| `aqftMultiplier` | a driver with `quotientStream` or `splitCompare` |
+| `aqftNotStacked` | a driver role together with a catalytic or approximate `QftChoice` on its family, or a hybrid cutoff on its slots |
+| `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
+| `aqftExclusive` | a driver with a non-default `submittedPrimitive` |
+| `aqftCatalyticStep` | a driver with a catalytic phase-product step (each divides the synthesis pool by its own rule) |
+| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site |
 
 ## PhaseTripleProduct policy submissions
 

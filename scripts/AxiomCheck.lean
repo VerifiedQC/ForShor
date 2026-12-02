@@ -2,6 +2,7 @@ import ForShor
 import ForShor.ShorVerification.Submission.Audit
 import ForShor.ShorVerification.Submission.CorrectSemiclassicalEmit
 import ForShor.ShorVerification.Model.Standard.SemiclassicalSubmissionModel
+import ForShor.Extensions.HRSHybrid.DriverProofs
 
 /-!
 # The repository's own axiom guard
@@ -89,3 +90,31 @@ open Shor.Audit
 #assert_axioms Shor.Readout.balancedUSemiclassicalProgramAt_circuit_eq
 #assert_axioms Shor.Readout.balancedUSemiclassicalProgramAt_measureCount
 #assert_axioms Shor.emit_readout_is_certified
+
+-- The approximate-QFT driver (`Framework/AqftDriver.lean`, `Submission/README.md`), vendored from the hybrid with
+-- its proofs (`Extensions/HRSHybrid/DriverProofs.lean`). Reference core: error, measured and coherent runs, and the
+-- peak on every role (`aqftCore_factAll`: every choice, given forshor_aqft's `ReserveFits`).
+#assert_axioms Hybrid.aqftLowSpec
+#assert_axioms Hybrid.aqftLowSpec_code
+#assert_axioms Hybrid.aqftLowSpec_ideal
+#assert_axioms Hybrid.aqftLowSpec_err
+#assert_axioms Hybrid.aqftMeasured_dist
+#assert_axioms Hybrid.aqftCoherent_dist
+#assert_axioms Hybrid.aqftCoherent_fact
+#assert_axioms Hybrid.AqftPeak.aqftCore_fact
+#assert_axioms Hybrid.AqftPeak.aqftMeasured_fact
+#assert_axioms Hybrid.AqftPeak.aqftCore_factS
+#assert_axioms Hybrid.AqftPeak.aqftCore_factA
+#assert_axioms Hybrid.AqftPeak.aqftCore_factAll
+#assert_axioms Hybrid.AqftPeak.aqftMeasured_factAll
+#assert_axioms Hybrid.AqftPeak.aqftCoherent_factAll
+#assert_axioms Hybrid.AqftPeak.reserveFits_arith_iff
+-- The hybrid: the module judgment, its peak, and the measured and coherent seams.
+#assert_axioms Hybrid.aqftHybridLowCore
+#assert_axioms Hybrid.aqftHybridLowCore_err
+#assert_axioms Hybrid.aqftHybridLowCore_foot
+#assert_axioms Hybrid.aqftHybridCore_peak
+#assert_axioms Hybrid.aqftHybridMeasured_dist
+#assert_axioms Hybrid.aqftHybridMeasured_fact
+#assert_axioms Hybrid.aqftHybridCoherent_dist
+#assert_axioms Hybrid.aqftHybridCoherent_walk

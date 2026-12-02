@@ -511,6 +511,9 @@ window.GRAPH = {
   "Framework": {
    "children": [
     "Framework/AbstractMachine",
+    "Framework/AqftDriver.lean",
+    "Framework/CmaBound.lean",
+    "Framework/ComparatorChoice.lean",
     "Framework/FullRunDesign.lean",
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
@@ -521,8 +524,8 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 337,
-   "fileCount": 21,
+   "declCount": 425,
+   "fileCount": 24,
    "fsPath": "Framework",
    "kind": "folder",
    "name": "Framework",
@@ -755,6 +758,308 @@ window.GRAPH = {
    "name": "MLowGate.lean",
    "path": "Framework/AbstractMachine/MLowGate.lean"
   },
+  "Framework/AqftDriver.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 29,
+     "name": "Shor.AqftChoice"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AqftChoice.isExact"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.AqftChoice.parameterOK"
+    },
+    {
+     "kind": "def",
+     "line": 51,
+     "name": "Shor.AqftChoice.json?"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.AqftChoice.hybridCut?"
+    },
+    {
+     "kind": "structure",
+     "line": 68,
+     "name": "Shor.AqftDriver"
+    },
+    {
+     "kind": "def",
+     "line": 77,
+     "name": "Shor.AqftDriver.roles"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.AqftDriver.canon"
+    },
+    {
+     "kind": "def",
+     "line": 85,
+     "name": "Shor.AqftDriver.json"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AqftDriver.attest"
+    },
+    {
+     "kind": "def",
+     "line": 96,
+     "name": "Shor.AqftDriver.hybridCuts"
+    },
+    {
+     "kind": "def",
+     "line": 102,
+     "name": "Shor.AqftDriver.mergeInto"
+    }
+   ],
+   "docstring": "# The approximate-QFT driver (forshor_aqft `FourierChoice`)\n\nforshor_aqft's `ArithmeticAQFT.FourierChoice`, one per Fourier **role** of the controlled modular\nmultiplication: `work` (Step 1 inverse QFT, Step 5 QFT), `dataCarry` (Step 2 QFT and inverse) and\n`scratch` (the four Step 4 transforms of the scratch comparator). The same choice is used at every\noccurrence of a role, an inverse site by its adjoint. Absent (or every role `exact`) is the run as\nbuilt: omission and the explicit all-exact value print the same document.\n\nThis is a different declaration from the hybrid's own approximate CT (`HybridApproxCT`: a cutoff\nper *slot*, two fixed constructions) and from a family's `QftChoice` (the Python band). Its proofs\nlive in the hybrid repo (`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`):\n\n* reference core: `aqftLowSpec` (error `2 \u03b5_work + 2 \u03b5_dataCarry + 4 \u03b5_scratch + stepErr 1600 \u03b7`,\n  forshor_aqft's `core_total_error_1600`), `aqftMeasured_dist` (the measured run), and the peak;\n* hybrid: `aqftHybridLowCore` (error and peak), `aqftHybridMeasured_dist`/`_fact`. On the hybrid a\n  role's choice is realised in the role's slots: `directCT t` is ApproxQFT's leading-bit plan\n  (`leading_bit` cut), `arithmeticCT t` is the leading-bit CT with the policy's phase products\n  (`truncated` cut), `classic m` is ApproxQFT's order-truncated plan (`classic` cut,\n  template `classic_qft`; hybrid `classicSlot`, census label `Hybrid.Template.classicQft`).\n\nLike the other opt-ins this is a typed *declaration*; `Submission/PolicyCheck.lean` decides which\ncombinations are admitted.",
+   "fsPath": "Framework/AqftDriver.lean",
+   "importedBy": [],
+   "imports": [
+    "Framework/ComparatorChoice.lean"
+   ],
+   "kind": "file",
+   "lines": 114,
+   "name": "AqftDriver.lean",
+   "path": "Framework/AqftDriver.lean"
+  },
+  "Framework/CmaBound.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 24,
+     "name": "Shor.Cma.nafFrom"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.Cma.naf"
+    },
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.Cma.cmaConstant"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.Cma.rowsOf"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.Cma.shift"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.Cma.rowSum"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.Cma.leafRows"
+    },
+    {
+     "kind": "def",
+     "line": 57,
+     "name": "Shor.Cma.realised"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.Cma.nuLo"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.Cma.ands"
+    },
+    {
+     "kind": "def",
+     "line": 69,
+     "name": "Shor.Cma.units"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.Cma.digit_of_mem_nafFrom"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.Cma.digit_of_mem_naf"
+    },
+    {
+     "kind": "theorem",
+     "line": 115,
+     "name": "Shor.Cma.sum_nafFrom"
+    },
+    {
+     "kind": "theorem",
+     "line": 144,
+     "name": "Shor.Cma.sum_naf"
+    },
+    {
+     "kind": "theorem",
+     "line": 151,
+     "name": "Shor.Cma.abs_floor_add_half_sub_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 158,
+     "name": "Shor.Cma.exists_cmaConstant_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 175,
+     "name": "Shor.Cma.shift_of_nonneg"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.Cma.abs_shift_sub_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 198,
+     "name": "Shor.Cma.exists_rowSum_sub_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 261,
+     "name": "Shor.cma_error_le"
+    }
+   ],
+   "docstring": "# Rounding bound of a constant-multiply-accumulate phase leaf\n\nA leaf has computed an `n`-bit two's-complement product `p` and owes the phase `exp(2\u03c0i\u00b7\u03c4\u00b7p)`.\nIt realises that phase by adding shifted copies of `p` into a `W`-qubit phase-gradient register:\n\n* `K = \u230afrac(\u03c4)\u00b72^(W+G) + 1/2\u230b mod 2^(W+G)` (`cmaConstant`), with non-adjacent form\n  `K = \u03a3 d_j 2^j` (`naf`);\n* one row per nonzero digit with `j \u2212 G < W` (`rowsOf`), adding `d\u00b7(p shifted by j \u2212 G)` with\n  an arithmetic floor when the shift is negative; the register holds the sum mod `2^W`\n  (`realised`).\n\n`cma_error_le` bounds the error, in units of `2^-W` turn and up to whole turns, by\n`2^(n\u22122\u2212G) + \u03bd_lo`, where `\u03bd_lo` (`nuLo`) counts the rows with `j < G`.",
+   "fsPath": "Framework/CmaBound.lean",
+   "importedBy": [],
+   "imports": [],
+   "kind": "file",
+   "lines": 304,
+   "name": "CmaBound.lean",
+   "path": "Framework/CmaBound.lean"
+  },
+  "Framework/ComparatorChoice.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 18,
+     "name": "Shor.ComparatorChoice"
+    },
+    {
+     "kind": "def",
+     "line": 26,
+     "name": "Shor.ComparatorChoice.label?"
+    },
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.ComparatorChoice.attest"
+    },
+    {
+     "kind": "inductive",
+     "line": 43,
+     "name": "Shor.HybridCut"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.HybridCut.json"
+    },
+    {
+     "kind": "structure",
+     "line": 76,
+     "name": "Shor.HybridApproxCT"
+    },
+    {
+     "kind": "def",
+     "line": 89,
+     "name": "Shor.HybridApproxCT.cutsWork"
+    },
+    {
+     "kind": "def",
+     "line": 92,
+     "name": "Shor.HybridApproxCT.cutsData"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.HybridApproxCT.cutsComparator"
+    },
+    {
+     "kind": "def",
+     "line": 100,
+     "name": "Shor.HybridApproxCT.canon"
+    },
+    {
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.HybridApproxCT.json"
+    },
+    {
+     "kind": "def",
+     "line": 113,
+     "name": "Shor.HybridApproxCT.attest"
+    },
+    {
+     "kind": "inductive",
+     "line": 123,
+     "name": "Shor.ScaledCatalyticRoute"
+    },
+    {
+     "kind": "def",
+     "line": 136,
+     "name": "Shor.ScaledCatalyticRoute.label"
+    },
+    {
+     "kind": "def",
+     "line": 143,
+     "name": "Shor.ScaledCatalyticRoute.attest"
+    },
+    {
+     "kind": "inductive",
+     "line": 155,
+     "name": "Shor.HybridStep3"
+    },
+    {
+     "kind": "def",
+     "line": 162,
+     "name": "Shor.HybridStep3.label"
+    },
+    {
+     "kind": "def",
+     "line": 168,
+     "name": "Shor.HybridStep3.attest"
+    },
+    {
+     "kind": "def",
+     "line": 178,
+     "name": "Shor.resolveOptionalSome"
+    }
+   ],
+   "docstring": "# The comparator choice\n\nWhich comparator Steps 3 and 4 of the controlled modular multiplication use. `scratch` is the\nexisting comparator on the scratch register (Step 3 `CmpGeConst`/`CSubConst` on dataCarry and\nscratch, Step 4 `cmpLtNW`); it is the default, and omitting the declaration chooses it.\n`hrsPPHybrid` is the HRS streamed PhaseProduct/CT comparator, which removes the scratch register\nand takes every phase product from the submission's policy.\n\nLike `PrimitiveSynthesis` and `FullRunDesign`, these are typed *declarations*: this repository\nchecks their types and which combinations it admits (`Submission/PolicyCheck.lean`), not that a\ncircuit realises them. The hybrid is priced by the consumer's comparator overlay from the `hybrid`\nblock the executable prints (`Extensions/HRSHybrid`).",
+   "fsPath": "Framework/ComparatorChoice.lean",
+   "importedBy": [
+    "Framework/AqftDriver.lean"
+   ],
+   "imports": [
+    "Framework/PrimitiveSynthesis.lean"
+   ],
+   "kind": "file",
+   "lines": 184,
+   "name": "ComparatorChoice.lean",
+   "path": "Framework/ComparatorChoice.lean"
+  },
   "Framework/FullRunDesign.lean": {
    "declarations": [
     {
@@ -799,108 +1104,278 @@ window.GRAPH = {
     },
     {
      "kind": "inductive",
-     "line": 79,
-     "name": "Shor.PhaseBackend"
-    },
-    {
-     "kind": "inductive",
-     "line": 83,
-     "name": "Shor.RotationBackend"
+     "line": 80,
+     "name": "Shor.KickShell"
     },
     {
      "kind": "structure",
-     "line": 92,
-     "name": "Shor.FullRunDesign"
+     "line": 88,
+     "name": "Shor.SelectiveKick"
     },
     {
-     "kind": "def",
-     "line": 111,
-     "name": "Shor.FullRunDesign.reference"
+     "kind": "inductive",
+     "line": 107,
+     "name": "Shor.PhaseBackend"
     },
     {
      "kind": "def",
      "line": 113,
-     "name": "Shor.ceil25e5"
-    },
-    {
-     "kind": "def",
-     "line": 114,
-     "name": "Shor.exactDirect"
-    },
-    {
-     "kind": "def",
-     "line": 115,
-     "name": "Shor.bandedDirect"
-    },
-    {
-     "kind": "def",
-     "line": 116,
-     "name": "Shor.apxCatalytic"
+     "name": "Shor.PhaseBackend.isSelectiveKick"
     },
     {
      "kind": "def",
      "line": 118,
-     "name": "Shor.FullRunDesign.quotientExact"
+     "name": "Shor.PhaseBackend.kickBitsOffered"
+    },
+    {
+     "kind": "inductive",
+     "line": 134,
+     "name": "Shor.RotationBackend"
+    },
+    {
+     "kind": "abbrev",
+     "line": 139,
+     "name": "Shor.SynthesisMethod"
     },
     {
      "kind": "def",
-     "line": 121,
-     "name": "Shor.FullRunDesign.quotientCatalytic"
+     "line": 142,
+     "name": "Shor.RotationBackend.label"
     },
     {
      "kind": "def",
-     "line": 124,
-     "name": "Shor.FullRunDesign.quotientBandedDataCatalyticWork"
-    },
-    {
-     "kind": "def",
-     "line": 127,
-     "name": "Shor.FullRunDesign.quotientFallbackDataCatalyticWork"
-    },
-    {
-     "kind": "def",
-     "line": 130,
-     "name": "Shor.FullRunDesign.quotientStep2Fallback"
-    },
-    {
-     "kind": "def",
-     "line": 133,
-     "name": "Shor.FullRunDesign.splitStep4Kicks"
-    },
-    {
-     "kind": "def",
-     "line": 137,
-     "name": "Shor.FullRunDesign.splitStep2FallbackStep4Kicks"
-    },
-    {
-     "kind": "def",
-     "line": 143,
-     "name": "Shor.FullRunDesign.qualified"
+     "line": 149,
+     "name": "Shor.RotationBackend.isMethod"
     },
     {
      "kind": "def",
      "line": 155,
-     "name": "Shor.FullRunDesign.label?"
+     "name": "Shor.PhaseBackend.method?"
+    },
+    {
+     "kind": "structure",
+     "line": 167,
+     "name": "Shor.FullRunDesign"
     },
     {
      "kind": "def",
-     "line": 162,
-     "name": "Shor.FullRunDesign.compiledSelection?"
+     "line": 200,
+     "name": "Shor.FullRunDesign.reference"
     },
     {
      "kind": "def",
-     "line": 190,
-     "name": "Shor.FullRunDesign.qftOnly"
+     "line": 202,
+     "name": "Shor.ceil25e5"
     },
     {
      "kind": "def",
      "line": 203,
+     "name": "Shor.exactDirect"
+    },
+    {
+     "kind": "def",
+     "line": 204,
+     "name": "Shor.bandedDirect"
+    },
+    {
+     "kind": "def",
+     "line": 205,
+     "name": "Shor.apxCatalytic"
+    },
+    {
+     "kind": "def",
+     "line": 207,
+     "name": "Shor.FullRunDesign.quotientExact"
+    },
+    {
+     "kind": "def",
+     "line": 210,
+     "name": "Shor.FullRunDesign.quotientCatalytic"
+    },
+    {
+     "kind": "def",
+     "line": 213,
+     "name": "Shor.FullRunDesign.quotientBandedDataCatalyticWork"
+    },
+    {
+     "kind": "def",
+     "line": 216,
+     "name": "Shor.FullRunDesign.quotientFallbackDataCatalyticWork"
+    },
+    {
+     "kind": "def",
+     "line": 219,
+     "name": "Shor.FullRunDesign.quotientStep2Fallback"
+    },
+    {
+     "kind": "def",
+     "line": 222,
+     "name": "Shor.FullRunDesign.splitStep4Kicks"
+    },
+    {
+     "kind": "def",
+     "line": 226,
+     "name": "Shor.FullRunDesign.splitStep2FallbackStep4Kicks"
+    },
+    {
+     "kind": "def",
+     "line": 232,
+     "name": "Shor.FullRunDesign.qualified"
+    },
+    {
+     "kind": "def",
+     "line": 244,
+     "name": "Shor.FullRunDesign.label?"
+    },
+    {
+     "kind": "def",
+     "line": 251,
+     "name": "Shor.FullRunDesign.compiledSelection?"
+    },
+    {
+     "kind": "def",
+     "line": 282,
+     "name": "Shor.FullRunDesign.qftOnly"
+    },
+    {
+     "kind": "def",
+     "line": 291,
+     "name": "Shor.PhaseBackend.bodyAdmissible"
+    },
+    {
+     "kind": "def",
+     "line": 298,
+     "name": "Shor.FullRunDesign.qftOnlyExceptSteps"
+    },
+    {
+     "kind": "def",
+     "line": 308,
+     "name": "Shor.FullRunDesign.phaseCatalysed"
+    },
+    {
+     "kind": "def",
+     "line": 316,
+     "name": "Shor.PhaseBackend.isCatalytic"
+    },
+    {
+     "kind": "def",
+     "line": 321,
+     "name": "Shor.FullRunDesign.anyCatalyticStep"
+    },
+    {
+     "kind": "def",
+     "line": 326,
+     "name": "Shor.FullRunDesign.bodyAdmissible"
+    },
+    {
+     "kind": "def",
+     "line": 330,
+     "name": "Shor.FullRunDesign.phaseProductEntries"
+    },
+    {
+     "kind": "def",
+     "line": 348,
      "name": "Shor.FullRunDesign.json"
     },
     {
      "kind": "def",
-     "line": 212,
+     "line": 368,
+     "name": "Shor.RotationBackend.absentOrFallback"
+    },
+    {
+     "kind": "def",
+     "line": 375,
+     "name": "Shor.FullRunDesign.rotationFamilies"
+    },
+    {
+     "kind": "def",
+     "line": 382,
+     "name": "Shor.FullRunDesign.anyFallbackRotation"
+    },
+    {
+     "kind": "def",
+     "line": 387,
+     "name": "Shor.FullRunDesign.fallbackOnly"
+    },
+    {
+     "kind": "def",
+     "line": 397,
+     "name": "Shor.FullRunDesign.familyJson"
+    },
+    {
+     "kind": "def",
+     "line": 404,
+     "name": "Shor.FullRunDesign.jsonWithRotations"
+    },
+    {
+     "kind": "def",
+     "line": 421,
+     "name": "Shor.FullRunDesign.anySynthesis"
+    },
+    {
+     "kind": "def",
+     "line": 427,
+     "name": "Shor.PhaseBackend.synthesisAdmissible"
+    },
+    {
+     "kind": "def",
+     "line": 434,
+     "name": "Shor.FullRunDesign.synthesisOnly"
+    },
+    {
+     "kind": "def",
+     "line": 441,
+     "name": "Shor.FullRunDesign.steps"
+    },
+    {
+     "kind": "def",
+     "line": 446,
+     "name": "Shor.FullRunDesign.jsonWithSynthesis"
+    },
+    {
+     "kind": "def",
+     "line": 460,
      "name": "Shor.FullRunDesign.body?"
+    },
+    {
+     "kind": "theorem",
+     "line": 465,
+     "name": "Shor.FullRunDesign.jsonWithRotations_eq_json"
+    },
+    {
+     "kind": "theorem",
+     "line": 476,
+     "name": "Shor.FullRunDesign.bodyAdmissible_of_qftOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 484,
+     "name": "Shor.FullRunDesign.body?_of_qftOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 489,
+     "name": "Shor.FullRunDesign.multiplier_of_body?_isSome"
+    },
+    {
+     "kind": "theorem",
+     "line": 507,
+     "name": "Shor.FullRunDesign.body?_eq_none_of_step2"
+    },
+    {
+     "kind": "theorem",
+     "line": 515,
+     "name": "Shor.FullRunDesign.body?_eq_none_of_exponentRotations"
+    },
+    {
+     "kind": "def",
+     "line": 527,
+     "name": "Shor.FullRunDesign.exponentOnly"
+    },
+    {
+     "kind": "def",
+     "line": 537,
+     "name": "Shor.FullRunDesign.coherentBody?"
     }
    ],
    "docstring": "# The full-run design surface\n\nThis mirrors the consumer's design surface field for field, so the *type* is\northogonal: any combination of multiplier, per-family QFT choice, per-family rotation backend\nand per-step phase backend is expressible.\n\nThe *accepted set* is deliberately narrower than the type. `FullRunDesign.qualified` lists the\neight selections that have been qualified, and `FullRunDesign.label?` is `none` for everything\nelse. The policy check (`PolicyCheck.fullRun_attestable`) refuses at build time anything that is\nneither labelled nor serializable by `body?`. Widening the accepted set is a separate change that\nneeds a price path and a per-point witness; it is not done here.",
@@ -910,7 +1385,7 @@ window.GRAPH = {
    ],
    "imports": [],
    "kind": "file",
-   "lines": 215,
+   "lines": 540,
    "name": "FullRunDesign.lean",
    "path": "Framework/FullRunDesign.lean"
   },
@@ -945,6 +1420,16 @@ window.GRAPH = {
      "kind": "def",
      "line": 243,
      "name": "Shor.allFour"
+    },
+    {
+     "kind": "def",
+     "line": 432,
+     "name": "Shor.ceil1e3"
+    },
+    {
+     "kind": "def",
+     "line": 433,
+     "name": "Shor.ceil250e6"
     }
    ],
    "docstring": "# Tests for the orthogonal full-run design surface\n\nEach group names the production change it would catch. Built by hand with\n`lake env lean` rather than wired into `lean_lib PolicyTests`, because that target is inside the\n`PolicySubmission` build closure and adding to it would widen every submission's build. This\nfile imports only `Framework/FullRunDesign.lean`, which has no imports of its own, so checking\nit costs well under a second and needs no lakefile change.\n\nThe byte-level export-identity obligation is *not* here: `#guard` is Lean-internal and proves\nnothing about compiled output. That half lives in the external harness.",
@@ -954,7 +1439,7 @@ window.GRAPH = {
     "Framework/FullRunDesign.lean"
    ],
    "kind": "file",
-   "lines": 305,
+   "lines": 508,
    "name": "FullRunDesignTests.lean",
    "path": "Framework/FullRunDesignTests.lean"
   },
@@ -1620,7 +2105,9 @@ window.GRAPH = {
    ],
    "docstring": null,
    "fsPath": "Framework/PrimitiveSynthesis.lean",
-   "importedBy": [],
+   "importedBy": [
+    "Framework/ComparatorChoice.lean"
+   ],
    "imports": [],
    "kind": "file",
    "lines": 69,
@@ -39862,6 +40349,9 @@ window.GRAPH = {
   "Framework": {
    "children": [
     "Framework/AbstractMachine",
+    "Framework/AqftDriver.lean",
+    "Framework/CmaBound.lean",
+    "Framework/ComparatorChoice.lean",
     "Framework/FullRunDesign.lean",
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
@@ -39902,6 +40392,17 @@ window.GRAPH = {
      ],
      "to": "Framework/Semantics",
      "weight": 3
+    },
+    {
+     "from": "Framework/ComparatorChoice.lean",
+     "pairs": [
+      [
+       "Framework/ComparatorChoice.lean",
+       "Framework/AqftDriver.lean"
+      ]
+     ],
+     "to": "Framework/AqftDriver.lean",
+     "weight": 1
     },
     {
      "from": "Framework/FullRunDesign.lean",
@@ -39945,6 +40446,17 @@ window.GRAPH = {
       ]
      ],
      "to": "Framework/Gatecount",
+     "weight": 1
+    },
+    {
+     "from": "Framework/PrimitiveSynthesis.lean",
+     "pairs": [
+      [
+       "Framework/PrimitiveSynthesis.lean",
+       "Framework/ComparatorChoice.lean"
+      ]
+     ],
+     "to": "Framework/ComparatorChoice.lean",
      "weight": 1
     },
     {

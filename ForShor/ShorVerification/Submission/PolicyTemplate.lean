@@ -75,6 +75,26 @@ method as `negation` and the per-method charge as `negate_charge`, so the resour
 under the method the policy names. Nothing here fixes which is better; that depends on the widths
 and on how the score weighs qubits against gates.
 
+## The comparator (declared, not yet priced)
+
+Steps 3 and 4 of the controlled modular multiplication use the scratch comparator unless the file
+declares otherwise, inside `namespace PolicySubmission` and after
+`import ForShor.ShorVerification.Framework.ComparatorChoice`:
+
+```lean
+def submittedComparator : Shor.ComparatorChoice := .hrsPPHybrid   -- default .scratch
+-- absent = exact CT; one optional cutoff per retained transform (`Submission/README.md`)
+def submittedHybridApproxCT : Shor.HybridApproxCT := { t1 := some (.truncated 85), t5 := some (.truncated 85) }
+-- only with a catalytic `comparator` family; absent = route A
+def submittedScaledCatalyticRoute : Shor.ScaledCatalyticRoute := .extendedHalf
+-- only with the hybrid; absent = the hybrid's Step 3 as built (.borrowedHelper)
+def submittedHybridStep3 : Shor.HybridStep3 := .flagCarry
+```
+
+Omitting `submittedComparator` and declaring `.scratch` are the same submission. The HRS-PP-hybrid
+comparator is accepted by `lake build PolicySubmission`; the combinations it can never take are
+refused by their own rules (`Shor.OptIn`, `Submission/README.md`).
+
 ## The policy shipped here
 
 Two bands and a leaf:

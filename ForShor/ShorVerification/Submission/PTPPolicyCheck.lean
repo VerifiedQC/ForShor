@@ -43,6 +43,22 @@ run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedFullRunDesign
   `ForShor.ShorVerification.Submission.PTPPolicyTemplate
   "full-run synthesis is not a PhaseTripleProduct option")
 
+run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedComparator
+  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
+  "the comparator choice is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
+
+run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedHybridApproxCT
+  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
+  "the hybrid approximate CT is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
+
+run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedScaledCatalyticRoute
+  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
+  "the catalytic a = -M route is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
+
+run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedHybridStep3
+  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
+  "the hybrid's Step 3 is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
+
 /-- The benchmark width the threshold rule is checked from. -/
 def target : ℕ := 2048
 
