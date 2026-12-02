@@ -1,6 +1,7 @@
 import ForShor.Extensions.HRSHybrid.Verify
 import ForShor.Emit.IR.Json
 import ForShor.ShorVerification.Framework.ComparatorChoice
+import ForShor.ShorVerification.Implementation.Lowerer.Balanced
 import ForShor.ShorVerification.Submission.Correct
 
 /-!
@@ -109,13 +110,14 @@ structure Census2048 where
   pZ : ℕ
   rows : List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ)
   walk : Walk
-  /-- Per distinct balanced site `(template, xw, zw)`: does `siteGate P defaultRule` split at the pool
-  capacities `(pX − 1, pZ − 1)` (else the balanced template takes its fallback, the unbalanced call)? -/
+  /-- Per distinct balanced site `(template, xw, zw)`: does the lowerer's `siteGate L defaultRule` split at
+  the pool capacities `(pX − 1, pZ − 1)` (else the balanced template takes its fallback, the unbalanced call)? -/
   balancedSplits : List (String × ℕ × ℕ × Bool)
 
-/-- Whether ForShor's balanced site splits a `(xw, zw)` product whose operands carry the capacities
-`(xCap, zCap)` (`Balanced/Verify.lean`'s `splitTakenAt`, at given capacities). -/
-def splitTakenWith (P : ShorLoweringPolicy) (controlled : Bool) (xw zw xCap zCap : ℕ) : Bool :=
+/-- Whether a lowerer's balanced site splits a `(xw, zw)` product whose operands carry the capacities
+`(xCap, zCap)` (`Balanced/Verify.lean`'s `splitTakenAt`, at given capacities): the site the lowerer's
+own balanced circuit takes, `PhaseProductLowerer.Balanced.siteGate`. -/
+def splitTakenWithL (L : PhaseProductLowerer) (controlled : Bool) (xw zw xCap zCap : ℕ) : Bool :=
   let xA := Reg.interval 1 xw
   let xR := Reg.interval (1 + xw) xCap
   let zA := Reg.interval (1 + xw + xCap) zw
@@ -125,15 +127,20 @@ def splitTakenWith (P : ShorLoweringPolicy) (controlled : Bool) (xw zw xCap zCap
       let x := ExtReg.withReserve xA xR hx
       let z := ExtReg.withReserve zA zR hz
       let c : Shor.Balanced.Ctl := if controlled then .ctrl 0 else .none
-      !Reflect.gateAgrees (Shor.Balanced.siteGate P Shor.Balanced.defaultRule c ((1 : ℚ) / 4) x z)
+      !Reflect.gateAgrees
+        (PhaseProductLowerer.Balanced.siteGate L Shor.Balanced.defaultRule c ((1 : ℚ) / 4) x z)
         (c.gate ((1 : ℚ) / 4) x z)
     else false
   else false
 
+/-- `splitTakenWithL` at a band policy. -/
+def splitTakenWith (P : ShorLoweringPolicy) (controlled : Bool) (xw zw xCap zCap : ℕ) : Bool :=
+  splitTakenWithL (PhaseProductLowerer.ofPolicy P) controlled xw zw xCap zCap
+
 /-- The 2048-bit census and pools on the reference layout of a lowerer: the pools are `1 + max need`
 over the core's sites for the lowerer's own reserve function (`poolNeedL`), the layout is the
-lowerer's (`refContextL`). The balanced splits are decided by the policy's balanced site at those
-pools (`splitTakenWith`), as for a band policy. -/
+lowerer's (`refContextL`). The balanced splits are decided by the lowerer's balanced site at those
+pools (`splitTakenWithL`), as for a band policy. -/
 def census2048L (Lw : PhaseProductLowerer) (shape : Shape) : Except String Census2048 := do
   let inst ← mkInstance 2 oddModulus2048
   let m := submissionPrecision
@@ -152,7 +159,7 @@ def census2048L (Lw : PhaseProductLowerer) (shape : Shape) : Except String Censu
     k.1 == IR.Balanced.balancedName false || k.1 == IR.Balanced.balancedName true
   let splits := balanced.map fun k =>
     (k.1, k.2.1, k.2.2,
-      splitTakenWith Lw.policy (k.1 == IR.Balanced.balancedName true) k.2.1 k.2.2 (pX - 1) (pZ - 1))
+      splitTakenWithL Lw (k.1 == IR.Balanced.balancedName true) k.2.1 k.2.2 (pX - 1) (pZ - 1))
   return ⟨d, w, L.x.width, pX, pZ, rows, wk, splits⟩
 
 /-- `census2048L` at a band policy. -/

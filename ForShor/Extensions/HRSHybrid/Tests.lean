@@ -58,6 +58,13 @@ def ctx15 (P : ShorLoweringPolicy) : ArithmeticContext :=
 #guard sampleShapes.all fun sh => okB (hybridRowsCheck testSubmission.policy sh 15 4 8 9 9)
 #guard sampleShapes.all fun sh => okB (hybridRowsCheck testSubmission.policy sh 143 8 12 9 9)
 #guard okB (hybridRowsCheck testSubmission.policy exactBalanced (2 ^ 2047 + 1) 2048 2347 3298 3297)
+-- the block's balanced split is the lowerer's own site: the policy version is the `ofPolicy` wrapper
+#guard [3, 5, 8].all fun xw => [2, 4, 7].all fun zw => [(4, 4), (9, 9), (40, 40)].all fun cap =>
+  [false, true].all fun ctl =>
+    splitTakenWith testSubmission.policy ctl xw zw cap.1 cap.2 ==
+      splitTakenWithL (PhaseProductLowerer.ofPolicy testSubmission.policy) ctl xw zw cap.1 cap.2
+#guard [3, 5, 8].any fun xw => [2, 4, 7].any fun zw =>
+  splitTakenWithL (PhaseProductLowerer.ofPolicy testSubmission.policy) false xw zw 40 40
 #guard [1, 2, 3, 4, 5, 7, 8].all fun w =>
   okB (checkTransformsAt testSubmission (withReference ref exactBalanced true) w [1, 15] [0, 1, 2, w])
 #guard [1, 2, 6].all fun n => okB (checkGradientAt testSubmission (withReference ref exactBalanced true) n 15)
