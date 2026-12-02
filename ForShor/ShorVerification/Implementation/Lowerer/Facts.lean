@@ -50,6 +50,25 @@ structure Footprint (L : PhaseProductLowerer) : Prop where
     ∀ p ∈ (L.lowerCSignedPhaseProd ctrl phi x z).ownedFoot,
       p ∈ (Gate.CSignedPhaseProd ctrl phi x z).qubitSupport
 
+namespace Footprint
+
+/-- The qubits a lowered signed phase product uses are owned by its operands. -/
+theorem used {L : PhaseProductLowerer} (hF : Footprint L) (phi : Angle) (x z : ExtReg)
+    (hws : L.WorkspaceOK x z) :
+    ∀ p ∈ (L.lowerSignedPhaseProd phi x z).usedQubits, p ∈ x.ownedQubits ∨ p ∈ z.ownedQubits :=
+  fun _ hp => hF.low phi x z hws _
+    (LowGate.usedQubits_subset_lowFootprint _ hp)
+
+/-- The controlled form: the control or a qubit owned by an operand. -/
+theorem cused {L : PhaseProductLowerer} (hF : Footprint L) (ctrl : ℕ) (phi : Angle) (x z : ExtReg)
+    (hws : L.CWorkspaceOK ctrl x z) :
+    ∀ p ∈ (L.lowerCSignedPhaseProd ctrl phi x z).usedQubits,
+      p = ctrl ∨ p ∈ x.ownedQubits ∨ p ∈ z.ownedQubits :=
+  fun _ hp => hF.clow ctrl phi x z hws _
+    (LowGate.usedQubits_subset_lowFootprint _ hp)
+
+end Footprint
+
 /-- The live-set walk of one lowered signed phase product, with `need` extra qubits at its peak:
 started from any live set holding the operands and none of their reserves, it returns that set, peaks
 at its size plus `need x.width z.width` (scratch included), and never misuses a qubit. -/
