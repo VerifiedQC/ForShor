@@ -81,7 +81,8 @@ private lemma reserve_le_capacity_sub_two_of_two_add_le
     need ≤ capacity - 2 := by
   omega
 
-private theorem gateWorkspaceOK_H_reg
+/-- The Hadamard layer on a register needs no workspace under any lowerer. -/
+theorem gateWorkspaceOK_H_reg
     (L : PhaseProductLowerer)
     (r : Reg) :
     GateWorkspaceOK L (H_reg r) := by
