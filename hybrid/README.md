@@ -49,6 +49,14 @@ Not claimed here: a synthesized Clifford+T implementation, or that the 2048-bit 
 export (the census theorems are about the closed form; `Extensions/HRSHybrid` compares the emitted templates with
 it, at sampled widths and by the census walk).
 
+The emitted-block tier of `ForShor/Extensions/HRSHybrid` takes the hybrid's terms at a lowerer
+(`PhaseProductLowerer`): a band policy is the lowerer `PhaseProductLowerer.ofPolicy P` and its block is the one
+printed before. The terms in this directory still lower their phase products by a band policy
+(`Hybrid.PolicyRoot`, `Hybrid.policyMiddle`), so for a tree submission (no extracted IR document, a table chosen
+per call) the block carries the census, the pools and the selection check on the lowerer's own reserves and
+layout, and states that the IR agreement tier is not run; that tier compares instantiated documents with these
+terms and applies to band policies only.
+
 Build and check:
 
 ```bash
