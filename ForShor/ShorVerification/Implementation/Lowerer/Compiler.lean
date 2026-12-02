@@ -58,6 +58,13 @@ def lowerGate (L : PhaseProductLowerer) : (G : Gate) → L.GateWorkspaceOK G →
   | Gate.signDealloc r n, _ => LowGate.signDealloc r n
   | Gate.RadixReverse r m, _ => LowGate.RadixReverse r m
 
+/-- Lowering depends on the gate only, not on the proof it is lowered under. -/
+theorem lowerGate_congr (L : PhaseProductLowerer) {g g' : Gate} (e : g = g')
+    (hg : L.GateWorkspaceOK g) (hg' : L.GateWorkspaceOK g') :
+    L.lowerGate g hg = L.lowerGate g' hg' := by
+  subst e
+  rfl
+
 /-- The spare qubits each lowered block will use are zero on the state it is
 applied to. For a sequence, the second component's condition is checked on the
 state after the first component's lowered circuit. -/
