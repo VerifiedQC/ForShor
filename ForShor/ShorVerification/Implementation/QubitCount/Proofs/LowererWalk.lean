@@ -40,19 +40,19 @@ def sAfterL : Gate → Bool → Finset ℕ → Finset ℕ
     | some u => after u d L
     | none => L
 
-/-- Peak of a high-level gate under `Lw`, its blocks opaque, scratch included, when a phase product on
-operands of widths `wx`, `wz` peaks `need wx wz` above its start (`sPeak` with `Lw`'s pools and the QFT
-charged `Rec.qftPeakOf need`). -/
-def sPeakL (need : ℕ → ℕ → ℕ) : Gate → Bool → Finset ℕ → ℕ
+/-- Peak of a high-level gate under `Lw`, its blocks opaque, scratch included: `sPeak` with `Lw`'s pools,
+a QFT charged `Rec.qftPeakOf need` and a phase product on operands of widths `wx`, `wz` and spare
+capacities `cx`, `cz` charged `pc wx cx wz cz` (`lower_walkL`: `pc wx _ wz _ = need wx wz`). -/
+def sPeakL (need : ℕ → ℕ → ℕ) (pc : ℕ → ℕ → ℕ → ℕ → ℕ) : Gate → Bool → Finset ℕ → ℕ
   | .id, _, L => L.card
-  | .seq U V, true, L => max (sPeakL need U true L) (sPeakL need V true (sAfterL Lw U true L))
-  | .seq U V, false, L => max (sPeakL need V false L) (sPeakL need U false (sAfterL Lw V false L))
-  | .adj U, d, L => sPeakL need U (!d) L
+  | .seq U V, true, L => max (sPeakL need pc U true L) (sPeakL need pc V true (sAfterL Lw U true L))
+  | .seq U V, false, L => max (sPeakL need pc V false L) (sPeakL need pc U false (sAfterL Lw V false L))
+  | .adj U, d, L => sPeakL need pc U (!d) L
   | .QFT r, _, L =>
       if 2 ≤ r.width then (L \ firstOf (Lw.qftXWork r)).card + Rec.qftPeakOf need r.width
       else L.card
-  | .SignedPhaseProd _ x z, _, L => L.card + need x.width z.width
-  | .CSignedPhaseProd _ _ x z, _, L => L.card + need x.width z.width
+  | .SignedPhaseProd _ x z, _, L => L.card + pc x.width x.capacity z.width z.capacity
+  | .CSignedPhaseProd _ _ x z, _, L => L.card + pc x.width x.capacity z.width z.capacity
   | .CmpGeConst _ _ s _, _, L =>
       (L ∪ allocBits s 1).card + max 2 (negationScratch Lw.policy.negation s.width)
   | .CSubConst _ _ s _, _, L => (L ∪ allocBits s 1).card + negationScratch Lw.policy.negation s.width
@@ -88,11 +88,11 @@ def sGoodL : Gate → Bool → Finset ℕ → Prop
 
 /-! ## Blocks -/
 
-lemma qft_blockL (need : ℕ → ℕ → ℕ) (hW : PhaseProductLowerer.PlanWalk Lw need)
+lemma qft_blockL (need : ℕ → ℕ → ℕ) (pc : ℕ → ℕ → ℕ → ℕ → ℕ) (hW : PhaseProductLowerer.PlanWalk Lw need)
     (hP : Lw.policy.Admissible) (r : ExtReg) (hws : Lw.QFTReserveOK r) (d : Bool)
     (L : Finset ℕ) (h : sGoodL Lw (.QFT r) d L) :
     after (Lw.lowerQFT r hws) d L = sAfterL Lw (.QFT r) d L ∧
-    peak (scratchFor Lw.policy.negation) (Lw.lowerQFT r hws) d L = sPeakL Lw need (.QFT r) d L := by
+    peak (scratchFor Lw.policy.negation) (Lw.lowerQFT r hws) d L = sPeakL Lw need pc (.QFT r) d L := by
   have hpools := qftPools_subsetL Lw r
   cases d
   · obtain ⟨hr, hres⟩ := h
@@ -144,7 +144,8 @@ theorem lower_walkL (need : ℕ → ℕ → ℕ) (hW : PhaseProductLowerer.PlanW
     ∀ (G : Gate) (hws : Lw.GateWorkspaceOK G) (d : Bool) (L : Finset ℕ),
       sGoodL Lw G d L →
       after (Lw.lowerGate G hws) d L = sAfterL Lw G d L ∧
-      peak (scratchFor Lw.policy.negation) (Lw.lowerGate G hws) d L = sPeakL Lw need G d L := by
+      peak (scratchFor Lw.policy.negation) (Lw.lowerGate G hws) d L
+        = sPeakL Lw need (fun wx _ wz _ => need wx wz) G d L := by
   intro G
   induction G with
   | id => intro _ d L _; simp [PhaseProductLowerer.lowerGate, after, peak, sAfterL, sPeakL]
@@ -170,7 +171,7 @@ theorem lower_walkL (need : ℕ → ℕ → ℕ) (hW : PhaseProductLowerer.PlanW
   | Negate _ | AddScaled _ _ _ _ | zeroExtend _ _ | signExtend _ _ | zeroDealloc _ _
   | signDealloc _ _ =>
       intro _ d L _; exact ⟨rfl, rfl⟩
-  | QFT r => intro hws d L h; exact qft_blockL Lw need hW hP r hws d L h
+  | QFT r => intro hws d L h; exact qft_blockL Lw need _ hW hP r hws d L h
   | SignedPhaseProd phi x z =>
       intro hws d L h
       exact signed_blockL Lw need hW hP phi x z hws d L h

@@ -9,7 +9,7 @@ import ForShor.ShorVerification.Implementation.Lowerer.Forest
 import ForShor.ShorVerification.Implementation.Lowerer.Facts
 import ForShor.ShorVerification.Implementation.Lowerer.Balanced
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Reference
-import ForShor.ShorVerification.Implementation.QubitCount.Proofs.LowererWalk
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.OrderFindingL
 
 /-!
 # Axiom audit for the abstract-lowerer chain
@@ -102,3 +102,6 @@ open Shor
 -- The qubit walk through a lowerer (`QubitCount/Proofs/Lowerer*.lean`)
 #print axioms QubitCount.qftPeak_claimL
 #print axioms QubitCount.lower_walkL
+#print axioms QubitCount.orderFindingPeakL
+#print axioms QubitCount.referencePeakL
+#print axioms QubitCount.treeReferencePeak
