@@ -94,7 +94,8 @@ lean_exe forshor_ptp_policy_submission where
 --   lake build TreePolicySubmission forshor_tree_policy_submission && lake exe forshor_tree_policy_submission 2048
 lean_lib «TreePolicySubmission» where
   roots := #[`ForShor.ShorVerification.Submission.TreePolicyCheck,
-    `ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast]
+    `ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast,
+    `ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeFullQubits]
 
 lean_exe forshor_tree_policy_submission where
   root := `ForShor.ShorVerification.Submission.TreePolicyMain

@@ -9,7 +9,8 @@ import ForShor.ShorVerification.Implementation.Lowerer.Forest
 import ForShor.ShorVerification.Implementation.Lowerer.Facts
 import ForShor.ShorVerification.Implementation.Lowerer.Balanced
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Reference
-import ForShor.ShorVerification.Implementation.QubitCount.Proofs.OrderFindingL
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeFullQubits
+import ForShor.ShorVerification.Implementation.Lowerer.Readout.Balanced
 
 /-!
 # Axiom audit for the abstract-lowerer chain
@@ -105,3 +106,11 @@ open Shor
 #print axioms QubitCount.orderFindingPeakL
 #print axioms QubitCount.referencePeakL
 #print axioms QubitCount.treeReferencePeak
+#print axioms QubitCount.orderFindingPeakBalancedL
+#print axioms QubitCount.referencePeakBalancedL
+#print axioms QubitCount.treeReferencePeakBalanced
+#print axioms QubitCount.treeReferenceBalancedPeakIs_of
+
+-- The balanced programs through a lowerer
+#print axioms PhaseProductLowerer.Reference.balancedProgramAt_success
+#print axioms PhaseProductLowerer.Reference.referenceSemiclassicalLowBalanced_success

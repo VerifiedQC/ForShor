@@ -5,6 +5,7 @@ import ForShor.ShorVerification.Implementation.PhaseProduct.Tree
 import ForShor.ShorVerification.Implementation.PhaseProduct.TreeControlled
 import ForShor.ShorVerification.Submission.TreeCorrect
 import ForShor.ShorVerification.Submission.TreeCorrectSemiclassical
+import ForShor.ShorVerification.Submission.TreeCorrectBalanced
 import ForShor.ShorVerification.Submission.OptIn
 import ForShor.ShorVerification.Submission.BoardCheck
 
@@ -417,6 +418,21 @@ theorem orderFinding_correct_semiclassical {qs : QSemantics.{0}} [RegEncoding qs
     type_of% (_root_.Shor.tree_submission_correct_semiclassical (qs := qs) policy) :=
   _root_.Shor.tree_submission_correct_semiclassical (qs := qs) policy
 
+/-- The order-finding certificate of the circuit the full board prices: the reference program with
+every phase product balanced through the tree by the default rule meets the declared success bound
+(`Shor.tree_submission_correct_balanced`, generic in the submission), as a band policy's balanced
+circuit does. -/
+theorem orderFinding_correct_balanced {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]
+    [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.tree_submission_correct_balanced (qs := qs) policy) :=
+  _root_.Shor.tree_submission_correct_balanced (qs := qs) policy
+
+/-- The same for the semiclassical program, balanced (`Shor.tree_submission_correct_semiclassical_balanced`). -/
+theorem orderFinding_correct_semiclassical_balanced {qs : QSemantics.{0}} [RegEncoding qs.Basis]
+    [MeasureClass qs] [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.tree_submission_correct_semiclassical_balanced (qs := qs) policy) :=
+  _root_.Shor.tree_submission_correct_semiclassical_balanced (qs := qs) policy
+
 end TreePolicySubmission
 
 /-! ## The generic theorems this check relies on -/
@@ -438,6 +454,10 @@ end TreePolicySubmission
 #assert_axioms _root_.Shor.tree_submission_correct_semiclassical
 #assert_axioms _root_.Shor.PhaseProductLowerer.Reference.referenceSemiclassicalProgramAt_ofPolicy
 #assert_axioms _root_.TreePolicySubmission.orderFinding_correct_semiclassical
+#assert_axioms _root_.Shor.tree_submission_correct_balanced
+#assert_axioms _root_.TreePolicySubmission.orderFinding_correct_balanced
+#assert_axioms _root_.Shor.tree_submission_correct_semiclassical_balanced
+#assert_axioms _root_.TreePolicySubmission.orderFinding_correct_semiclassical_balanced
 
 #print axioms Shor.Tree.lowerSignedPhaseProduct_correct
 #print axioms Shor.Tree.submission_correct
@@ -452,3 +472,7 @@ end TreePolicySubmission
 #print axioms Shor.tree_submission_correct
 #print axioms Shor.referenceProgramAt_ofPolicy
 #print axioms TreePolicySubmission.orderFinding_correct
+#print axioms Shor.tree_submission_correct_balanced
+#print axioms TreePolicySubmission.orderFinding_correct_balanced
+#print axioms Shor.tree_submission_correct_semiclassical_balanced
+#print axioms TreePolicySubmission.orderFinding_correct_semiclassical_balanced
