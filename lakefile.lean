@@ -122,3 +122,49 @@ lean_lib «Balanced» where
   roots := #[`ForShor.ShorVerification.Implementation.Reference.Balanced.Main,
     `ForShor.ShorVerification.Implementation.Reference.Balanced.Proofs.Fault,
     `ForShor.ShorVerification.Implementation.Reference.Balanced.Proofs.Checks]
+
+-- The HRS-PP hybrid comparator and the approximate-QFT driver (`hybrid/`, see `hybrid/README.md`): seven libraries
+-- whose module names are those of their source tree (`ApproxQFT.*`, `Hybrid.*`, `PhaseProduct.*`, `HybridCore`, ...),
+-- kept by `srcDir`. None is in the `ForShor` umbrella; `Extensions/HRSHybrid` imports the modules the hybrid block
+-- needs, so `forshor_policy_submission` builds only their import closure.
+lean_lib «ApproxQFT» where
+  srcDir := "hybrid"
+  globs := #[.submodules `ApproxQFT]
+
+lean_lib «Shared» where
+  srcDir := "hybrid/shared"
+  globs := #[.submodules `PhaseProduct, .one `Primitive, .one `Phased, .submodules `StreamedComparator]
+  moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
+
+lean_lib «Hybrid» where
+  srcDir := "hybrid"
+  globs := #[.submodules `Hybrid]
+  moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
+
+lean_lib «Integration» where
+  srcDir := "hybrid/integration"
+  roots := #[`HybridCore]
+  moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
+
+lean_lib «IntegrationAll» where
+  srcDir := "hybrid/integration"
+  roots := #[`ApproxCoreExport, `ApproxCoreFixture, `ApproxHybridCore, `ApproxReducedCore, `CoreExport, `CoreFixture,
+    `HybridCore, `OccurrenceCore, `OldRelaxedCore, `OldRelaxedScope, `ReducedCore, `SharpApproxCoreFixture]
+  moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
+
+lean_lib «PeakLemma» where
+  srcDir := "hybrid/integration"
+  roots := #[`PeakLemma, `PeakCore, `PeakApprox, `PeakCheck]
+  moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
+
+lean_lib «PolicyIntegration» where
+  srcDir := "hybrid/integration"
+  roots := #[`PolicyCore, `PolicyReach, `PolicyHybridCore, `PolicyReduced, `PolicyEval, `PolicyReducedEval,
+    `ApproxPolicyCore, `PolicyWidths, `PolicyNumerals, `PolicyQFTCore, `PolicyQFTSmoke, `PolicyPeakCore, `HybridLayout,
+    `Premises2048, `LowRounds, `LowTelescope, `LowCore, `ScratchFreeFrame, `ScratchFreeConfig, `ScratchFreeFixture,
+    `ApproxPolicyPeakCore, `MeasuredHybrid, `StaticLayout, `StaticLayout2048, `ComparatorApproxCore, `CoherentHybrid,
+    `ProviderCore, `ProviderInstances, `Provider2048, `ProviderScratchFree, `Numerals2048Shared,
+    `BalancedReference2048, `ProviderCmpApprox, `BalancedWhole, `HybridCensus, `HybridCensus2048, `PreparedPools,
+    `ProviderStep3Flag, `AqftDriver, `AqftReferencePeak, `AqftCoherent, `AqftScratchPeak, `AqftTableWalk,
+    `AqftArithPeak, `AqftArithScratch]
+  moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
