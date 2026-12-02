@@ -300,7 +300,7 @@ def extension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (s : Shor
 /-- The `hybrid` block of a submission whose phase products a lowerer `Lw` makes and which has no
 extracted IR (a tree submission): the same census, pools, selection check and block as
 `extension`, on `Lw`'s reserves and layout. The IR agreement tier (`hybridTier`) instantiates a
-submission's extracted document against the vendored terms, which lower their products by a band
+submission's extracted document against the hybrid's terms, which lower their products by a band
 policy (`Hybrid.PolicyRoot`, `Hybrid.policyMiddle`); it is not run here, and the block says so. -/
 def lowererExtension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (Lw : PhaseProductLowerer)
     (measured : Bool) : Except String Json := do
@@ -313,7 +313,7 @@ def lowererExtension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (L
   | .error e => throw s!"2048 census: {e}"
   let b := blockJson approxCT measured [] c step3
   let checks := (b.getObjValD "checks").setObjVal! "ir_agreement_scope" (Json.str "not run: the \
-    submission has no extracted IR document, and the vendored terms lower their phase products by a band \
+    submission has no extracted IR document, and the hybrid's terms lower their phase products by a band \
     policy; the census, the pools (the submission's own reserve function) and the selection are checked")
   return Json.mkObj [("hybrid", b.setObjVal! "checks" checks)]
 
