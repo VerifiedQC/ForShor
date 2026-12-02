@@ -273,6 +273,26 @@ theorem semiclassical_lowerM_eval (hP : L.policy.Admissible) (a N c m : ℕ)
 
 end Semantics
 
+/-- The measured clean-state condition at the policy instance is upstream's, for any proofs of the
+two (equivalent) workspace conditions. -/
+theorem ofPolicy_mWorkspaceCleanState_iff (qs : QSemantics) [RegEncoding qs.Basis]
+    [GateSemanticsCore qs] [LowerGateClass qs] [MeasureClass qs] (P : ShorLoweringPolicy) :
+    ∀ (g : MGate) (h : MWorkspaceOK (ofPolicy P) g) (h' : MGate.WorkspaceOK P g) (ψ : MState qs),
+      MWorkspaceCleanState qs (ofPolicy P) g h ψ ↔ MGate.WorkspaceCleanState qs P g h' ψ := by
+  intro g
+  induction g with
+  | unitary u =>
+      intro h h' ψ
+      simp only [MWorkspaceCleanState, MGate.WorkspaceCleanState]
+      exact forall_congr' fun r => ofPolicy_gateWorkspaceCleanState_iff qs P u h h' (ψ r)
+  | seq a b iha ihb =>
+      intro h h' ψ
+      simp only [MWorkspaceCleanState, MGate.WorkspaceCleanState]
+      rw [iha h.1 h'.1 ψ, ofPolicy_lowerM P a h.1 h'.1,
+        ihb h.2 h'.2 ((Policy.lowerM P a h'.1).eval ψ)]
+  | measureReset q => intro _ _ _; exact Iff.rfl
+  | ffPhase q j => intro _ _ _; exact Iff.rfl
+
 /-! ## The semiclassical hypotheses from the coherent ones -/
 
 /-- The semiclassical rounds have the lowering workspace when every multiplier has. -/

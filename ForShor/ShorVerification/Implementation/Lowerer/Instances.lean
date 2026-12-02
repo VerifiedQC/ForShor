@@ -116,6 +116,31 @@ theorem ofPolicy_lowerGate' (P : ShorLoweringPolicy) (G : Gate)
       = Policy.lowerGate P G ((ofPolicy_gateWorkspaceOK_iff P G).mp h) :=
   ofPolicy_lowerGate P G h _
 
+/-- The clean-state condition at the policy instance is upstream's, for any proofs of the two
+(equivalent) workspace conditions. -/
+theorem ofPolicy_gateWorkspaceCleanState_iff (qs : QSemantics) [RegEncoding qs.Basis]
+    [GateSemanticsCore qs] [LowerGateClass qs] (P : ShorLoweringPolicy) :
+    ∀ (G : Gate) (h : (ofPolicy P).GateWorkspaceOK G) (h' : Policy.GateWorkspaceOK P G)
+      (ψ : qs.State),
+      (ofPolicy P).GateWorkspaceCleanState qs G h ψ ↔ Policy.GateWorkspaceCleanState qs P G h' ψ := by
+  intro G
+  induction G with
+  | seq U V ihU ihV =>
+      intro h h' ψ
+      simp only [GateWorkspaceCleanState, Policy.GateWorkspaceCleanState]
+      rw [ihU h.1 h'.1 ψ, ofPolicy_lowerGate P U h.1 h'.1,
+        ihV h.2 h'.2 (LowerGateClass.evalL (qs := qs) (Policy.lowerGate P U h'.1) ψ)]
+  | adj U ihU =>
+      intro h h' ψ
+      simp only [GateWorkspaceCleanState, Policy.GateWorkspaceCleanState]
+      exact ihU h h' _
+  | idealCtrlModMul c N data ctrl =>
+      intro h
+      exact (h : False).elim
+  | _ =>
+      intro h h' ψ
+      exact Iff.rfl
+
 end PhaseProductLowerer
 
 /-! =========================================================
