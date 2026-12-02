@@ -291,6 +291,13 @@ tree adds to a policy's is `wellFormed` (every node names an existing band and h
 - `Shor.Tree.signedPhaseProductQubitsF` (`QubitCount/Proofs/TreeQubitsFast.lean`):
   the live peak of the lowered phase product is `x.width + z.width + peakNeed`, a
   recurrence on the tree that the kernel evaluates at a board width.
+- `Shor.tree_submission_correct_balanced` and `…_semiclassical_balanced`
+  (`Submission/TreeCorrectBalanced.lean`): the circuits the full board prices, as for a
+  band policy: the reference program with every phase product balanced through the
+  tree by the default rule, at the reference layout over the tree, whose sites hold
+  the tree's own split need (`Lowerer/Reference/Statement.lean`). Their qubit count is
+  `QubitCount.TreeReferenceBalancedPeakIs` (`QubitCount/Proofs/TreeFullQubits.lean`),
+  from `treeReferencePeakBalanced` and a kernel-evaluated budget at 2048 bits.
 
 **How the tree route sits beside the policy route.** Nothing upstream is
 restated. A tree step uses the table its node names, which need not be the one

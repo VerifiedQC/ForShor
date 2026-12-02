@@ -271,9 +271,10 @@ of different arity, stop (`.leaf`) or defer to the thresholds (`.bands`).
 | File | Owner | What |
 |---|---|---|
 | `TreePolicyTemplate.lean` | the submitter | the bands as in `PolicyTemplate.lean`, the tree, and `TreePolicySubmission.policy : ShorTreeSubmission` with `wellFormed := by decide +kernel` |
-| `TreePolicyCheck.lean` | this repository | `lean_lib TreePolicySubmission` is rooted here: `#assert_axioms` on the policy, the design selectors resolved and held to the rules of `OptIn.lean`, and `correct`, `ccorrect`, `preserves_clean`, `cpreserves_clean`, `orderFinding_correct` stated at the submission |
+| `TreePolicyCheck.lean` | this repository | `lean_lib TreePolicySubmission` is rooted here: `#assert_axioms` on the policy, the design selectors resolved and held to the rules of `OptIn.lean`, and `correct`, `ccorrect`, `preserves_clean`, `cpreserves_clean`, `orderFinding_correct`, `orderFinding_correct_balanced` (and their semiclassical forms) stated at the submission |
 | `TreeDocument.lean`, `TreePolicyMain.lean` | this repository | `lean_exe forshor_tree_policy_submission` prints the submission as data (`raw`: bands, options, the tree in preorder), its node count and depth, and the Lean-model price at the widths it is given (`p<n>` and `m<n>` also walk the plan and the built circuit, as cross-checks) |
 | `TreeCorrect.lean` | this repository | `Shor.tree_submission_correct`, the counterpart of `policy_submission_correct` |
+| `TreeCorrectBalanced.lean` | this repository | `Shor.tree_submission_correct_balanced` and `…_semiclassical_balanced`: the balanced circuits the full board prices, as for a band policy |
 | `TreeTests.lean` | this repository | `lean_lib TreeTests`: worked examples on the shipped tree, including siblings of different arity |
 
 ```bash
