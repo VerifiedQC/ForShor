@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Implementation.Reference.Standard.Statement
 import ForShor.ShorVerification.Implementation.Lowerer.Shor.Statement
 import ForShor.ShorVerification.Implementation.Lowerer.Compiler
+import ForShor.ShorVerification.Implementation.Lowerer.BalancedNeed
 
 /-!
 # `Reference.Standard.Statement` over an abstract phase-product lowerer
@@ -20,10 +21,12 @@ namespace Reference
 open _root_.Shor.Reference
 
 /-- The phase-product reserve the layout gives a site: enough for the product itself
-and for every block of the default rule's split of it. -/
+and for every block of the default rule's split of it, each block lowered through `L`
+(`PhaseProductLowerer.Balanced.siteNeed`). At `ofPolicy P` it is upstream's
+`Reference.referenceSiteReserve P` (`referenceSiteReserve_ofPolicy`). -/
 def referenceSiteReserve (L : PhaseProductLowerer) (wx wz : ℕ) : ℕ × ℕ :=
-  (max (L.need wx wz).1 (Balanced.siteNeed L.policy Balanced.defaultRule wx wz).1,
-   max (L.need wx wz).2 (Balanced.siteNeed L.policy Balanced.defaultRule wx wz).2)
+  (max (L.need wx wz).1 (PhaseProductLowerer.Balanced.siteNeed L _root_.Shor.Balanced.defaultRule wx wz).1,
+   max (L.need wx wz).2 (PhaseProductLowerer.Balanced.siteNeed L _root_.Shor.Balanced.defaultRule wx wz).2)
 
 /-- The reserve budget of the layout at these widths: the lowerer's
 `shorWorkspaceNeed`, with each phase-product site's reserve `referenceSiteReserve`. -/

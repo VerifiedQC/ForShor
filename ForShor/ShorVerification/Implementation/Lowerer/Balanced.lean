@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Implementation.Reference.Balanced.Proofs.Correctness
 import ForShor.ShorVerification.Implementation.Lowerer.Compiler
 import ForShor.ShorVerification.Implementation.Lowerer.Instances
+import ForShor.ShorVerification.Implementation.Lowerer.BalancedNeed
 
 /-!
 # The balanced split over an abstract phase-product lowerer
@@ -11,8 +12,8 @@ check, and the reserve its blocks need, read the core's reserve function `Policy
 Here they read a lowerer's `L.need`, so a tree's phase products are split exactly where a band
 policy's are, against the tree's own reserves:
 
-* `planNeed`, `siteNeed`, `fitsB`, `siteGate`, `balance`: `Balanced.planNeed` … `Balanced.balance`
-  with `L.need`;
+* `planNeed`, `siteNeed` (`BalancedNeed.lean`), `fitsB`, `siteGate`, `balance`: `Balanced.planNeed` …
+  `Balanced.balance` with `L.need`;
 * `balance_ok`: the pass keeps `L`'s lowering workspace, on any layout;
 * `balance_correct`, `lowerGate_balance_correctness`: lowering the balanced circuit with
   `L.lowerGate` implements the source circuit under its own preconditions.
@@ -37,25 +38,6 @@ open _root_.Shor.Balanced (Ctl Block Plan Rule lowGate topGate splitGate lowBloc
   disj_of_owned' reserve_sub_owned grow_reserve_sub_reserve newBits_sub_owned Clean)
 
 /-! ## The pass -/
-
-/-- `Balanced.planNeed` with `L.need`. -/
-def planNeed (L : PhaseProductLowerer) : List Block → ℕ → ℕ → ℕ → ℕ × ℕ
-  | [], t, xw, zw => ((t - xw) + (L.need t t).1, (t - zw) + (L.need t t).2)
-  | b :: bs, t, xw, zw =>
-      (max ((b.t - b.w) + (L.need b.t b.t).1) (planNeed L bs t (xw - b.w) zw).1,
-       max ((b.t - zw) + (L.need b.t b.t).2) (planNeed L bs t (xw - b.w) zw).2)
-
-/-- `Balanced.siteNeed` with `L.need`. -/
-def siteNeed (L : PhaseProductLowerer) (R : Rule) (wx wz : ℕ) : ℕ × ℕ :=
-  if wz < wx then
-    match R.plan wx wz with
-    | some p => planNeed L p.lower p.top wx wz
-    | none => (0, 0)
-  else if wx < wz then
-    match R.plan wz wx with
-    | some p => ((planNeed L p.lower p.top wz wx).2, (planNeed L p.lower p.top wz wx).1)
-    | none => (0, 0)
-  else (0, 0)
 
 /-- `Balanced.fitsB` with `L.need`. -/
 def fitsB (L : PhaseProductLowerer) : List Block → ℕ → ExtReg → ExtReg → Bool
@@ -91,25 +73,6 @@ def balance (L : PhaseProductLowerer) (R : Rule) : Gate → Gate
   | G => G
 
 /-! ## At the policy instance -/
-
-theorem planNeed_ofPolicy (P : ShorLoweringPolicy) :
-    ∀ (bs : List Block) (t xw zw : ℕ),
-      planNeed (ofPolicy P) bs t xw zw = _root_.Shor.Balanced.planNeed P bs t xw zw := by
-  intro bs
-  induction bs with
-  | nil => intro t xw zw; rfl
-  | cons b bs ih =>
-      intro t xw zw
-      simp only [planNeed, _root_.Shor.Balanced.planNeed, ih]
-      all_goals rfl
-
-theorem siteNeed_ofPolicy (P : ShorLoweringPolicy) (R : Rule) (wx wz : ℕ) :
-    siteNeed (ofPolicy P) R wx wz = _root_.Shor.Balanced.siteNeed P R wx wz := by
-  unfold siteNeed _root_.Shor.Balanced.siteNeed
-  split_ifs
-  · cases R.plan wx wz <;> simp [planNeed_ofPolicy]
-  · cases R.plan wz wx <;> simp [planNeed_ofPolicy]
-  · rfl
 
 theorem fitsB_ofPolicy (P : ShorLoweringPolicy) :
     ∀ (bs : List Block) (t : ℕ) (x z : ExtReg),

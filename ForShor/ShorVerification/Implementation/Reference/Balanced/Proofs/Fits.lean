@@ -144,11 +144,11 @@ theorem fitsB_of_planNeed {P : ShorLoweringPolicy} :
       (planNeed P bs t x.width z.width).2 ≤ z.capacity → fitsB P bs t x z = true
   | [], t, x, z, hwf, hx, hz => by
       simp only [PlanWF] at hwf
-      simp only [planNeed] at hx hz
+      simp only [planNeed, planNeedOf] at hx hz
       exact fitsB_nil.mpr ⟨hwf.1, hwf.2, hx, hz⟩
   | b :: bs, t, x, z, hwf, hx, hz => by
       obtain ⟨h1, h2, h3, hrest⟩ := hwf
-      simp only [planNeed, max_le_iff] at hx hz
+      simp only [planNeed, planNeedOf, max_le_iff] at hx hz
       rw [← highPart_width x b.w] at hrest hx hz
       exact fitsB_cons.mpr ⟨h1, h2, h3, hx.1, hz.1, fitsB_of_planNeed hrest hx.2 hz.2⟩
 
@@ -238,7 +238,7 @@ theorem siteFits_of_siteNeed (P : ShorLoweringPolicy) {x z : ExtReg}
     (hz : (siteNeed P defaultRule x.width z.width).2 ≤ z.capacity) :
     SiteFits P defaultRule x z := by
   unfold SiteFits
-  unfold siteNeed at hx hz
+  unfold siteNeed siteNeedOf at hx hz
   split_ifs at hx hz ⊢ with h1 h2
   · intro p hp
     simp only [hp] at hx hz

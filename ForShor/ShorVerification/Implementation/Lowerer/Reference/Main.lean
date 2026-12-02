@@ -91,7 +91,8 @@ end
 
 /-! ## The layout at the policy instance is upstream's -/
 
-/-- At the policy instance the site reserve is upstream's. -/
+/-- At the policy instance the site reserve is upstream's: the policy's split need is its own
+(`PhaseProductLowerer.Balanced.siteNeed_ofPolicy`). -/
 theorem referenceSiteReserve_ofPolicy (P : ShorLoweringPolicy) :
     referenceSiteReserve (ofPolicy P) = _root_.Shor.Reference.referenceSiteReserve P := rfl
 
