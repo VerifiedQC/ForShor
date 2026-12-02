@@ -92,7 +92,10 @@ design body on the reference topology (the QFT backend axis, catalytic phase-pro
 together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
 deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
 gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
-a full run is priced on the semiclassical readout, which has no exponent register. A ceiling is compared
+a full run is priced on the semiclassical readout, which has no exponent register. With `submittedComparator := .hrsPPHybrid`
+the coherent readout also takes a methods-only design (`FullRunDesign.methodsOnly`: the global method, the data, work and
+comparator rotations, and the Step 1, 2 and 5 methods; no QFT family, no catalytic or kick step, no exponent rotations, no
+Step 4 method); the exponent register's inverse QFT is then priced from the global method. A ceiling is compared
 as a number and printed in lowest terms: `250e-6` is `25e-5`. What the executable refuses, because it depends on flags: a full-run
 design needs `--balanced --readout submitted`; a non-default primitive needs `--balanced` or `--exact-widths`;
 neither works with `--width-table`.

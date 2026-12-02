@@ -42,9 +42,13 @@ def exclusive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesi
   d == .reference || p != .adaptiveB3
 
 /-- A full-run design is priced on the semiclassical readout, except an exponent-only design, which
-names the coherent readout's exponent QFT (`attestableOn` refuses it on the semiclassical one). -/
-def semiclassicalOnly (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
+names the coherent readout's exponent QFT (`attestableOn` refuses it on the semiclassical one), and a
+design that chooses synthesis methods only (`FullRunDesign.methodsOnly`) with the HRS-PP-hybrid
+comparator, whose coherent run prices the methods from the one pool. -/
+def semiclassicalOnly (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (r : _root_.Shor.SubmissionReadout) : Bool :=
   d == .reference || r == .semiclassical || d.exponentOnly
+    || (c == .hrsPPHybrid && r == .coherent && d.methodsOnly)
 
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -56,7 +60,7 @@ elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered: a design that sets `exponent` and nothing else."
+  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered (a design that sets `exponent` and nothing else), and with submittedComparator := .hrsPPHybrid a design that chooses synthesis methods only (no QFT family, no catalytic or kick step, no exponent rotations, no step4 method)."
 
 /-! ### The comparator choice
 

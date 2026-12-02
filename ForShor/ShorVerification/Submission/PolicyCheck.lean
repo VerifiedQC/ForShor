@@ -186,7 +186,8 @@ theorem fullRun_primitive_exclusive :
   full_run_exclusive_check
 
 theorem fullRun_semiclassical :
-    _root_.Shor.OptIn.semiclassicalOnly _root_.PolicySubmission.resolvedFullRun
+    _root_.Shor.OptIn.semiclassicalOnly _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedFullRun
       _root_.Shor.SubmissionDesign.resolved.readout = true := by
   full_run_semiclassical_check
 

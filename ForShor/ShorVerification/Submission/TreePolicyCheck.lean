@@ -179,7 +179,8 @@ theorem fullRun_primitive_exclusive :
   full_run_exclusive_check
 
 theorem fullRun_semiclassical :
-    _root_.Shor.OptIn.semiclassicalOnly _root_.TreePolicySubmission.resolvedFullRun
+    _root_.Shor.OptIn.semiclassicalOnly _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedFullRun
       _root_.TreePolicySubmission.resolvedDesign.readout = true := by
   full_run_semiclassical_check
 
