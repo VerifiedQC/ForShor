@@ -34,15 +34,18 @@ open Shor
 -- Step 2: the compiler
 #print axioms PhaseProductLowerer.lowerGate_correctness
 #print axioms PhaseProductLowerer.lowerGate_correct
+#print axioms PhaseProductLowerer.lowerGate_congr
 
 -- Step 5: the instances
 #print axioms PhaseProductLowerer.ofPolicy_gateWorkspaceOK_iff
 #print axioms PhaseProductLowerer.ofPolicy_lowerGate
+#print axioms PhaseProductLowerer.ofPolicy_gateWorkspaceCleanState_iff
 #print axioms Tree.lowerGate_correct
 #print axioms Tree.submission_lowerGate_correct
 #print axioms Tree.evalL_lowerQFT
 
 -- Step 4: the Shor layer
+#print axioms PhaseProductLowerer.gateWorkspaceOK_H_reg
 #print axioms PhaseProductLowerer.gateWorkspaceOK_orderFindingApprox
 #print axioms PhaseProductLowerer.LoweredShorReady.workspace
 #print axioms PhaseProductLowerer.lowered_orderFindingApprox_ready_and_full_clean
@@ -78,6 +81,8 @@ open Shor
 
 -- What a consumer reads from a lowerer: footprint and peak facts (`Facts.lean`)
 #print axioms PhaseProductLowerer.ofPolicy_footprint
+#print axioms PhaseProductLowerer.Footprint.used
+#print axioms PhaseProductLowerer.Footprint.cused
 #print axioms PhaseProductLowerer.ofPolicy_walk
 #print axioms PhaseProductLowerer.ofPolicy_cwalk
 #print axioms PhaseProductLowerer.ofPolicyFacts
@@ -97,6 +102,7 @@ open Shor
 -- The semiclassical readout through a lowerer (`Readout/`)
 #print axioms PhaseProductLowerer.lowerM_eval
 #print axioms PhaseProductLowerer.ofPolicy_lowerM
+#print axioms PhaseProductLowerer.ofPolicy_mWorkspaceCleanState_iff
 #print axioms PhaseProductLowerer.semiclassical_lowerM_eval
 #print axioms PhaseProductLowerer.Reference.referenceSemiclassicalLow_success
 
