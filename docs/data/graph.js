@@ -762,73 +762,73 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "inductive",
-     "line": 29,
+     "line": 30,
      "name": "Shor.AqftChoice"
     },
     {
      "kind": "def",
-     "line": 41,
+     "line": 42,
      "name": "Shor.AqftChoice.isExact"
     },
     {
      "kind": "def",
-     "line": 46,
+     "line": 47,
      "name": "Shor.AqftChoice.parameterOK"
     },
     {
      "kind": "def",
-     "line": 51,
+     "line": 52,
      "name": "Shor.AqftChoice.json?"
     },
     {
      "kind": "def",
-     "line": 59,
+     "line": 60,
      "name": "Shor.AqftChoice.hybridCut?"
     },
     {
      "kind": "structure",
-     "line": 68,
+     "line": 69,
      "name": "Shor.AqftDriver"
     },
     {
      "kind": "def",
-     "line": 77,
+     "line": 78,
      "name": "Shor.AqftDriver.roles"
     },
     {
      "kind": "def",
-     "line": 81,
+     "line": 82,
      "name": "Shor.AqftDriver.canon"
     },
     {
      "kind": "def",
-     "line": 85,
+     "line": 86,
      "name": "Shor.AqftDriver.json"
     },
     {
      "kind": "def",
-     "line": 90,
+     "line": 91,
      "name": "Shor.AqftDriver.attest"
     },
     {
      "kind": "def",
-     "line": 96,
+     "line": 97,
      "name": "Shor.AqftDriver.hybridCuts"
     },
     {
      "kind": "def",
-     "line": 102,
+     "line": 103,
      "name": "Shor.AqftDriver.mergeInto"
     }
    ],
-   "docstring": "# The approximate-QFT driver (forshor_aqft `FourierChoice`)\n\nforshor_aqft's `ArithmeticAQFT.FourierChoice`, one per Fourier **role** of the controlled modular\nmultiplication: `work` (Step 1 inverse QFT, Step 5 QFT), `dataCarry` (Step 2 QFT and inverse) and\n`scratch` (the four Step 4 transforms of the scratch comparator). The same choice is used at every\noccurrence of a role, an inverse site by its adjoint. Absent (or every role `exact`) is the run as\nbuilt: omission and the explicit all-exact value print the same document.\n\nThis is a different declaration from the hybrid's own approximate CT (`HybridApproxCT`: a cutoff\nper *slot*, two fixed constructions) and from a family's `QftChoice` (the Python band). Its proofs\nlive in the hybrid repo (`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`):\n\n* reference core: `aqftLowSpec` (error `2 \u03b5_work + 2 \u03b5_dataCarry + 4 \u03b5_scratch + stepErr 1600 \u03b7`,\n  forshor_aqft's `core_total_error_1600`), `aqftMeasured_dist` (the measured run), and the peak;\n* hybrid: `aqftHybridLowCore` (error and peak), `aqftHybridMeasured_dist`/`_fact`. On the hybrid a\n  role's choice is realised in the role's slots: `directCT t` is ApproxQFT's leading-bit plan\n  (`leading_bit` cut), `arithmeticCT t` is the leading-bit CT with the policy's phase products\n  (`truncated` cut), `classic m` is ApproxQFT's order-truncated plan (`classic` cut,\n  template `classic_qft`; hybrid `classicSlot`, census label `Hybrid.Template.classicQft`).\n\nLike the other opt-ins this is a typed *declaration*; `Submission/PolicyCheck.lean` decides which\ncombinations are admitted.",
+   "docstring": "# The approximate-QFT driver (forshor_aqft `FourierChoice`)\n\nforshor_aqft's `ArithmeticAQFT.FourierChoice`, one per Fourier **role** of the controlled modular\nmultiplication: `work` (Step 1 inverse QFT, Step 5 QFT), `dataCarry` (Step 2 QFT and inverse) and\n`scratch` (the four Step 4 transforms of the scratch comparator). The same choice is used at every\noccurrence of a role, an inverse site by its adjoint. Absent (or every role `exact`) is the run as\nbuilt: omission and the explicit all-exact value print the same document.\n\nThis is a different declaration from the hybrid's own approximate CT (`HybridApproxCT`: a cutoff\nper *slot*, two fixed constructions) and from a family's `QftChoice` (the Python band). Its proofs\ncome from forshor-hrs-hybrid (`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`), vendored\ninto `Extensions/HRSHybrid/Vendor/DriverProofs/`, built by CI and audited by `scripts/AxiomCheck.lean`:\n\n* reference core: `aqftLowSpec` (error `2 \u03b5_work + 2 \u03b5_dataCarry + 4 \u03b5_scratch + stepErr 1600 \u03b7`,\n  forshor_aqft's `core_total_error_1600`), `aqftMeasured_dist` (the measured run), and the peak;\n* hybrid: `aqftHybridLowCore` (error and peak), `aqftHybridMeasured_dist`/`_fact`. On the hybrid a\n  role's choice is realised in the role's slots: `directCT t` is ApproxQFT's leading-bit plan\n  (`leading_bit` cut), `arithmeticCT t` is the leading-bit CT with the policy's phase products\n  (`truncated` cut), `classic m` is ApproxQFT's order-truncated plan (`classic` cut,\n  template `classic_qft`; hybrid `classicSlot`, census label `Hybrid.Template.classicQft`).\n\nLike the other opt-ins this is a typed *declaration*; `Submission/PolicyCheck.lean` decides which\ncombinations are admitted.",
    "fsPath": "Framework/AqftDriver.lean",
    "importedBy": [],
    "imports": [
     "Framework/ComparatorChoice.lean"
    ],
    "kind": "file",
-   "lines": 114,
+   "lines": 115,
    "name": "AqftDriver.lean",
    "path": "Framework/AqftDriver.lean"
   },
