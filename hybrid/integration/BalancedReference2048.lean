@@ -498,18 +498,18 @@ end Reference2048
 
 theorem siteNeed_2049_2154 :
     Balanced.siteNeed standardPolicy2 Balanced.defaultRule 2049 2154 = (43007, 42902) := by
-  simp [Balanced.siteNeed, Balanced.defaultRule, defaultPlan_2154_2049, Balanced.planNeed,
-    reserveNeed_standard_2154]
+  simp [Balanced.siteNeed, Balanced.siteNeedOf, Balanced.defaultRule, defaultPlan_2154_2049,
+    Balanced.planNeedOf, reserveNeed_standard_2154]
 
 theorem siteNeed_2154_2050 :
     Balanced.siteNeed standardPolicy2 Balanced.defaultRule 2154 2050 = (42902, 43006) := by
-  simp [Balanced.siteNeed, Balanced.defaultRule, defaultPlan_2154_2050, Balanced.planNeed,
-    reserveNeed_standard_2154]
+  simp [Balanced.siteNeed, Balanced.siteNeedOf, Balanced.defaultRule, defaultPlan_2154_2050,
+    Balanced.planNeedOf, reserveNeed_standard_2154]
 
 theorem siteNeed_2050_2154 :
     Balanced.siteNeed standardPolicy2 Balanced.defaultRule 2050 2154 = (43006, 42902) := by
-  simp [Balanced.siteNeed, Balanced.defaultRule, defaultPlan_2154_2050, Balanced.planNeed,
-    reserveNeed_standard_2154]
+  simp [Balanced.siteNeed, Balanced.siteNeedOf, Balanced.defaultRule, defaultPlan_2154_2050,
+    Balanced.planNeedOf, reserveNeed_standard_2154]
 
 /-- ForShor's live terms the core needs at `w = 2153` (from `siteTerms`). -/
 theorem standard_terms_2153 :

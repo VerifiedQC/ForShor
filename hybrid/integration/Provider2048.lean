@@ -71,18 +71,18 @@ theorem sitePeak_2050_2348 {cx cz : ℕ} (hx : 43006 ≤ cx) (hz : 42708 ≤ cz)
 
 theorem siteNeed_2049_2348 :
     Balanced.siteNeed standardPolicy2 Balanced.defaultRule 2049 2348 = (43007, 42708) := by
-  simp [Balanced.siteNeed, Balanced.defaultRule, defaultPlan_step1_2048, Balanced.planNeed,
-    reserveNeed_standard_2348]
+  simp [Balanced.siteNeed, Balanced.siteNeedOf, Balanced.defaultRule, defaultPlan_step1_2048,
+    Balanced.planNeedOf, reserveNeed_standard_2348]
 
 theorem siteNeed_2348_2050 :
     Balanced.siteNeed standardPolicy2 Balanced.defaultRule 2348 2050 = (42708, 43006) := by
-  simp [Balanced.siteNeed, Balanced.defaultRule, defaultPlan_2348_2050, Balanced.planNeed,
-    reserveNeed_standard_2348]
+  simp [Balanced.siteNeed, Balanced.siteNeedOf, Balanced.defaultRule, defaultPlan_2348_2050,
+    Balanced.planNeedOf, reserveNeed_standard_2348]
 
 theorem siteNeed_2050_2348 :
     Balanced.siteNeed standardPolicy2 Balanced.defaultRule 2050 2348 = (43006, 42708) := by
-  simp [Balanced.siteNeed, Balanced.defaultRule, defaultPlan_2348_2050, Balanced.planNeed,
-    reserveNeed_standard_2348]
+  simp [Balanced.siteNeed, Balanced.siteNeedOf, Balanced.defaultRule, defaultPlan_2348_2050,
+    Balanced.planNeedOf, reserveNeed_standard_2348]
 
 /-- The values of ForShor's live terms the core needs at these widths (from `siteTerms`). -/
 theorem standard_terms_2347 :

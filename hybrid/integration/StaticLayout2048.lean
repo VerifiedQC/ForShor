@@ -85,14 +85,17 @@ def planNeedOf (res : ℕ → ℕ → ℕ × ℕ) : List Balanced.Block → ℕ 
       (max ((b.t - b.w) + (res b.t b.t).1) (planNeedOf res bs t (xw - b.w) zw).1,
        max ((b.t - zw) + (res b.t b.t).2) (planNeedOf res bs t (xw - b.w) zw).2)
 
-theorem planNeed_eq (P : ShorLoweringPolicy) :
-    Balanced.planNeed P = planNeedOf (Policy.reserveNeed P) := by
+theorem planNeedOf_eq (res : ℕ → ℕ → ℕ × ℕ) : Balanced.planNeedOf res = planNeedOf res := by
   funext l
   induction l with
   | nil => funext t xw zw; rfl
   | cons b bs ih =>
     funext t xw zw
-    simp only [Balanced.planNeed, planNeedOf, ih]
+    simp only [Balanced.planNeedOf, planNeedOf, ih]
+
+theorem planNeed_eq (P : ShorLoweringPolicy) :
+    Balanced.planNeed P = planNeedOf (Policy.reserveNeed P) :=
+  planNeedOf_eq _
 
 /-- `Balanced.siteNeed` over a reserve model `res`. -/
 def siteNeedOf (res : ℕ → ℕ → ℕ × ℕ) (R : Balanced.Rule) (wx wz : ℕ) : ℕ × ℕ :=
@@ -109,8 +112,7 @@ def siteNeedOf (res : ℕ → ℕ → ℕ × ℕ) (R : Balanced.Rule) (wx wz : �
 theorem siteNeed_eq (P : ShorLoweringPolicy) (R : Balanced.Rule) :
     Balanced.siteNeed P R = siteNeedOf (Policy.reserveNeed P) R := by
   funext wx wz
-  unfold Balanced.siteNeed siteNeedOf
-  rw [planNeed_eq]
+  simp only [Balanced.siteNeed, Balanced.siteNeedOf, siteNeedOf, planNeedOf_eq]
   split_ifs
   · cases R.plan wx wz <;> rfl
   · cases R.plan wz wx <;> rfl
