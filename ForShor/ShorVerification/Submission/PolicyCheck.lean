@@ -350,8 +350,8 @@ theorem aqft_catalytic_step :
   aqft_catalytic_step_check
 
 theorem aqft_synthesis :
-    _root_.Shor.OptIn.aqftSynthesis _root_.PolicySubmission.resolvedAqftDriver
-      _root_.PolicySubmission.resolvedFullRun = true := by
+    _root_.Shor.OptIn.aqftSynthesis _root_.PolicySubmission.resolvedComparator
+      _root_.PolicySubmission.resolvedAqftDriver _root_.PolicySubmission.resolvedFullRun = true := by
   aqft_synthesis_check
 
 #assert_axioms _root_.PolicySubmission.aqft_catalytic_step

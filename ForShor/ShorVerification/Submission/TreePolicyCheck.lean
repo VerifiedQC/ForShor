@@ -343,8 +343,8 @@ theorem aqft_catalytic_step :
   aqft_catalytic_step_check
 
 theorem aqft_synthesis :
-    _root_.Shor.OptIn.aqftSynthesis _root_.TreePolicySubmission.resolvedAqftDriver
-      _root_.TreePolicySubmission.resolvedFullRun = true := by
+    _root_.Shor.OptIn.aqftSynthesis _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedAqftDriver _root_.TreePolicySubmission.resolvedFullRun = true := by
   aqft_synthesis_check
 
 #assert_axioms _root_.TreePolicySubmission.aqft_catalytic_step

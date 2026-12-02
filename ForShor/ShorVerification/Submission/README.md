@@ -228,7 +228,7 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
 | `aqftExclusive` | a driver with a non-default `submittedPrimitive` |
 | `aqftCatalyticStep` | a driver with a catalytic phase-product step (each divides the synthesis pool by its own rule) |
-| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site |
+| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site, with the scratch comparator (with `.hrsPPHybrid` the driver's cuts and the methods are priced from the one pool) |
 
 ## PhaseTripleProduct policy submissions
 

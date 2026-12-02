@@ -370,10 +370,13 @@ def aqftCatalyticStep (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullR
   (aqftRoles a).isEmpty || !d.anyCatalyticStep
 
 /-- `R:aqft-synthesis`. A synthesis method re-synthesises the run's rotation sites at the run's
-per-rotation budget; the driver's transforms have their own rotation inventory, priced at the
-Ross-Selinger rate inside the driver's own division of the pool. The two are not priced together. -/
-def aqftSynthesis (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) : Bool :=
-  (aqftRoles a).isEmpty || !anySynthesisMethod d
+per-rotation budget; the reference route's driver has its own rotation inventory, priced at the
+Ross-Selinger rate inside the driver's own division of the pool, so the two are not priced together.
+On the HRS-PP-hybrid comparator the driver is a set of cutoffs on the hybrid's own slots, whose
+rotation sites the methods price from the one pool, so a method is admitted beside it. -/
+def aqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (d : _root_.Shor.FullRunDesign) : Bool :=
+  (aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d
 
 open Lean Elab Tactic in
 elab "aqft_parameter_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -401,6 +404,6 @@ elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the driver's transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver."
+  "submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the reference route's driver transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
 
 end Shor.OptIn
