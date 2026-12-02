@@ -13,6 +13,8 @@ import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeFullQubits
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Balanced
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Peak
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BandBridges
+import ForShor.ShorVerification.Implementation.Lowerer.Reference.BalancedFits
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedFitsL
 
 /-!
 # Axiom audit for the abstract-lowerer chain
@@ -149,3 +151,24 @@ open Shor
 #print axioms QubitCount.Rec.orderFindingPeakUSCL_ofPolicy
 #print axioms PhaseProductLowerer.ofPolicy_lowerMBalanced
 #print axioms PhaseProductLowerer.ofPolicy_semiclassical_peak_eq_balanced
+
+-- The sites whose plans fit, through a lowerer (`Reference/BalancedFits.lean`, `QubitCount/Proofs/BalancedFitsL.lean`)
+#print axioms PhaseProductLowerer.Balanced.siteFits_ofPolicy_iff
+#print axioms PhaseProductLowerer.Balanced.fits_ofPolicy_iff
+#print axioms PhaseProductLowerer.Balanced.balanceU_eq
+#print axioms PhaseProductLowerer.Balanced.balanceU_ok
+#print axioms PhaseProductLowerer.Balanced.lowerGate_balanceU
+#print axioms PhaseProductLowerer.Balanced.fitsB_of_planNeed
+#print axioms PhaseProductLowerer.Balanced.siteFits_of_siteNeed
+#print axioms PhaseProductLowerer.Balanced.fits_orderFindingApprox
+#print axioms PhaseProductLowerer.Balanced.coreFits_of_reserve
+#print axioms PhaseProductLowerer.Balanced.reference_fitsL
+#print axioms PhaseProductLowerer.Balanced.reference_fitsL_ofPolicy
+#print axioms QubitCount.siteFitsL_at
+#print axioms QubitCount.coreFitsL_sites
+#print axioms QubitCount.coreFitsL_of_fits_core
+#print axioms QubitCount.coreFitsL_of_fits
+#print axioms QubitCount.reference_coreFitsL
+#print axioms QubitCount.reference_sitesL
+#print axioms QubitCount.orderFindingPeakWithL_eq_U_of_sites
+#print axioms QubitCount.orderFindingPeakSCWith_eq_U_of_sites
