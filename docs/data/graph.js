@@ -528,7 +528,7 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 455,
+   "declCount": 456,
    "fileCount": 25,
    "fsPath": "Framework",
    "kind": "folder",
@@ -1407,57 +1407,62 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 447,
+     "line": 452,
+     "name": "Shor.FullRunDesign.methodsOnly"
+    },
+    {
+     "kind": "def",
+     "line": 460,
      "name": "Shor.FullRunDesign.steps"
     },
     {
      "kind": "def",
-     "line": 452,
+     "line": 465,
      "name": "Shor.FullRunDesign.jsonWithSynthesis"
     },
     {
      "kind": "def",
-     "line": 466,
+     "line": 479,
      "name": "Shor.FullRunDesign.body?"
     },
     {
      "kind": "theorem",
-     "line": 471,
+     "line": 484,
      "name": "Shor.FullRunDesign.jsonWithRotations_eq_json"
     },
     {
      "kind": "theorem",
-     "line": 482,
+     "line": 495,
      "name": "Shor.FullRunDesign.bodyAdmissible_of_qftOnly"
     },
     {
      "kind": "theorem",
-     "line": 490,
+     "line": 503,
      "name": "Shor.FullRunDesign.body?_of_qftOnly"
     },
     {
      "kind": "theorem",
-     "line": 495,
+     "line": 508,
      "name": "Shor.FullRunDesign.multiplier_of_body?_isSome"
     },
     {
      "kind": "theorem",
-     "line": 513,
+     "line": 526,
      "name": "Shor.FullRunDesign.body?_eq_none_of_step2"
     },
     {
      "kind": "theorem",
-     "line": 521,
+     "line": 534,
      "name": "Shor.FullRunDesign.body?_eq_none_of_exponentRotations"
     },
     {
      "kind": "def",
-     "line": 533,
+     "line": 546,
      "name": "Shor.FullRunDesign.exponentOnly"
     },
     {
      "kind": "def",
-     "line": 543,
+     "line": 556,
      "name": "Shor.FullRunDesign.coherentBody?"
     }
    ],
@@ -1468,7 +1473,7 @@ window.GRAPH = {
    ],
    "imports": [],
    "kind": "file",
-   "lines": 546,
+   "lines": 559,
    "name": "FullRunDesign.lean",
    "path": "Framework/FullRunDesign.lean"
   },
