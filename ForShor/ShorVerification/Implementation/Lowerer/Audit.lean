@@ -11,6 +11,8 @@ import ForShor.ShorVerification.Implementation.Lowerer.Balanced
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Reference
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeFullQubits
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Balanced
+import ForShor.ShorVerification.Implementation.Lowerer.Readout.Peak
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BandBridges
 
 /-!
 # Axiom audit for the abstract-lowerer chain
@@ -120,3 +122,30 @@ open Shor
 -- The balanced programs through a lowerer
 #print axioms PhaseProductLowerer.Reference.balancedProgramAt_success
 #print axioms PhaseProductLowerer.Reference.referenceSemiclassicalLowBalanced_success
+
+-- The semiclassical peak through a lowerer (`Readout/Peak.lean`)
+#print axioms PhaseProductLowerer.lowerM_eq_lowerMWith
+#print axioms PhaseProductLowerer.lowerMBalanced_eq_lowerMWith
+#print axioms PhaseProductLowerer.lowersAs_direct
+#print axioms PhaseProductLowerer.lowersAs_balanced
+#print axioms PhaseProductLowerer.round_fact
+#print axioms PhaseProductLowerer.readoutRounds_fact
+#print axioms PhaseProductLowerer.initY1_factSCL
+#print axioms PhaseProductLowerer.circuit_fact
+#print axioms PhaseProductLowerer.semiclassical_peak_eq
+#print axioms PhaseProductLowerer.semiclassical_peak_eq_balanced
+#print axioms PhaseProductLowerer.semiclassical_peak_eq_U
+#print axioms PhaseProductLowerer.ofPolicy_semiclassical_peak_eq
+#print axioms QubitCount.orderFindingPeakSCWith_eq_U
+
+-- The band policy's budgets are the lowerer's (`QubitCount/Proofs/BandBridges.lean`)
+#print axioms QubitCount.Rec.sitePeak_eq_sitePeakOf
+#print axioms QubitCount.Rec.sitePeak_ofPolicy
+#print axioms QubitCount.Rec.orderFindingPeakUL_ofPolicy
+#print axioms QubitCount.Rec.orderFindingPeakL_ofPolicy
+#print axioms QubitCount.Rec.orderFindingPeakBalancedL_ofPolicy
+#print axioms QubitCount.orderFindingPeakSCWith_ofPolicy
+#print axioms QubitCount.orderFindingPeakSCWith_balanced_ofPolicy
+#print axioms QubitCount.Rec.orderFindingPeakUSCL_ofPolicy
+#print axioms PhaseProductLowerer.ofPolicy_lowerMBalanced
+#print axioms PhaseProductLowerer.ofPolicy_semiclassical_peak_eq_balanced
