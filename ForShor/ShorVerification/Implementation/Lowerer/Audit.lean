@@ -14,6 +14,7 @@ import ForShor.ShorVerification.Implementation.Lowerer.Readout.Balanced
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Peak
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BandBridges
 import ForShor.ShorVerification.Implementation.Lowerer.Reference.BalancedFits
+import ForShor.ShorVerification.Implementation.Lowerer.AngleFree
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedFitsL
 
 /-!
@@ -172,3 +173,15 @@ open Shor
 #print axioms QubitCount.reference_sitesL
 #print axioms QubitCount.orderFindingPeakWithL_eq_U_of_sites
 #print axioms QubitCount.orderFindingPeakSCWith_eq_U_of_sites
+
+-- The shape of a lowered phase product does not depend on its angle (`AngleFree.lean`)
+#print axioms AngleFree.eraseAngles_naiveSigned
+#print axioms AngleFree.eraseAngles_naiveCSigned
+#print axioms AngleFree.eraseAngles_policy_lowerSignedPhaseProd
+#print axioms AngleFree.eraseAngles_policy_lowerCSignedPhaseProd
+#print axioms AngleFree.eraseAngles_tree_signedPlanOf
+#print axioms AngleFree.eraseAngles_tree_cSignedPlanOf
+#print axioms PhaseProductLowerer.ofPolicy_angleFree
+#print axioms PhaseProductLowerer.ofTree_angleFree
+#print axioms PhaseProductLowerer.ofForest_angleFree
+#print axioms PhaseProductLowerer.ofPolicy_angleFree_lowerSignedPhaseProd

@@ -306,3 +306,14 @@ resolves them as `PolicyCheck.lean` does and decides the same rules (`OptIn.lean
 messages; `TreePolicyMain.lean` appends the selections to the document in the keys a policy's export uses, and with
 the HRS-PP-hybrid comparator the `hybrid` block, whose census and pools are on the tree's own reserve function
 (`Extensions/HRSHybrid/Block.lean`, `lowererExtension`). Nothing in either file is specific to trees.
+
+Three further facts are proved for every lowerer built from a policy, a tree or a forest of trees, so a
+consumer of the interface need not restrict itself to bands. The semiclassical circuit lowered through a lowerer
+returns to its base set and peaks at its size plus one modular multiplication's peak, plain, balanced, and
+balanced with every site split (`Shor.PhaseProductLowerer.semiclassical_peak_eq`, `…_balanced`, `…_U`,
+`Implementation/Lowerer/Readout/Peak.lean`); at a band policy these are upstream's statements
+(`ofPolicy_semiclassical_peak_eq`). On the balanced reference layout over a lowerer every site fits the default
+rule (`Shor.PhaseProductLowerer.Balanced.reference_fitsL`). And the lowered signed phase product, controlled or
+not, has the same shape whatever its angle (`Shor.PhaseProductLowerer.AngleFree`, instances `ofPolicy_angleFree`,
+`ofTree_angleFree`, `ofForest_angleFree`), so every angle-blind count of it, such as a gate census, does not
+read the angle.
