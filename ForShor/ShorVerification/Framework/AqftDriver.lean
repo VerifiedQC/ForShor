@@ -12,8 +12,8 @@ built: omission and the explicit all-exact value print the same document.
 
 This is a different declaration from the hybrid's own approximate CT (`HybridApproxCT`: a cutoff
 per *slot*, two fixed constructions) and from a family's `QftChoice` (the Python band). Its proofs
-come from forshor-hrs-hybrid (`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`), vendored
-into `Extensions/HRSHybrid/Vendor/DriverProofs/`, built by CI and audited by `scripts/AxiomCheck.lean`:
+are in `hybrid/` (`hybrid/integration/AqftDriver.lean`, `hybrid/integration/AqftReferencePeak.lean`), built by
+CI and audited by `scripts/AxiomCheck.lean`:
 
 * reference core: `aqftLowSpec` (error `2 ε_work + 2 ε_dataCarry + 4 ε_scratch + stepErr 1600 η`,
   forshor_aqft's `core_total_error_1600`), `aqftMeasured_dist` (the measured run), and the peak;

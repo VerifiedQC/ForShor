@@ -21,8 +21,8 @@ Every mutant names the production change it stands for and must be refused by at
 | `m4` | phase gradient without the sign (`+N` for `−N`) | agreement (census is angle-blind) |
 | `m5` | pools one qubit short | agreement (a site falls off `PoolFit`) |
 | `m6` | even modulus (`N = 20`, valuation 2) | refused before any comparison |
-| `m8` | the core body passed through `Balanced.retarget` (P3 balanced, hazard H2) | census only: at `N = 15` the balanced template takes its fallback, so instantiation agrees |
-| `m9` | a comparator member cut silently ignored by the selector (`shapeOf` dropping `wide`/`carry`/`accum`/`low`, or one of them, or putting a cutoff on the wrong member) | `selectionCheck` (the declarations against the emitted census); the templates and the vendored provider would still agree with each other |
+| `m8` | the core body passed through `Balanced.retarget` (P3 balanced) | census only: at `N = 15` the balanced template takes its fallback, so instantiation agrees |
+| `m9` | a comparator member cut silently ignored by the selector (`shapeOf` dropping `wide`/`carry`/`accum`/`low`, or one of them, or putting a cutoff on the wrong member) | `selectionCheck` (the declarations against the emitted census); the templates and the hybrid's provider would still agree with each other |
 | `m10` | a comparator member cut silently ignored by the template (`approx_qft` member call emitted as `qft`) | census (template), agreement |
 | `m11` | a `classic_qft` slot emitted as ApproxQFT's other plan (`leading_qft`) | census (template), agreement |
 | `m12` | `classic_qft` keeping one order too many (`t + 1` for `t`) | agreement (census carries the declared cutoff) |
@@ -63,7 +63,7 @@ def ctx15 (P : ShorLoweringPolicy) : ArithmeticContext :=
 #guard [1, 2, 6].all fun n => okB (checkGradientAt testSubmission (withReference ref exactBalanced true) n 15)
 #guard [exactBalanced, exactPolicy, stacked].all fun sh =>
   okB (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy))
--- Every member-cut sample shape agrees (withCmp; L3's approxCmpCoreWithMid; cmpStackedProvider),
+-- Every member-cut sample shape agrees (withCmp; approxCmpCoreWithMid; cmpStackedProvider),
 -- its pools satisfy CmpApproxSitesFit, and its cuts change the core at `N = 15`
 #guard sampleShapes.memberShapes.all fun sh =>
   (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy)).map (·.membersCut) == .ok true
@@ -148,7 +148,7 @@ def censusMutant (shape : Shape) (onCore : Node → Node) : Bool :=
 #guard !checkMutant exactBalanced (mutantDoc exactBalanced id m4) && censusMutant exactBalanced id
 -- m8: the census refuses a balanced P3. Instantiation alone does not, at `N = 15`: the balanced site
 -- template takes its fallback there (the original `phase_product` call), so the circuits agree; this is
--- why the census is checked against the vendored site list at every width, not only sampled.
+-- why the census is checked against the hybrid's site list at every width, not only sampled.
 #guard !censusMutant exactBalanced m8 && !censusMutant exactPolicy m8
 #guard checkMutant exactBalanced (mutantDoc exactBalanced m8)
 
@@ -203,16 +203,16 @@ its own cutoff and construction, each comparator member its truncated cutoff, an
 
 /-! ## The comparator members at 2048 -/
 
-/-- The fully stacked shape of the hybrid repo's census theorems: balanced, ApproxQFT's plan on `work`
+/-- The fully stacked shape of the hybrid's census theorems: balanced, ApproxQFT's plan on `work`
 at 85, the truncated CT on `data` and on the four `a = 1` members at 85. -/
 def cmpStacked85 : Shape := ⟨true, .leading 85, .approx 85, .leading 85, ⟨some 85, some 85, some 85, some 85⟩, false⟩
 
-/-- The emitter's labels of that shape are the vendored `cmpStackedLabels85`. -/
+/-- The emitter's labels of that shape are the hybrid's `cmpStackedLabels85`. -/
 theorem cmpStacked85_labels : cmpStacked85.labels = cmpStackedLabels85 := by
   funext s
   cases s <;> rfl
 
-/-- **The emitted census of the fully stacked shape is the vendored, kernel-checked table**
+/-- **The emitted census of the fully stacked shape is the kernel-checked table**
 (`Hybrid.cmpStackedCensus_2347`): `approx_qft(85)` at 2049 ×8 (qft2 ×2, cmpCarry ×2, cmpAccum ×4),
 at 2050 ×4 (cmpWide), at 2347 ×2 (cmpLow); `scaled_qft` 2347 ×2 (`a = −M`, exact). -/
 theorem cmpStacked85_census_2347 :
@@ -307,7 +307,7 @@ def flagMembers : Shape := { membersBalanced with step3Flag := true }
 #guard [flagBalanced, flagPolicy, flagStacked, flagMembers].all fun sh => (withReference ref sh true).wellFormed
 #guard [flagBalanced, flagPolicy, flagStacked, flagMembers].all fun sh =>
   okB (hybridRowsCheck testSubmission.policy sh 15 4 8 9 9) && okB (hybridRowsCheck testSubmission.policy sh 143 8 12 9 9)
--- agreement with the vendored `coreForFlag` and the walked census with the vendored `siteListFlag`
+-- agreement with the hybrid's `coreForFlag` and the walked census with the hybrid's `siteListFlag`
 #guard [flagBalanced, flagPolicy, flagStacked].all fun sh =>
   okB (checkCoreAt testSubmission (withReference ref sh true) sh (ctx15 testSubmission.policy))
 #guard (checkCoreAt testSubmission (withReference ref flagMembers true) flagMembers (ctx15 testSubmission.policy)).map
@@ -375,14 +375,14 @@ def classicShape : Shape := ⟨true, .classic 3, .classic 2, .classic 3, {}, fal
 -- the driver's `classic m` reaches the census: `mergeInto` gives `.classic` cuts, `shapeOf` the shape
 #guard shapeOf (_root_.Shor.AqftDriver.mergeInto (some { work := .classic 3, dataCarry := .classic 2 }) none) == classicShape
 
-/-- forshor_aqft's `classic 60` on `work` and `data`: the emitter's labels are the vendored `classicLabels60`. -/
+/-- forshor_aqft's `classic 60` on `work` and `data`: the emitter's labels are the hybrid's `classicLabels60`. -/
 def classic60 : Shape := ⟨true, .classic 60, .classic 60, .classic 60, {}, false⟩
 
 theorem classic60_labels : classic60.labels = classicLabels60 := by
   funext s
   cases s <;> rfl
 
-/-- **The emitted census of `classic 60` is the vendored, kernel-checked table** (`Hybrid.classicCensus_2347`). -/
+/-- **The emitted census of `classic 60` is the kernel-checked table** (`Hybrid.classicCensus_2347`). -/
 theorem classic60_census_2347 :
     tabulate (hybridCallList classic60.labels 2048 2347 0) =
       [((.balancedCPhaseProduct, 2049, 2348), 1), ((.classicQft 60, 2347, 0), 2),

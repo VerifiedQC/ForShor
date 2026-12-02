@@ -189,7 +189,7 @@ The executable refuses any of the three without `--balanced --readout submitted`
 only when they are not the default. `PTPPolicyCheck.lean` refuses all three.
 
 `submittedHybridStep3 := .flagCarry` (opt-in) selects the flag-carry Step 3 of the
-hybrid (forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): two `comparator`
+hybrid (`hybrid/`: `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): two `comparator`
 transforms of width d+2 per Step 3 instead of four, one phase gradient, no helper CNOT; the same qubits.
 It is printed as `submitted_hybrid_step3: "flag_carry"`; omitted or `.borrowedHelper` prints nothing and
 the hybrid is the one built before. `PTPPolicyCheck.lean` refuses it.
@@ -214,10 +214,9 @@ with one division of the pool (both ledgers carved; `aqftNotStacked` refuses a d
 `Hybrid.aqftLowSpec`) **given** forshor_aqft's `ReserveFits`: the role's table (`tableWorkspaceNeed P t width`, both
 sides) fits its register's reserve on the reference layout. Neither this repository nor the pricer checks that
 premise; a submission that violates it is still built and priced. (The premise is width-only:
-`Hybrid.AqftPeak.reserveFits_arith_iff`.) The driver's theorems come from forshor-hrs-hybrid
-(`integration/AqftDriver.lean`, `integration/AqftReferencePeak.lean`, `integration/AqftArithScratch.lean`) and are
-vendored with their proofs (`Extensions/HRSHybrid/Vendor/DriverProofs/`): CI builds them, and
-`scripts/AxiomCheck.lean` checks that each one depends only on `propext`, `Classical.choice` and `Quot.sound`.
+`Hybrid.AqftPeak.reserveFits_arith_iff`.) The driver's theorems are in `hybrid/` (`hybrid/integration/AqftDriver.lean`,
+`AqftReferencePeak.lean`, `AqftArithScratch.lean`): CI builds them, and `scripts/AxiomCheck.lean` checks that each one
+depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 | Rule | Refuses |
 |---|---|

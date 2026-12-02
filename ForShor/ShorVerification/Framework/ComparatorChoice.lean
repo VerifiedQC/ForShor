@@ -149,7 +149,7 @@ end ScaledCatalyticRoute
 /-- How the HRS-PP-hybrid's Step 3 compares and subtracts `N` (an opt-in
 declaration). The default `borrowedHelper` is the hybrid as built (comparison on `dataCarry ++ [helper]`
 by compute–copy–uncompute, four `comparator` transforms of width d+2); `flagCarry` is the flag-carry
-Step 3 (forshor-hrs-hybrid `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): constant translation
+Step 3 (`hybrid/`: `Hybrid.Step3.step3FlagG`, `SiteProvider.coreForFlag`): constant translation
 by `−N` on `dataCarry ++ [flag]`, the `+N` translation controlled by the flag, `X flag`; two `comparator`
 transforms of width d+2, one phase gradient, no CNOT. Meaningful only with `.hrsPPHybrid`. -/
 inductive HybridStep3 where

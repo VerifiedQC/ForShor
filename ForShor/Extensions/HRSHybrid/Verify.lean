@@ -2,13 +2,13 @@ import ForShor.Extensions.HRSHybrid.Census
 import ForShor.Emit.Reflect.PolicyReadout
 
 /-!
-# Agreement of the hybrid templates with the vendored constructions, at sampled widths
+# Agreement of the hybrid templates with the hybrid's constructions, at sampled widths
 
 The same evaluation tier as ForShor's own (`Reflect/PolicyVerify.lean`, `Balanced/Verify.lean`,
 `Reflect/PolicyReadout.lean`): `instantiate` the document at concrete registers and compare it with the
 real term by `lowGateAgrees` (leaf-token streams, up to `;;` associativity and `id`). The real terms are
-the **vendored** hybrid definitions (`Vendor/`, byte-identical excerpts of forshor-hrs-hybrid, whose
-theorems certify them; `tools/crosscheck_vendor.py`):
+the hybrid's own definitions (the modules under `hybrid/`, imported directly; their theorems are built
+and axiom-checked from the same tree):
 
 * transforms, at a width ladder and on pools sized for the policy: ForShor's `qft` = `Hybrid.scaledCT
   (policyMiddle P pl) 1` (lemma 10) = `lowerQFTPlan (Policy.qftPlan …)`; `scaled_qft` = `scaledCT pm (−M)`
@@ -19,10 +19,10 @@ theorems certify them; `tools/crosscheck_vendor.py`):
   on ForShor's reference layout: `hybrid_core` = `SiteProvider.coreFor` of the shape's provider
   (`policyProvider` / `balancedProvider P defaultRule`, `withQFT`, and `withCmp` with
   `approxCTWith (policyMiddle P pl) t` at each cut comparator member), and also
-  `= hybridCoreWithFor` / `approxHybridCoreWithFor` / L3's `approxCmpCoreWithMid` (policy provider) and
+  `= hybridCoreWithFor` / `approxHybridCoreWithFor` / `approxCmpCoreWithMid` (policy provider) and
   `= stackedProvider` / `cmpStackedProvider` (balanced, ApproxQFT `work`, approximate `data`) where the
-  shape is one of those; with cut members the pools satisfy L3's premise `CmpApproxSitesFit`, and the
-  cut must change the core somewhere (non-vacuity); the walked census = the vendored `siteList` of the
+  shape is one of those; with cut members the pools satisfy the premise `CmpApproxSitesFit`, and the
+  cut must change the core somewhere (non-vacuity); the walked census = the hybrid's `siteList` of the
   same context (slot, template, widths, executed direction);
 * the entries: the measured schedule with `hybrid_round` = `Hybrid.measuredCircuit` of the cores, and
   `shor_hybrid` = `Hybrid.coherentCircuit` of the cores with ForShor's lowered exponent IQFT.
@@ -129,7 +129,7 @@ def memberSlot (P : ShorLoweringPolicy) (pl : PolicyPools) (exact : QFTSlot) : O
   | none => exact
   | some t => approxCTWith (policyMiddle P pl) t
 
-/-- The vendored provider of a shape: the base provider, `withQFT` on the `work`/`data` slots, and,
+/-- The hybrid's provider of a shape: the base provider, `withQFT` on the `work`/`data` slots, and,
 when a comparator member is cut, `withCmp` (each uncut member keeps the base provider's slot; the
 `a = −M` member is never replaced). -/
 def provider (shape : Shape) (P : ShorLoweringPolicy) (pl : PolicyPools) {ctx : ArithmeticContext}
@@ -239,7 +239,7 @@ structure CoreSetup (P : ShorLoweringPolicy) (ctx : ArithmeticContext) where
 def coreSetup (P : ShorLoweringPolicy) (shape : Shape) (ctx : ArithmeticContext) (slack : ℕ := 0) :
     Except String (CoreSetup P ctx) := do
   if valuation ctx != 0 then
-    throw s!"even modulus N = {ctx.N}: the hybrid templates are emitted for odd moduli only (hazard H1)"
+    throw s!"even modulus N = {ctx.N}: the hybrid templates are emitted for odd moduli only"
   let (nx, nz) := poolNeed P shape ctx.data.width ctx.work.width
   let (nx, nz) := (nx + slack, nz + slack)
   let pl ← contextPools ctx nx nz
@@ -291,7 +291,7 @@ def transformEnv (s : ShorPolicySubmission) (r : Reg) (pl : PolicyPools) (extra 
     coeff := policyCoeffDispatch s }
 
 def agree (what : String) (g real : LowGate) : Except String Unit :=
-  if lowGateAgrees g real then .ok () else .error s!"{what}: instantiate disagrees with the vendored term"
+  if lowGateAgrees g real then .ok () else .error s!"{what}: instantiate disagrees with the hybrid's term"
 
 /-- `qft` (lemma 10), `scaled_qft` (lemma 10s) and `approx_qft`/`leading_qft` at one width. -/
 def checkTransformsAt (s : ShorPolicySubmission) (doc : Doc) (w : ℕ) (Ms cuts : List ℕ) :
@@ -322,7 +322,7 @@ def checkTransformsAt (s : ShorPolicySubmission) (doc : Doc) (w : ℕ) (Ms cuts 
       let g ← instantiate doc classicName (transformEnv s r pl [("t", t)]) fuel
       agree s!"classic_qft w={w} t={t}" g (lowerPlan (truncPlan r t))
       n := n + 1
-  -- the width-level split families are the vendored ones
+  -- the width-level split families are the hybrid's
   if (ctSplits (Reg.interval 0 w)).map (fun p => (regSize p.1, regSize p.2)) != splitWidths w then
     throw s!"ctSplits widths at w={w}"
   for t in cuts do
@@ -351,8 +351,8 @@ structure CoreCheck where
   membersCut : Bool := false
   deriving BEq, DecidableEq, Repr
 
-/-- The core at one context: `hybrid_core` against the vendored provider's `coreFor`, and the walked
-census against the vendored `siteList` of the same context. -/
+/-- The core at one context: `hybrid_core` against the hybrid's provider's `coreFor`, and the walked
+census against the hybrid's `siteList` of the same context. -/
 def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : ArithmeticContext)
     (slack : ℕ := 0) : Except String CoreCheck := do
   let P := s.policy
@@ -360,7 +360,7 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
   let real := coreOf shape (provider shape P su.pl su.roots) ctx su.layout
   let g ← instantiate doc coreName (coreEnv s ctx su.pX su.pZ) fuel
   agree s!"hybrid_core N={ctx.N} {shape.name}" g real
-  -- the integration-level definitions of the same cores (by `rfl` or proved equal in the hybrid repo)
+  -- the integration-level definitions of the same cores (by `rfl` or proved equal under `hybrid/`)
   let c := shape.cmp
   if shape.step3Flag then pure ()
   else if !shape.balanced then
@@ -370,7 +370,7 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
     | .approx t1, .approx t2, .approx t5, none, none, none, none =>
         agree "approxHybridCoreWithFor" real (approxHybridCoreWithFor P ctx su.layout su.pl su.roots t1 t2 t5)
     | .approx t1, .approx t2, .approx t5, some tW, some tD, some tA, some tL =>
-        agree "approxCmpCoreWithMid (L3)" real
+        agree "approxCmpCoreWithMid" real
           (approxCmpCoreWithMid ctx su.layout su.roots (policyMiddle P su.pl) t1 t2 t5 tW tD tA tL)
     | _, _, _, _, _, _, _ => pure ()
   else
@@ -382,14 +382,14 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
         agree "cmpStackedProvider" real
           ((cmpStackedProvider P Balanced.defaultRule su.pl su.roots t1 t2 t5 tW tD tA tL).coreFor ctx su.layout)
     | _, _, _, _, _, _, _ => pure ()
-  -- cut members: L3's pool premise holds on these pools (an uncut member at a cutoff above every
+  -- cut members: the pool premise `CmpApproxSitesFit` holds on these pools (an uncut member at a cutoff above every
   -- width, where `approxSplits` is the exact split family)
   if c.any then
     let big := ctx.data.width + ctx.work.width + 2
     if !decide (CmpApproxSitesFit P ctx su.pl (c.wide.getD big) (c.carry.getD big) (c.accum.getD big)
         (c.low.getD big)) then
       throw s!"pools ({su.pX}, {su.pZ}) do not satisfy CmpApproxSitesFit for {shape.name}"
-  -- census: the walk at this context's widths is the vendored site list, with directions
+  -- census: the walk at this context's widths is the hybrid's site list, with directions
   let wk ← walkCore P shape ctx.N ctx.data.width ctx.work.width su.pX su.pZ
   let entries := siteListOf shape (provider shape P su.pl su.roots) shape.labels ctx
   if wk.sites.length != entries.length then throw "census: site count differs from siteList"
@@ -415,7 +415,7 @@ def agreesM : MLowGate → MLowGate → Bool
 
 /-- The measured circuit at a reference instance: the schedule `forshor.readout-loop/v1` expanded with
 `hybrid_round` (`H c ;; multiply ;; ffPhase c j ;; H c ;; measureReset c`) against
-`Hybrid.measuredCircuit` of the vendored cores of the rounds. -/
+`Hybrid.measuredCircuit` of the hybrid's cores of the rounds. -/
 def checkMeasuredAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
     (inst : ShorOrderFindingInstance) (m : ℕ) : Except String Unit := do
   let P := s.policy
@@ -449,7 +449,7 @@ def checkMeasuredAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
     throw s!"measured hybrid circuit disagrees at N={inst.N}, m={m}"
 
 /-- The coherent circuit at a reference instance: `shor_hybrid` against `Hybrid.coherentCircuit` of the
-vendored cores (control `x[e]`, multiplier `a^(2^e) mod N`) with ForShor's lowered exponent IQFT. -/
+cores (control `x[e]`, multiplier `a^(2^e) mod N`) with ForShor's lowered exponent IQFT. -/
 def checkCoherentAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
     (inst : ShorOrderFindingInstance) (m : ℕ) : Except String Unit := do
   let P := s.policy
@@ -485,7 +485,7 @@ exact CT, both with cutoffs `(1, 2, 1)` (truncation engaged at every width), the
 ApproxQFT's plan on `work` and the hybrid's truncation on `data` (the stacked instance), and a cutoff
 above `⌈w/2⌉` (15c: equal to the exact core); and the comparator members cut at cutoffs small
 enough to truncate at the reference instances: on the balanced provider alone, on the policy provider
-with every slot cut (L3's `approxCmpCoreWithMid`), and on the stacked instance (`cmpStackedProvider`). -/
+with every slot cut (`approxCmpCoreWithMid`), and on the stacked instance (`cmpStackedProvider`). -/
 def sampleShapes : List Shape :=
   [⟨false, .exact, .exact, .exact, {}, false⟩, ⟨true, .exact, .exact, .exact, {}, false⟩,
    ⟨false, .approx 1, .approx 2, .approx 1, {}, false⟩, ⟨true, .approx 1, .approx 2, .approx 1, {}, false⟩,
