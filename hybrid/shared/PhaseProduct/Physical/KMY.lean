@@ -15,14 +15,17 @@ def value (w : List Q) (s : Bits Q) : ℚ := match w with
   | [] => 0
   | i :: l => bitVal (s i) + 2 * value l s
 
+omit [DecidableEq Q] in
 @[simp] theorem value_single (i : Q) (s : Bits Q) : value [i] s = bitVal (s i) := by simp [value]
 
+omit [DecidableEq Q] in
 theorem value_append (w v : List Q) (s : Bits Q) :
     value (w++v) s = value w s + (2:ℚ)^w.length * value v s := by
   induction w with
   | nil => simp [value]
   | cons i w ih => simp only [List.cons_append,List.length_cons,value,ih,pow_succ]; ring
 
+omit [DecidableEq Q] in
 theorem value_sum (w : List Q) (s : Bits Q) :
     value w s = ∑ i : Fin w.length, 2^i.val * bitVal (s (w.get i)) := by
   induction w with
@@ -38,12 +41,14 @@ theorem value_sum (w : List Q) (s : Bits Q) :
     change 2 * ((2:ℚ)^i.val * bitVal (s (qs.get i))) = (2^i.val * 2) * bitVal (s (qs.get i))
     ring
 
+omit [DecidableEq Q] in
 theorem value_word (f : Q × Q → Q) (p : Cells Q) (s : Bits Q) :
     value (p.map f) s = word f s p := by
   induction p with
   | nil => rfl
   | cons a p ih => simp [value,word,bitVal,bit,ih]
 
+omit [DecidableEq Q] in
 theorem value_agree (w : List Q) (s u : Bits Q) (h : ∀ q ∈ w, s q = u q) :
     value w s = value w u := by
   induction w with
@@ -56,6 +61,7 @@ def product (k : Option Q) (x z : List Q) (t : ℚ) : Circuit Q :=
 def Apart (k : Option Q) (x z : List Q) := (∀ a ∈ x, ∀ b ∈ z, a ≠ b) ∧
   (∀ c ∈ k, (∀ a ∈ x, c ≠ a) ∧ (∀ b ∈ z, c ≠ b))
 
+omit [DecidableEq Q] in
 private theorem to_gridApart {k : Option Q} {x z : List Q} (h : Apart k x z) :
     GridApart k x.get z.get := by
   exact ⟨fun i j => h.1 _ (List.get_mem ..) _ (List.get_mem ..),
@@ -118,14 +124,17 @@ structure Legal (k : Option Q) (d : Q) (x z : Cells Q) : Prop where
   controlX : ∀ q ∈ k, q ∉ addr x
   controlZ : ∀ q ∈ k, q ∉ addr z
 
+omit [DecidableEq Q] in
 theorem src_addr (p : Cells Q) {q : Q} (hq : q ∈ src p) : q ∈ addr p := by
   obtain ⟨⟨a,b⟩,hm,rfl⟩ := List.mem_map.mp hq
   exact ⟨a,b,hm,Or.inl rfl⟩
 
+omit [DecidableEq Q] in
 theorem dst_addr (p : Cells Q) {q : Q} (hq : q ∈ dst p) : q ∈ addr p := by
   obtain ⟨⟨a,b⟩,hm,rfl⟩ := List.mem_map.mp hq
   exact ⟨a,b,hm,Or.inr rfl⟩
 
+omit [DecidableEq Q] in
 theorem tip_mem (d : Q) (p : Cells Q) : tip d p = d ∨ tip d p ∈ addr p := by
   induction p generalizing d with
   | nil => exact Or.inl rfl
@@ -133,6 +142,7 @@ theorem tip_mem (d : Q) (p : Cells Q) : tip d p = d ∨ tip d p ∈ addr p := by
     rcases k with ⟨a,b⟩
     rcases ih a with h|h <;> simp [tip,h]
 
+omit [DecidableEq Q] in
 theorem apart_of_sets {k : Option Q} {u v : List Q} {A B : Set Q}
     (hu : ∀ q ∈ u, q ∈ A) (hv : ∀ q ∈ v, q ∈ B) (hab : ∀ q ∈ A, q ∉ B)
     (hka : ∀ q ∈ k, q ∉ A) (hkb : ∀ q ∈ k, q ∉ B) : Apart k u v := by
@@ -140,6 +150,7 @@ theorem apart_of_sets {k : Option Q} {u v : List Q} {A B : Set Q}
     fun c hc => ⟨fun a ha e => hka c hc (e ▸ hu a ha),
                  fun b hb e => hkb c hc (e ▸ hv b hb)⟩⟩
 
+omit [DecidableEq Q] in
 theorem bit_apart {k : Option Q} {a : Q} {z : Cells Q} {w : List Q}
     (h : a ∉ addr z) (hka : ∀ c ∈ k, c ≠ a) (hkz : ∀ c ∈ k, c ∉ addr z)
     (hw : ∀ q ∈ w, q ∈ addr z) : Apart k [a] w := by
@@ -158,9 +169,11 @@ theorem run_against {k : Option Q} {d : Q} {z : Cells Q}
   congr 1
   ring
 
+omit [DecidableEq Q] in
 private theorem enable_congr {k : Option Q} {s v : Bits Q} (h : ∀ i ∈ k, s i = v i) :
     enableBit k s = enableBit k v := by cases k <;> simp [enableBit,h]
 
+omit [DecidableEq Q] in
 private theorem total_agree (p : Cells Q) {s v : Bits Q} (h : ∀ q ∈ addr p, s q = v q) :
     total p s = total p v := by
   rw [total,value_agree _ _ _ (fun q hq => h q (src_addr p hq)),
@@ -270,6 +283,7 @@ theorem run_node {k : Option Q} {x z : Cells Q} {t : ℚ} {infinity one : Circui
 
 def Safe (p : Circuit Q) (A : Set Q) := Valid p ∧ Supported p A
 
+omit [DecidableEq Q] in
 theorem safe_join {A : Set Q} {p q : Circuit Q} (hp : Safe p A) (hq : Safe q A) : Safe (p++q) A := by
   constructor <;> intro g hg <;> rcases List.mem_append.mp hg with hg|hg
   · exact hp.1 _ hg
@@ -277,6 +291,7 @@ theorem safe_join {A : Set Q} {p q : Circuit Q} (hp : Safe p A) (hq : Safe q A) 
   · exact hp.2 _ hg
   · exact hq.2 _ hg
 
+omit [DecidableEq Q] in
 theorem safe_inv {A : Set Q} {p : Circuit Q} (hp : Safe p A) : Safe (inverse p) A := by
   refine ⟨inverse_valid hp.1,?_⟩
   intro g hg
@@ -285,15 +300,18 @@ theorem safe_inv {A : Set Q} {p : Circuit Q} (hp : Safe p A) : Safe (inverse p) 
   have H := hp.2 u hu
   cases u <;> exact H
 
+omit [DecidableEq Q] in
 theorem safe_wrap {A : Set Q} {p q : Circuit Q} (hp : Safe p A) (hq : Safe q A) : Safe (wrap p q) A :=
   safe_join hp (safe_join hq (safe_inv hp))
 
+omit [DecidableEq Q] in
 theorem safe_product {A : Set Q} {k : Option Q} {x z : List Q} (h : Apart k x z)
     (hk : ∀ c ∈ k, c ∈ A) (hx : ∀ q ∈ x, q ∈ A) (hz : ∀ q ∈ z, q ∈ A) (t : ℚ) :
     Safe (product k x z t) A :=
   ⟨phaseGrid_valid (to_gridApart h) _, phaseGrid_supported _ _ _ _ _ hk
     (fun _ => hx _ (List.get_mem ..)) (fun _ => hz _ (List.get_mem ..))⟩
 
+omit [DecidableEq Q] in
 theorem safe_against {k : Option Q} {d : Q} {z : Cells Q} {A : Set Q}
     (h : d ∉ addr z) (hkd : ∀ c ∈ k, c ≠ d) (hkz : ∀ c ∈ k, c ∉ addr z)
     (hk : ∀ c ∈ k, c ∈ A) (hd : d ∈ A) (hz : addr z ⊆ A) (t : ℚ) :
@@ -304,6 +322,7 @@ theorem safe_against {k : Option Q} {d : Q} {z : Cells Q} {A : Set Q}
     (safe_product (bit_apart h hkd hkz (fun _ hq => dst_addr z hq)) hk held
       (fun _ hq => hz (dst_addr z hq)) t)
 
+omit [DecidableEq Q] in
 theorem safe_dirty {k : Option Q} {d : Q} {x z : Cells Q} {A : Set Q} (h : Legal k d x z)
     (hk : ∀ c ∈ k, c ∈ A) (hd : d ∈ A) (hx : addr x ⊆ A) (hz : addr z ⊆ A) (t : ℚ) :
     Safe (dirty k d x z t) A := by
@@ -339,6 +358,7 @@ theorem safe_dirty {k : Option Q} {d : Q} {x z : Cells Q} {A : Set Q} (h : Legal
         (safe_wrap uz (safe_join (safe_product av hk (by simpa using tv z hz) xd (t*radix z))
           (safe_wrap dz (safe_product axz hk xd zd t))))))))
 
+omit [DecidableEq Q] in
 theorem safe_reuse {k : Option Q} {d e : Q} {x z : Cells Q} {A : Set Q} (h : Legal k d x z)
     (he : e ∉ addr z) (hke : ∀ c ∈ k, c ≠ e) (hk : ∀ c ∈ k, c ∈ A)
     (hd : d ∈ A) (heA : e ∈ A) (hx : addr x ⊆ A) (hz : addr z ⊆ A) (t : ℚ) :
@@ -346,6 +366,7 @@ theorem safe_reuse {k : Option Q} {d e : Q} {x z : Cells Q} {A : Set Q} (h : Leg
   safe_join (safe_against h.zDirty h.controlDirty h.controlZ hk hd hz _)
     (safe_join (safe_against he hke h.controlZ hk heA hz _) (safe_dirty h hk hd hx hz t))
 
+omit [DecidableEq Q] in
 theorem safe_node {k : Option Q} {x z : Cells Q} {t : ℚ} {infinity one : Circuit Q}
     {A : Set Q} (h0 : Apart k (src x) (src z)) (hk : ∀ c ∈ k, c ∈ A)
     (hx : addr x ⊆ A) (hz : addr z ⊆ A) (hi : Safe infinity A) (ho : Safe one A) :
@@ -363,6 +384,7 @@ def internalNode (k : Option Q) (d e : Q) (x z : Cells Q) (t : ℚ) : Circuit Q 
   node k full z t (product k (dst full) (dst z) ((radix full^2-radix full)*t))
     (reuse k d e x z (radix full*t))
 
+omit [DecidableEq Q] in
 theorem paired_apart {k : Option Q} {d : Q} {x z : Cells Q} (h : Legal k d x z) :
     Apart k (src x) (src z) ∧ Apart k (dst x) (dst z) :=
   ⟨apart_of_sets (fun _ hq => src_addr x hq) (fun _ hq => src_addr z hq)
@@ -376,6 +398,7 @@ theorem run_externalNode {k : Option Q} {d : Q} {x z : Cells Q}
       (s,t*enableBit k s*value (src x ++ dst x) s*value (src z ++ dst z) s) :=
   run_node (paired_apart h).1 hle (run_product (paired_apart h).2 _) (run_dirty h _) s
 
+omit [DecidableEq Q] in
 theorem safe_externalNode {k : Option Q} {d : Q} {x z : Cells Q} {A : Set Q}
     (h : Legal k d x z) (hk : ∀ c ∈ k, c ∈ A) (hd : d ∈ A)
     (hx : addr x ⊆ A) (hz : addr z ⊆ A) (t : ℚ) : Safe (externalNode k d x z t) A :=
@@ -434,11 +457,13 @@ theorem safe_internalNode {k : Option Q} {d e : Q} {x z : Cells Q} {A : Set Q}
 /-- Boolean writes exclude phase targets, as specified by the borrow authority. -/
 def WritesWithin (p : Circuit Q) (A : Set Q) := ∀ g ∈ p, g.writes ⊆ A
 
+omit [DecidableEq Q] in
 theorem writes_of_support {A : Set Q} {p : Circuit Q} (h : Supported p A) : WritesWithin p A := by
   intro g hg q hq
   apply h g hg
   cases g <;> simp_all [Gate.writes,Gate.address]
 
+omit [DecidableEq Q] in
 theorem writes_product (k : Option Q) (x z : List Q) (t : ℚ) (A : Set Q)
     (hx : ∀ q ∈ x, q ∈ A) (hz : ∀ q ∈ z, q ∈ A) : WritesWithin (product k x z t) A := by
   apply sequence_all
@@ -452,9 +477,11 @@ theorem writes_product (k : Option Q) (x z : List Q) (t : ℚ) (A : Set Q)
   cases k <;> simp [cell,triplePhase,controlledPhase] at hg <;>
     rcases hg with h|hg <;> repeat' first | subst g; simp [Gate.writes,hi,hj] | rcases hg with h|hg
 
+omit [DecidableEq Q] in
 theorem writes_join {p q : Circuit Q} {A : Set Q} (hp : WritesWithin p A) (hq : WritesWithin q A) :
     WritesWithin (p++q) A := fun g hg => (List.mem_append.mp hg).elim (hp g) (hq g)
 
+omit [DecidableEq Q] in
 theorem writes_wrap {p q : Circuit Q} {A : Set Q} (hp : WritesWithin p A) (hq : WritesWithin q A) :
     WritesWithin (wrap p q) A := by
   refine writes_join hp (writes_join hq ?_)
@@ -464,11 +491,13 @@ theorem writes_wrap {p q : Circuit Q} {A : Set Q} (hp : WritesWithin p A) (hq : 
   have H := hp u hu
   cases u <;> exact H
 
+omit [DecidableEq Q] in
 theorem writes_against (k : Option Q) (d : Q) (z : Cells Q) (t : ℚ) {A : Set Q}
     (hd : d ∈ A) (hz : addr z ⊆ A) : WritesWithin (against k d z t) A :=
   writes_join (writes_product k _ _ t A (by simpa using hd) (fun _ hq => hz (src_addr z hq)))
     (writes_product k _ _ t A (by simpa using hd) (fun _ hq => hz (dst_addr z hq)))
 
+omit [DecidableEq Q] in
 theorem writes_dirty (k : Option Q) (d : Q) (x z : Cells Q) (t : ℚ) {A : Set Q}
     (hd : d ∈ A) (hx : addr x ⊆ A) (hz : addr z ⊆ A) : WritesWithin (dirty k d x z t) A := by
   have tv (p : Cells Q) (hp : addr p ⊆ A) : tip d p ∈ A := by
@@ -485,18 +514,21 @@ theorem writes_dirty (k : Option Q) (d : Q) (x z : Cells Q) (t : ℚ) {A : Set Q
         (writes_wrap (writes_of_support uz) (writes_join (writes_product k _ _ _ A (by simpa using tv z hz) xd)
           (writes_wrap (writes_of_support dz) (writes_product k _ _ _ A xd zd))))))))
 
+omit [DecidableEq Q] in
 theorem writes_reuse (k : Option Q) (d e : Q) (x z : Cells Q) (t : ℚ) {A : Set Q}
     (hd : d ∈ A) (he : e ∈ A) (hx : addr x ⊆ A) (hz : addr z ⊆ A) :
     WritesWithin (reuse k d e x z t) A :=
   writes_join (writes_against _ _ _ _ hd hz)
     (writes_join (writes_against _ _ _ _ he hz) (writes_dirty _ _ _ _ _ hd hx hz))
 
+omit [DecidableEq Q] in
 theorem writes_node (k : Option Q) (x z : Cells Q) (t : ℚ) {i o : Circuit Q} {A : Set Q}
     (hx : addr x ⊆ A) (hz : addr z ⊆ A) (hi : WritesWithin i A) (ho : WritesWithin o A) :
     WritesWithin (node k x z t i o) A :=
   writes_join (writes_product _ _ _ _ A (fun _ hq => hx (src_addr x hq))
     (fun _ hq => hz (src_addr z hq))) (writes_join hi ho)
 
+omit [DecidableEq Q] in
 theorem writes_externalNode (k : Option Q) (d : Q) (x z : Cells Q) (t : ℚ) {A : Set Q}
     (hd : d ∈ A) (hx : addr x ⊆ A) (hz : addr z ⊆ A) :
     WritesWithin (externalNode k d x z t) A :=
@@ -510,6 +542,7 @@ theorem writes_internalNode (k : Option Q) (d e : Q) (x z : Cells Q) (t : ℚ) {
     (writes_reuse k d e x z _ (hx (addr_snoc.mpr (Or.inr (Or.inl rfl))))
       (hx (addr_snoc.mpr (Or.inr (Or.inr rfl)))) (fun _ hq => hx (addr_snoc.mpr (Or.inl hq))) hz)
 
+omit [DecidableEq Q] in
 theorem permitted_of_bounds {p : Circuit Q} {e : Authority Q} {W : Set Q}
     (h : Safe p e.access) (hw : WritesWithin p W) (hc : ∀ q ∈ W, q ∉ e.controls) :
     ∀ g ∈ p, Permitted e g := fun g hg =>
@@ -519,6 +552,7 @@ theorem permitted_of_bounds {p : Circuit Q} {e : Authority Q} {W : Set Q}
 def logicalBits (l : Layout Q) (v : Logical l) : Bits Q := fun q =>
   if h : l q = .data ∨ l q = .control then v ⟨q,h⟩ else false
 
+omit [DecidableEq Q] in
 theorem logicalBits_at (l : Layout Q) (s : Bits Q) {q : Q} (h : l q = .data ∨ l q = .control) :
     logicalBits l (toLogical l s) q = s q := by simp [logicalBits,toLogical,h]
 
@@ -557,21 +591,24 @@ def slotInput (k : Option Q) (x z : List Q) (t : ℚ) (s : Bits Q) :
     Input (unsignedSlot k x z t) :=
   ⟨fun i => s (x.get i), fun j => s (z.get j), k.elim true s⟩
 
+omit [DecidableEq Q] in
 theorem value_decode (w : List Q) (s : Bits Q) :
     value w s = (decode ⟨w.length,false⟩ (fun i => s (w.get i)) : ℚ) := by
   rw [value_sum]
-  simp only [decode,weight,Bool.false_and,Bool.false_eq_true,if_false]
+  simp only [decode,weight,Bool.false_and,Bool.false_eq_true,ite_false]
   push_cast
   apply Finset.sum_congr rfl
   intro i _
   cases s (w.get i) <;> simp [bitVal,digit]
 
+omit [DecidableEq Q] in
 theorem enable_enabled (k : Option Q) (x z : List Q) (t : ℚ) (s : Bits Q) :
     enableBit k s = enabled (unsignedSlot k x z t) (slotInput k x z t s) := by
   cases k with
   | none => simp [enableBit,enabled,unsignedSlot,slotInput]
   | some c => cases hs : s c <;> simp [enableBit,enabled,unsignedSlot,slotInput,bitVal,hs]
 
+omit [DecidableEq Q] in
 theorem slot_eq (k : Option Q) (x z : List Q) (t : ℚ) (s : Bits Q) :
     t * enableBit k s * value x s * value z s =
       spec (unsignedSlot k x z t) (slotInput k x z t s) := by

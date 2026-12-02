@@ -42,7 +42,7 @@ theorem PreparedScope.permitted {e : Authority Q} (r : PreparedScope e)
   apply r.binding.confined q
   by_cases hp : q ∈ r.prepared
   · simp [r.clean q hp]
-  · simpa only [Authority.access, Set.mem_setOf_eq, PreparedScope.authority, if_neg hp]
+  · simpa only [Authority.access, Set.mem_ofPred_eq, PreparedScope.authority, ite_eq_right hp]
       using h.2.1 hq
 
 /-- At the root, the supplied admission is the incoming binding. Entering a
@@ -72,7 +72,7 @@ theorem RootPreparedScope.permitted {e : Authority Q} (r : RootPreparedScope e)
   intro q hq
   by_cases hp : q ∈ r.prepared
   · simp [Authority.access, r.clean q hp]
-  · simpa only [Authority.access, Set.mem_setOf_eq, RootPreparedScope.authority, if_neg hp]
+  · simpa only [Authority.access, Set.mem_ofPred_eq, RootPreparedScope.authority, ite_eq_right hp]
       using h.2.1 hq
 
 /-- Gate-level programs retain occurrence identity, ordered operand views and each

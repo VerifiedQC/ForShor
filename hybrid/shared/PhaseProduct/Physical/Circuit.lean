@@ -83,11 +83,15 @@ theorem Gate.angle_inv (g : Gate Q) (s : Bits Q) :
 
 def inverse (p : Circuit Q) : Circuit Q := p.reverse.map Gate.inv
 
+omit [DecidableEq Q] in
 @[simp] theorem inverse_cons (g : Gate Q) (p : Circuit Q) :
     inverse (g :: p) = inverse p ++ [g.inv] := by simp [inverse]
+omit [DecidableEq Q] in
 @[simp] theorem Gate.inv_inv (g : Gate Q) : g.inv.inv = g := by cases g <;> simp [Gate.inv]
+omit [DecidableEq Q] in
 @[simp] theorem inverse_inverse (p : Circuit Q) : inverse (inverse p) = p := by
   simp [inverse, List.map_reverse, List.map_map, Function.comp_def]
+omit [DecidableEq Q] in
 theorem inverse_valid {p : Circuit Q} (h : Valid p) : Valid (inverse p) := by
   intro g hg
   simp only [inverse, List.mem_map, List.mem_reverse] at hg

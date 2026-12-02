@@ -141,7 +141,7 @@ theorem scratchFor_primOnly (m : NegationMethod) (g : LowGate) (h : g.primOnly =
   LowGate.cleanAnc_primOnly _ (shorModel_radixReverse_cleanAnc m) g h
 
 theorem scratch_primOnly (g : LowGate) (h : g.primOnly = true) : QubitCount.scratch g = 0 :=
-  LowGate.cleanAnc_primOnly _ (fun r m => rfl) g h
+  LowGate.cleanAnc_primOnly _ (fun _r _m => rfl) g h
 
 /-- **ForShor's peak of a primitive-only gate (default `oneQubit` model): the live union.** -/
 theorem LowGate.peakQubits_primOnly (g : LowGate) (h : g.primOnly = true) (L : Finset ℕ) :

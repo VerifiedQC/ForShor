@@ -26,8 +26,10 @@ def tip (c : Q) : Cells Q → Q
 
 def addr (p : Cells Q) : Set Q := {q | ∃ a b, (a,b) ∈ p ∧ (q = a ∨ q = b)}
 
+omit [DecidableEq Q] in
 @[simp] theorem addr_nil : addr ([] : Cells Q) = ∅ := by ext; simp [addr]
 
+omit [DecidableEq Q] in
 @[simp] theorem mem_addr_cons (q a b : Q) (p : Cells Q) :
     q ∈ addr ((a,b)::p) ↔ q = a ∨ q = b ∨ q ∈ addr p := by
   simp only [addr, Set.mem_ofPred_eq, List.mem_cons, Prod.mk.injEq]
@@ -53,6 +55,7 @@ def word (f : Q × Q → Q) (s : Bits Q) : Cells Q → ℚ
   | [] => 0
   | t :: ts => bit (s (f t)) + 2 * word f s ts
 
+omit [DecidableEq Q] in
 theorem word_congr (f : Q × Q → Q) (p : Cells Q) {s t : Bits Q}
     (h : ∀ k ∈ p, s (f k) = t (f k)) : word f s p = word f t p := by
   induction p with
@@ -87,8 +90,10 @@ theorem uma_other (s : Bits Q) (c a b q : Q) (hc : q ≠ c) (ha : q ≠ a) (hb :
     (run (uma c a b) s).1 q = s q := by
   simp [uma, run, Gate.step, hc,ha,hb]
 
+omit [DecidableEq Q] in
 private theorem fst_mem {p : Cells Q} {j : Q × Q} (hj : j ∈ p) : j.1 ∈ addr p :=
   ⟨j.1,j.2,by simpa using hj,Or.inl rfl⟩
+omit [DecidableEq Q] in
 private theorem snd_mem {p : Cells Q} {j : Q × Q} (hj : j ∈ p) : j.2 ∈ addr p :=
   ⟨j.1,j.2,by simpa using hj,Or.inr rfl⟩
 
@@ -148,6 +153,7 @@ theorem phases_zero (c : Q) (p : Cells Q) (s : Bits Q) :
     rcases k with ⟨a,b⟩
     simp [up, down, run_append, maj, uma, run, Gate.angle, (ih a _).1, (ih a _).2]
 
+omit [DecidableEq Q] in
 theorem valid (c : Q) (p : Cells Q) (h : Good c p) : Valid (up c p) ∧ Valid (down c p) := by
   induction p generalizing c with
   | nil => simp [up,down,Valid]
@@ -166,6 +172,7 @@ theorem valid (c : Q) (p : Cells Q) (h : Good c p) : Valid (up c p) ∧ Valid (d
       · simp only [uma,List.mem_cons,List.not_mem_nil,or_false] at hg
         rcases hg with rfl|rfl|rfl <;> simp [Gate.Valid,hca,hcb,Ne.symm hca,Ne.symm hab]
 
+omit [DecidableEq Q] in
 theorem supported (c : Q) (p : Cells Q) (A : Set Q) (hc : c ∈ A)
     (hp : addr p ⊆ A) : Supported (up c p) A ∧ Supported (down c p) A := by
   induction p generalizing c with

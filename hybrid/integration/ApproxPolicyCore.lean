@@ -501,11 +501,11 @@ leading-bit QFT allowances of `cfg.idealGate` on the core input code. -/
 theorem approxHybridCoreWith_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
-        (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
-        (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-        (t1 t2 t5 : ℕ) (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
+        (P : ShorLoweringPolicy) (_hP : P.Admissible) (pl : PolicyPools)
+        (_hpl : CorePools (configContext cfg) pl) (_hfit : CoreSitesFit P (configContext cfg) pl)
+        (t1 t2 t5 : ℕ) (_hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
         (r : PolicyPhases P (configContext cfg) pl)
-        (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
+        (_iso : FullControlIsolated (configContext cfg)) (_hcap : P₀Capacity (configContext cfg))
         (ψ : Model.State), ψ ∈ coreInputCode (configContext cfg) → cfg.ValidState Model.qs ψ →
         ‖evalLowCLM (approxHybridCoreWith P cfg profile pl r t1 t2 t5) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤

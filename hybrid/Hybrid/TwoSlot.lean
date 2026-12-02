@@ -617,7 +617,8 @@ private theorem add_helper₂ {data : Reg} {helper flag : Nat}
   have he : ((ASize data : ℤ) ≤ (RegEncoding.toNat W P : ℤ)) ↔ P helper = true := by
     change ((ASize data : ℤ) ≤ (RegEncoding.toNat (wide layout) P : ℤ)) ↔ _
     rw [hz]
-    cases hh : P helper <;> simp <;> omega
+    cases hh : P helper <;> simp
+    omega
   cases hq : P helper <;> simp [hq] at he ⊢ <;> simp [he]
 
 set_option maxHeartbeats 1500000 in

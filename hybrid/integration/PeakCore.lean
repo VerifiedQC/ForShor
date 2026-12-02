@@ -75,7 +75,7 @@ theorem computeCopyUncompute_prim {c k : LowGate} (hc : c.primOnly = true) (hk :
 
 theorem gradientWires_prim : ∀ (ws : List Nat) (rate : ℚ), (gradientWires ws rate).primOnly = true
   | [], _ => rfl
-  | q :: qs, rate => seq_prim rfl (gradientWires_prim qs _)
+  | _q :: qs, _rate => seq_prim rfl (gradientWires_prim qs _)
 
 theorem phaseGradient_prim (r : Reg) (c : ℤ) : (phaseGradient r c).primOnly = true :=
   gradientWires_prim _ _

@@ -79,9 +79,9 @@ theorem approxHybridCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
         (R : CTResolver) (t1 t2 t5 : Nat) (p : CorePhases (configContext cfg))
-        (P : ShorLoweringPolicy) (hp : P.Admissible)
-        (iso : FullControlIsolated (configContext cfg))
-        (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) (ψ : Model.State),
+        (P : ShorLoweringPolicy) (_hp : P.Admissible)
+        (_iso : FullControlIsolated (configContext cfg))
+        (_hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) (ψ : Model.State),
         ψ ∈ coreInputCode (configContext cfg) → cfg.ValidState Model.qs ψ →
         ‖evalLowCLM (approxHybridCore cfg profile R t1 t2 t5 p) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤

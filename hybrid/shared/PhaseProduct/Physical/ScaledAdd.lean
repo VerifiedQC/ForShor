@@ -19,7 +19,7 @@ theorem value_bounds (s : Bits Q) (qs : List Q) :
   induction qs with
   | nil => simp [value]
   | cons q qs ih =>
-    cases h : s q <;> simp only [value, h, Bool.false_eq_true, if_false, if_true,
+    cases h : s q <;> simp only [value, h, Bool.false_eq_true, ite_false, ite_true,
       List.length_cons, pow_succ] <;> omega
 
 theorem value_congr {s t : Bits Q} (qs : List Q) (h : ∀ q ∈ qs, s q = t q) :
@@ -179,7 +179,7 @@ private theorem forward_spec (c : Q) (src dst : List Q) (k : ℕ) (h : Good c sr
       Cuccaro.word Prod.fst s p + Cuccaro.word Prod.snd s p + Cuccaro.bit (s c) at energy
     rw [← out_def, word_value, word_value, word_value, first, second, psize,
       carry_cast, hc] at energy
-    simp only [Cuccaro.bit, Bool.false_eq_true, if_false, add_zero] at energy
+    simp only [Cuccaro.bit, Bool.false_eq_true, ite_false, add_zero] at energy
     have high_eq : value out high + (2 : ℤ)^high.length * carry = value s x + value s high := by
       exact_mod_cast energy
     have splitD : low ++ high = dst := List.take_append_drop .. 

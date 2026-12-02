@@ -45,7 +45,9 @@ theorem helper_bit {K B D P : ℤ} (hK : 0 < K) (hB : 0 < B)
     decide (B*K ≤ ((D+(if h then B else 0))*K-P) % (2*(B*K))) =
       xor h (decide (D*K<P)) := by
   have he : (D+(if h then B else 0))*K-P =
-      D*K+(if h then B*K else 0)-P := by cases h <;> simp <;> ring
+      D*K+(if h then B*K else 0)-P := by
+    cases h <;> simp
+    ring
   rw [he]
   exact dirty_high_borrow (mul_pos hB hK)
     ⟨mul_nonneg hD.1 (le_of_lt hK), mul_lt_mul_of_pos_right hD.2 hK⟩ hP h

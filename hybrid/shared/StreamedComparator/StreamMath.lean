@@ -57,8 +57,8 @@ theorem dirty_flag_cancel (flag top dirty borrow : Bool) :
   cases flag <;> cases top <;> cases dirty <;> cases borrow <;> decide
 
 /-- Masking the original high data bit restores the full unsigned domain. -/
-theorem full_domain_mask {M D c : ℕ} (hM : 0 < M)
-    (hD : D < M) (hc : c < M) (top : Bool) :
+theorem full_domain_mask {M D c : ℕ} (_hM : 0 < M)
+    (_hD : D < M) (hc : c < M) (top : Bool) :
     decide (D + (if top then M else 0) < c) =
       ((!top) && decide (D < c)) := by
   cases top
@@ -118,7 +118,7 @@ theorem strict_ceilQuot {D P B : Nat} (hB : 0 < B) :
   exact strict_ceiling hB (by simpa [Nat.mul_comm] using (Nat.div_add_mod P B).symm) (Nat.mod_lt P hB)
 
 /-- In the standard modulus domain the ceiling fits in the d low data bits. -/
-theorem ceilQuot_le_constant {N W B : Nat} (hN : 0 < N) (hB : 0 < B)
+theorem ceilQuot_le_constant {N W B : Nat} (hN : 0 < N) (_hB : 0 < B)
     (hW : W < B) : ceilQuot (N*W) B ≤ N := by
   have hP : N*W < N*B := Nat.mul_lt_mul_of_pos_left hW hN
   have hdiv := Nat.div_add_mod (N*W) B

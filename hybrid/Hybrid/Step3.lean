@@ -78,7 +78,7 @@ private theorem add_update {r : Reg} {q : Nat} (hq : q ∉ r.qubits)
 private theorem cnot_update {h f : Nat} (hd : h ≠ f) (b : Model.ModelBasis) :
     cnotBasis h f b = Function.update b f (xor (b f) (b h)) := by
   rw [Model.cnotBasis_eq]
-  cases hh : b h <;> cases hf : b f <;> simp [hd, hh, hf, Function.update_eq_self]
+  cases hh : b h <;> cases hf : b f <;> simp [hd, hf]
 
 private theorem single_read (q : Nat) (b : Model.ModelBasis) :
     RegEncoding.toNat (qubitReg q) b = if b q then 1 else 0 := by
@@ -93,7 +93,7 @@ private theorem wide_read {data : Reg} {helper flag : Nat}
       RegEncoding.toNat data b + ASize data * RegEncoding.toNat (qubitReg helper) b :=
     RegEncoding.toNat_append data (qubitReg helper) (helperDisjoint layout) b
   rw [hp, single_read]
-  cases hb : b helper <;> simp [hb]
+  cases hb : b helper <;> simp
 
 private theorem add_helper {data : Reg} {helper flag : Nat}
     (layout : Layout data helper flag) (N : Nat) (b : Model.ModelBasis) :
@@ -117,13 +117,14 @@ private theorem add_helper {data : Reg} {helper flag : Nat}
       exact_mod_cast (show 0 < ASize W by simp [ASize]).ne'))]
     change ((RegEncoding.toNat (wide layout) b : ℤ) + -(N : ℤ)) % _ = _
     rw [wide_read, wide_asize]
-    cases hh : b helper <;> push_cast <;> simp [hh, sub_eq_add_neg]
+    cases hh : b helper <;> push_cast <;> simp [sub_eq_add_neg]
   change P helper = _
   rw [← hp']
   have he : ((ASize data : ℤ) ≤ (RegEncoding.toNat W P : ℤ)) ↔ P helper = true := by
     change ((ASize data : ℤ) ≤ (RegEncoding.toNat (wide layout) P : ℤ)) ↔ _
     rw [hz]
-    cases hh : P helper <;> simp [hh] <;> omega
+    cases hh : P helper <;> simp
+    omega
   cases hq : P helper <;> simp [hq] at he ⊢ <;> simp [he]
 
 set_option maxHeartbeats 1500000 in
@@ -299,8 +300,7 @@ theorem step3_upstream_on_code
     exact step3_upstream_ket middle code hmiddle layout N hN stable flagStable b hb
   | zero =>
     rw [GateSemanticsCore.eval_zero]
-    simpa using LowerGateClass.evalL_smul (qs := Model.qs) (step3 middle layout N)
-      (0 : ℂ) (0 : Model.State)
+    simp
   | add v w _ _ hv hw =>
     simp only [QSemantics.eval] at hv hw ⊢
     rw [LowerGateClass.evalL_add, GateSemanticsCore.eval_add, hv, hw]

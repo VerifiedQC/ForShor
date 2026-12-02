@@ -788,7 +788,8 @@ theorem census_coreSkeletonFlag (ctx : ArithmeticContext) :
   simp only [coreSkeletonFlag, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     census_retainedHadamards, census_phaseGradient, census_maskedCopy, census_X,
     regSize_flagWordOf ctx, e]
-  ext <;> simp <;> omega
+  ext <;> simp
+  omega
 
 /-- The flag site list of a provider, labelled by `lab`. -/
 def siteListFlag (S : SiteProvider) (lab : Slot → Template) (ctx : ArithmeticContext) : List SiteEntry :=

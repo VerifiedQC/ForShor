@@ -184,6 +184,7 @@ structure RootAdmission (s : RootSupply Q) (e : Authority Q) : Prop where
   locked : ∀ q, q ∈ e.locked ↔ q ∈ s.controls
   delegate : e.delegate ⊆ s.grant.delegate
 
+omit [DecidableEq Q] in
 theorem RootAdmission.access {s : RootSupply Q} {e : Authority Q} (h : RootAdmission s e) :
     e.access ⊆ (s.data ∪ s.controls) ∪ (s.grant.clean ∪ s.grant.dirty) := by
   intro q hq
@@ -194,6 +195,7 @@ theorem RootAdmission.access {s : RootSupply Q} {e : Authority Q} (h : RootAdmis
   | dirty => exact Or.inr (h.dirtyRole q hr)
   | frame => exact False.elim (hq hr)
 
+omit [DecidableEq Q] in
 theorem RootAdmission.protected_frame {s : RootSupply Q} {e : Authority Q} (h : RootAdmission s e)
     {q : Q} (ho : e.origin q = .protected) : e.role q = .frame := by
   by_contra hr
@@ -201,6 +203,7 @@ theorem RootAdmission.protected_frame {s : RootSupply Q} {e : Authority Q} (h : 
   rw [ho] at H
   exact (h.access hr).elim H.1 H.2
 
+omit [DecidableEq Q] in
 theorem protected_dirty_denied (s : RootSupply Q) {e : Authority Q} {q : Q}
     (origin : e.origin q = .protected) (role : e.role q = .dirty) : ¬RootAdmission s e := by
   intro admission

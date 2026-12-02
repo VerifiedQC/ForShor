@@ -18,9 +18,11 @@ structure AuthorityEquivOnAccess (a b : Authority Q) : Prop where
 
 namespace AuthorityEquivOnAccess
 
+omit [DecidableEq Q] in
 theorem access {a b : Authority Q} (h : AuthorityEquivOnAccess a b) : a.access = b.access := by
   simp [Authority.access,h.role]
 
+omit [DecidableEq Q] in
 theorem mayLend {a b : Authority Q} (h : AuthorityEquivOnAccess a b) : a.mayLend = b.mayLend := by
   ext q
   change (q ∈ a.access ∧ q ∉ a.controls ∧ (q ∈ a.workspace → q ∈ a.delegate)) ↔
@@ -34,6 +36,7 @@ theorem mayLend {a b : Authority Q} (h : AuthorityEquivOnAccess a b) : a.mayLend
     exact ⟨ha,fun hh => hc ((h.control q ha).mp hh),
       by simpa only [Authority.workspace,←h.role,←h.delegate] using hd⟩
 
+omit [DecidableEq Q] in
 theorem binding {a b : Authority Q} (h : AuthorityEquivOnAccess a b)
     {g : Grant Q} {l : Layout Q} (t : Binding a g l) : Binding b g l where
   wellFormed := t.wellFormed
@@ -44,6 +47,7 @@ theorem binding {a b : Authority Q} (h : AuthorityEquivOnAccess a b)
   preserveControl := fun q hc hq => t.preserveControl q ((h.control q (t.confined q hq)).mpr hc) hq
   inherited := fun q hq => t.inherited q (by simpa only [Authority.workspace,h.role] using hq)
 
+omit [DecidableEq Q] in
 theorem child {a b : Authority Q} (h : AuthorityEquivOnAccess a b)
     {g : Grant Q} {l : Layout Q} (t : Binding a g l) :
     AuthorityEquivOnAccess (childAuthority a g l) (childAuthority b g l) := by
@@ -62,9 +66,11 @@ theorem child {a b : Authority Q} (h : AuthorityEquivOnAccess a b)
     · exact Or.inr (Or.inl hc)
     · exact Or.inl ((h.control q ha).mpr (Or.inr (Or.inr hc)))
 
+omit [DecidableEq Q] in
 private theorem writes_address (g : Gate Q) : g.writes ⊆ g.address := by
   cases g <;> simp [Gate.writes,Gate.address]
 
+omit [DecidableEq Q] in
 theorem permitted {a b : Authority Q} (h : AuthorityEquivOnAccess a b)
     {u : Gate Q} (p : Permitted a u) : Permitted b u :=
   ⟨p.1, h.access ▸ p.2.1,fun q hq hc =>
@@ -93,6 +99,7 @@ end PhaseProduct.Physical
 namespace PhaseProduct.Physical
 variable {Q : Type} [DecidableEq Q]
 
+omit [DecidableEq Q] in
 /-- Address and write authority is unchanged by inversion of a physical gate. -/
 private theorem permitted_inverse {e : Authority Q} {g : Gate Q}
     (h : Permitted e g) : Permitted e g.inv := by
@@ -103,6 +110,7 @@ def Trace.inverseScope : Trace Q → Trace Q
   | .seq g h => .seq h.inverseScope g.inverseScope
   | .call id grant l f b => .call id grant l (fun s => -f s) b.inverseScope
 
+omit [DecidableEq Q] in
 theorem Trace.inverseScope_program (t : Trace Q) :
     t.inverseScope.program = inverse t.program := by
   induction t with
@@ -129,7 +137,7 @@ theorem Trace.inverseScope_authorized {e : Authority Q} {t : Trace Q}
   induction t generalizing e with
   | gates p =>
     intro g hg
-    simp only [Trace.program,inverse,List.mem_map,List.mem_reverse] at hg
+    simp only [inverse,List.mem_map,List.mem_reverse] at hg
     obtain ⟨u,hu,rfl⟩ := hg
     exact permitted_inverse (a u hu)
   | seq u v iu iv => exact ⟨iv a.2,iu a.1⟩
@@ -142,6 +150,7 @@ theorem Trace.inverseScope_authorized {e : Authority Q} {t : Trace Q}
     rw [Trace.inverseScope_program,run']
     exact ⟨rfl,phase_neg_congr hf.2⟩
 
+omit [DecidableEq Q] in
 theorem Trace.inverseScope_strict {e : Authority Q} {t : Trace Q}
     (h : t.StrictLoans e) : t.inverseScope.StrictLoans e := by
   induction t generalizing e with

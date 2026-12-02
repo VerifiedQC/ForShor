@@ -24,14 +24,15 @@ theorem geometry (l : Layout) :
     Disjoint l.lowWork l.highWork ∧ Disjoint l.lowWork l.data ∧
     Disjoint l.highWork l.data := by
   have h := l.distinct
-  simp only [List.nodup_cons, List.mem_cons, List.mem_append, not_or,
-    List.nodup_append] at h
-  simp only [Shor.Disjoint, List.disjoint_left] at *
-  aesop
-  all_goals first
-    | exact right_7 _ a_1 _ a_2 rfl
-    | exact right _ (Or.inl a_1) _ a_2 rfl
-    | exact right _ (Or.inr a_1) _ a_2 rfl
+  simp only [List.nodup_cons, List.mem_cons, List.mem_append, not_or, List.nodup_append] at h
+  obtain ⟨⟨hft, hfh, ⟨hfl, hfhi⟩, hfd⟩, ⟨hth, ⟨htl, hthi⟩, htd⟩, ⟨⟨hhl, hhhi⟩, hhd⟩, ⟨-, -, hlh⟩, -, hd⟩ := h
+  refine ⟨hft, hfh, hfl, hfhi, hfd, hth, htl, hthi, htd, hhl, hhhi, hhd, ?_, ?_, ?_⟩
+  · intro q hq hq'
+    exact hlh q hq q hq' rfl
+  · intro q hq hq'
+    exact hd q (Or.inl hq) q hq' rfl
+  · intro q hq hq'
+    exact hd q (Or.inr hq) q hq' rfl
 
 theorem flag_ne_top (l : Layout) : l.flag ≠ l.top := l.geometry.1
 theorem flag_ne_helper (l : Layout) : l.flag ≠ l.helper := l.geometry.2.1
@@ -110,7 +111,8 @@ theorem helper_of_read_accum (l : Layout) (b : Basis) :
     RegEncoding.bit l.helper b = decide (ASize l.data ≤ RegEncoding.toNat l.accum b) := by
   rw [read_accum]
   have h := RegEncoding.toNat_lt_ASize l.data b
-  cases he : RegEncoding.bit l.helper b <;> simp <;> omega
+  cases he : RegEncoding.bit l.helper b <;> simp
+  omega
 
 theorem flag_write_low (l : Layout) (n : ℕ) (b : Basis) :
     RegEncoding.bit l.flag (RegEncoding.writeNat l.lowWork n b) = RegEncoding.bit l.flag b :=

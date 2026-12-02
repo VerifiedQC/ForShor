@@ -11,7 +11,7 @@ def authority : Authority Unit where
 
 def grant : Grant Unit := ⟨Set.univ,∅,Set.univ⟩
 
-def binding : Binding authority grant authority.role := by
+theorem binding : Binding authority grant authority.role := by
   constructor <;> simp [authority,grant,Grant.WellFormed,Authority.mayLend,Authority.controls,
     Authority.workspace,Authority.access]
 

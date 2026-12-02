@@ -131,7 +131,7 @@ theorem admissionWithPools (a : PreparedComparator l ctrl) (hp : PoolsApart l ct
     by_cases hc : q = ctrl
     · subst hc; simp [rootWithPools]
     by_cases hh : q = l.helper
-    · simp [rootWithPools, hc, hh]
+    · simp [rootWithPools, hh]
     by_cases hq : q ∈ poolQubits pl
     · simp [rootWithPools, hc, hh, hq]
     · by_cases hd : q ∈ operands l <;> simp [rootWithPools, hc, hh, hq, hd]
@@ -208,12 +208,12 @@ theorem helper_provenance_pools (a : PreparedComparator l ctrl) (hp : PoolsApart
 
 private theorem root_role_ne_control {q : Nat} (hc : q ≠ ctrl) :
     (rootWithPools l ctrl pl).role q ≠ .control := by
-  simp only [rootWithPools, if_neg hc]
+  simp only [rootWithPools, ite_eq_right hc]
   split_ifs <;> decide
 
 private theorem root_origin_ne_control {q : Nat} (hc : q ≠ ctrl) :
     (rootWithPools l ctrl pl).origin q ≠ .rootControl := by
-  simp only [rootWithPools, if_neg hc]
+  simp only [rootWithPools, ite_eq_right hc]
   split_ifs <;> decide
 
 theorem scope_unlocked (a : PreparedComparator l ctrl) (hp : PoolsApart l ctrl pl) {q : Nat}
@@ -223,8 +223,8 @@ theorem scope_unlocked (a : PreparedComparator l ctrl) (hp : PoolsApart l ctrl p
   · exact root_role_ne_control hc hr
   · exact root_origin_ne_control hc ho
   · change (if q ∈ [l.helper] then Role.data else (rootWithPools l ctrl pl).role q) = .control at hr
-    split_ifs at hr <;>
-      first | exact absurd hr (by decide) | exact root_role_ne_control hc hr
+    split_ifs at hr
+    exact root_role_ne_control hc hr
   · exact root_origin_ne_control hc ho
 
 theorem pools_granted (a : PreparedComparator l ctrl) (hp : PoolsApart l ctrl pl) :

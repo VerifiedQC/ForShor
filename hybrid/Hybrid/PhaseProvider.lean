@@ -38,7 +38,8 @@ theorem value_physicalBits (xs : List Nat) (b : Model.ModelBasis) :
   | cons q xs ih =>
     rw [KMY.value,Model.toNatList_cons,ih]
     change bitVal (b q) + 2 * (Model.toNatList xs b : ℚ) = (Nat.bit (b q) (Model.toNatList xs b) : ℚ)
-    cases b q <;> simp [bitVal,Nat.bit] <;> ring
+    cases b q <;> simp [bitVal,Nat.bit]
+    ring
 
 theorem value_register (r : Reg) (b : Model.ModelBasis) :
     KMY.value r.qubits (physicalBits b) = (RegEncoding.toNat r b : ℚ) :=

@@ -27,7 +27,6 @@ private theorem clean_step4_code (x data work scratch : ExtReg)
   intro b hs hd hw
   apply Submodule.subset_span
   refine ⟨b, ?_, rfl⟩
-  change Step4Input (data.grow 1) work scratch b
   have hmain := (read_zero_iff _ b).mp hs
   have hscratch : ∀ q ∈ scratch.ownedQubits, b q = false := by
     intro q hq
@@ -276,10 +275,10 @@ theorem hybridCore_eval {η : ℝ} (cfg : ModMulConfig η)
 theorem hybridCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
-        (middle : Middle) (hm : MiddleExact Model.qs (fun _ => True) middle)
-        (p : CorePhases (configContext cfg)) (P : ShorLoweringPolicy) (hp : P.Admissible)
-        (iso : FullControlIsolated (configContext cfg))
-        (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) (ψ : Model.State),
+        (middle : Middle) (_hm : MiddleExact Model.qs (fun _ => True) middle)
+        (p : CorePhases (configContext cfg)) (P : ShorLoweringPolicy) (_hp : P.Admissible)
+        (_iso : FullControlIsolated (configContext cfg))
+        (_hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) (ψ : Model.State),
         ψ ∈ coreInputCode (configContext cfg) → cfg.ValidState Model.qs ψ →
         ‖LowerGateClass.evalL (qs := Model.qs) (hybridCore cfg profile middle p) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤ stepErr K η * ‖ψ‖ := by

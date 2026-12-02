@@ -80,6 +80,7 @@ theorem sequence_checkpoints (n : ℕ) (calls : Fin n → MixedTrace e) (s : Bit
     exact ⟨⟨(oks 0).1, by simpa only [(oks 0).2] using tail.1⟩,
       MixedTrace.seq_run _ _ _ _ _ _ _ (oks 0).2 tail.2⟩
 
+omit [DecidableEq Q] in
 /-- The logical two's-complement and unsigned interpretations of an ordered
 physical register represent the same residue. At the sign bit their weights
 differ by exactly the register modulus. -/
@@ -98,7 +99,7 @@ theorem decode_modular (qs : List Q) (signed : Bool) (s : Bits Q) :
   apply Int.ModEq.sum
   intro i _
   apply Int.ModEq.mul_right
-  simp only [weight,Bool.false_and,Bool.false_eq_true,if_false]
+  simp only [weight,Bool.false_and,Bool.false_eq_true,ite_false]
   split_ifs with hi
   · have last : i.val + 1 = qs.length := of_decide_eq_true (Bool.and_eq_true_iff.mp hi).2
     apply Int.modEq_of_dvd

@@ -74,6 +74,7 @@ theorem run_phaseGrid {n m : ℕ} {k : Option Q} {x : Fin n → Q} {z : Fin m �
     obtain ⟨hx,hz⟩ := h.2 c rfl
     exact run_triplePhase (hx i) (hz j) (h.1 i j) _ _
 
+omit [DecidableEq Q] in
 theorem sequence_all {n : ℕ} {P : Gate Q → Prop} (f : Fin n → Circuit Q)
     (h : ∀ i g, g ∈ f i → P g) : ∀ g ∈ sequence f, P g := by
   induction n with
@@ -84,6 +85,7 @@ theorem sequence_all {n : ℕ} {P : Gate Q → Prop} (f : Fin n → Circuit Q)
     · exact h 0 _ hg
     · exact ih (fun i => f i.succ) (fun i => h i.succ) g hg
 
+omit [DecidableEq Q] in
 theorem phaseGrid_valid {n m : ℕ} {k : Option Q} {x : Fin n → Q} {z : Fin m → Q}
     (h : GridApart k x z) (w : Fin n → Fin m → ℚ) : Valid (phaseGrid k x z w) := by
   apply sequence_all
@@ -100,6 +102,7 @@ theorem phaseGrid_valid {n m : ℕ} {k : Option Q} {x : Fin n → Q} {z : Fin m 
     simp [cell, triplePhase, controlledPhase] at hg
     aesop (add simp Gate.Valid)
 
+omit [DecidableEq Q] in
 theorem phaseGrid_supported {n m : ℕ} (k : Option Q) (x : Fin n → Q) (z : Fin m → Q)
     (w : Fin n → Fin m → ℚ) (A : Set Q) (hk : ∀ c ∈ k, c ∈ A)
     (hx : ∀ i, x i ∈ A) (hz : ∀ j, z j ∈ A) : Supported (phaseGrid k x z w) A := by

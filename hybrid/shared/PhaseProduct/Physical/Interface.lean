@@ -60,20 +60,24 @@ def encode (l : Layout Q) (v : Payload l) : Bits Q := fun q =>
 
 def decodePayload (l : Layout Q) (s : Bits Q) : Payload l := fun q => s q.val
 
+omit [DecidableEq Q] in
 @[simp] theorem decode_encode (l : Layout Q) (v : Payload l) :
     decodePayload l (encode l v) = v := by
   funext q
   simp [decodePayload, encode, q.property]
 
+omit [DecidableEq Q] in
 theorem encode_injective (l : Layout Q) : Function.Injective (encode l) :=
   Function.LeftInverse.injective (decode_encode l)
 
 def Clean (l : Layout Q) (s : Bits Q) := ∀ q, l q = .clean → s q = false
 
+omit [DecidableEq Q] in
 theorem encode_clean (l : Layout Q) (v : Payload l) : Clean l (encode l v) := by
   intro q h
   simp [encode,h]
 
+omit [DecidableEq Q] in
 theorem clean_decode {l : Layout Q} {s : Bits Q} (h : Clean l s) :
     encode l (decodePayload l s) = s := by
   funext q
@@ -87,9 +91,11 @@ noncomputable def embed (l : Layout Q) : (Payload l × R → ℂ) →ₗ[ℂ] (B
     map_add' := by intro a b; funext sr; by_cases h : Clean l sr.1 <;> simp [h]
     map_smul' := by intro a b; funext sr; by_cases h : Clean l sr.1 <;> simp [h] }
 
+omit [DecidableEq Q] in
 @[simp] theorem embed_at (l : Layout Q) (ψ : Payload l × R → ℂ) (v : Payload l) (r : R) :
     embed l ψ (encode l v,r) = ψ (v,r) := by simp [embed, encode_clean]
 
+omit [DecidableEq Q] in
 theorem embed_outside (l : Layout Q) (ψ : Payload l × R → ℂ) (s : Bits Q) (r : R)
     (h : ¬Clean l s) : embed l ψ (s,r) = 0 := by simp [embed,h]
 

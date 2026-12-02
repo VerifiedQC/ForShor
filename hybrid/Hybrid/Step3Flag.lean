@@ -79,7 +79,7 @@ private theorem word_readF {data : Reg} {flag : Nat} (hf : flag ∉ data.qubits)
       (RegEncoding.toNat data b : ℤ) + if b flag then (ASize data : ℤ) else 0 := by
   change (RegEncoding.toNat (Reg.append data (qubitReg flag) (flagDisjointF hf)) b : ℤ) = _
   rw [RegEncoding.toNat_append, single_readF]
-  cases h : b flag <;> simp [h]
+  cases h : b flag <;> simp
 
 private theorem corrected_modF (B D N x : ℤ) (p : Bool)
     (hx : x = (D-N) % B) :
@@ -150,12 +150,12 @@ theorem step3FlagG_basis {Fw Fd : LowGate} (site : Middle) (code : Model.ModelBa
   have hx : x = (D-(N : ℤ)) % B := by
     rw [← mod_drop_highF B D (N : ℤ) (b flag), ← hu, hut]
     cases hh : u flag
-    · simp [hh, Int.emod_eq_of_lt hxB.1 hxB.2]
-    · simp only [hh, ite_true]
+    · simp [Int.emod_eq_of_lt hxB.1 hxB.2]
+    · simp only [ite_true]
       rw [show x+B = x+B*1 by ring, Int.add_mul_emod_self_left, Int.emod_eq_of_lt hxB.1 hxB.2]
   have hp : u flag = decide (B ≤ (D + (if b flag then B else 0) - (N : ℤ)) % (2*B)) := by
     rw [← hu, hut]
-    cases hh : u flag <;> simp [hh] <;> omega
+    cases hh : u flag <;> simp <;> omega
   have hflag : Bool.not (u flag) = flagBasis data flag N b flag := by
     rw [hp, bit_not_thresholdF hB hD hN', flagBasis, Function.update_self]
     have hcmp : (N : ℤ) ≤ D ↔ N ≤ RegEncoding.toNat data b := by dsimp [D]; exact_mod_cast Iff.rfl
@@ -185,7 +185,6 @@ theorem step3FlagG_basis {Fw Fd : LowGate} (site : Middle) (code : Model.ModelBa
     dsimp only
     rw [← hlabel]
     funext q
-    change Function.update v flag (!v flag) q = RegEncoding.writeNat data y (flagBasis data flag N b) q
     by_cases hq : q = flag
     · subst q
       rw [Function.update_self, hv, hflag]
@@ -254,8 +253,7 @@ theorem step3FlagG_upstream_on_code {Fw Fd : LowGate} (site : Middle) (code : Mo
     exact step3FlagG_upstream_ket site code layout hTw hTd hsite N hN stable b hb
   | zero =>
     rw [GateSemanticsCore.eval_zero]
-    simpa using LowerGateClass.evalL_smul (qs := Model.qs) (step3FlagG site layout N Fw Fd)
-      (0 : ℂ) (0 : Model.State)
+    simp
   | add v w _ _ hv hw =>
     simp only [QSemantics.eval] at hv hw ⊢
     rw [LowerGateClass.evalL_add, GateSemanticsCore.eval_add, hv, hw]

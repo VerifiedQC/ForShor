@@ -12,15 +12,19 @@ structure AuthorityEquiv (e e' : Authority Q) : Prop where
 
 namespace AuthorityEquiv
 
+omit [DecidableEq Q] in
 theorem access {e e' : Authority Q} (h : AuthorityEquiv e e') : e.access = e'.access := by
   simp only [Authority.access, h.role]
 
+omit [DecidableEq Q] in
 theorem workspace {e e' : Authority Q} (h : AuthorityEquiv e e') : e.workspace = e'.workspace := by
   simp only [Authority.workspace, h.role]
 
+omit [DecidableEq Q] in
 theorem mayLend {e e' : Authority Q} (h : AuthorityEquiv e e') : e.mayLend = e'.mayLend := by
   simp only [Authority.mayLend, h.access, h.controls, h.workspace, h.delegate]
 
+omit [DecidableEq Q] in
 theorem child {e e' : Authority Q} (h : AuthorityEquiv e e') (g : Grant Q) (l : Layout Q) :
     AuthorityEquiv (childAuthority e g l) (childAuthority e' g l) := by
   refine ⟨rfl, ?_, rfl⟩
@@ -39,6 +43,7 @@ theorem child {e e' : Authority Q} (h : AuthorityEquiv e e') (g : Grant Q) (l : 
 
 end AuthorityEquiv
 
+omit [DecidableEq Q] in
 theorem Binding.transport {e e' : Authority Q} {g : Grant Q} {l : Layout Q}
     (h : AuthorityEquiv e e') (b : Binding e g l) : Binding e' g l := by
   cases b with
@@ -52,6 +57,7 @@ theorem Binding.transport {e e' : Authority Q} {g : Grant Q} {l : Layout Q}
     · simpa only [← h.controls] using ctrl
     · simpa only [← h.workspace] using inherited
 
+omit [DecidableEq Q] in
 theorem StrictOffer.transport {e e' : Authority Q} {g : Grant Q} {l : Layout Q}
     (h : AuthorityEquiv e e') (b : StrictOffer e g l) : StrictOffer e' g l := by
   exact ⟨by simpa only [← h.role] using b.parentClean, b.separate⟩
@@ -68,6 +74,7 @@ theorem Trace.authorized_transport {e e' : Authority Q} {t : Trace Q}
   | call id g l f b ih =>
     exact ⟨ht.1.transport h, ih (h.child g l) ht.2.1, ht.2.2⟩
 
+omit [DecidableEq Q] in
 theorem Trace.strictLoans_transport {e e' : Authority Q} {t : Trace Q}
     (h : AuthorityEquiv e e') (ht : t.StrictLoans e) : t.StrictLoans e' := by
   induction t generalizing e e' with

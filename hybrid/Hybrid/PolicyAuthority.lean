@@ -162,9 +162,9 @@ theorem streamBody_eq_uniform (m : Middle) (l : Layout) (M : Nat) :
     streamBody m l M = (TransferChoices.uniform m).circuit (-(M:ℤ)) l.lowWork l.highWork l.accum := by
   unfold streamBody splitTransferWithHigh TransferChoices.circuit
   by_cases h : regSize l.highWork = 0
-  · simp only [if_pos h]
+  · simp only [ite_eq_left h]
     try rfl
-  · simp only [if_neg h]
+  · simp only [ite_eq_right h]
     try rfl
 
 theorem streamedComparator_eq_chosen (m : Middle) (l : Layout) (M : Nat) :

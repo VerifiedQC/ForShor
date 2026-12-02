@@ -105,7 +105,7 @@ theorem step3_support (middle : Middle) (hm : MiddleFootprint middle)
     (Step3.step3 middle layout N).usedQubits ⊆
       (data.qubits ++ [helper, flag]).toFinset := by
   have hw : (Step3.wide layout).qubits.toFinset ⊆ (data.qubits ++ [helper, flag]).toFinset := by
-    simp [Step3.wide, Reg.append, qubitReg, Reg.singleton, Finset.union_subset_iff]
+    simp [Step3.wide, Reg.append, qubitReg, Reg.singleton]
   have hf : flag ∈ (data.qubits ++ [helper, flag]).toFinset := by simp
   have hh : helper ∈ (data.qubits ++ [helper, flag]).toFinset := by simp
   have ht : (scaledTranslation middle (-(N : ℤ)) (qubitReg flag) data).usedQubits ⊆
@@ -114,13 +114,12 @@ theorem step3_support (middle : Middle) (hm : MiddleFootprint middle)
     intro q hq
     simp only [Finset.mem_union, List.mem_toFinset, qubitReg, Reg.singleton,
       List.mem_singleton] at hq
-    simp only [List.mem_toFinset, List.mem_append, List.mem_cons, List.mem_singleton]
+    simp only [List.mem_toFinset, List.mem_append, List.mem_cons]
     rcases hq with h | h
     · exact Or.inr (Or.inr (Or.inl h))
     · exact Or.inl h
   simp only [Step3.step3, Step3.comparison, computeCopyUncompute, LowGate.usedQubits,
-    Finset.union_subset_iff, Finset.insert_subset_iff, Finset.singleton_subset_iff,
-    Finset.empty_subset]
+    Finset.union_subset_iff, Finset.insert_subset_iff, Finset.singleton_subset_iff]
   exact ⟨⟨⟨⟨hh,hf⟩, (constantTranslation_support middle hm _ _).trans hw,
     ⟨hh,hf⟩, (constantTranslation_support middle hm _ _).trans hw⟩,hf⟩,ht⟩
 

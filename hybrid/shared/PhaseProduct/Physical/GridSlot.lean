@@ -42,6 +42,7 @@ theorem GridView.exact (v : GridView e sl) :
   | none => simp [GridView.input, toLogical, hc, Function.comp_def]
   | some c => simp [GridView.input, toLogical, hc, v.semantic c hc, Function.comp_def]
 
+omit [DecidableEq Q] in
 theorem cell_writes {k : Option Q} {a b : Q} {t : ℚ} {g : Gate Q}
     (hg : g ∈ cell k a b t) {q : Q} (hq : q ∈ g.writes) : q = a ∨ q = b := by
   cases k with
@@ -53,6 +54,7 @@ theorem cell_writes {k : Option Q} {a b : Q} {t : ℚ} {g : Gate Q}
       List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp_all [Gate.writes]
 
+omit [DecidableEq Q] in
 theorem GridView.permitted (v : GridView e sl) : ∀ g ∈ v.program, Permitted e g := by
   let w := fun i j => sl.scale * (weight sl.left i : ℚ) * (weight sl.right j : ℚ)
   have hv := phaseGrid_valid v.apart w
@@ -84,6 +86,7 @@ def GridView.certified (v : GridView e sl) : Certified e (fun u => spec sl (v.in
 def GridView.logicalWires (v : GridView e sl) : Set Q :=
   (Set.range v.left ∪ Set.range v.right) ∪ {q | q ∈ v.control}
 
+omit [DecidableEq Q] in
 theorem GridView.access_covered (v : GridView e sl) : e.access ⊆ v.logicalWires ∪ e.workspace := by
   intro q hq
   cases hr : e.role q with

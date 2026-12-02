@@ -301,7 +301,7 @@ theorem streamedComparator_upstream_ket (middle : Middle) (code : Model.ModelBas
   change Function.update b l.flag (xor (b l.flag) (decide compare)) =
     Model.mWriteNat (qubitReg l.flag)
       (if b l.flag then if compare then 0 else 1 else if compare then 1 else 0) b
-  cases hf : b l.flag <;> by_cases hc : compare <;> simp [hf, hc, Model.mWriteNat_qubitReg]
+  cases hf : b l.flag <;> by_cases hc : compare <;> simp [hc, Model.mWriteNat_qubitReg]
 
 #print axioms streamedComparator_basis
 #print axioms streamedComparatorBasis_frame
@@ -331,8 +331,7 @@ theorem streamedComparator_upstream_on_code (middle : Middle) (code : Model.Mode
       lowStable accumStable flagStable b hc hd hw hz hs
   | zero =>
     rw [GateSemanticsCore.eval_zero]
-    simpa using LowerGateClass.evalL_smul (qs := Model.qs) (streamedComparator middle l M)
-      (0 : ℂ) (0 : Model.State)
+    simp
   | add v w _ _ hv hw =>
     simp only [QSemantics.eval] at hv hw ⊢
     rw [LowerGateClass.evalL_add, GateSemanticsCore.eval_add, hv, hw]

@@ -128,7 +128,7 @@ theorem internal_exact (M : LowGateResourceModel) (k : Option Nat) (d e : Nat)
   simp only [internalNode,node,reuse,dirty,physical_append,product_exact,against_exact,wrap_exact,
     up_exact,down_exact,src,dst,List.length_map,List.length_append,List.length_cons,List.length_nil,
     Nat.zero_add,Nat.one_mul]
-  cases k <;> simp [cells,ripple,GateResources.seq] <;> (repeat' first | apply And.intro | exact True.intro | ring)
+  cases k <;> simp [cells,ripple,GateResources.seq] <;> (repeat' first | apply And.intro | ring)
 
 theorem plan_exact {site : PhaseSite} (M : LowGateResourceModel) (p : KMYPlan site) :
     LowGate.resources M p.provider.circuit =

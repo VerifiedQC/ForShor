@@ -19,7 +19,7 @@ theorem missing_redelegation_rejected :
   have hm := (h.dirtyGrant 0 (by simp [dirtyChild])).2
   have hw : 0 ∈ undelegated.workspace := by simp [Authority.workspace,undelegated]
   have hd := hm.2.2 hw
-  simpa [undelegated] using hd
+  simp [undelegated] at hd
 
 theorem loan_role_laundering_rejected :
     ¬ Binding undelegated ({} : Grant Nat) dataChild := by
