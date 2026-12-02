@@ -1,5 +1,43 @@
 import ForShor.Extensions.HRSHybrid.Templates
-import ForShor.Extensions.HRSHybrid.Vendor
+import ApproxPolicyCore
+import ApproxQFT.Construction.CooleyTukey
+import ApproxQFT.Construction.TablePhase
+import ApproxQFT.Construction.Truncated
+import ApproxQFT.Integration.ArithmeticContext
+import ApproxQFT.Plan
+import CoherentHybrid
+import ComparatorApproxCore
+import Hybrid.Admission
+import Hybrid.BalancedMiddle
+import Hybrid.ComparatorApprox
+import Hybrid.ConstantPhase
+import Hybrid.Construction
+import Hybrid.FourierTranslate
+import Hybrid.Layout
+import Hybrid.PolicyMiddle
+import Hybrid.PolicyPools
+import Hybrid.PolicyRoot
+import Hybrid.PolicyRootSupport
+import Hybrid.QuantumSandwich
+import Hybrid.Retained
+import Hybrid.ScaledFourier
+import Hybrid.ScaledQFT
+import Hybrid.SiteProvider
+import Hybrid.SplitTransfer
+import Hybrid.Step3
+import Hybrid.Step3Flag
+import Hybrid.TwoSlot
+import HybridCensus
+import HybridCensus2048
+import HybridCore
+import LowRounds
+import LowTelescope
+import MeasuredHybrid
+import PolicyCore
+import PolicyHybridCore
+import ProviderCmpApprox
+import ProviderInstances
+import ProviderStep3Flag
 
 /-!
 # The census of the emitted hybrid templates
@@ -12,10 +50,10 @@ hybrid's own `hybrid_core`; it never unrolls a site, so it costs the same at `n 
 Widths follow ForShor's IR convention, the one `Hybrid.slotWidths` states: a transform is `(|r|, 0)`,
 a product its call's first two width arguments, the grown widths `(|x| + 1, |z| + 1)`.
 
-`hybridRowsCheck` compares the walked site sequence, position by position, with the vendored closed form
-`Hybrid.hybridRows lab d w 0` (forshor-hrs-hybrid lemma 15d, `siteList_rows`), and the skeleton with
+`hybridRowsCheck` compares the walked site sequence, position by position, with the hybrid's closed form
+`Hybrid.hybridRows lab d w 0` (lemma 15d, `siteList_rows`), and the skeleton with
 `census_coreSkeleton`'s `{h := 2w, x := 5, phase := 2(d+2), cnot := 2, toffoli := 2}`. The sampled check
-against the vendored `siteList` of a real context (slot, template, widths **and** direction) is in
+against the hybrid's `siteList` of a real context (slot, template, widths **and** direction) is in
 `Verify.lean`.
 
 Angles and registers are not evaluated. A width that depends on an opaque function the walk does not
@@ -139,9 +177,9 @@ partial def walk (P : ShorLoweringPolicy) (d : Doc) (fuel : ℕ) (env : String �
             let env' := fun nm => ((tpl.wParams.zip vals).lookup nm).join
             walk P d (fuel - 1) env' tpl.body
 
-/-! ## The vendored site list's labels -/
+/-! ## The labels of the hybrid's site list -/
 
-/-- ForShor IR template name and cutoff of a vendored `Hybrid.Template` label. -/
+/-- ForShor IR template name and cutoff of a hybrid `Hybrid.Template` label. -/
 def templateKey : Hybrid.Template → String × Option ℕ
   | .qft => ("qft", none)
   | .scaledQft => (scaledName, none)
@@ -159,7 +197,7 @@ def QftChoice.template : QftChoice → Hybrid.Template
   | .leading t => .leadingQft t
   | .classic m => .classicQft m
 
-/-- The vendored labels of a shape: `Hybrid.policyLabels` / `Hybrid.balancedLabels`, the family slots
+/-- The hybrid's labels of a shape: `Hybrid.policyLabels` / `Hybrid.balancedLabels`, the family slots
 replaced by `Hybrid.labelsWithQFT`, the comparator's `a = 1` members by `Hybrid.labelsWithCmp`
 (`cmpLowM`, the `a = −M` member, keeps `scaledQft`). -/
 def Shape.labels (shape : Shape) : Hybrid.Slot → Hybrid.Template :=
@@ -193,7 +231,7 @@ def slotStep : Hybrid.Slot → ℕ
 /-- The census key of a walked site. -/
 def SiteCall.key (s : SiteCall) : String × Option ℕ × ℕ × ℕ := (s.template, s.cutoff, s.xw, s.zw)
 
-/-- The census key of a vendored row. -/
+/-- The census key of a hybrid row. -/
 def rowKey (r : Hybrid.Slot × Hybrid.Template × ℕ × ℕ) : String × Option ℕ × ℕ × ℕ :=
   ((templateKey r.2.1).1, (templateKey r.2.1).2, r.2.2.1, r.2.2.2)
 
@@ -207,7 +245,7 @@ def walkCore (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) : Exce
   let doc := HRSHybrid.doc shape true
   walk P doc 4 (coreWalkEnv N d w pX pZ) (coreTemplate shape).body
 
-/-- **Census agreement with the vendored closed form.** The walked sites are, position by position,
+/-- **Census agreement with the hybrid's closed form.** The walked sites are, position by position,
 `Hybrid.hybridRows shape.labels d w 0`; the skeleton is `census_coreSkeleton`'s; every product
 carries its two pool moves (`zeroExtend`, `zeroDealloc` per operand). Returns the rows. -/
 def hybridRowsCheck (P : ShorLoweringPolicy) (shape : Shape) (N d w pX pZ : ℕ) :

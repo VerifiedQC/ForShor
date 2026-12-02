@@ -10,7 +10,7 @@ import ForShor.ShorVerification.Submission.Correct
 `submittedComparator := .hrsPPHybrid` (`Submission/PolicyMain.lean`). It carries
 
 * the convention: an odd modulus (valuation 0), the 2048-bit widths of ForShor's reference layout, the
-  number of rounds; never the even representative `2^2047` (hazard H1);
+  number of rounds; never the even representative `2^2047`;
 * the provider (`balanced`, or `stacked` with a cut `work`/`data` slot) and the family templates,
   the comparator's four `a = 1` members (`cmpWide`, `cmpCarry`, `cmpAccum`, `cmpLow`: `qft` or
   `approx_qft(t)`) and its `a = −M` member (`cmpLowM`: `scaled_qft`, exact only) included;
@@ -18,10 +18,10 @@ import ForShor.ShorVerification.Submission.Correct
 * `ir`: the hybrid templates (`forshor.ir/v1`); they call the reference `ir`'s templates by name and
   ship no copy of them;
 * `census`: the core's sites per round, in execution order (slot, family, step, template, cutoff,
-  widths, direction) and grouped, equal to the vendored `Hybrid.hybridRows` and to the vendored
-  `siteList` of a 2048-bit odd-modulus reference context; the skeleton ops;
-* `checks`: what was compared, at which instances, against which vendored definitions, and the
-  forshor-hrs-hybrid commit whose theorems certify those definitions.
+  widths, direction) and grouped, equal to `Hybrid.hybridRows` and to the `siteList` of a 2048-bit
+  odd-modulus reference context; the skeleton ops;
+* `checks`: what was compared, at which instances, against which definitions of the hybrid's modules
+  (`hybrid/`, built and axiom-checked with this repository), and where those modules are.
 
 Not emitted here (the consumer computes them): the qubit timeline and static layout (from the
 hybrid's proved `CoreTerms`), the error ledger of the approximate CT.
@@ -34,10 +34,6 @@ namespace IR
 namespace HRSHybrid
 
 open Hybrid
-
-/-- The forshor-hrs-hybrid commit the vendored definitions are copied from (`Vendor/MANIFEST.json`;
-`tools/crosscheck_vendor.py` checks this literal against the manifest). -/
-def vendorCommit : String := "011358b94f322480f8fe95cafdb39c9e11b450d9"
 
 /-- The template of one `work`/`data` slot under a submitted cutoff: `truncated` is `approx_qft`,
 `leadingBit` is `leading_qft`, none is ForShor's `qft`. -/
@@ -80,7 +76,7 @@ def selectedSlots (approxCT : Option HybridApproxCT) (step3 : HybridStep3 := .bo
 /-- **The declarations reach the census.** Every transform slot of the emitted rows carries exactly the
 template and cutoff the declarations select (`selectedSlots`), as many times per round as the core
 calls it. A cutoff the emitter dropped (emitted as `qft`) or applied to the wrong slot is refused here
-by name, even though the templates and the vendored provider would still agree with each other. -/
+by name, even though the templates and the hybrid's provider would still agree with each other. -/
 def selectionCheck (approxCT : Option HybridApproxCT) (rows : List (Hybrid.Slot × Hybrid.Template × ℕ × ℕ))
     (step3 : HybridStep3 := .borrowedHelper) : Except String Unit := do
   for (slot, want, k) in selectedSlots approxCT step3 do
@@ -104,7 +100,7 @@ def mkInstance (a N : ℕ) : Except String ShorOrderFindingInstance :=
   else .error s!"no order-finding instance for a = {a}"
 
 /-- The 2048-bit census: walked at the reference layout's widths, checked against `hybridRows` and
-against the vendored `siteList` of the reference context (structure only, no lowering). -/
+against the hybrid's `siteList` of the reference context (structure only, no lowering). -/
 structure Census2048 where
   d : ℕ
   w : ℕ
@@ -233,18 +229,19 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
       ("site_ops", Json.str "every product site includes its zeroExtend/zeroDealloc pair per operand \
         (ForShor's Policy.lowerGate of Gate.(C)PhaseProdUsing)")]),
     ("checks", Json.mkObj [
-      ("vendored_from", Json.mkObj [("repo", Json.str "forshor-hrs-hybrid"), ("commit", Json.str vendorCommit),
-        ("manifest", Json.str "ForShor/Extensions/HRSHybrid/Vendor/MANIFEST.json"),
-        ("crosscheck", Json.str "tools/crosscheck_vendor.py: verbatim source lines; every vendored constant's \
-          type and (definitions) value equal to the source constant's")]),
+      ("definitions_from", Json.mkObj [("repo", Json.str "ForShor"),
+        ("modules", Json.str "hybrid/ (lean_libs ApproxQFT, Shared, Hybrid, Integration, IntegrationAll, PeakLemma, \
+          PolicyIntegration)"),
+        ("note", Json.str "the compared definitions are the modules this executable imports; their theorems are \
+          built and axiom-checked from the same source tree")]),
       ("census", Json.str ("the walked sites equal Hybrid.hybridRows (labels of the shape, d, w, valuation 0) \
-        position by position, and the vendored siteList of the 2048-bit reference context (slot, template, \
+        position by position, and the siteList of the 2048-bit reference context (slot, template, \
         widths, direction); skeleton = census_coreSkeleton {h := 2w, x := 5, phase := 2(d+2), cnot := 2, \
-        toffoli := 2}. Theorems (forshor-hrs-hybrid): Hybrid.siteList_rows, Hybrid.census_coreFor, \
-        Hybrid.siteList_forShor, Hybrid.census_scaledQFTLowering; for the fully stacked labels the vendored \
+        toffoli := 2}. Theorems (hybrid/): Hybrid.siteList_rows, Hybrid.census_coreFor, \
+        Hybrid.siteList_forShor, Hybrid.census_scaledQFTLowering; for the fully stacked labels \
         Hybrid.cmpStackedCensus_2347 / _2153, for classic 60 on the work and data slots Hybrid.classicCensus_2347 / \
         _2153 (kernel-checked in this build)" ++
-        (if flag then "; flag-carry Step 3: the rows are Hybrid.hybridRowsFlag and the vendored \
+        (if flag then "; flag-carry Step 3: the rows are Hybrid.hybridRowsFlag and \
           siteListFlag (Hybrid.siteListFlag_rows, Hybrid.census_coreForFlag: skeleton {h := 2w, x := 5, \
           phase := d+2, toffoli := 2}), Hybrid.siteListFlag_forShor; core equivalence \
           Hybrid.SiteProvider.coreFlag_eq_core" else ""))),
@@ -256,17 +253,17 @@ def blockJson (approxCT : Option HybridApproxCT) (measured : Bool)
         declarations select (submitted_hybrid_approx_ct read directly), per round qft1 1, qft2 2, qft5 1, \
         cmpWide 4, cmpCarry 2, cmpAccum 4, cmpLow 2, cmpLowM 2 (scaled_qft)")),
       ("ir_agreement", itemsJson items),
-      ("ir_agreement_scope", Json.str "Shor.IR.HRSHybrid.hybridTier: instantiate = the vendored term by \
+      ("ir_agreement_scope", Json.str "Shor.IR.HRSHybrid.hybridTier: instantiate = the hybrid's term by \
         lowGateAgrees at the transform width ladder and cutoffs, phase gradients, and the cores, measured \
         and coherent circuits at the reference instances N = 15 (m = 0) and N = 143 (m = 1) on ForShor's \
         reference layout, for the submitted shape and the sampled shapes (policy and balanced providers, \
-        exact and approximate CT, ApproxQFT's leading-bit and order-truncated plans, comparator members cut: withCmp, L3's \
+        exact and approximate CT, ApproxQFT's leading-bit and order-truncated plans, comparator members cut: withCmp, \
         approxCmpCoreWithMid, cmpStackedProvider, with the cut required to change a checked core), on \
         both probe submissions"),
       ("ir_not_proved", Json.str "the templates are NOT proved equal to the hybrid circuit at every width: \
         sampled evaluation, as for the reference IR; the census is checked at n = 2048 exactly")]),
-    ("not_emitted", Json.str "timeline and static layout (E6, from the proved CoreTerms), approximate-CT \
-      error ledger (E7)") ]
+    ("not_emitted", Json.str "timeline and static layout (from the proved CoreTerms), approximate-CT \
+      error ledger") ]
 
 /-- What `PolicyMain` merges into the document: `("hybrid", block)`, or why the hybrid tier refused.
 Per-check wall times go to stderr (they are not part of the document, so it stays reproducible). -/

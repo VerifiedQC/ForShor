@@ -27,11 +27,11 @@ core is a call to a template of the unchanged reference document (`phase_product
   exponent IQFT).
 
 The shells are written out (`computeCopyUncompute A C = A ;; C ;; A†`, `fourierTranslate F G =
-F ;; G ;; F†`, `splitActions`); no balanced retargeting is ever applied to these templates (hazard
-H2: Step 3's product stays `phase_product`). The even-modulus shape (`highWork ≠ ∅`, P4c) is not
-emitted (hazard H1); the emitter refuses a context with `valuation ≠ 0`.
+F ;; G ;; F†`, `splitActions`); no balanced retargeting is ever applied to these templates (Step 3's
+product stays `phase_product`). The even-modulus shape (`highWork ≠ ∅`, P4c) is not
+emitted; the emitter refuses a context with `valuation ≠ 0`.
 
-Agreement with the vendored hybrid constructions is checked by evaluation at sampled widths and odd
+Agreement with the hybrid's constructions is checked by evaluation at sampled widths and odd
 reference instances (`Verify.lean`), not proved.
 -/
 
@@ -51,7 +51,7 @@ inductive QftChoice where
   | classic (m : ℕ)
   deriving BEq, DecidableEq, Repr
 
-/-- The cutoffs of the comparator's four `a = 1` members (L3): `wide`
+/-- The cutoffs of the comparator's four `a = 1` members: `wide`
 (Step 3 compare, `cmpWide`), `carry` (Step 3 `dataCarry` subtraction, `cmpCarry`), `accum` (Step 4,
 `cmpAccum`) and `low` (Step 4 `lowWork` at `a = 1`, `cmpLow`). `none` is ForShor's `qft`; `some t` is
 the hybrid's truncated CT `approxCTWith (policyMiddle P pl) t` (`approx_qft`, `SiteProvider.withCmp`).
@@ -162,7 +162,7 @@ def scaledQftTemplate : Template :=
         (.neg (.mul (.qftPhi (v "w")) (v "M"))))
       (rec' (half (v "w")) (leftHalf r)))
     provenance := "Hybrid.scaledCT (policyMiddle P pl) (-M) = Hybrid.scaledQFTLowering P (-M) \
-      (built, not extracted; forshor-hrs-hybrid lemma 10s)" }
+      (built, not extracted; Hybrid.scaledCT_policy_eq_scaledQFTLowering)" }
 
 /-! ## T2 `approx_qft` -/
 

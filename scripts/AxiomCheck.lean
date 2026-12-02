@@ -2,7 +2,22 @@ import ForShor
 import ForShor.ShorVerification.Submission.Audit
 import ForShor.ShorVerification.Submission.CorrectSemiclassicalEmit
 import ForShor.ShorVerification.Model.Standard.SemiclassicalSubmissionModel
-import ForShor.Extensions.HRSHybrid.DriverProofs
+import HybridCore
+import ReducedCore
+import ApproxReducedCore
+import MeasuredHybrid
+import CoherentHybrid
+import StaticLayout2048
+import BalancedWhole
+import HybridCensus2048
+import ProviderStep3Flag
+import AqftDriver
+import AqftCoherent
+import AqftReferencePeak
+import AqftScratchPeak
+import AqftArithPeak
+import AqftArithScratch
+import AqftTableWalk
 
 /-!
 # The repository's own axiom guard
@@ -91,8 +106,46 @@ open Shor.Audit
 #assert_axioms Shor.Readout.balancedUSemiclassicalProgramAt_measureCount
 #assert_axioms Shor.emit_readout_is_certified
 
--- The approximate-QFT driver (`Framework/AqftDriver.lean`, `Submission/README.md`), vendored from the hybrid with
--- its proofs (`Extensions/HRSHybrid/DriverProofs.lean`). Reference core: error, measured and coherent runs, and the
+-- The HRS-PP hybrid comparator (`hybrid/`): the core's exact behaviour, error and support, the whole measured and
+-- coherent circuits with it at 2048 bits, and the census and flag-carry theorems `Extensions/HRSHybrid` cites.
+#assert_axioms Hybrid.largestSquareCore_eval
+#assert_axioms Hybrid.hybridCore_error
+#assert_axioms Hybrid.largestSquareCore_support
+#assert_axioms Hybrid.largestSquareCore_reduced
+#assert_axioms Hybrid.approxReducedCore_intertwines
+#assert_axioms Hybrid.approxReducedCore_error
+#assert_axioms Hybrid.measuredHybrid2048_success
+#assert_axioms Hybrid.measuredHybrid2048_peak_standard
+#assert_axioms Hybrid.approxMeasuredHybrid2048_success_standard
+#assert_axioms Hybrid.measured_side_by_side_2048
+#assert_axioms Hybrid.coherentHybrid2048_peak_standard
+#assert_axioms Hybrid.approxCoherentHybrid2048_success_standard
+#assert_axioms Hybrid.coherent_side_by_side_2048
+#assert_axioms Hybrid.StaticLayout.static_side_by_side_2048
+#assert_axioms Hybrid.balancedMeasured_summary_2048
+#assert_axioms Hybrid.balancedCoherent_summary_2048
+#assert_axioms Hybrid.cmpStackedMeasured_summary_2048
+#assert_axioms Hybrid.cmpStackedCoherent_summary_2048
+#assert_axioms Hybrid.siteList_rows
+#assert_axioms Hybrid.census_coreFor
+#assert_axioms Hybrid.census_coreSkeleton
+#assert_axioms Hybrid.siteList_forShor
+#assert_axioms Hybrid.census_scaledQFTLowering
+#assert_axioms Hybrid.scaledCT_policy_eq_scaledQFTLowering
+#assert_axioms Hybrid.cmpStackedCensus_2347
+#assert_axioms Hybrid.cmpStackedCensus_2153
+#assert_axioms Hybrid.classicCensus_2347
+#assert_axioms Hybrid.classicCensus_2153
+#assert_axioms Hybrid.Step3.step3FlagG_upstream_on_code
+#assert_axioms Hybrid.Step3.step3FlagG_error
+#assert_axioms Hybrid.siteListFlag_rows
+#assert_axioms Hybrid.census_coreForFlag
+#assert_axioms Hybrid.census_coreSkeletonFlag
+#assert_axioms Hybrid.siteListFlag_forShor
+#assert_axioms Hybrid.SiteProvider.coreFlag_eq_core
+
+-- The approximate-QFT driver (`Framework/AqftDriver.lean`, `Submission/README.md`; proofs in
+-- `hybrid/integration/Aqft*.lean`). Reference core: error, measured and coherent runs, and the
 -- peak on every role (`aqftCore_factAll`: every choice, given forshor_aqft's `ReserveFits`).
 #assert_axioms Hybrid.aqftLowSpec
 #assert_axioms Hybrid.aqftLowSpec_code
