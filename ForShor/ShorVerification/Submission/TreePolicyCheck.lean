@@ -283,6 +283,11 @@ theorem catalytic_step_primitive :
       _root_.TreePolicySubmission.resolvedPrimitive = true := by
   catalytic_step_primitive_check
 
+theorem primitive_global_synthesis :
+    _root_.Shor.OptIn.primitiveGlobalSynthesis _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedPrimitive = true := by
+  primitive_global_synthesis_check
+
 #assert_axioms _root_.TreePolicySubmission.comparator_scratch_family
 #assert_axioms _root_.TreePolicySubmission.comparator_family
 #assert_axioms _root_.TreePolicySubmission.comparator_family_exact
@@ -298,6 +303,7 @@ theorem catalytic_step_primitive :
 #assert_axioms _root_.TreePolicySubmission.hybrid_step3_needs_hybrid
 #assert_axioms _root_.TreePolicySubmission.comparator_catalytic_step
 #assert_axioms _root_.TreePolicySubmission.catalytic_step_primitive
+#assert_axioms _root_.TreePolicySubmission.primitive_global_synthesis
 
 /-! The driver's rules. Each holds for omission and for the all-exact driver. -/
 

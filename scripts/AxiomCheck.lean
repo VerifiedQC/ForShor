@@ -183,3 +183,7 @@ open Shor.Audit
 #assert_axioms Shor.forest_submission_correct
 #assert_axioms Shor.Tree.signedPhaseProductPeak
 #assert_axioms Shor.Tree.signedPhaseProductQubitsF
+#assert_axioms Shor.PhaseProductLowerer.treeObligations
+#assert_axioms Shor.Tree.cSignedPhaseProductPeak
+#assert_axioms Shor.tree_submission_correct_balanced
+#assert_axioms Shor.tree_submission_correct_semiclassical_balanced
