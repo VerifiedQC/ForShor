@@ -106,6 +106,11 @@ private theorem naive_owned {S : Finset ℕ} (phi : Angle) (x z : ExtReg)
   unfold LowGate.CPhase
   split <;> simp [LowGate.usedQubits, Finset.insert_subset_iff, ax, az]
 
+-- The last alternative of the fallthrough closes plan constructors whose `Valid` is `False` (none today; it keeps
+-- the proof independent of the constructor list), so the unused- and unreachable-tactic lints are off for this
+-- proof only.
+set_option linter.unusedTactic false in
+set_option linter.unreachableTactic false in
 private theorem plan_scoped {P : ShorLoweringPolicy} {n : ℕ} {g : Gate}
     (p : PhaseLoweringPlan P n g) (hv : p.Valid) (S : Finset ℕ) (h : Scoped S g) :
     (lowerGateRec p).usedQubits ⊆ S := by
@@ -118,7 +123,7 @@ private theorem plan_scoped {P : ShorLoweringPolicy} {n : ℕ} {g : Gate}
     exact ih hv.2 (level_scoped _ _ _ layout hv.1.2.2.1 h.1 h.2 _ _)
   | cSignedBase | cSignedStep => exact False.elim h
   | zeroDealloc => exact Finset.empty_subset _
-  | _ => first | exact h | exact False.elim h
+  | _ => first | exact h | exact False.elim h | exact False.elim hv
 
 /-- The complete policy recursion, including signed arithmetic and all extension gates,
 stays within its two owned registers. -/
