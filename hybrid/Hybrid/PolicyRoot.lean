@@ -5,7 +5,7 @@ import ForShor.ShorVerification.Implementation.Shor.Proofs.Readiness.Step1
 /-!
 # Policy roots (adapter lemma 4)
 
-The submission policy's lowered ForShor macro (`Policy.lowerGate P` of `Gate.PhaseProdUsing` or
+The submission policy's lowered ForShor macro (`L.lowerGate` of `Gate.PhaseProdUsing` or
 `Gate.CPhaseProdUsing`) as the root phase product of the hybrid's Steps 1, 2 and 5, with the two
 workspace pools fixed to `pl.X` and `pl.Z`. On every state whose pools are zero (`pl.code`) the lowered
 circuit is exactly the diagonal macro phase, and it leaves the pools zero.
@@ -152,94 +152,94 @@ theorem policyMacro_ket (ctrl : Option Nat) (φ : Angle) (x z : Reg)
 `gateWorkspaceCleanState_PhaseProdUsing_of_threeRegsClean` (`Readiness/Step2.lean`). -/
 theorem gateWorkspaceCleanState_PhaseProdUsing_of_threeRegsClean
     {qs : QSemantics} [RegEncoding qs.Basis] [GateSemanticsFacts qs] [LowerGateClass qs]
-    {P : ShorLoweringPolicy} {r₁ r₂ r₃ : Reg} {x z : Reg} (φ : Angle)
+    {L : PhaseProductLowerer} {r₁ r₂ r₃ : Reg} {x z : Reg} (φ : Angle)
     (ws : Gate.PhaseProdWorkspace x z) (hxReserve : ws.xExt.reserve = r₂)
     (hzReserve : ws.zExt.reserve = r₃)
-    (hworkspace : Policy.GateWorkspaceOK P (Gate.PhaseProdUsing φ x z ws))
+    (hworkspace : L.GateWorkspaceOK (Gate.PhaseProdUsing φ x z ws))
     (ψ : qs.State) (hclean : ThreeRegsCleanState qs r₁ r₂ r₃ ψ) :
-    Policy.GateWorkspaceCleanState qs P (Gate.PhaseProdUsing φ x z ws) hworkspace ψ := by
+    L.GateWorkspaceCleanState qs (Gate.PhaseProdUsing φ x z ws) hworkspace ψ := by
   have hrecursive : RecursiveWorkspaceCleanState qs (ws.xExt.grow 1) (ws.zExt.grow 1) ψ :=
     threeRegsCleanState_to_grownRecursiveWorkspaceCleanState ws hxReserve hzReserve hclean
-  simpa [Gate.PhaseProdUsing, Policy.GateWorkspaceCleanState, Policy.lowerGate,
+  simpa [Gate.PhaseProdUsing, PhaseProductLowerer.GateWorkspaceCleanState, PhaseProductLowerer.lowerGate,
     LowerGateClass.evalL_zeroExtend, ExtensionSemantics.eval_zeroExtend] using hrecursive
 
 /-- The macro's compiler-clean condition is the grown-reserve cleanliness, for either form. -/
 theorem gateWorkspaceCleanState_policyMacro
     {qs : QSemantics} [RegEncoding qs.Basis] [GateSemanticsFacts qs] [LowerGateClass qs]
-    {P : ShorLoweringPolicy} (ctrl : Option Nat) (φ : Angle) {x z : Reg}
+    {L : PhaseProductLowerer} (ctrl : Option Nat) (φ : Angle) {x z : Reg}
     (ws : Gate.PhaseProdWorkspace x z)
-    (hworkspace : Policy.GateWorkspaceOK P (policyMacro ctrl φ x z ws)) (ψ : qs.State)
+    (hworkspace : L.GateWorkspaceOK (policyMacro ctrl φ x z ws)) (ψ : qs.State)
     (hclean : RecursiveWorkspaceCleanState qs (ws.xExt.grow 1) (ws.zExt.grow 1) ψ) :
-    Policy.GateWorkspaceCleanState qs P (policyMacro ctrl φ x z ws) hworkspace ψ := by
+    L.GateWorkspaceCleanState qs (policyMacro ctrl φ x z ws) hworkspace ψ := by
   cases ctrl with
   | none =>
-    simpa [policyMacro, Gate.PhaseProdUsing, Policy.GateWorkspaceCleanState, Policy.lowerGate,
+    simpa [policyMacro, Gate.PhaseProdUsing, PhaseProductLowerer.GateWorkspaceCleanState, PhaseProductLowerer.lowerGate,
       LowerGateClass.evalL_zeroExtend, ExtensionSemantics.eval_zeroExtend] using hclean
   | some c =>
-    simpa [policyMacro, Gate.CPhaseProdUsing, Policy.GateWorkspaceCleanState, Policy.lowerGate,
+    simpa [policyMacro, Gate.CPhaseProdUsing, PhaseProductLowerer.GateWorkspaceCleanState, PhaseProductLowerer.lowerGate,
       LowerGateClass.evalL_zeroExtend, ExtensionSemantics.eval_zeroExtend] using hclean
 
 /-! ## Static workspace condition of the macro -/
 
-theorem PolicyRoot.gateWorkspaceOK_uncontrolled_iff (P : ShorLoweringPolicy) (φ : Angle) {x z : Reg}
+theorem PolicyRoot.gateWorkspaceOK_uncontrolled_iff (L : PhaseProductLowerer) (φ : Angle) {x z : Reg}
     (ws : Gate.PhaseProdWorkspace x z) :
-    Policy.GateWorkspaceOK P (policyMacro none φ x z ws) ↔
-      Policy.WorkspaceOK P (ws.xExt.grow 1) (ws.zExt.grow 1) := by
-  simp [policyMacro, Gate.PhaseProdUsing, Policy.GateWorkspaceOK]
+    L.GateWorkspaceOK (policyMacro none φ x z ws) ↔
+      L.WorkspaceOK (ws.xExt.grow 1) (ws.zExt.grow 1) := by
+  simp [policyMacro, Gate.PhaseProdUsing, PhaseProductLowerer.GateWorkspaceOK]
 
-theorem PolicyRoot.gateWorkspaceOK_controlled_iff (P : ShorLoweringPolicy) (c : Nat) (φ : Angle)
+theorem PolicyRoot.gateWorkspaceOK_controlled_iff (L : PhaseProductLowerer) (c : Nat) (φ : Angle)
     {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
-    Policy.GateWorkspaceOK P (policyMacro (some c) φ x z ws) ↔
-      Policy.CWorkspaceOK P c (ws.xExt.grow 1) (ws.zExt.grow 1) := by
-  simp [policyMacro, Gate.CPhaseProdUsing, Policy.GateWorkspaceOK]
+    L.GateWorkspaceOK (policyMacro (some c) φ x z ws) ↔
+      L.CWorkspaceOK c (ws.xExt.grow 1) (ws.zExt.grow 1) := by
+  simp [policyMacro, Gate.CPhaseProdUsing, PhaseProductLowerer.GateWorkspaceOK]
 
 /-! ## Policy roots -/
 
 /-- The submission policy's lowering of the (controlled) unsigned macro on `x × z`, with the
 workspace reserves fixed to the pools `pl.X` (x side) and `pl.Z` (z side). -/
-structure PolicyRoot (P : ShorLoweringPolicy) (x z : Reg) (ctrl : Option Nat) (φ : Angle)
+structure PolicyRoot (L : PhaseProductLowerer) (x z : Reg) (ctrl : Option Nat) (φ : Angle)
     (pl : PolicyPools) where
   ws : Gate.PhaseProdWorkspace x z
   xReserve_eq : ws.xReserve = pl.X
   zReserve_eq : ws.zReserve = pl.Z
-  hws : Policy.GateWorkspaceOK P (policyMacro ctrl φ x z ws)
+  hws : L.GateWorkspaceOK (policyMacro ctrl φ x z ws)
 
 namespace PolicyRoot
-variable {P : ShorLoweringPolicy} {x z : Reg} {ctrl : Option Nat} {φ : Angle} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {x z : Reg} {ctrl : Option Nat} {φ : Angle} {pl : PolicyPools}
 
-/-- The emitted circuit: exactly ForShor's `Policy.lowerGate P` of the macro. -/
-def circuit (r : PolicyRoot P x z ctrl φ pl) : LowGate :=
-  Policy.lowerGate P (policyMacro ctrl φ x z r.ws) r.hws
+/-- The emitted circuit: exactly ForShor's `L.lowerGate` of the macro. -/
+def circuit (r : PolicyRoot L x z ctrl φ pl) : LowGate :=
+  L.lowerGate (policyMacro ctrl φ x z r.ws) r.hws
 
-theorem x_pool_disjoint (r : PolicyRoot P x z ctrl φ pl) : x.qubits.Disjoint pl.X.qubits := by
+theorem x_pool_disjoint (r : PolicyRoot L x z ctrl φ pl) : x.qubits.Disjoint pl.X.qubits := by
   have h := r.ws.x_reserve_disjoint
   rw [r.xReserve_eq] at h
   exact h
 
-theorem z_pool_disjoint (r : PolicyRoot P x z ctrl φ pl) : z.qubits.Disjoint pl.Z.qubits := by
+theorem z_pool_disjoint (r : PolicyRoot L x z ctrl φ pl) : z.qubits.Disjoint pl.Z.qubits := by
   have h := r.ws.z_reserve_disjoint
   rw [r.zReserve_eq] at h
   exact h
 
-theorem z_X_disjoint (r : PolicyRoot P x z ctrl φ pl) : z.qubits.Disjoint pl.X.qubits := by
+theorem z_X_disjoint (r : PolicyRoot L x z ctrl φ pl) : z.qubits.Disjoint pl.X.qubits := by
   have h := r.ws.xReserve_not_z
   rw [r.xReserve_eq] at h
   exact List.disjoint_comm.mp h
 
-theorem x_Z_disjoint (r : PolicyRoot P x z ctrl φ pl) : x.qubits.Disjoint pl.Z.qubits := by
+theorem x_Z_disjoint (r : PolicyRoot L x z ctrl φ pl) : x.qubits.Disjoint pl.Z.qubits := by
   have h := r.ws.zReserve_not_x
   rw [r.zReserve_eq] at h
   exact List.disjoint_comm.mp h
 
 /-- The pool code is stable under any change of the operand bits. -/
-theorem code_outside_z (r : PolicyRoot P x z ctrl φ pl) : OutsideStable z.qubits pl.code :=
+theorem code_outside_z (r : PolicyRoot L x z ctrl φ pl) : OutsideStable z.qubits pl.code :=
   PolicyRoot.pool_code_outside pl r.z_X_disjoint r.z_pool_disjoint
 
-theorem code_outside_x (r : PolicyRoot P x z ctrl φ pl) : OutsideStable x.qubits pl.code :=
+theorem code_outside_x (r : PolicyRoot L x z ctrl φ pl) : OutsideStable x.qubits pl.code :=
   PolicyRoot.pool_code_outside pl r.x_pool_disjoint r.x_Z_disjoint
 
 /-- Zero pools make the root's own (grown) workspace clean. -/
-theorem ws_clean (r : PolicyRoot P x z ctrl φ pl) {b : Model.ModelBasis} (hb : pl.code b) :
+theorem ws_clean (r : PolicyRoot L x z ctrl φ pl) {b : Model.ModelBasis} (hb : pl.code b) :
     r.ws.Clean b := by
   refine ⟨(read_zero_iff _ b).mpr ?_, (read_zero_iff _ b).mpr ?_⟩
   · intro q hq
@@ -252,7 +252,7 @@ theorem ws_clean (r : PolicyRoot P x z ctrl φ pl) {b : Model.ModelBasis} (hb : 
     exact hb q (List.mem_append_right _ hq')
 
 /-- Zero pools are exactly ForShor's whole-reserve precondition for the grown operands. -/
-theorem recursiveClean (r : PolicyRoot P x z ctrl φ pl) {ψ : Model.State}
+theorem recursiveClean (r : PolicyRoot L x z ctrl φ pl) {ψ : Model.State}
     (hψ : ψ ∈ retainedCode pl.code) :
     RecursiveWorkspaceCleanState Model.qs (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) ψ := by
   induction hψ using Submodule.span_induction with
@@ -271,15 +271,15 @@ theorem recursiveClean (r : PolicyRoot P x z ctrl φ pl) {ψ : Model.State}
   | add _ _ _ _ ih ih' => exact CleanClosure.add ih ih'
   | smul a _ _ ih => exact CleanClosure.smul a ih
 
-/-- Correctness on the clean code, from `Policy.lowerGate_correctness`. -/
-theorem eval (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl) {ψ : Model.State}
+/-- Correctness on the clean code, from `PhaseProductLowerer.lowerGate_correctness`. -/
+theorem eval (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl) {ψ : Model.State}
     (hψ : ψ ∈ retainedCode pl.code) :
     evalLowCLM r.circuit ψ = evalHighCLM (policyMacro ctrl φ x z r.ws) ψ :=
-  Policy.lowerGate_correctness Model.qs P hP _ r.hws ψ
+  PhaseProductLowerer.lowerGate_correctness Model.qs L hP _ r.hws ψ
     (gateWorkspaceCleanState_policyMacro ctrl φ r.ws r.hws ψ (r.recursiveClean hψ))
 
 /-- The diagonal phase law on clean basis states. -/
-theorem ket (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl) {b : Model.ModelBasis}
+theorem ket (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl) {b : Model.ModelBasis}
     (hb : pl.code b) :
     evalLowCLM r.circuit (Model.ket b) = rootPhase ctrl φ x z b • Model.ket b := by
   rw [r.eval hP (ket_in _ b hb)]
@@ -287,21 +287,21 @@ theorem ket (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl) {b : Model.Mod
 
 /-- Analogue of `RetainedPhase.macro_ket`: on a clean basis state the lowered circuit agrees with
 the macro over any workspace `ws'` that is clean there. -/
-theorem macro_ket (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
+theorem macro_ket (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl)
     (ws' : Gate.PhaseProdWorkspace x z) {b : Model.ModelBasis} (hb : pl.code b)
     (hb' : ws'.Clean b) :
     evalLowCLM r.circuit (Model.ket b) = evalHighCLM (policyMacro ctrl φ x z ws') (Model.ket b) := by
   rw [r.ket hP hb, policyMacro_ket ctrl φ x z ws' b hb']
 
 /-- Analogue of `RetainedPhase.macro_state` / `controlled_macro_state`. -/
-theorem macro_state (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
+theorem macro_state (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl)
     (ws' : Gate.PhaseProdWorkspace x z) :
     CodeEq (evalLowCLM r.circuit) (evalHighCLM (policyMacro ctrl φ x z ws'))
       (fun b => pl.code b ∧ ws'.Clean b) :=
   codeEq_of_ket (fun _ hb => r.macro_ket hP ws' hb.1 hb.2)
 
 /-- Any code inside the pool code is preserved (clean-in, clean-out). -/
-theorem preserves (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
+theorem preserves (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl)
     {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
     Preserves (evalLowCLM r.circuit) Q := by
   apply preserves_of_ket
@@ -309,7 +309,7 @@ theorem preserves (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
   rw [r.ket hP (hQ b hb)]
   exact (retainedCode Q).smul_mem _ (ket_in Q b hb)
 
-theorem adj_preserves (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
+theorem adj_preserves (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl)
     {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
     Preserves (evalLowCLM r.circuit.adj) Q := by
   apply preserves_of_ket
@@ -325,18 +325,18 @@ theorem adj_preserves (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
   exact (retainedCode Q).smul_mem _ (ket_in Q b hb)
 
 /-- Clean-out: the pools are zero again after the circuit. -/
-theorem clean_out (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl) {ψ : Model.State}
+theorem clean_out (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl) {ψ : Model.State}
     (hψ : ψ ∈ retainedCode pl.code) : evalLowCLM r.circuit ψ ∈ retainedCode pl.code :=
   r.preserves hP (fun _ h => h) hψ
 
 /-- Clean-out in ForShor's own vocabulary: both whole grown reserves are zero after the circuit. -/
-theorem recursiveClean_out (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl) {ψ : Model.State}
+theorem recursiveClean_out (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl) {ψ : Model.State}
     (hψ : ψ ∈ retainedCode pl.code) :
     RecursiveWorkspaceCleanState Model.qs (r.ws.xExt.grow 1) (r.ws.zExt.grow 1)
       (evalLowCLM r.circuit ψ) :=
   r.recursiveClean (r.clean_out hP hψ)
 
-theorem macro_state_on (hP : P.Admissible) (r : PolicyRoot P x z ctrl φ pl)
+theorem macro_state_on (hP : L.policy.Admissible) (r : PolicyRoot L x z ctrl φ pl)
     (ws' : Gate.PhaseProdWorkspace x z) {C : Model.ModelBasis → Prop}
     (hC : ∀ b, C b → pl.code b ∧ ws'.Clean b) :
     CodeEq (evalLowCLM r.circuit) (evalHighCLM (policyMacro ctrl φ x z ws')) C :=
@@ -374,15 +374,15 @@ theorem ctOn_of_exact (middle : Middle) (hm : MiddleExact Model.qs (fun _ => Tru
 /-! ## Steps 1, 2 and 5 with policy roots -/
 
 section Steps
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {pl : PolicyPools}
 
 /-- `retainedLoad` with a policy root. -/
 def policyLoad {x z : Reg} {c : Nat} {φ : Angle} (middle : Middle)
-    (r : PolicyRoot P x z (some c) φ pl) : LowGate :=
+    (r : PolicyRoot L x z (some c) φ pl) : LowGate :=
   retainedHadamards z.qubits ;; r.circuit ;; (scaledCT middle 1 z).adj
 
-theorem policyLoad_eval_on (hP : P.Admissible) {x z : Reg} {c : Nat} {φ : Angle}
-    (middle : Middle) (r : PolicyRoot P x z (some c) φ pl) (ws' : Gate.PhaseProdWorkspace x z)
+theorem policyLoad_eval_on (hP : L.policy.Admissible) {x z : Reg} {c : Nat} {φ : Angle}
+    (middle : Middle) (r : PolicyRoot L x z (some c) φ pl) (ws' : Gate.PhaseProdWorkspace x z)
     {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b ∧ ws'.Clean b)
     (hH : OutsideStable z.qubits C) (hT : CTOn (scaledCT middle 1 z) ws'.zExt C)
     (ψ : Model.State) (hψ : ψ ∈ retainedCode C) :
@@ -397,8 +397,8 @@ theorem policyLoad_eval_on (hP : P.Admissible) {x z : Reg} {c : Nat} {φ : Angle
   simp only [policyLoad, eval_low_seq, eval_high_seq, IQFT]
   rw [hT.inverse _ hr, hm, hadamards_exact]
 
-theorem policyLoad_preserves_on (hP : P.Admissible) {x z : Reg} {c : Nat} {φ : Angle}
-    (middle : Middle) (r : PolicyRoot P x z (some c) φ pl) {e : ExtReg}
+theorem policyLoad_preserves_on (hP : L.policy.Admissible) {x z : Reg} {c : Nat} {φ : Angle}
+    (middle : Middle) (r : PolicyRoot L x z (some c) φ pl) {e : ExtReg}
     {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b)
     (hH : OutsideStable z.qubits C) (hT : CTOn (scaledCT middle 1 z) e C) (adj : Bool) :
     Preserves (evalLowCLM (if adj then (policyLoad middle r).adj else policyLoad middle r)) C := by
@@ -414,26 +414,26 @@ theorem policyLoad_preserves_on (hP : P.Admissible) {x z : Reg} {c : Nat} {φ : 
 /-- Step 1 with the policy root on `data.active × work.active`, controlled by `ctrl`. -/
 def policyStep1 (middle : Middle) (c N ctrl : Nat) (data work : ExtReg)
     (_hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl) : LowGate :=
+    (r : PolicyRoot L data.active work.active (some ctrl) (step1Coefficient c N) pl) : LowGate :=
   policyLoad middle r
 
 /-- Step 2 with the uncontrolled policy root on `work.active × dataCarry`. -/
 def policyStep2 (middle : Middle) (N : Nat) (data work : ExtReg)
     (_hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl) :
+    (r : PolicyRoot L work.active (data.grow 1).active none (step2Coefficient N data work) pl) :
     LowGate :=
   scaledCT middle 1 (data.grow 1).active ;; r.circuit ;; (scaledCT middle 1 (data.grow 1).active).adj
 
 /-- Step 5: the adjoint of the load with the policy root on `dataCarry × work.active`. -/
 def policyStep5 (middle : Middle) (k5 N ctrl : Nat) (data work : ExtReg)
     (_hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl) :
+    (r : PolicyRoot L (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl) :
     LowGate :=
   (policyLoad middle r).adj
 
-theorem policyStep1_eval_on (hP : P.Admissible) (middle : Middle) (c N ctrl : Nat)
+theorem policyStep1_eval_on (hP : L.policy.Admissible) (middle : Middle) (c N ctrl : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl)
+    (r : PolicyRoot L data.active work.active (some ctrl) (step1Coefficient c N) pl)
     {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b ∧ hw.step1Workspace.Clean b)
     (hH : OutsideStable work.active.qubits C)
     (hT : CTOn (scaledCT middle 1 work.active) hw.step1Workspace.zExt C)
@@ -442,9 +442,9 @@ theorem policyStep1_eval_on (hP : P.Admissible) (middle : Middle) (c N ctrl : Na
       evalHighCLM (step1 c N ctrl data work hw) ψ :=
   policyLoad_eval_on hP middle r hw.step1Workspace hC hH hT ψ hψ
 
-theorem policyStep2_eval_on (hP : P.Admissible) (middle : Middle) (N : Nat)
+theorem policyStep2_eval_on (hP : L.policy.Admissible) (middle : Middle) (N : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl)
+    (r : PolicyRoot L work.active (data.grow 1).active none (step2Coefficient N data work) pl)
     {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b ∧ hw.step2Workspace.Clean b)
     (hT : CTOn (scaledCT middle 1 (data.grow 1).active) hw.step2Workspace.zExt C)
     (ψ : Model.State) (hψ : ψ ∈ retainedCode C) :
@@ -462,9 +462,9 @@ theorem policyStep2_eval_on (hP : P.Admissible) (middle : Middle) (N : Nat)
   rw [hT.inverse _ hr, hm, hT.forward _ hψ]
   rfl
 
-theorem policyStep5_eval_on (hP : P.Admissible) (middle : Middle) (k5 N ctrl : Nat)
+theorem policyStep5_eval_on (hP : L.policy.Admissible) (middle : Middle) (k5 N ctrl : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
+    (r : PolicyRoot L (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
     {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b ∧ hw.step5Workspace.Clean b)
     (hH : OutsideStable work.active.qubits C)
     (hT : CTOn (scaledCT middle 1 work.active) hw.step5Workspace.zExt C)
@@ -502,10 +502,10 @@ def step5PolicyCode (pl : PolicyPools) {data work : ExtReg} (hw : ModMulCircuitW
 
 /-- Drop-in analogue of `retainedStep1_eval`: the only change in the hypothesis is the extra
 `pl.code` conjunct, i.e. the pools are zero on entry. -/
-theorem policyStep1_eval (hP : P.Admissible) (middle : Middle)
+theorem policyStep1_eval (hP : L.policy.Admissible) (middle : Middle)
     (hm : MiddleExact Model.qs (fun _ => True) middle)
     (c N ctrl : Nat) (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl)
+    (r : PolicyRoot L data.active work.active (some ctrl) (step1Coefficient c N) pl)
     (ψ : Model.State) (hψ : ψ ∈ retainedCode (step1PolicyCode pl hw)) :
     evalLowCLM (policyStep1 middle c N ctrl data work hw r) ψ =
       evalHighCLM (step1 c N ctrl data work hw) ψ := by
@@ -514,10 +514,10 @@ theorem policyStep1_eval (hP : P.Admissible) (middle : Middle)
   exact policyStep1_eval_on hP middle c N ctrl data work hw r (fun _ h => h) hH
     (ctOn_of_exact middle hm hw.step1Workspace.zExt hH) ψ hψ
 
-theorem policyStep2_eval (hP : P.Admissible) (middle : Middle)
+theorem policyStep2_eval (hP : L.policy.Admissible) (middle : Middle)
     (hm : MiddleExact Model.qs (fun _ => True) middle)
     (N : Nat) (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl)
+    (r : PolicyRoot L work.active (data.grow 1).active none (step2Coefficient N data work) pl)
     (ψ : Model.State) (hψ : ψ ∈ retainedCode (step2PolicyCode pl hw)) :
     evalLowCLM (policyStep2 middle N data work hw r) ψ =
       evalHighCLM (step2 N data work hw) ψ := by
@@ -526,10 +526,10 @@ theorem policyStep2_eval (hP : P.Admissible) (middle : Middle)
   exact policyStep2_eval_on hP middle N data work hw r (fun _ h => h)
     (ctOn_of_exact middle hm hw.step2Workspace.zExt hH) ψ hψ
 
-theorem policyStep5_eval (hP : P.Admissible) (middle : Middle)
+theorem policyStep5_eval (hP : L.policy.Admissible) (middle : Middle)
     (hm : MiddleExact Model.qs (fun _ => True) middle)
     (k5 N ctrl : Nat) (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
+    (r : PolicyRoot L (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
     (ψ : Model.State) (hψ : ψ ∈ retainedCode (step5PolicyCode pl hw)) :
     evalLowCLM (policyStep5 middle k5 N ctrl data work hw r) ψ =
       evalHighCLM (step5 k5 N ctrl data work hw) ψ := by
@@ -540,17 +540,17 @@ theorem policyStep5_eval (hP : P.Admissible) (middle : Middle)
 
 /-! Preservation (analogues of `retainedStep1/2/5_preserves`), for codes inside the pool code. -/
 
-theorem policyStep1_preserves_on (hP : P.Admissible) (middle : Middle) (c N ctrl : Nat)
+theorem policyStep1_preserves_on (hP : L.policy.Admissible) (middle : Middle) (c N ctrl : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl)
+    (r : PolicyRoot L data.active work.active (some ctrl) (step1Coefficient c N) pl)
     {e : ExtReg} {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b)
     (hH : OutsideStable work.active.qubits C) (hT : CTOn (scaledCT middle 1 work.active) e C) :
     Preserves (evalLowCLM (policyStep1 middle c N ctrl data work hw r)) C :=
   policyLoad_preserves_on hP middle r hC hH hT false
 
-theorem policyStep2_preserves_on (hP : P.Admissible) (middle : Middle) (N : Nat)
+theorem policyStep2_preserves_on (hP : L.policy.Admissible) (middle : Middle) (N : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl)
+    (r : PolicyRoot L work.active (data.grow 1).active none (step2Coefficient N data work) pl)
     {e : ExtReg} {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b)
     (hT : CTOn (scaledCT middle 1 (data.grow 1).active) e C) :
     Preserves (evalLowCLM (policyStep2 middle N data work hw r)) C := by
@@ -559,9 +559,9 @@ theorem policyStep2_preserves_on (hP : P.Admissible) (middle : Middle) (N : Nat)
   simp only [policyStep2, eval_low_seq]
   exact hT.adj_preserves (r.preserves hP hC (hT.preserves hψ))
 
-theorem policyStep5_preserves_on (hP : P.Admissible) (middle : Middle) (k5 N ctrl : Nat)
+theorem policyStep5_preserves_on (hP : L.policy.Admissible) (middle : Middle) (k5 N ctrl : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
+    (r : PolicyRoot L (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
     {e : ExtReg} {C : Model.ModelBasis → Prop} (hC : ∀ b, C b → pl.code b)
     (hH : OutsideStable work.active.qubits C) (hT : CTOn (scaledCT middle 1 work.active) e C) :
     Preserves (evalLowCLM (policyStep5 middle k5 N ctrl data work hw r)) C :=

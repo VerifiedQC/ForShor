@@ -14,8 +14,8 @@ theorem cleanReserveCode_antitone {a b : List ℕ} (h : a ⊆ b) :
   rintro _ ⟨k, hk, rfl⟩
   exact Submodule.subset_span ⟨k, fun q hq => hk q (h hq), rfl⟩
 
-private theorem exactReserve_subset (P : ShorLoweringPolicy) (r : ExtReg) :
-    exactReserve P r ⊆ r.reserve.qubits := by
+private theorem exactReserve_subset (L : PhaseProductLowerer) (r : ExtReg) :
+    exactReserve L r ⊆ r.reserve.qubits := by
   intro q hq
   rcases List.mem_append.mp hq with hx | hz
   · exact List.mem_of_mem_take hx

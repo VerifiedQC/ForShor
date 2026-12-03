@@ -12,14 +12,14 @@ the hybrid's own definitions (the modules under `hybrid/`, imported directly; th
 and axiom-checked from the same tree):
 
 * transforms, at a width ladder and on pools sized for the policy: ForShor's `qft` = `Hybrid.scaledCT
-  (policyMiddle P pl) 1` (lemma 10) = `lowerQFTPlan (Policy.qftPlan …)`; `scaled_qft` = `scaledCT pm (−M)`
-  = `scaledQFTLowering P (−M)` (lemma 10s); `approx_qft` = `approxCTWith pm t`; `leading_qft` =
+  (policyMiddle L pl) 1` (lemma 10) = `lowerQFTPlan (Policy.qftPlan …)`; `scaled_qft` = `scaledCT pm (−M)`
+  = `scaledQFTLowering L (−M)` (lemma 10s); `approx_qft` = `approxCTWith pm t`; `leading_qft` =
   `lowerPlan (leadingPlan r t)`; `phase_gradient` = `phaseGradient r (−N)`; the width-level split
   family = `Hybrid.ctSplits` / `Hybrid.approxSplits`;
 * the core, at ForShor's reference instances (`N = 15`, `m = 0`; `N = 143`, `m = 1`; odd moduli only)
   on ForShor's reference layout: `hybrid_core` = `SiteProvider.coreFor` of the shape's provider
   (`policyProvider` / `balancedProvider P defaultRule`, `withQFT`, and `withCmp` with
-  `approxCTWith (policyMiddle P pl) t` at each cut comparator member), and also
+  `approxCTWith (policyMiddle L pl) t` at each cut comparator member), and also
   `= hybridCoreWithFor` / `approxHybridCoreWithFor` / `approxCmpCoreWithMid` (policy provider) and
   `= stackedProvider` / `cmpStackedProvider` (balanced, ApproxQFT `work`, approximate `data`) where the
   shape is one of those; with cut members the pools satisfy the premise `CmpApproxSitesFit`, and the
@@ -103,9 +103,9 @@ def contextPools (ctx : ArithmeticContext) (nx nz : ℕ) : Except String PolicyP
 
 /-! ## Roots, Step 3 layout, provider -/
 
-def mkRoot (P : ShorLoweringPolicy) (pl : PolicyPools) (x z : Reg) (ctrl : Option ℕ) (φ : Angle) :
-    Except String (PolicyRoot P x z ctrl φ pl) :=
-  if h : PoolFit P pl x z then
+def mkRoot (L : PhaseProductLowerer) (pl : PolicyPools) (x z : Reg) (ctrl : Option ℕ) (φ : Angle) :
+    Except String (PolicyRoot L x z ctrl φ pl) :=
+  if h : PoolFit L pl x z then
     match ctrl with
     | none => .ok (PolicyRoot.ofFit h none (fun _ hc => nomatch hc))
     | some c =>
@@ -114,37 +114,37 @@ def mkRoot (P : ShorLoweringPolicy) (pl : PolicyPools) (x z : Reg) (ctrl : Optio
         else .error "root: the control meets an operand or a pool"
   else .error s!"root ({regSize x}, {regSize z}) does not fit the pools"
 
-def mkPhases (P : ShorLoweringPolicy) (ctx : ArithmeticContext) (pl : PolicyPools) :
-    Except String (PolicyPhases P ctx pl) := do
-  let load ← mkRoot P pl ctx.data.active ctx.work.active (some ctx.ctrl) (step1Coefficient ctx.c ctx.N)
-  let subtract ← mkRoot P pl ctx.work.active (ctx.data.grow 1).active none
+def mkPhases (L : PhaseProductLowerer) (ctx : ArithmeticContext) (pl : PolicyPools) :
+    Except String (PolicyPhases L ctx pl) := do
+  let load ← mkRoot L pl ctx.data.active ctx.work.active (some ctx.ctrl) (step1Coefficient ctx.c ctx.N)
+  let subtract ← mkRoot L pl ctx.work.active (ctx.data.grow 1).active none
     (step2Coefficient ctx.N ctx.data ctx.work)
-  let unload ← mkRoot P pl (ctx.data.grow 1).active ctx.work.active (some ctx.ctrl)
+  let unload ← mkRoot L pl (ctx.data.grow 1).active ctx.work.active (some ctx.ctrl)
     (step5Coefficient (coreK5 ctx) ctx.N)
   return ⟨load, subtract, unload⟩
 
 /-- The slot object of a family choice. -/
-def qftSlot (P : ShorLoweringPolicy) (pl : PolicyPools) : QftChoice → QFTSlot
-  | .exact => scaledCT (policyMiddle P pl) 1
-  | .approx t => approxCTWith (policyMiddle P pl) t
+def qftSlot (L : PhaseProductLowerer) (pl : PolicyPools) : QftChoice → QFTSlot
+  | .exact => scaledCT (policyMiddle L pl) 1
+  | .approx t => approxCTWith (policyMiddle L pl) t
   | .leading t => fun r => lowerPlan (leadingPlan r t)
   | .classic m => fun r => lowerPlan (truncPlan r m)
 
 /-- A comparator member's slot: the provider's own (exact) one, or the truncated CT at the cutoff. -/
-def memberSlot (P : ShorLoweringPolicy) (pl : PolicyPools) (exact : QFTSlot) : Option ℕ → QFTSlot
+def memberSlot (L : PhaseProductLowerer) (pl : PolicyPools) (exact : QFTSlot) : Option ℕ → QFTSlot
   | none => exact
-  | some t => approxCTWith (policyMiddle P pl) t
+  | some t => approxCTWith (policyMiddle L pl) t
 
 /-- The hybrid's provider of a shape: the base provider, `withQFT` on the `work`/`data` slots, and,
 when a comparator member is cut, `withCmp` (each uncut member keeps the base provider's slot; the
 `a = −M` member is never replaced). -/
-def provider (shape : Shape) (P : ShorLoweringPolicy) (pl : PolicyPools) {ctx : ArithmeticContext}
-    (r : PolicyPhases P ctx pl) : SiteProvider :=
-  let base := if shape.balanced then balancedProvider P Balanced.defaultRule pl r else policyProvider P pl r
-  let S := base.withQFT (qftSlot P pl shape.q1) (qftSlot P pl shape.q2) (qftSlot P pl shape.q5)
+def provider (shape : Shape) (L : PhaseProductLowerer) (pl : PolicyPools) {ctx : ArithmeticContext}
+    (r : PolicyPhases L ctx pl) : SiteProvider :=
+  let base := if shape.balanced then balancedProvider L Balanced.defaultRule pl r else policyProvider L pl r
+  let S := base.withQFT (qftSlot L pl shape.q1) (qftSlot L pl shape.q2) (qftSlot L pl shape.q5)
   if shape.cmp.any then
-    S.withCmp (memberSlot P pl S.cmpWide shape.cmp.wide) (memberSlot P pl S.cmpCarry shape.cmp.carry)
-      (memberSlot P pl S.cmpAccum shape.cmp.accum) (memberSlot P pl S.cmpLow shape.cmp.low)
+    S.withCmp (memberSlot L pl S.cmpWide shape.cmp.wide) (memberSlot L pl S.cmpCarry shape.cmp.carry)
+      (memberSlot L pl S.cmpAccum shape.cmp.accum) (memberSlot L pl S.cmpLow shape.cmp.low)
   else S
 
 /-- The core of a shape over a provider: `coreForFlag` under the flag-carry Step 3, else
@@ -246,21 +246,21 @@ def roomyContext (N c d w xR zR : ℕ) : Except String ArithmeticContext := do
   else throw "roomy context: data"
 
 /-- Everything a core instantiation needs, built and checked at a context. -/
-structure CoreSetup (P : ShorLoweringPolicy) (ctx : ArithmeticContext) where
+structure CoreSetup (L : PhaseProductLowerer) (ctx : ArithmeticContext) where
   pX : ℕ
   pZ : ℕ
   pl : PolicyPools
-  roots : PolicyPhases P ctx pl
+  roots : PolicyPhases L ctx pl
   layout : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag
 
-def coreSetup (P : ShorLoweringPolicy) (shape : Shape) (ctx : ArithmeticContext) (slack : ℕ := 0) :
-    Except String (CoreSetup P ctx) := do
+def coreSetup (L : PhaseProductLowerer) (shape : Shape) (ctx : ArithmeticContext) (slack : ℕ := 0) :
+    Except String (CoreSetup L ctx) := do
   if valuation ctx != 0 then
     throw s!"even modulus N = {ctx.N}: the hybrid templates are emitted for odd moduli only"
-  let (nx, nz) := poolNeed P shape ctx.data.width ctx.work.width
+  let (nx, nz) := poolNeedL L shape ctx.data.width ctx.work.width
   let (nx, nz) := (nx + slack, nz + slack)
   let pl ← contextPools ctx nx nz
-  let roots ← mkPhases P ctx pl
+  let roots ← mkPhases L ctx pl
   if hs : step3Helper ctx ∉ (ctx.data.grow 1).active.qubits ∧ ctx.flag ∉ (ctx.data.grow 1).active.qubits
       ∧ step3Helper ctx ≠ ctx.flag then
     return ⟨nx, nz, pl, roots, ⟨hs.1, hs.2.1, hs.2.2⟩⟩
@@ -320,24 +320,26 @@ def agree (what : String) (g real : LowGate) : Except String Unit :=
 def checkTransformsAt (s : ShorPolicySubmission) (doc : Doc) (w : ℕ) (Ms cuts : List ℕ) :
     Except String ℕ := do
   let P := s.policy
+  let L := PhaseProductLowerer.ofPolicy P
   let mut n := 0
   -- exact and scaled: pools for the exact split family
   let (r, pl) ← transformSetup P w (splitWidths w)
   if h : Policy.QFTWorkspaceOK P r pl.X pl.Z then
     let g ← instantiate doc "qft" (transformEnv s r pl []) fuel
-    agree s!"qft w={w} vs scaledCT pm 1" g (scaledCT (policyMiddle P pl) 1 r)
+    agree s!"qft w={w} vs scaledCT pm 1" g (scaledCT (policyMiddle L pl) 1 r)
     agree s!"qft w={w} vs lowerQFTPlan" g (lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h))
+    agree s!"qft w={w} vs the lowerer's qftPlan" g (lowerQFTPlan (L.qftPlan r pl.X pl.Z h))
     n := n + 2
     for M in Ms do
       let g ← instantiate doc scaledName (transformEnv s r pl [("M", M)]) fuel
-      agree s!"scaled_qft w={w} M={M} vs scaledCT pm (-M)" g (scaledCT (policyMiddle P pl) (-(M : ℤ)) r)
-      agree s!"scaled_qft w={w} M={M} vs scaledQFTLowering" g (scaledQFTLowering P (-(M : ℤ)) r pl.X pl.Z h)
+      agree s!"scaled_qft w={w} M={M} vs scaledCT pm (-M)" g (scaledCT (policyMiddle L pl) (-(M : ℤ)) r)
+      agree s!"scaled_qft w={w} M={M} vs scaledQFTLowering" g (scaledQFTLowering L (-(M : ℤ)) r pl.X pl.Z h)
       n := n + 2
   else throw s!"qft workspace at w={w}"
   for t in cuts do
     let (r, pl) ← transformSetup P w (familySites (.approx t) w)
     let g ← instantiate doc approxName (transformEnv s r pl [("t", t)]) fuel
-    agree s!"approx_qft w={w} t={t}" g (approxCTWith (policyMiddle P pl) t r)
+    agree s!"approx_qft w={w} t={t}" g (approxCTWith (policyMiddle L pl) t r)
     let g ← instantiate doc leadingName (transformEnv s r pl [("t", t)]) fuel
     agree s!"leading_qft w={w} t={t}" g (lowerPlan (leadingPlan r t))
     n := n + 2
@@ -378,9 +380,9 @@ structure CoreCheck where
 census against the hybrid's `siteList` of the same context. -/
 def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : ArithmeticContext)
     (slack : ℕ := 0) : Except String CoreCheck := do
-  let P := s.policy
-  let su ← coreSetup P shape ctx slack
-  let real := coreOf shape (provider shape P su.pl su.roots) ctx su.layout
+  let Lw := PhaseProductLowerer.ofPolicy s.policy
+  let su ← coreSetup Lw shape ctx slack
+  let real := coreOf shape (provider shape Lw su.pl su.roots) ctx su.layout
   let g ← instantiate doc coreName (coreEnv s ctx su.pX su.pZ) fuel
   agree s!"hybrid_core N={ctx.N} {shape.name}" g real
   -- the integration-level definitions of the same cores (by `rfl` or proved equal under `hybrid/`)
@@ -389,32 +391,32 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
   else if !shape.balanced then
     match shape.q1, shape.q2, shape.q5, c.wide, c.carry, c.accum, c.low with
     | .exact, .exact, .exact, none, none, none, none =>
-        agree "hybridCoreWithFor" real (hybridCoreWithFor P ctx su.layout su.pl su.roots)
+        agree "hybridCoreWithFor" real (hybridCoreWithFor Lw ctx su.layout su.pl su.roots)
     | .approx t1, .approx t2, .approx t5, none, none, none, none =>
-        agree "approxHybridCoreWithFor" real (approxHybridCoreWithFor P ctx su.layout su.pl su.roots t1 t2 t5)
+        agree "approxHybridCoreWithFor" real (approxHybridCoreWithFor Lw ctx su.layout su.pl su.roots t1 t2 t5)
     | .approx t1, .approx t2, .approx t5, some tW, some tD, some tA, some tL =>
         agree "approxCmpCoreWithMid" real
-          (approxCmpCoreWithMid ctx su.layout su.roots (policyMiddle P su.pl) t1 t2 t5 tW tD tA tL)
+          (approxCmpCoreWithMid ctx su.layout su.roots (policyMiddle Lw su.pl) t1 t2 t5 tW tD tA tL)
     | _, _, _, _, _, _, _ => pure ()
   else
     match shape.q1, shape.q2, shape.q5, c.wide, c.carry, c.accum, c.low with
     | .leading t1, .approx t2, .leading t5, none, none, none, none =>
         agree "stackedProvider" real
-          ((stackedProvider P Balanced.defaultRule su.pl su.roots t1 t2 t5).coreFor ctx su.layout)
+          ((stackedProvider Lw Balanced.defaultRule su.pl su.roots t1 t2 t5).coreFor ctx su.layout)
     | .leading t1, .approx t2, .leading t5, some tW, some tD, some tA, some tL =>
         agree "cmpStackedProvider" real
-          ((cmpStackedProvider P Balanced.defaultRule su.pl su.roots t1 t2 t5 tW tD tA tL).coreFor ctx su.layout)
+          ((cmpStackedProvider Lw Balanced.defaultRule su.pl su.roots t1 t2 t5 tW tD tA tL).coreFor ctx su.layout)
     | _, _, _, _, _, _, _ => pure ()
   -- cut members: the pool premise `CmpApproxSitesFit` holds on these pools (an uncut member at a cutoff above every
   -- width, where `approxSplits` is the exact split family)
   if c.any then
     let big := ctx.data.width + ctx.work.width + 2
-    if !decide (CmpApproxSitesFit P ctx su.pl (c.wide.getD big) (c.carry.getD big) (c.accum.getD big)
+    if !decide (CmpApproxSitesFit Lw ctx su.pl (c.wide.getD big) (c.carry.getD big) (c.accum.getD big)
         (c.low.getD big)) then
       throw s!"pools ({su.pX}, {su.pZ}) do not satisfy CmpApproxSitesFit for {shape.name}"
   -- census: the walk at this context's widths is the hybrid's site list, with directions
-  let wk ← walkCore P shape ctx.N ctx.data.width ctx.work.width su.pX su.pZ
-  let entries := siteListOf shape (provider shape P su.pl su.roots) shape.labels ctx
+  let wk ← walkCoreL Lw shape ctx.N ctx.data.width ctx.work.width su.pX su.pZ
+  let entries := siteListOf shape (provider shape Lw su.pl su.roots) shape.labels ctx
   if wk.sites.length != entries.length then throw "census: site count differs from siteList"
   for (a, e) in wk.sites.zip entries do
     if a.key != rowKey e.row || a.adjoint != e.adj then
@@ -422,9 +424,9 @@ def checkCoreAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape) (ctx : Ar
   -- non-vacuity: does the balanced provider's core differ from the policy provider's here, and do the
   -- member cuts change the core?
   let split := shape.balanced &&
-    !lowGateAgrees real (coreOf shape (provider { shape with balanced := false } P su.pl su.roots) ctx su.layout)
+    !lowGateAgrees real (coreOf shape (provider { shape with balanced := false } Lw su.pl su.roots) ctx su.layout)
   let cut := c.any &&
-    !lowGateAgrees real (coreOf shape (provider { shape with cmp := {} } P su.pl su.roots) ctx su.layout)
+    !lowGateAgrees real (coreOf shape (provider { shape with cmp := {} } Lw su.pl su.roots) ctx su.layout)
   return { balancedSplit := split, membersCut := cut }
 
 /-- `agrees` of `Reflect/PolicyReadout.lean` (private there): measurement positions exact, unitary
@@ -442,15 +444,16 @@ def agreesM : MLowGate → MLowGate → Bool
 def checkMeasuredAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
     (inst : ShorOrderFindingInstance) (m : ℕ) : Except String Unit := do
   let P := s.policy
+  let Lw := PhaseProductLowerer.ofPolicy P
   let L := Reference.allocateReferenceLayout P inst m
   let rounds := Reference.referenceXWidth inst
   let ctrl := Shor.Readout.referenceControl P inst m
   let mult (j : ℕ) := inst.a ^ (2 ^ (rounds - 1 - j)) % inst.N
-  let su0 ← coreSetup P shape (refContext P inst m (mult 0) ctrl)
+  let su0 ← coreSetup Lw shape (refContext P inst m (mult 0) ctrl)
   let cores ← (List.range rounds).mapM fun j => do
     let ctx := refContext P inst m (mult j) ctrl
-    let su ← coreSetup P shape ctx
-    return coreOf shape (provider shape P su.pl su.roots) ctx su.layout
+    let su ← coreSetup Lw shape ctx
+    return coreOf shape (provider shape Lw su.pl su.roots) ctx su.layout
   let real := measuredCircuit L.data.active (fun j => cores.getD j .id) ctrl rounds
   let env : Env :=
     { w := fun nm =>
@@ -476,13 +479,14 @@ cores (control `x[e]`, multiplier `a^(2^e) mod N`) with ForShor's lowered expone
 def checkCoherentAt (s : ShorPolicySubmission) (doc : Doc) (shape : Shape)
     (inst : ShorOrderFindingInstance) (m : ℕ) : Except String Unit := do
   let P := s.policy
+  let Lw := PhaseProductLowerer.ofPolicy P
   let L := Reference.allocateReferenceLayout P inst m
   let xs := L.x.active.qubits
-  let su0 ← coreSetup P shape (refContext P inst m (inst.a % inst.N) (xs.headD 0))
+  let su0 ← coreSetup Lw shape (refContext P inst m (inst.a % inst.N) (xs.headD 0))
   let cores ← (List.range xs.length).mapM fun e => do
     let ctx := refContext P inst m (inst.a ^ (2 ^ e) % inst.N) (xs.getD e 0)
-    let su ← coreSetup P shape ctx
-    return coreOf shape (provider shape P su.pl su.roots) ctx su.layout
+    let su ← coreSetup Lw shape ctx
+    return coreOf shape (provider shape Lw su.pl su.roots) ctx su.layout
   if hq : Policy.QFTReserveOK P L.x then
     let real := coherentCircuit L.x.active L.data.active (fun e _ => cores.getD e .id)
       (Policy.lowerGate P (IQFT L.x) hq)

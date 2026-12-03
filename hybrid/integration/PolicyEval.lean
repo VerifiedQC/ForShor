@@ -6,7 +6,7 @@ import Hybrid.CodeSubstitution
 /-!
 # Exact equivalence of the policy-taking hybrid core (adapter lemma 7)
 
-`hybridCoreWith_eval`: on the core input code, the policy core `hybridCoreWith P cfg profile pl r`
+`hybridCoreWith_eval`: on the core input code, the policy core `hybridCoreWith L cfg profile pl r`
 (every root and middle phase product the submission policy's own lowering on the pools `pl`)
 evaluates to `cfg.approxGate`. Route:
 
@@ -25,37 +25,37 @@ open Shor ArithmeticAQFT
 
 /-! ## The core with its middle as a parameter -/
 
-/-- `hybridCoreWithFor` with an arbitrary middle in place of `policyMiddle P pl`. -/
-def hybridCoreWithMid {P : ShorLoweringPolicy} (ctx : ArithmeticContext)
+/-- `hybridCoreWithFor` with an arbitrary middle in place of `policyMiddle L pl`. -/
+def hybridCoreWithMid {L : PhaseProductLowerer} (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    {pl : PolicyPools} (r : PolicyPhases P ctx pl) (m : Middle) : LowGate :=
+    {pl : PolicyPools} (r : PolicyPhases L ctx pl) (m : Middle) : LowGate :=
   policyStep1 m ctx.c ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace r.load ;;
   policyStep2 m ctx.N ctx.data ctx.work ctx.hworkspace r.subtract ;;
   Step3.step3 m s ctx.N ;;
   streamedComparator m (coreLayout ctx) (oddPart ctx) ;;
   policyStep5 m (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace r.unload
 
-theorem hybridCoreWithFor_eq_mid (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
+theorem hybridCoreWithFor_eq_mid (L : PhaseProductLowerer) (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    (pl : PolicyPools) (r : PolicyPhases P ctx pl) :
-    hybridCoreWithFor P ctx s pl r = hybridCoreWithMid ctx s r (policyMiddle P pl) := rfl
+    (pl : PolicyPools) (r : PolicyPhases L ctx pl) :
+    hybridCoreWithFor L ctx s pl r = hybridCoreWithMid ctx s r (policyMiddle L pl) := rfl
 
 section Calls
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {pl : PolicyPools}
 
-theorem policyStep1_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases P ctx pl) :
+theorem policyStep1_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases L ctx pl) :
     CallsOnly (ctSplits ctx.work.active) fun m =>
       policyStep1 m ctx.c ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace r.load :=
   (CallsOnly.const _ (retainedHadamards ctx.work.active.qubits)).seq'
     ((CallsOnly.const _ r.load.circuit).seq' (scaledCT_callsOnly 1 _).adj)
 
-theorem policyStep2_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases P ctx pl) :
+theorem policyStep2_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases L ctx pl) :
     CallsOnly (ctSplits (dataCarry ctx)) fun m =>
       policyStep2 m ctx.N ctx.data ctx.work ctx.hworkspace r.subtract :=
   (scaledCT_callsOnly 1 _).seq' ((CallsOnly.const _ r.subtract.circuit).seq'
     (scaledCT_callsOnly 1 _).adj)
 
-theorem policyStep5_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases P ctx pl) :
+theorem policyStep5_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases L ctx pl) :
     CallsOnly (ctSplits ctx.work.active) fun m =>
       policyStep5 m (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace r.unload :=
   ((CallsOnly.const _ (retainedHadamards ctx.work.active.qubits)).seq'
@@ -63,7 +63,7 @@ theorem policyStep5_callsOnly (ctx : ArithmeticContext) (r : PolicyPhases P ctx 
 
 /-- The policy core calls its middle only on `coreCalls ctx` (the roots are not middle calls). -/
 theorem hybridCoreWithMid_callsOnly (ctx : ArithmeticContext)
-    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases P ctx pl) :
+    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases L ctx pl) :
     CallsOnly (coreCalls ctx) fun m => hybridCoreWithMid ctx s r m := by
   have h3 := step3_callsOnly s ctx.N
   rw [wide_eq_wideOf ctx s] at h3
@@ -76,15 +76,15 @@ theorem hybridCoreWithMid_callsOnly (ctx : ArithmeticContext)
 /-- Clause 2 of `coreSites_fit` for the policy core: under `CoreSitesFit` the `.id` fallback of
 `policyMiddle` is dead code, and any middle that is the policy product on fitting pairs emits the
 same core. -/
-theorem hybridCoreWith_fit {ctx : ArithmeticContext} (h : CoreSitesFit P ctx pl)
-    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases P ctx pl)
-    (m : Middle) (hm : ∀ x z θ (hf : PoolFit P pl x z), m x z θ = policyProduct P pl hf θ) :
-    hybridCoreWithFor P ctx s pl r = hybridCoreWithMid ctx s r m := by
+theorem hybridCoreWith_fit {ctx : ArithmeticContext} (h : CoreSitesFit L ctx pl)
+    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases L ctx pl)
+    (m : Middle) (hm : ∀ x z θ (hf : PoolFit L pl x z), m x z θ = policyProduct L pl hf θ) :
+    hybridCoreWithFor L ctx s pl r = hybridCoreWithMid ctx s r m := by
   rw [hybridCoreWithFor_eq_mid]
   apply hybridCoreWithMid_callsOnly ctx s r
   intro p hp θ
-  have hf : PoolFit P pl p.1 p.2 := (coreSites_fit h).1 p hp |>.1
-  rw [policyMiddle_of_fit P pl hf, hm]
+  have hf : PoolFit L pl p.1 p.2 := (coreSites_fit h).1 p hp |>.1
+  rw [policyMiddle_of_fit L pl hf, hm]
 
 end Calls
 
@@ -92,13 +92,13 @@ end Calls
 `CoreSitesFit`). -/
 abbrev coreFallback : Middle := (largestSquareResolver "Core/CT").middle
 
-theorem hybridCoreWith_eq_fitMiddle (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem hybridCoreWith_eq_fitMiddle (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hfit : CoreSitesFit P (configContext cfg) pl) (r : PolicyPhases P (configContext cfg) pl) :
-    hybridCoreWith P cfg profile pl r =
+    (hfit : CoreSitesFit L (configContext cfg) pl) (r : PolicyPhases L (configContext cfg) pl) :
+    hybridCoreWith L cfg profile pl r =
       hybridCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r
-        (fitMiddle P pl coreFallback) :=
-  hybridCoreWith_fit hfit _ r _ fun _ _ θ hf => fitMiddle_of_fit P pl _ hf θ
+        (fitMiddle L pl coreFallback) :=
+  hybridCoreWith_fit hfit _ r _ fun _ _ θ hf => fitMiddle_of_fit L pl _ hf θ
 
 /-! ## Pool facts from `CorePools` -/
 
@@ -203,19 +203,19 @@ set_option maxRecDepth 8192 in
 /-- **Exact equivalence of the policy core (adapter lemma 7).** With the pools placed by
 `CorePools`, every policy site fitting them (`CoreSitesFit`), and the empty-band readiness witness
 (`P₀Capacity`), the policy core is `cfg.approxGate` on the core input code. -/
-theorem hybridCoreWith_eval (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ} (cfg : ModMulConfig η)
+theorem hybridCoreWith_eval (L : PhaseProductLowerer) (hP : L.policy.Admissible) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    (r : PolicyPhases P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith P cfg profile pl r) ψ =
+    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith L cfg profile pl r) ψ =
       Model.qs.eval cfg.approxGate ψ := by
   let ctx := configContext cfg
-  let m := fitMiddle P pl coreFallback
+  let m := fitMiddle L pl coreFallback
   have hm : MiddleExact Model.qs pl.code m :=
-    fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact
-  rw [hybridCoreWith_eq_fitMiddle P cfg profile pl hfit r]
+    fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact
+  rw [hybridCoreWith_eq_fitMiddle L cfg profile pl hfit r]
   have hw := gateWorkspaceOK_P₀ cfg hcap
   have hres : PoolsInReserves ctx pl := hpl.poolsInReserves
   obtain ⟨hc1, hc2, hc5⟩ := reached_root_codes cfg iso hw pl hres hψ
@@ -273,19 +273,19 @@ theorem hybridCoreWith_eval (P : ShorLoweringPolicy) (hP : P.Admissible) {η : �
 set_option maxRecDepth 8192 in
 /-- **Clean-out.** Under the hypotheses of `hybridCoreWith_eval`, both pools are zero again after
 the policy core. -/
-theorem hybridCoreWith_pools_clean (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ}
+theorem hybridCoreWith_pools_clean (L : PhaseProductLowerer) (hP : L.policy.Admissible) {η : ℝ}
     (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    (r : PolicyPhases P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith P cfg profile pl r) ψ ∈
+    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith L cfg profile pl r) ψ ∈
       retainedCode pl.code := by
   let ctx := configContext cfg
-  let m := fitMiddle P pl coreFallback
+  let m := fitMiddle L pl coreFallback
   have hm : MiddleExact Model.qs pl.code m :=
-    fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact
+    fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact
   have hw := gateWorkspaceOK_P₀ cfg hcap
   have hres : PoolsInReserves ctx pl := hpl.poolsInReserves
   obtain ⟨_, _, hc5⟩ := reached_root_codes cfg iso hw pl hres hψ
@@ -303,7 +303,7 @@ theorem hybridCoreWith_pools_clean (P : ShorLoweringPolicy) (hP : P.Admissible) 
       (fun _ h => h) r.unload.code_outside_z) hp4
   change evalLowCLM _ _ ∈ retainedCode pl.code at hpres
   rw [h5] at hpres
-  rw [hybridCoreWith_eval P hP cfg profile pl hpl hfit r iso hcap hψ]
+  rw [hybridCoreWith_eval L hP cfg profile pl hpl hfit r iso hcap hψ]
   change Model.qs.eval (coreU1 ctx ;; coreU2 ctx ;; coreU3 ctx ;; coreU4 ctx ;;
     Shor.step5 (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace) ψ ∈ _
   simp only [evalHighCLM_apply, QSemantics.eval] at hpres
@@ -333,10 +333,10 @@ theorem profile : FactoringProfile (configContext cfg) := by
   change 2 ≤ 2 ∧ 3 < 2^2
   decide
 
-theorem rootFit (p : Reg × Reg) (hp : p ∈ rootSites (configContext cfg)) : PoolFit P pools p.1 p.2 :=
+theorem rootFit (p : Reg × Reg) (hp : p ∈ rootSites (configContext cfg)) : PoolFit lowerer pools p.1 p.2 :=
   fixture_coreSitesFit p (List.mem_append_left _ hp)
 
-noncomputable def roots : PolicyPhases P (configContext cfg) pools where
+noncomputable def roots : PolicyPhases lowerer (configContext cfg) pools where
   load :=
     let hf := rootFit _ (by decide +kernel :
       ((configContext cfg).data.active, (configContext cfg).work.active) ∈ rootSites (configContext cfg))
@@ -353,9 +353,9 @@ noncomputable def roots : PolicyPhases P (configContext cfg) pools where
       (hf.cworkspaceOK (by decide +kernel) (by decide +kernel))⟩
 
 theorem fixture_eval {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith P cfg profile pools roots) ψ =
+    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith lowerer cfg profile pools roots) ψ =
       Model.qs.eval cfg.approxGate ψ :=
-  hybridCoreWith_eval P hP cfg profile pools fixture_corePools fixture_coreSitesFit roots iso
+  hybridCoreWith_eval lowerer hP cfg profile pools fixture_corePools fixture_coreSitesFit roots iso
     fixture_capacity hψ
 
 #print axioms roots

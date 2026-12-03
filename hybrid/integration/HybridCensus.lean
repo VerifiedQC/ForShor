@@ -14,10 +14,10 @@ import ApproxQFT.Construction.Truncated
 * `lowTally_scaledCT`: for **any** middle, every additive tally of `scaledCT m a r` is the sum over the
   split family `ctSplits r` of the middle's call at the split angle, plus the skeleton.
   `census_scaledCT_policy_split`: with the policy middle and fit on `ctSplits r`, the census of the
-  transform is the sum of the censuses of the **policy products** `policyProduct P pl (fit p) θ_p` at
+  transform is the sum of the censuses of the **policy products** `policyProduct L pl (fit p) θ_p` at
   the `|r| − 1` splits plus `{h := |r|, radixReverse := |r| − 1}`.
 * `lowTally_approxCTWith`, **`census_approxCTWith_policy`**: the truncated transform
-  `approxCTWith (policyMiddle P pl) t r` has the census of the policy products at the retained splits
+  `approxCTWith (policyMiddle L pl) t r` has the census of the policy products at the retained splits
   `approxSplits t r` (operands `highReg · t`, angle `2 / (2^|x'| 2^|z'|)`) plus the same skeleton.
 * `approxCTWith_eq_scaledCT` (15c): with `t ≥ ⌈|r|/2⌉` the truncated transform is the exact one.
 
@@ -37,14 +37,14 @@ import ApproxQFT.Construction.Truncated
   the closed form `hybridRows lab d w v`; they depend on the provider only through `lab`, and on the
   policy not at all. Template widths follow ForShor's IR: transforms `(|r|, 0)`, products at the grown
   widths `(|x| + 1, |z| + 1)`.
-* `IsForShorAt P pl template xw zw g`: `g` **is** ForShor's lowered object of that template at those
-  widths on the pools: `lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)` (`qft`),
-  `scaledQFTLowering P a r pl.X pl.Z h` (`scaledQft`, census = `qft`'s), `Policy.lowerGate P
+* `IsForShorAt L pl template xw zw g`: `g` **is** ForShor's lowered object of that template at those
+  widths on the pools: `lowerQFTPlan (L.qftPlan r pl.X pl.Z h)` (`qft`),
+  `scaledQFTLowering L a r pl.X pl.Z h` (`scaledQft`, census = `qft`'s), `L.lowerGate
   (Gate.PhaseProdUsing θ x z ws) hws` (`phaseProduct`), `… (Gate.CPhaseProdUsing c θ x z ws) …`
-  (`cphaseProduct`), `Policy.lowerGate P (Balanced.balance P R (…)) …` (balanced templates),
-  `approxCTWith (policyMiddle P pl) t r` (`approxQft t`, census by `census_approxCTWith_policy`), `lowerPlan (leadingPlan r t)`
+  (`cphaseProduct`), `L.lowerGate (PhaseProductLowerer.Balanced.balance L R (…)) …` (balanced templates),
+  `approxCTWith (policyMiddle L pl) t r` (`approxQft t`, census by `census_approxCTWith_policy`), `lowerPlan (leadingPlan r t)`
   (`leadingQft t`, ApproxQFT's lowered leading-bit plan); reserves equal to the pools.
-* `SlotsForShor S lab P pl ctx` → every entry of `siteList S lab ctx` is ForShor's object
+* `SlotsForShor S lab L pl ctx` → every entry of `siteList S lab ctx` is ForShor's object
   (`siteList_forShor`). Instances: `policyProvider_slotsForShor` (policy), `balancedProvider_slotsForShor`
   (balanced), `SlotsForShor.withQFT` / `.withCmp` with `approx_forShor` / `leading_forShor` (approximate CT,
   approximate comparator members, stacked, fully stacked).
@@ -285,10 +285,10 @@ theorem census_ctSkeleton (r : Reg) :
 
 /-- **The exact transform with the policy middle, as a census** (any `a`, in particular `a = −M`):
 the policy products at the `|r| − 1` splits and the skeleton. -/
-theorem census_scaledCT_policy_split (P : ShorLoweringPolicy) (pl : PolicyPools) (a : ℤ) (r : Reg)
-    (hfit : ∀ p ∈ ctSplits r, PoolFit P pl p.1 p.2) :
-    census (scaledCT (policyMiddle P pl) a r) =
-      ((ctSplits r).attach.map fun p => census (policyProduct P pl (hfit p.1 p.2) (ctAngle a p.1))).sum +
+theorem census_scaledCT_policy_split (L : PhaseProductLowerer) (pl : PolicyPools) (a : ℤ) (r : Reg)
+    (hfit : ∀ p ∈ ctSplits r, PoolFit L pl p.1 p.2) :
+    census (scaledCT (policyMiddle L pl) a r) =
+      ((ctSplits r).attach.map fun p => census (policyProduct L pl (hfit p.1 p.2) (ctAngle a p.1))).sum +
         { h := regSize r, radixReverse := regSize r - 1 } := by
   rw [census, lowTally_scaledCT, ← (census_ctSkeleton r).1]
   congr 1
@@ -297,15 +297,15 @@ theorem census_scaledCT_policy_split (P : ShorLoweringPolicy) (pl : PolicyPools)
   apply List.map_congr_left
   intro p _
   change census _ = _
-  rw [policyMiddle_of_fit P pl (hfit p.1 p.2)]
+  rw [policyMiddle_of_fit L pl (hfit p.1 p.2)]
 
 /-- **The truncated transform with the policy middle, as a census**: the policy products at
 the retained splits `approxSplits t r` and the skeleton `{h := |r|, radixReverse := |r| − 1}`. -/
-theorem census_approxCTWith_policy (P : ShorLoweringPolicy) (pl : PolicyPools) (t : ℕ) (r : Reg)
-    (hfit : ∀ p ∈ approxSplits t r, PoolFit P pl p.1 p.2) :
-    census (approxCTWith (policyMiddle P pl) t r) =
+theorem census_approxCTWith_policy (L : PhaseProductLowerer) (pl : PolicyPools) (t : ℕ) (r : Reg)
+    (hfit : ∀ p ∈ approxSplits t r, PoolFit L pl p.1 p.2) :
+    census (approxCTWith (policyMiddle L pl) t r) =
       ((approxSplits t r).attach.map fun p =>
-          census (policyProduct P pl (hfit p.1 p.2) (approxAngle p.1))).sum +
+          census (policyProduct L pl (hfit p.1 p.2) (approxAngle p.1))).sum +
         { h := regSize r, radixReverse := regSize r - 1 } := by
   rw [census, lowTally_approxCTWith, ← (census_ctSkeleton r).1]
   congr 1
@@ -314,7 +314,7 @@ theorem census_approxCTWith_policy (P : ShorLoweringPolicy) (pl : PolicyPools) (
   apply List.map_congr_left
   intro p _
   change census _ = _
-  rw [policyMiddle_of_fit P pl (hfit p.1 p.2)]
+  rw [policyMiddle_of_fit L pl (hfit p.1 p.2)]
 
 
 /-! ## A cutoff at least the upper half width is the exact transform (15c) -/
@@ -670,71 +670,71 @@ def labelsWithCmp (lab : Slot → Template) (cw cd ca cl : Template) : Slot → 
 /-! ## The entries are ForShor's lowered objects -/
 
 /-- `g` is ForShor's lowered object of the template at the widths, on the pools `pl`. -/
-def IsForShorAt (P : ShorLoweringPolicy) (pl : PolicyPools) : Template → ℕ → ℕ → LowGate → Prop
-  | .qft, n, _, g => ∃ (r : Reg) (h : Policy.QFTWorkspaceOK P r pl.X pl.Z),
-      regSize r = n ∧ g = lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)
-  | .scaledQft, n, _, g => ∃ (a : ℤ) (r : Reg) (h : Policy.QFTWorkspaceOK P r pl.X pl.Z),
-      regSize r = n ∧ g = scaledQFTLowering P a r pl.X pl.Z h
-  | .approxQft t, n, _, g => ∃ r : Reg, regSize r = n ∧ g = approxCTWith (policyMiddle P pl) t r
+def IsForShorAt (L : PhaseProductLowerer) (pl : PolicyPools) : Template → ℕ → ℕ → LowGate → Prop
+  | .qft, n, _, g => ∃ (r : Reg) (h : L.QFTWorkspaceOK r pl.X pl.Z),
+      regSize r = n ∧ g = lowerQFTPlan (L.qftPlan r pl.X pl.Z h)
+  | .scaledQft, n, _, g => ∃ (a : ℤ) (r : Reg) (h : L.QFTWorkspaceOK r pl.X pl.Z),
+      regSize r = n ∧ g = scaledQFTLowering L a r pl.X pl.Z h
+  | .approxQft t, n, _, g => ∃ r : Reg, regSize r = n ∧ g = approxCTWith (policyMiddle L pl) t r
   | .leadingQft t, n, _, g => ∃ r : Reg, regSize r = n ∧ g = lowerPlan (leadingPlan r t)
   | .classicQft m, n, _, g => ∃ r : Reg, regSize r = n ∧ g = lowerPlan (ArithmeticAQFT.truncPlan r m)
   | .phaseProduct, nx, nz, g => ∃ (θ : Angle) (x z : Reg) (ws : Gate.PhaseProdWorkspace x z)
-      (hws : Policy.GateWorkspaceOK P (Gate.PhaseProdUsing θ x z ws)),
+      (hws : L.GateWorkspaceOK (Gate.PhaseProdUsing θ x z ws)),
       regSize x + 1 = nx ∧ regSize z + 1 = nz ∧ ws.xReserve = pl.X ∧ ws.zReserve = pl.Z ∧
-        g = Policy.lowerGate P (Gate.PhaseProdUsing θ x z ws) hws
+        g = L.lowerGate (Gate.PhaseProdUsing θ x z ws) hws
   | .cphaseProduct, nx, nz, g => ∃ (c : ℕ) (θ : Angle) (x z : Reg) (ws : Gate.PhaseProdWorkspace x z)
-      (hws : Policy.GateWorkspaceOK P (Gate.CPhaseProdUsing c θ x z ws)),
+      (hws : L.GateWorkspaceOK (Gate.CPhaseProdUsing c θ x z ws)),
       regSize x + 1 = nx ∧ regSize z + 1 = nz ∧ ws.xReserve = pl.X ∧ ws.zReserve = pl.Z ∧
-        g = Policy.lowerGate P (Gate.CPhaseProdUsing c θ x z ws) hws
+        g = L.lowerGate (Gate.CPhaseProdUsing c θ x z ws) hws
   | .balancedPhaseProduct, nx, nz, g => ∃ (R : Balanced.Rule) (θ : Angle) (x z : Reg)
       (ws : Gate.PhaseProdWorkspace x z)
-      (hws : Policy.GateWorkspaceOK P (Balanced.balance P R (Gate.PhaseProdUsing θ x z ws))),
+      (hws : L.GateWorkspaceOK (PhaseProductLowerer.Balanced.balance L R (Gate.PhaseProdUsing θ x z ws))),
       regSize x + 1 = nx ∧ regSize z + 1 = nz ∧ ws.xReserve = pl.X ∧ ws.zReserve = pl.Z ∧
-        g = Policy.lowerGate P (Balanced.balance P R (Gate.PhaseProdUsing θ x z ws)) hws
+        g = L.lowerGate (PhaseProductLowerer.Balanced.balance L R (Gate.PhaseProdUsing θ x z ws)) hws
   | .balancedCPhaseProduct, nx, nz, g => ∃ (R : Balanced.Rule) (c : ℕ) (θ : Angle) (x z : Reg)
       (ws : Gate.PhaseProdWorkspace x z)
-      (hws : Policy.GateWorkspaceOK P (Balanced.balance P R (Gate.CPhaseProdUsing c θ x z ws))),
+      (hws : L.GateWorkspaceOK (PhaseProductLowerer.Balanced.balance L R (Gate.CPhaseProdUsing c θ x z ws))),
       regSize x + 1 = nx ∧ regSize z + 1 = nz ∧ ws.xReserve = pl.X ∧ ws.zReserve = pl.Z ∧
-        g = Policy.lowerGate P (Balanced.balance P R (Gate.CPhaseProdUsing c θ x z ws)) hws
+        g = L.lowerGate (PhaseProductLowerer.Balanced.balance L R (Gate.CPhaseProdUsing c θ x z ws)) hws
 
 /-- The `scaled_qft` object's census is `qft`'s at the same register and pools. -/
-theorem census_scaledQFTLowering (P : ShorLoweringPolicy) (a : ℤ) (r X Z : Reg)
-    (h : Policy.QFTWorkspaceOK P r X Z) :
-    census (scaledQFTLowering P a r X Z h) = census (lowerQFTPlan (Policy.qftPlan P r X Z h)) := by
+theorem census_scaledQFTLowering (L : PhaseProductLowerer) (AF : PhaseProductLowerer.AngleFree L) (a : ℤ) (r X Z : Reg)
+    (h : L.QFTWorkspaceOK r X Z) :
+    census (scaledQFTLowering L a r X Z h) = census (lowerQFTPlan (L.qftPlan r X Z h)) := by
   rw [← scaledQFTLowering_one]
-  exact census_eq_of_eraseAngles (eraseAngles_scaledQFTLowering P a 1 r X Z h)
+  exact census_eq_of_eraseAngles (eraseAngles_scaledQFTLowering L AF a 1 r X Z h)
 
 /-- The slot's call `g` is ForShor's object of the slot's template at the slot's widths. -/
-abbrev ForShorSlot (P : ShorLoweringPolicy) (pl : PolicyPools) (lab : Slot → Template)
+abbrev ForShorSlot (L : PhaseProductLowerer) (pl : PolicyPools) (lab : Slot → Template)
     (ctx : ArithmeticContext) (s : Slot) (g : LowGate) : Prop :=
-  IsForShorAt P pl (lab s) (slotW ctx s).1 (slotW ctx s).2 g
+  IsForShorAt L pl (lab s) (slotW ctx s).1 (slotW ctx s).2 g
 
 /-- Per-slot certificate: every slot's object is ForShor's at its template and widths. -/
-structure SlotsForShor (S : SiteProvider) (lab : Slot → Template) (P : ShorLoweringPolicy)
+structure SlotsForShor (S : SiteProvider) (lab : Slot → Template) (L : PhaseProductLowerer)
     (pl : PolicyPools) (ctx : ArithmeticContext) : Prop where
-  load : ForShorSlot P pl lab ctx .load S.load
-  qft1 : ForShorSlot P pl lab ctx .qft1 (S.qft1 ctx.work.active)
-  qft2 : ForShorSlot P pl lab ctx .qft2 (S.qft2 (ctx.data.grow 1).active)
-  subtract : ForShorSlot P pl lab ctx .subtract S.subtract
-  cmpWide : ForShorSlot P pl lab ctx .cmpWide (S.cmpWide (wideOf ctx))
-  cmpCarry : ForShorSlot P pl lab ctx .cmpCarry (S.cmpCarry (ctx.data.grow 1).active)
-  site3 : ∀ θ, ForShorSlot P pl lab ctx .site3 (S.site3 (qubitReg ctx.flag) (ctx.data.grow 1).active θ)
-  cmpAccum : ForShorSlot P pl lab ctx .cmpAccum (S.cmpAccum (coreLayout ctx).accum)
-  site4Low : ∀ θ, ForShorSlot P pl lab ctx .site4Low
+  load : ForShorSlot L pl lab ctx .load S.load
+  qft1 : ForShorSlot L pl lab ctx .qft1 (S.qft1 ctx.work.active)
+  qft2 : ForShorSlot L pl lab ctx .qft2 (S.qft2 (ctx.data.grow 1).active)
+  subtract : ForShorSlot L pl lab ctx .subtract S.subtract
+  cmpWide : ForShorSlot L pl lab ctx .cmpWide (S.cmpWide (wideOf ctx))
+  cmpCarry : ForShorSlot L pl lab ctx .cmpCarry (S.cmpCarry (ctx.data.grow 1).active)
+  site3 : ∀ θ, ForShorSlot L pl lab ctx .site3 (S.site3 (qubitReg ctx.flag) (ctx.data.grow 1).active θ)
+  cmpAccum : ForShorSlot L pl lab ctx .cmpAccum (S.cmpAccum (coreLayout ctx).accum)
+  site4Low : ∀ θ, ForShorSlot L pl lab ctx .site4Low
     (S.site4 (coreLayout ctx).lowWork (coreLayout ctx).accum θ)
-  cmpLowM : ForShorSlot P pl lab ctx .cmpLowM (S.cmpScaled (-(oddPart ctx : ℤ)) (coreLayout ctx).lowWork)
-  cmpLow : ForShorSlot P pl lab ctx .cmpLow (S.cmpLow (coreLayout ctx).lowWork)
-  site4High : regSize (coreLayout ctx).highWork ≠ 0 → ∀ θ, ForShorSlot P pl lab ctx .site4High
+  cmpLowM : ForShorSlot L pl lab ctx .cmpLowM (S.cmpScaled (-(oddPart ctx : ℤ)) (coreLayout ctx).lowWork)
+  cmpLow : ForShorSlot L pl lab ctx .cmpLow (S.cmpLow (coreLayout ctx).lowWork)
+  site4High : regSize (coreLayout ctx).highWork ≠ 0 → ∀ θ, ForShorSlot L pl lab ctx .site4High
     (S.site4 (coreLayout ctx).highWork (coreLayout ctx).accum θ)
-  unload : ForShorSlot P pl lab ctx .unload S.unload
-  qft5 : ForShorSlot P pl lab ctx .qft5 (S.qft5 ctx.work.active)
+  unload : ForShorSlot L pl lab ctx .unload S.unload
+  qft5 : ForShorSlot L pl lab ctx .qft5 (S.qft5 ctx.work.active)
 
 /-- **Lemma 15a (objects).** Under a per-slot certificate every entry of the site list is ForShor's
 lowered object of its template at its widths. -/
-theorem siteList_forShor {S : SiteProvider} {lab : Slot → Template} {P : ShorLoweringPolicy}
-    {pl : PolicyPools} {ctx : ArithmeticContext} (h : SlotsForShor S lab P pl ctx) :
-    ∀ e ∈ siteList S lab ctx, IsForShorAt P pl e.template e.xw e.zw e.gate := by
-  suffices H : ∀ c ∈ S.calls ctx, ForShorSlot P pl lab ctx c.1 c.2.2 by
+theorem siteList_forShor {S : SiteProvider} {lab : Slot → Template} {L : PhaseProductLowerer}
+    {pl : PolicyPools} {ctx : ArithmeticContext} (h : SlotsForShor S lab L pl ctx) :
+    ∀ e ∈ siteList S lab ctx, IsForShorAt L pl e.template e.xw e.zw e.gate := by
+  suffices H : ∀ c ∈ S.calls ctx, ForShorSlot L pl lab ctx c.1 c.2.2 by
     intro e he
     obtain ⟨c, hc, rfl⟩ := List.mem_map.mp he
     exact H c hc
@@ -755,65 +755,65 @@ theorem siteList_forShor {S : SiteProvider} {lab : Slot → Template} {P : ShorL
 /-! ## Object lemmas -/
 
 section Objects
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {pl : PolicyPools}
 
 theorem qftOK_of_pools {r : Reg} (hd : ∀ q ∈ pl.X.qubits ++ pl.Z.qubits, q ∉ r.qubits)
-    (hfit : ∀ p ∈ ctSplits r, PoolFit P pl p.1 p.2) : Policy.QFTWorkspaceOK P r pl.X pl.Z :=
-  (qftWorkspaceOK_iff_ctSplits P pl r).mpr
+    (hfit : ∀ p ∈ ctSplits r, PoolFit L pl p.1 p.2) : L.QFTWorkspaceOK r pl.X pl.Z :=
+  (qftWorkspaceOK_iff_ctSplits L pl r).mpr
     ⟨fun _ hr hx => hd _ (List.mem_append_left _ hx) hr,
       fun _ hr hz => hd _ (List.mem_append_right _ hz) hr, hfit⟩
 
-theorem qft_forShor {r : Reg} {n m : ℕ} (h : Policy.QFTWorkspaceOK P r pl.X pl.Z) (hn : regSize r = n) :
-    IsForShorAt P pl .qft n m (scaledCT (policyMiddle P pl) 1 r) :=
-  ⟨r, h, hn, scaledCT_policy_eq_lowerQFTPlan P pl r h⟩
+theorem qft_forShor {r : Reg} {n m : ℕ} (h : L.QFTWorkspaceOK r pl.X pl.Z) (hn : regSize r = n) :
+    IsForShorAt L pl .qft n m (scaledCT (policyMiddle L pl) 1 r) :=
+  ⟨r, h, hn, scaledCT_policy_eq_lowerQFTPlan L pl r h⟩
 
-theorem scaled_forShor {r : Reg} {n m : ℕ} (a : ℤ) (h : Policy.QFTWorkspaceOK P r pl.X pl.Z)
-    (hn : regSize r = n) : IsForShorAt P pl .scaledQft n m (scaledCT (policyMiddle P pl) a r) :=
-  ⟨a, r, h, hn, scaledCT_policy_eq_scaledQFTLowering P pl a r h⟩
+theorem scaled_forShor {r : Reg} {n m : ℕ} (a : ℤ) (h : L.QFTWorkspaceOK r pl.X pl.Z)
+    (hn : regSize r = n) : IsForShorAt L pl .scaledQft n m (scaledCT (policyMiddle L pl) a r) :=
+  ⟨a, r, h, hn, scaledCT_policy_eq_scaledQFTLowering L pl a r h⟩
 
 theorem approx_forShor {r : Reg} {n m : ℕ} (t : ℕ) (hn : regSize r = n) :
-    IsForShorAt P pl (.approxQft t) n m (approxCTWith (policyMiddle P pl) t r) :=
+    IsForShorAt L pl (.approxQft t) n m (approxCTWith (policyMiddle L pl) t r) :=
   ⟨r, hn, rfl⟩
 
 theorem leading_forShor {r : Reg} {n m : ℕ} (t : ℕ) (hn : regSize r = n) :
-    IsForShorAt P pl (.leadingQft t) n m (aqftSlot t r) :=
+    IsForShorAt L pl (.leadingQft t) n m (aqftSlot t r) :=
   ⟨r, hn, rfl⟩
 
 theorem classic_forShor {r : Reg} {n k : ℕ} (m : ℕ) (hn : regSize r = n) :
-    IsForShorAt P pl (.classicQft m) n k (lowerPlan (ArithmeticAQFT.truncPlan r m)) :=
+    IsForShorAt L pl (.classicQft m) n k (lowerPlan (ArithmeticAQFT.truncPlan r m)) :=
   ⟨r, hn, rfl⟩
 
-theorem pp_forShor {x z : Reg} {nx nz : ℕ} (h : PoolFit P pl x z) (θ : Angle)
+theorem pp_forShor {x z : Reg} {nx nz : ℕ} (h : PoolFit L pl x z) (θ : Angle)
     (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
-    IsForShorAt P pl .phaseProduct nx nz (policyMiddle P pl x z θ) := by
-  rw [policyMiddle_of_fit P pl h]
-  exact ⟨θ, x, z, h.workspace, (PolicyRoot.gateWorkspaceOK_uncontrolled_iff P θ h.workspace).mpr
+    IsForShorAt L pl .phaseProduct nx nz (policyMiddle L pl x z θ) := by
+  rw [policyMiddle_of_fit L pl h]
+  exact ⟨θ, x, z, h.workspace, (PolicyRoot.gateWorkspaceOK_uncontrolled_iff L θ h.workspace).mpr
     h.workspaceOK, hx, hz, rfl, rfl, rfl⟩
 
-theorem root_none_forShor {x z : Reg} {φ : Angle} {nx nz : ℕ} (r : PolicyRoot P x z none φ pl)
+theorem root_none_forShor {x z : Reg} {φ : Angle} {nx nz : ℕ} (r : PolicyRoot L x z none φ pl)
     (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
-    IsForShorAt P pl .phaseProduct nx nz r.circuit :=
+    IsForShorAt L pl .phaseProduct nx nz r.circuit :=
   ⟨φ, x, z, r.ws, r.hws, hx, hz, r.xReserve_eq, r.zReserve_eq, rfl⟩
 
 theorem root_some_forShor {x z : Reg} {c : ℕ} {φ : Angle} {nx nz : ℕ}
-    (r : PolicyRoot P x z (some c) φ pl) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
-    IsForShorAt P pl .cphaseProduct nx nz r.circuit :=
+    (r : PolicyRoot L x z (some c) φ pl) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
+    IsForShorAt L pl .cphaseProduct nx nz r.circuit :=
   ⟨c, φ, x, z, r.ws, r.hws, hx, hz, r.xReserve_eq, r.zReserve_eq, rfl⟩
 
 theorem balancedRoot_none_forShor (R : Balanced.Rule) {x z : Reg} {φ : Angle} {nx nz : ℕ}
-    (r : PolicyRoot P x z none φ pl) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
-    IsForShorAt P pl .balancedPhaseProduct nx nz (r.balancedCircuit R) :=
-  ⟨R, φ, x, z, r.ws, Balanced.balance_ok P R _ r.hws, hx, hz, r.xReserve_eq, r.zReserve_eq, rfl⟩
+    (r : PolicyRoot L x z none φ pl) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
+    IsForShorAt L pl .balancedPhaseProduct nx nz (r.balancedCircuit R) :=
+  ⟨R, φ, x, z, r.ws, PhaseProductLowerer.Balanced.balance_ok L R _ r.hws, hx, hz, r.xReserve_eq, r.zReserve_eq, rfl⟩
 
 theorem balancedRoot_some_forShor (R : Balanced.Rule) {x z : Reg} {c : ℕ} {φ : Angle} {nx nz : ℕ}
-    (r : PolicyRoot P x z (some c) φ pl) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
-    IsForShorAt P pl .balancedCPhaseProduct nx nz (r.balancedCircuit R) :=
-  ⟨R, c, φ, x, z, r.ws, Balanced.balance_ok P R _ r.hws, hx, hz, r.xReserve_eq, r.zReserve_eq, rfl⟩
+    (r : PolicyRoot L x z (some c) φ pl) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
+    IsForShorAt L pl .balancedCPhaseProduct nx nz (r.balancedCircuit R) :=
+  ⟨R, c, φ, x, z, r.ws, PhaseProductLowerer.Balanced.balance_ok L R _ r.hws, hx, hz, r.xReserve_eq, r.zReserve_eq, rfl⟩
 
-theorem balancedPP_forShor (R : Balanced.Rule) {x z : Reg} {nx nz : ℕ} (h : PoolFit P pl x z)
+theorem balancedPP_forShor (R : Balanced.Rule) {x z : Reg} {nx nz : ℕ} (h : PoolFit L pl x z)
     (θ : Angle) (hx : regSize x + 1 = nx) (hz : regSize z + 1 = nz) :
-    IsForShorAt P pl .balancedPhaseProduct nx nz (balancedPolicyMiddle P R pl x z θ) := by
-  rw [balancedPolicyMiddle_of_fit P R pl h]
+    IsForShorAt L pl .balancedPhaseProduct nx nz (balancedPolicyMiddle L R pl x z θ) := by
+  rw [balancedPolicyMiddle_of_fit L R pl h]
   exact balancedRoot_none_forShor R (PolicyRoot.ofFit (φ := θ) h none (fun _ hc => by simp at hc))
     hx hz
 
@@ -822,14 +822,14 @@ end Objects
 /-! ## Certificates of the providers -/
 
 section Certificates
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
-  (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) (r : PolicyPhases P ctx pl)
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
+  (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) (r : PolicyPhases L ctx pl)
   (hw : 0 < ctx.work.width) (hv : valuation ctx ≤ ctx.work.width)
 include hpl hfit hw hv
 
 /-- **The policy provider's sites are ForShor's objects** (premises: the core's own `CorePools`,
 `CoreSitesFit`, and the width facts `0 < w`, `v ≤ w` of every configuration). -/
-theorem policyProvider_slotsForShor : SlotsForShor (policyProvider P pl r) policyLabels P pl ctx where
+theorem policyProvider_slotsForShor : SlotsForShor (policyProvider L pl r) policyLabels L pl ctx where
   load := root_some_forShor r.load rfl rfl
   qft1 := qft_forShor (qftOK_of_pools hpl.not_work hfit.ct_work) rfl
   qft2 := qft_forShor (qftOK_of_pools hpl.not_dataCarry hfit.ct_carry) (regSize_dataCarry ctx)
@@ -849,7 +849,7 @@ theorem policyProvider_slotsForShor : SlotsForShor (policyProvider P pl r) polic
 /-- **The balanced provider's sites are ForShor's objects** (balanced roots and Step 4 products:
 ForShor's `--balanced` lowering; P3 and the transforms as in the policy provider). -/
 theorem balancedProvider_slotsForShor (R : Balanced.Rule) :
-    SlotsForShor (balancedProvider P R pl r) balancedLabels P pl ctx where
+    SlotsForShor (balancedProvider L R pl r) balancedLabels L pl ctx where
   load := balancedRoot_some_forShor R r.load rfl rfl
   qft1 := (policyProvider_slotsForShor hpl hfit r hw hv).qft1
   qft2 := (policyProvider_slotsForShor hpl hfit r hw hv).qft2
@@ -870,16 +870,16 @@ theorem balancedProvider_slotsForShor (R : Balanced.Rule) :
 end Certificates
 
 section Stacking
-variable {S : SiteProvider} {lab : Slot → Template} {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {S : SiteProvider} {lab : Slot → Template} {L : PhaseProductLowerer} {pl : PolicyPools}
   {ctx : ArithmeticContext}
 
 /-- Replacing the `work`/`data` families keeps the certificate, given the new slots' objects. -/
-theorem SlotsForShor.withQFT (h : SlotsForShor S lab P pl ctx) {q1 q2 q5 : QFTSlot}
+theorem SlotsForShor.withQFT (h : SlotsForShor S lab L pl ctx) {q1 q2 q5 : QFTSlot}
     {T1 T2 T5 : Template}
-    (h1 : IsForShorAt P pl T1 ctx.work.width 0 (q1 ctx.work.active))
-    (h2 : IsForShorAt P pl T2 (ctx.data.width + 1) 0 (q2 (ctx.data.grow 1).active))
-    (h5 : IsForShorAt P pl T5 ctx.work.width 0 (q5 ctx.work.active)) :
-    SlotsForShor (S.withQFT q1 q2 q5) (labelsWithQFT lab T1 T2 T5) P pl ctx where
+    (h1 : IsForShorAt L pl T1 ctx.work.width 0 (q1 ctx.work.active))
+    (h2 : IsForShorAt L pl T2 (ctx.data.width + 1) 0 (q2 (ctx.data.grow 1).active))
+    (h5 : IsForShorAt L pl T5 ctx.work.width 0 (q5 ctx.work.active)) :
+    SlotsForShor (S.withQFT q1 q2 q5) (labelsWithQFT lab T1 T2 T5) L pl ctx where
   load := h.load
   qft1 := h1
   qft2 := h2
@@ -896,13 +896,13 @@ theorem SlotsForShor.withQFT (h : SlotsForShor S lab P pl ctx) {q1 q2 q5 : QFTSl
   qft5 := h5
 
 /-- Replacing the four approximable comparator members keeps the certificate. -/
-theorem SlotsForShor.withCmp (h : SlotsForShor S lab P pl ctx) {fw fd fz f1 : QFTSlot}
+theorem SlotsForShor.withCmp (h : SlotsForShor S lab L pl ctx) {fw fd fz f1 : QFTSlot}
     {Tw Td Ta Tl : Template}
-    (hw' : IsForShorAt P pl Tw (ctx.data.width + 2) 0 (fw (wideOf ctx)))
-    (hd : IsForShorAt P pl Td (ctx.data.width + 1) 0 (fd (ctx.data.grow 1).active))
-    (ha : IsForShorAt P pl Ta (ctx.data.width + 1) 0 (fz (coreLayout ctx).accum))
-    (hl : IsForShorAt P pl Tl (ctx.work.width - valuation ctx) 0 (f1 (coreLayout ctx).lowWork)) :
-    SlotsForShor (S.withCmp fw fd fz f1) (labelsWithCmp lab Tw Td Ta Tl) P pl ctx where
+    (hw' : IsForShorAt L pl Tw (ctx.data.width + 2) 0 (fw (wideOf ctx)))
+    (hd : IsForShorAt L pl Td (ctx.data.width + 1) 0 (fd (ctx.data.grow 1).active))
+    (ha : IsForShorAt L pl Ta (ctx.data.width + 1) 0 (fz (coreLayout ctx).accum))
+    (hl : IsForShorAt L pl Tl (ctx.work.width - valuation ctx) 0 (f1 (coreLayout ctx).lowWork)) :
+    SlotsForShor (S.withCmp fw fd fz f1) (labelsWithCmp lab Tw Td Ta Tl) L pl ctx where
   load := h.load
   qft1 := h.qft1
   qft2 := h.qft2
@@ -921,28 +921,28 @@ theorem SlotsForShor.withCmp (h : SlotsForShor S lab P pl ctx) {fw fd fz f1 : QF
 end Stacking
 
 section Instances
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
-  (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) (r : PolicyPhases P ctx pl)
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
+  (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) (r : PolicyPhases L ctx pl)
   (hw : 0 < ctx.work.width) (hv : valuation ctx ≤ ctx.work.width)
 include hpl hfit hw hv
 
 /-- The approximate-CT provider (lemma 8's core: cutoffs `t1`, `t2`, `t5` on Steps 1, 2, 5). -/
 theorem approxProvider_slotsForShor (t1 t2 t5 : ℕ) :
-    SlotsForShor ((policyProvider P pl r).withQFT (approxCTWith (policyMiddle P pl) t1)
-        (approxCTWith (policyMiddle P pl) t2) (approxCTWith (policyMiddle P pl) t5))
-      (labelsWithQFT policyLabels (.approxQft t1) (.approxQft t2) (.approxQft t5)) P pl ctx :=
+    SlotsForShor ((policyProvider L pl r).withQFT (approxCTWith (policyMiddle L pl) t1)
+        (approxCTWith (policyMiddle L pl) t2) (approxCTWith (policyMiddle L pl) t5))
+      (labelsWithQFT policyLabels (.approxQft t1) (.approxQft t2) (.approxQft t5)) L pl ctx :=
   (policyProvider_slotsForShor hpl hfit r hw hv).withQFT (approx_forShor t1 rfl)
     (approx_forShor t2 (regSize_dataCarry ctx)) (approx_forShor t5 rfl)
 
 /-- The approximate comparator provider (`approxCmpCoreWith`: approximate CT and the four
 approximable comparator members leading-bit with the policy's products; `a = −M` exact). -/
 theorem approxCmpProvider_slotsForShor (t1 t2 t5 tW tD tA tL : ℕ) :
-    SlotsForShor (((policyProvider P pl r).withQFT (approxCTWith (policyMiddle P pl) t1)
-        (approxCTWith (policyMiddle P pl) t2) (approxCTWith (policyMiddle P pl) t5)).withCmp
-        (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-        (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL))
+    SlotsForShor (((policyProvider L pl r).withQFT (approxCTWith (policyMiddle L pl) t1)
+        (approxCTWith (policyMiddle L pl) t2) (approxCTWith (policyMiddle L pl) t5)).withCmp
+        (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+        (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL))
       (labelsWithCmp (labelsWithQFT policyLabels (.approxQft t1) (.approxQft t2) (.approxQft t5))
-        (.approxQft tW) (.approxQft tD) (.approxQft tA) (.approxQft tL)) P pl ctx :=
+        (.approxQft tW) (.approxQft tD) (.approxQft tA) (.approxQft tL)) L pl ctx :=
   (approxProvider_slotsForShor hpl hfit r hw hv t1 t2 t5).withCmp
     (approx_forShor tW (regSize_wideOf ctx hw)) (approx_forShor tD (regSize_dataCarry ctx))
     (approx_forShor tA (regSize_accum ctx)) (approx_forShor tL (regSize_lowWork ctx))
@@ -950,25 +950,25 @@ theorem approxCmpProvider_slotsForShor (t1 t2 t5 tW tD tA tL : ℕ) :
 /-- The stacked provider (balanced; ApproxQFT's leading-bit plan in `work`; approximate CT in
 `data`). -/
 theorem stackedProvider_slotsForShor (R : Balanced.Rule) (t1 t2 t5 : ℕ) :
-    SlotsForShor (stackedProvider P R pl r t1 t2 t5)
-      (labelsWithQFT balancedLabels (.leadingQft t1) (.approxQft t2) (.leadingQft t5)) P pl ctx :=
+    SlotsForShor (stackedProvider L R pl r t1 t2 t5)
+      (labelsWithQFT balancedLabels (.leadingQft t1) (.approxQft t2) (.leadingQft t5)) L pl ctx :=
   (balancedProvider_slotsForShor hpl hfit r hw hv R).withQFT (leading_forShor t1 rfl)
     (approx_forShor t2 (regSize_dataCarry ctx)) (leading_forShor t5 rfl)
 
 /-- **The classic provider** (forshor_aqft's `classic m` in the hybrid's `work` slots at `mw` and
 its `data` slot at `md`; balanced): every site is ForShor's object, `classic_qft` at the three slots. -/
 theorem classicProvider_slotsForShor (R : Balanced.Rule) (mw md : ℕ) :
-    SlotsForShor ((balancedProvider P R pl r).withQFT (fun q => lowerPlan (ArithmeticAQFT.truncPlan q mw))
+    SlotsForShor ((balancedProvider L R pl r).withQFT (fun q => lowerPlan (ArithmeticAQFT.truncPlan q mw))
         (fun q => lowerPlan (ArithmeticAQFT.truncPlan q md)) (fun q => lowerPlan (ArithmeticAQFT.truncPlan q mw)))
-      (labelsWithQFT balancedLabels (.classicQft mw) (.classicQft md) (.classicQft mw)) P pl ctx :=
+      (labelsWithQFT balancedLabels (.classicQft mw) (.classicQft md) (.classicQft mw)) L pl ctx :=
   (balancedProvider_slotsForShor hpl hfit r hw hv R).withQFT (classic_forShor mw rfl)
     (classic_forShor md (regSize_dataCarry ctx)) (classic_forShor mw rfl)
 
 /-- The fully stacked provider (`cmpStackedProvider`). -/
 theorem cmpStackedProvider_slotsForShor (R : Balanced.Rule) (t1 t2 t5 tW tD tA tL : ℕ) :
-    SlotsForShor (cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL)
+    SlotsForShor (cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL)
       (labelsWithCmp (labelsWithQFT balancedLabels (.leadingQft t1) (.approxQft t2) (.leadingQft t5))
-        (.approxQft tW) (.approxQft tD) (.approxQft tA) (.approxQft tL)) P pl ctx :=
+        (.approxQft tW) (.approxQft tD) (.approxQft tA) (.approxQft tL)) L pl ctx :=
   (stackedProvider_slotsForShor hpl hfit r hw hv R t1 t2 t5).withCmp
     (approx_forShor tW (regSize_wideOf ctx hw)) (approx_forShor tD (regSize_dataCarry ctx))
     (approx_forShor tA (regSize_accum ctx)) (approx_forShor tL (regSize_lowWork ctx))

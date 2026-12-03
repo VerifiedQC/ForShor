@@ -23,13 +23,13 @@ flag with their layout facts, and no scratch register anywhere.
   ignores the scratch operand) and the basis map of `eval_cmp_lt_nw_ket` (Step 4).
   `ScratchFreeConfig.idealSpec`: ForShor's `Gate.idealCtrlModMul` (already scratch-free).
 * Bridge: `ScratchFreeConfig.withGhost` builds a `ModMulConfig` from a ghost scratch on any
-  qubits (`ghostAbove`: fresh qubits above every named one, with the two reserve bits P₀'s Step 4
+  qubits (`ghostAbove`: fresh qubits above every named one, with the two reserve bits P₀Lowerer's Step 4
   leaf QFT needs). `approxSpec_eq_approxGate` / `approxSpec_reduced`: on the ghost's core input
   code the spec IS `approxGate` of the ghost config (and its reduced action), for every ghost.
 * `core_eval`, `approxSpec_error`, `approxCore_error`, `core_peak` (+ `core_after`,
   `core_wellFormed`, `base_card`), `core_reduced`: the restated lemmas 7, 8, 12, 9 with no scratch
   in any statement. Premises: `Profile`, `Pools`, `SitesFit`, `ApproxFit`, `LeafCapacity`
-  (P₀'s leaf-QFT reserve on work and carry; the scratch part of `P₀Capacity` is supplied by the
+  (P₀Lowerer's leaf-QFT reserve on work and carry; the scratch part of `P₀Capacity` is supplied by the
   ghost). `FullControlIsolated` restricted to the scratch-free registers is already part of
   ForShor's `ModMulCoreLayout`, so it is no premise.
 * Compatibility: `ofModMul` forgets the scratch of a `ModMulConfig`, `scratchOf` keeps it as a
@@ -166,30 +166,30 @@ theorem step3Layout (profile : sf.Profile) :
 /-! ## The policy roots, the cores, pools and fits -/
 
 /-- The three policy roots (`PolicyPhases` without a context). -/
-structure Phases (P : ShorLoweringPolicy) (pl : PolicyPools) where
-  load : PolicyRoot P sf.data.active sf.work.active (some sf.ctrl) (step1Coefficient sf.c sf.N) pl
-  subtract : PolicyRoot P sf.work.active (sf.data.grow 1).active none
+structure Phases (L : PhaseProductLowerer) (pl : PolicyPools) where
+  load : PolicyRoot L sf.data.active sf.work.active (some sf.ctrl) (step1Coefficient sf.c sf.N) pl
+  subtract : PolicyRoot L sf.work.active (sf.data.grow 1).active none
     (step2Coefficient sf.N sf.data sf.work) pl
-  unload : PolicyRoot P (sf.data.grow 1).active sf.work.active (some sf.ctrl)
+  unload : PolicyRoot L (sf.data.grow 1).active sf.work.active (some sf.ctrl)
     (step5Coefficient sf.k5 sf.N) pl
 
 /-- **The scratch-free policy core** (`hybridCoreWithFor` without a context). -/
-def core (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools) (r : sf.Phases P pl) :
+def core (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools) (r : sf.Phases L pl) :
     LowGate :=
-  policyStep1 (policyMiddle P pl) sf.c sf.N sf.ctrl sf.data sf.work sf.circuit_workspace r.load ;;
-  policyStep2 (policyMiddle P pl) sf.N sf.data sf.work sf.circuit_workspace r.subtract ;;
-  Step3.step3 (policyMiddle P pl) (sf.step3Layout profile) sf.N ;;
-  streamedComparator (policyMiddle P pl) sf.streamLayout sf.oddPart ;;
-  policyStep5 (policyMiddle P pl) sf.k5 sf.N sf.ctrl sf.data sf.work sf.circuit_workspace r.unload
+  policyStep1 (policyMiddle L pl) sf.c sf.N sf.ctrl sf.data sf.work sf.circuit_workspace r.load ;;
+  policyStep2 (policyMiddle L pl) sf.N sf.data sf.work sf.circuit_workspace r.subtract ;;
+  Step3.step3 (policyMiddle L pl) (sf.step3Layout profile) sf.N ;;
+  streamedComparator (policyMiddle L pl) sf.streamLayout sf.oddPart ;;
+  policyStep5 (policyMiddle L pl) sf.k5 sf.N sf.ctrl sf.data sf.work sf.circuit_workspace r.unload
 
 /-- **The scratch-free approximate policy core** (`approxHybridCoreWithFor` without a context). -/
-def approxCore (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (r : sf.Phases P pl) (t1 t2 t5 : ℕ) : LowGate :=
-  approxPolicyLoad (policyMiddle P pl) t1 r.load ;;
-  approxPolicyStep2 (policyMiddle P pl) t2 r.subtract ;;
-  Step3.step3 (policyMiddle P pl) (sf.step3Layout profile) sf.N ;;
-  streamedComparator (policyMiddle P pl) sf.streamLayout sf.oddPart ;;
-  (approxPolicyLoad (policyMiddle P pl) t5 r.unload).adj
+def approxCore (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (r : sf.Phases L pl) (t1 t2 t5 : ℕ) : LowGate :=
+  approxPolicyLoad (policyMiddle L pl) t1 r.load ;;
+  approxPolicyStep2 (policyMiddle L pl) t2 r.subtract ;;
+  Step3.step3 (policyMiddle L pl) (sf.step3Layout profile) sf.N ;;
+  streamedComparator (policyMiddle L pl) sf.streamLayout sf.oddPart ;;
+  (approxPolicyLoad (policyMiddle L pl) t5 r.unload).adj
 
 /-- The pools sit in `data.reserve.drop 1` (x) and `work.reserve.drop 1` (z), off every live bit
 (`CorePools` without a context). -/
@@ -215,21 +215,21 @@ def sites : Sites :=
     step3Sites sf.wideReg (sf.data.grow 1).active sf.flag ++ streamSites sf.streamLayout ++
     ctSplits sf.work.active)
 
-/-- `P`'s products fit the pools at every policy site (`CoreSitesFit` without a context). -/
-def SitesFit (P : ShorLoweringPolicy) (pl : PolicyPools) : Prop :=
-  ∀ p ∈ sf.sites, PoolFit P pl p.1 p.2
+/-- `L`'s products fit the pools at every policy site (`CoreSitesFit` without a context). -/
+def SitesFit (L : PhaseProductLowerer) (pl : PolicyPools) : Prop :=
+  ∀ p ∈ sf.sites, PoolFit L pl p.1 p.2
 
-instance (P : ShorLoweringPolicy) (pl : PolicyPools) : Decidable (sf.SitesFit P pl) := by
+instance (L : PhaseProductLowerer) (pl : PolicyPools) : Decidable (sf.SitesFit L pl) := by
   unfold SitesFit
   infer_instance
 
 /-- Fit at the retained terms of the approximate CTs (`ApproxSitesFit` without a context). -/
-def ApproxFit (P : ShorLoweringPolicy) (pl : PolicyPools) (t1 t2 t5 : ℕ) : Prop :=
+def ApproxFit (L : PhaseProductLowerer) (pl : PolicyPools) (t1 t2 t5 : ℕ) : Prop :=
   ∀ p ∈ approxSplits t1 sf.work.active ++ approxSplits t2 (sf.data.grow 1).active ++
-    approxSplits t5 sf.work.active, PoolFit P pl p.1 p.2
+    approxSplits t5 sf.work.active, PoolFit L pl p.1 p.2
 
-instance (P : ShorLoweringPolicy) (pl : PolicyPools) (t1 t2 t5 : ℕ) :
-    Decidable (sf.ApproxFit P pl t1 t2 t5) := by
+instance (L : PhaseProductLowerer) (pl : PolicyPools) (t1 t2 t5 : ℕ) :
+    Decidable (sf.ApproxFit L pl t1 t2 t5) := by
   unfold ApproxFit
   infer_instance
 
@@ -438,32 +438,32 @@ theorem ghostAbove_P₀Capacity (hcap : sf.LeafCapacity) (A : Finset ℕ) :
 /-! ## Everything above is the old object at every ghost -/
 
 section Agree
-variable (g : sf.GhostScratch) {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable (g : sf.GhostScratch) {L : PhaseProductLowerer} {pl : PolicyPools}
 
 /-- The roots of `sf`, as the roots of the ghost context. -/
-def Phases.toPolicy {sf : ScratchFreeConfig η} (r : sf.Phases P pl) (g : sf.GhostScratch) :
-    PolicyPhases P (sf.ghostCtx g) pl :=
+def Phases.toPolicy {sf : ScratchFreeConfig η} (r : sf.Phases L pl) (g : sf.GhostScratch) :
+    PolicyPhases L (sf.ghostCtx g) pl :=
   ⟨r.load, r.subtract, r.unload⟩
 
 theorem profile_iff : sf.Profile ↔ FactoringProfile (sf.ghostCtx g) := Iff.rfl
 
 theorem pools_iff : sf.Pools pl ↔ CorePools (sf.ghostCtx g) pl := Iff.rfl
 
-theorem sitesFit_iff : sf.SitesFit P pl ↔ CoreSitesFit P (sf.ghostCtx g) pl := Iff.rfl
+theorem sitesFit_iff : sf.SitesFit L pl ↔ CoreSitesFit L (sf.ghostCtx g) pl := Iff.rfl
 
 theorem approxFit_iff (t1 t2 t5 : ℕ) :
-    sf.ApproxFit P pl t1 t2 t5 ↔ ApproxSitesFit P (sf.ghostCtx g) pl t1 t2 t5 := Iff.rfl
+    sf.ApproxFit L pl t1 t2 t5 ↔ ApproxSitesFit L (sf.ghostCtx g) pl t1 t2 t5 := Iff.rfl
 
 theorem base_eq : sf.base = hybridBase (configContext (sf.withGhost g)) := rfl
 
 theorem valuation_eq : sf.valuation = Hybrid.valuation (sf.ghostCtx g) := rfl
 
-theorem core_eq (profile : sf.Profile) (r : sf.Phases P pl) :
-    sf.core P profile pl r = hybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g) := rfl
+theorem core_eq (profile : sf.Profile) (r : sf.Phases L pl) :
+    sf.core L profile pl r = hybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g) := rfl
 
-theorem approxCore_eq (profile : sf.Profile) (r : sf.Phases P pl) (t1 t2 t5 : ℕ) :
-    sf.approxCore P profile pl r t1 t2 t5 =
-      approxHybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5 := rfl
+theorem approxCore_eq (profile : sf.Profile) (r : sf.Phases L pl) (t1 t2 t5 : ℕ) :
+    sf.approxCore L profile pl r t1 t2 t5 =
+      approxHybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5 := rfl
 
 theorem idealGate_eq : sf.idealGate = (sf.withGhost g).idealGate := rfl
 
@@ -475,7 +475,7 @@ private theorem not_mem_append' {c : ℕ} {a b : List ℕ} (ha : c ∉ a) (hb : 
   fun h => (List.mem_append.mp h).elim ha hb
 
 section Roots
-variable {sf} {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {sf} {L : PhaseProductLowerer} {pl : PolicyPools}
 
 theorem Pools.ctrl_not_X (hpl : sf.Pools pl) : sf.ctrl ∉ pl.X.qubits :=
   fun h => (hpl.2.2 _ (List.mem_append_left _ h)).2.2.2.2.1 rfl
@@ -491,7 +491,7 @@ theorem ctrl_not_dataCarry : sf.ctrl ∉ (sf.data.grow 1).active.qubits := by
 
 /-- The three policy roots built from the pools and the site fit (`PolicyPhases.ofFit` without a
 context; the control's isolation is part of the layout). -/
-def Phases.ofFit (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) : sf.Phases P pl where
+def Phases.ofFit (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) : sf.Phases L pl where
   load := PolicyRoot.ofFit (hfit (sf.data.active, sf.work.active) (by simp [sites]))
       (some sf.ctrl) fun c hc => by
     cases hc
@@ -505,7 +505,7 @@ def Phases.ofFit (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) : sf.Phases P pl 
     exact ⟨not_mem_append' sf.ctrl_not_dataCarry hpl.ctrl_not_X,
       not_mem_append' (fun h => sf.layout.2.2.2.2.1 (List.mem_append_left _ h)) hpl.ctrl_not_Z⟩
 
-instance : Subsingleton (sf.Phases P pl) where
+instance : Subsingleton (sf.Phases L pl) where
   allEq r₁ r₂ := by
     obtain ⟨l₁, s₁, u₁⟩ := r₁
     obtain ⟨l₂, s₂, u₂⟩ := r₂
@@ -639,7 +639,7 @@ theorem approxSpec_reduced (g : sf.GhostScratch)
       insertZeroState g.scratch.ownedQubits (eraseStateWires g.scratch.ownedQubits
         (Model.qs.eval (sf.withGhost g).approxGate (insertZeroState g.scratch.ownedQubits ψ))) := by
   rw [sf.approxSpec_eq_approxGate g hcap iso hψ]
-  exact (insert_erase_state _ (oldCoreOutput_clean_scratch (sf.withGhost g) P₀ P₀_admissible iso
+  exact (insert_erase_state _ (oldCoreOutput_clean_scratch (sf.withGhost g) P₀Lowerer P₀_admissible iso
     (gateWorkspaceOK_P₀ (sf.withGhost g) hcap) hψ)).symm
 
 /-- **Independence of the ghost.** Two ghost scratch registers give the same `approxGate` on
@@ -727,19 +727,19 @@ theorem basisInput_flipBit {q : ℕ} (hn : q ∉ sf.named) {b : Model.ModelBasis
 
 set_option maxRecDepth 8192 in
 /-- **Exact equivalence of the scratch-free policy core (adapter lemmas 7 + 16).** For every
-admissible policy `P`, with the pools placed by `Pools`, every policy site fitting them
+admissible policy `L`, with the pools placed by `Pools`, every policy site fitting them
 (`SitesFit`) and the empty-band witness's leaf capacity on work and carry (`LeafCapacity`), the
 policy core implements the scratch-free specification `approxSpec` on the scratch-free input code.
 No scratch register occurs in the statement. -/
-theorem core_eval (P : ShorLoweringPolicy) (hP : P.Admissible) (profile : sf.Profile)
-    (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (r : sf.Phases P pl)
+theorem core_eval (L : PhaseProductLowerer) (hP : L.policy.Admissible) (profile : sf.Profile)
+    (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (r : sf.Phases L pl)
     (hcap : sf.LeafCapacity) {ψ : Model.State} (hψ : ψ ∈ sf.inputCode) :
-    LowerGateClass.evalL (qs := Model.qs) (sf.core P profile pl r) ψ = sf.approxSpec ψ := by
-  let A := Frame.lfoot (sf.core P profile pl r) ∪ sf.specFoot
+    LowerGateClass.evalL (qs := Model.qs) (sf.core L profile pl r) ψ = sf.approxSpec ψ := by
+  let A := Frame.lfoot (sf.core L profile pl r) ∪ sf.specFoot
   let g := sf.ghostAbove A
   have hfr : ∀ q ∈ g.scratch.ownedQubits, q ∉ A ∧ q ∉ sf.named := fun _ h => sf.ghostAbove_fresh h
   refine Frame.eq_of_clean g.scratch.ownedQubits sf.BasisInput
-    (Model.evalLG (sf.core P profile pl r)).toLinearMap sf.approxSpec
+    (Model.evalLG (sf.core L profile pl r)).toLinearMap sf.approxSpec
     (fun q hq b hb => sf.basisInput_flipBit (hfr q hq).2 hb)
     (fun q hq ψ => Frame.evalLG_comm _ (fun h => (hfr q hq).1 (Finset.mem_union_left _ h)) ψ)
     (fun q hq ψ => sf.approxSpec_comm (fun h => (hfr q hq).1 (Finset.mem_union_right _ h))
@@ -749,7 +749,7 @@ theorem core_eval (P : ShorLoweringPolicy) (hP : P.Admissible) (profile : sf.Pro
   have hiso := sf.ghostAbove_iso A
   have hcapg := sf.ghostAbove_P₀Capacity hcap A
   rw [sf.approxSpec_eq_approxGate g hcapg hiso hk]
-  exact hybridCoreWith_eval P hP (sf.withGhost g) profile pl hpl hfit (r.toPolicy g) hiso hcapg hk
+  exact hybridCoreWith_eval L hP (sf.withGhost g) profile pl hpl hfit (r.toPolicy g) hiso hcapg hk
 
 /-! ## The arithmetic error without scratch -/
 
@@ -777,7 +777,7 @@ theorem approxSpec_error_of {K : ℝ}
     rw [LinearMap.sub_apply]
     refine Submodule.sub_mem _ ?_ ?_
     · rw [sf.approxSpec_eq_approxGate g hcapg hiso hk]
-      exact oldCoreOutput_clean_scratch (sf.withGhost g) P₀ P₀_admissible hiso
+      exact oldCoreOutput_clean_scratch (sf.withGhost g) P₀Lowerer P₀_admissible hiso
         (gateWorkspaceOK_P₀ (sf.withGhost g) hcapg) hk
     · change Model.permLift (Model.idealCtrlModMulPerm sf.c sf.N sf.data.active sf.ctrl)
         (Model.ket b) ∈ _
@@ -814,29 +814,29 @@ ideal multiplier on the scratch-free input code, with the inherited `stepErr K �
 leading-bit QFT allowances; no scratch register occurs in the statement. -/
 theorem approxCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
-      ∀ (η : ℝ) (sf : ScratchFreeConfig η) (profile : sf.Profile) (P : ShorLoweringPolicy),
-        P.Admissible → ∀ (pl : PolicyPools), sf.Pools pl → sf.SitesFit P pl →
-        ∀ (t1 t2 t5 : ℕ), sf.ApproxFit P pl t1 t2 t5 → ∀ (r : sf.Phases P pl),
+      ∀ (η : ℝ) (sf : ScratchFreeConfig η) (profile : sf.Profile) (L : PhaseProductLowerer),
+        L.policy.Admissible → ∀ (pl : PolicyPools), sf.Pools pl → sf.SitesFit L pl →
+        ∀ (t1 t2 t5 : ℕ), sf.ApproxFit L pl t1 t2 t5 → ∀ (r : sf.Phases L pl),
         sf.LeafCapacity → ∀ (ψ : Model.State), ψ ∈ sf.inputCode →
-        ‖evalLowCLM (sf.approxCore P profile pl r t1 t2 t5) ψ - sf.idealSpec ψ‖ ≤
+        ‖evalLowCLM (sf.approxCore L profile pl r t1 t2 t5) ψ - sf.idealSpec ψ‖ ≤
           (stepErr K η + (ctBound (regSize sf.work.active) t1 : ℝ) +
            2 * (ctBound (regSize (sf.data.grow 1).active) t2 : ℝ) +
            (ctBound (regSize sf.work.active) t5 : ℝ)) * ‖ψ‖ := by
   obtain ⟨K, hK, hmax, harith⟩ := arithmetic_error_homogeneous
   refine ⟨K, hK, hmax, ?_⟩
-  intro η sf profile P hP pl hpl hfit t1 t2 t5 hafit r hcap ψ hψ
+  intro η sf profile L hP pl hpl hfit t1 t2 t5 hafit r hcap ψ hψ
   let g := sf.ghostAbove ∅
-  have ha := approxHybridCoreWith_error_exact P hP (sf.withGhost g) profile pl hpl hfit hafit
+  have ha := approxHybridCoreWith_error_exact L hP (sf.withGhost g) profile pl hpl hfit hafit
     (r.toPolicy g) ψ (sf.inputCode_le_pools hpl hψ)
-  have he : evalLowCLM (hybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g)) ψ =
-      sf.approxSpec ψ := sf.core_eval P hP profile pl hpl hfit r hcap hψ
+  have he : evalLowCLM (hybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g)) ψ =
+      sf.approxSpec ψ := sf.core_eval L hP profile pl hpl hfit r hcap hψ
   rw [he] at ha
   have hb := sf.approxSpec_error_of harith hcap hψ
-  change ‖evalLowCLM (approxHybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5) ψ -
+  change ‖evalLowCLM (approxHybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5) ψ -
     sf.idealSpec ψ‖ ≤ _
   refine (norm_sub_le_norm_sub_add_norm_sub _ (sf.approxSpec ψ) _).trans ?_
   push_cast at ha
-  have ha' : ‖evalLowCLM (approxHybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5) ψ -
+  have ha' : ‖evalLowCLM (approxHybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5) ψ -
       sf.approxSpec ψ‖ ≤ ((ctBound (regSize sf.work.active) t1 : ℝ) +
         2 * (ctBound (regSize (sf.data.grow 1).active) t2 : ℝ) +
         (ctBound (regSize sf.work.active) t5 : ℝ)) * ‖ψ‖ := ha
@@ -846,43 +846,43 @@ theorem approxCore_error :
 
 section Peak
 open Shor.QubitCount
-variable {P : ShorLoweringPolicy} (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-  (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (r : sf.Phases P pl)
-include hP hpl hfit
+variable {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+  (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (r : sf.Phases L pl)
+include hP F hpl hfit
 
 /-- **The peak of the scratch-free policy core (adapter lemmas 12 + 16)**, in ForShor's model,
 an equality: from `base` (control, flag, data with carry bit, work, Step-4 helper) the peak with the
-scratch charges of `P.negation` is `|base|` plus the largest per-site term. -/
+scratch charges of `L.policy.negation` is `|base|` plus the largest per-site term. -/
 theorem core_peak :
-    (sf.core P profile pl r).peakQubitsFor P.negation sf.base =
-      sf.base.card + (hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0 := by
-  have h := hybridCoreWith_peak hP (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
+    (sf.core L profile pl r).peakQubitsFor L.policy.negation sf.base =
+      sf.base.card + (hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0 := by
+  have h := hybridCoreWith_peak hP F (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
     (r.toPolicy (sf.ghostAbove ∅))
   rw [← sf.core_eq (sf.ghostAbove ∅), ← sf.base_eq (sf.ghostAbove ∅)] at h
   exact h
 
-theorem core_after : after (sf.core P profile pl r) true sf.base = sf.base := by
-  have h := hybridCoreWith_after hP (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
+theorem core_after : after (sf.core L profile pl r) true sf.base = sf.base := by
+  have h := hybridCoreWith_after hP F (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
     (r.toPolicy (sf.ghostAbove ∅))
   rw [← sf.core_eq (sf.ghostAbove ∅), ← sf.base_eq (sf.ghostAbove ∅)] at h
   exact h
 
-theorem core_wellFormed : WellFormed (sf.core P profile pl r) true sf.base := by
-  have h := hybridCoreWith_wellFormed hP (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
+theorem core_wellFormed : WellFormed (sf.core L profile pl r) true sf.base := by
+  have h := hybridCoreWith_wellFormed hP F (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
     (r.toPolicy (sf.ghostAbove ∅))
   rw [← sf.core_eq (sf.ghostAbove ∅), ← sf.base_eq (sf.ghostAbove ∅)] at h
   exact h
 
-omit hP hpl hfit in
+omit hP F hpl hfit in
 /-- The base has `d + w + 4` qubits. -/
 theorem base_card : sf.base.card = sf.data.width + sf.work.width + 4 :=
   hybridBase_card (sf.ghostAbove_iso ∅)
 
 theorem core_peak_card :
-    (sf.core P profile pl r).peakQubitsFor P.negation sf.base =
+    (sf.core L profile pl r).peakQubitsFor L.policy.negation sf.base =
       sf.data.width + sf.work.width + 4 +
-        (hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0 := by
-  rw [sf.core_peak hP profile pl hpl hfit r, sf.base_card]
+        (hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0 := by
+  rw [sf.core_peak hP F profile pl hpl hfit r, sf.base_card]
 
 end Peak
 
@@ -891,16 +891,16 @@ end Peak
 set_option maxRecDepth 8192 in
 /-- The policy core on the reduced state space of any ghost (lemma 9's
 `hybridCoreWith_reduced_intertwines`) implements the scratch-free specification. -/
-theorem core_reduced (P : ShorLoweringPolicy) (hP : P.Admissible) (profile : sf.Profile)
-    (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (r : sf.Phases P pl)
+theorem core_reduced (L : PhaseProductLowerer) (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile)
+    (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (r : sf.Phases L pl)
     (g : sf.GhostScratch) (hcap : Hybrid.P₀Capacity (sf.ghostCtx g))
     (iso : FullControlIsolated (sf.ghostCtx g)) (ψ : ScratchFreeState g.scratch.ownedQubits)
     (hψ : insertZeroState g.scratch.ownedQubits ψ ∈ coreInputCode (sf.ghostCtx g)) :
     insertZeroState g.scratch.ownedQubits
-        (evalReducedCore g.scratch.ownedQubits (sf.core P profile pl r) ψ) =
+        (evalReducedCore g.scratch.ownedQubits (sf.core L profile pl r) ψ) =
       sf.approxSpec (insertZeroState g.scratch.ownedQubits ψ) := by
   rw [sf.approxSpec_eq_approxGate g hcap iso hψ]
-  exact (hybridCoreWith_reduced_intertwines P hP (sf.withGhost g) profile pl hpl hfit
+  exact (hybridCoreWith_reduced_intertwines L hP F (sf.withGhost g) profile pl hpl hfit
     (r.toPolicy g) iso hcap ψ hψ).2
 
 /-! ## Compatibility with `ModMulConfig` -/
@@ -928,29 +928,29 @@ theorem withGhost_ofModMul (cfg : ModMulConfig η) : (ofModMul cfg).withGhost (s
   rfl
 
 section Compat
-variable (cfg : ModMulConfig η) {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable (cfg : ModMulConfig η) {L : PhaseProductLowerer} {pl : PolicyPools}
 
 /-- The old roots, as roots of the scratch-free part. -/
-def Phases.ofPolicy {cfg : ModMulConfig η} (r : PolicyPhases P (configContext cfg) pl) :
-    (ofModMul cfg).Phases P pl :=
+def Phases.ofPolicy {cfg : ModMulConfig η} (r : PolicyPhases L (configContext cfg) pl) :
+    (ofModMul cfg).Phases L pl :=
   ⟨r.load, r.subtract, r.unload⟩
 
 theorem hybridCoreWith_eq (profile : FactoringProfile (configContext cfg))
-    (r : PolicyPhases P (configContext cfg) pl) :
-    hybridCoreWith P cfg profile pl r = (ofModMul cfg).core P profile pl (Phases.ofPolicy r) := rfl
+    (r : PolicyPhases L (configContext cfg) pl) :
+    hybridCoreWith L cfg profile pl r = (ofModMul cfg).core L profile pl (Phases.ofPolicy r) := rfl
 
 theorem approxHybridCoreWith_eq (profile : FactoringProfile (configContext cfg))
-    (r : PolicyPhases P (configContext cfg) pl) (t1 t2 t5 : ℕ) :
-    approxHybridCoreWith P cfg profile pl r t1 t2 t5 =
-      (ofModMul cfg).approxCore P profile pl (Phases.ofPolicy r) t1 t2 t5 := rfl
+    (r : PolicyPhases L (configContext cfg) pl) (t1 t2 t5 : ℕ) :
+    approxHybridCoreWith L cfg profile pl r t1 t2 t5 =
+      (ofModMul cfg).approxCore L profile pl (Phases.ofPolicy r) t1 t2 t5 := rfl
 
 /-- Every premise on a `ModMulConfig` is the scratch-free premise of its scratch-free part. -/
 theorem premises_iff :
     (FactoringProfile (configContext cfg) ↔ (ofModMul cfg).Profile) ∧
     (CorePools (configContext cfg) pl ↔ (ofModMul cfg).Pools pl) ∧
-    (CoreSitesFit P (configContext cfg) pl ↔ (ofModMul cfg).SitesFit P pl) ∧
-    (∀ t1 t2 t5, ApproxSitesFit P (configContext cfg) pl t1 t2 t5 ↔
-      (ofModMul cfg).ApproxFit P pl t1 t2 t5) ∧
+    (CoreSitesFit L (configContext cfg) pl ↔ (ofModMul cfg).SitesFit L pl) ∧
+    (∀ t1 t2 t5, ApproxSitesFit L (configContext cfg) pl t1 t2 t5 ↔
+      (ofModMul cfg).ApproxFit L pl t1 t2 t5) ∧
     hybridBase (configContext cfg) = (ofModMul cfg).base ∧
     Hybrid.valuation (configContext cfg) = (ofModMul cfg).valuation :=
   ⟨Iff.rfl, Iff.rfl, Iff.rfl, fun _ _ _ => Iff.rfl, rfl, rfl⟩
@@ -977,16 +977,16 @@ end Compat
 set_option maxRecDepth 8192 in
 /-- **Compatibility (lemma 7).** ForShor-layout `hybridCoreWith_eval` is `core_eval` on the
 scratch-free part, composed with the bridge at the config's own scratch register. -/
-theorem hybridCoreWith_eval_of_scratchFree (P : ShorLoweringPolicy) (hP : P.Admissible)
+theorem hybridCoreWith_eval_of_scratchFree (L : PhaseProductLowerer) (hP : L.policy.Admissible)
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    (r : PolicyPhases P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) (hcap : Hybrid.P₀Capacity (configContext cfg))
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith P cfg profile pl r) ψ =
+    LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith L cfg profile pl r) ψ =
       Model.qs.eval cfg.approxGate ψ := by
   rw [approxGate_eq_approxSpec cfg hcap iso hψ]
-  exact (ofModMul cfg).core_eval P hP profile pl hpl hfit (Phases.ofPolicy r)
+  exact (ofModMul cfg).core_eval L hP profile pl hpl hfit (Phases.ofPolicy r)
     (leafCapacity_of cfg hcap) (coreInputCode_le_ofModMul cfg hψ)
 
 set_option maxRecDepth 8192 in
@@ -996,32 +996,32 @@ isolation, the scratch capacity nor the validity premise). -/
 theorem approxHybridCoreWith_error_of_scratchFree :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
-        (P : ShorLoweringPolicy), P.Admissible → ∀ (pl : PolicyPools),
-        CorePools (configContext cfg) pl → CoreSitesFit P (configContext cfg) pl →
-        ∀ (t1 t2 t5 : ℕ), ApproxSitesFit P (configContext cfg) pl t1 t2 t5 →
-        ∀ (r : PolicyPhases P (configContext cfg) pl),
+        (L : PhaseProductLowerer), L.policy.Admissible → ∀ (pl : PolicyPools),
+        CorePools (configContext cfg) pl → CoreSitesFit L (configContext cfg) pl →
+        ∀ (t1 t2 t5 : ℕ), ApproxSitesFit L (configContext cfg) pl t1 t2 t5 →
+        ∀ (r : PolicyPhases L (configContext cfg) pl),
         Hybrid.P₀Capacity (configContext cfg) →
         ∀ (ψ : Model.State), ψ ∈ coreInputCode (configContext cfg) →
-        ‖evalLowCLM (approxHybridCoreWith P cfg profile pl r t1 t2 t5) ψ -
+        ‖evalLowCLM (approxHybridCoreWith L cfg profile pl r t1 t2 t5) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤
           (stepErr K η + (ctBound (regSize (configContext cfg).work.active) t1 : ℝ) +
            2 * (ctBound (regSize ((configContext cfg).data.grow 1).active) t2 : ℝ) +
            (ctBound (regSize (configContext cfg).work.active) t5 : ℝ)) * ‖ψ‖ := by
   obtain ⟨K, hK, hmax, h⟩ := approxCore_error
-  exact ⟨K, hK, hmax, fun η cfg profile P hP pl hpl hfit t1 t2 t5 hafit r hcap ψ hψ =>
-    h η (ofModMul cfg) profile P hP pl hpl hfit t1 t2 t5 hafit (Phases.ofPolicy r)
+  exact ⟨K, hK, hmax, fun η cfg profile L hP pl hpl hfit t1 t2 t5 hafit r hcap ψ hψ =>
+    h η (ofModMul cfg) profile L hP pl hpl hfit t1 t2 t5 hafit (Phases.ofPolicy r)
       (leafCapacity_of cfg hcap) ψ (coreInputCode_le_ofModMul cfg hψ)⟩
 
 /-- **Compatibility (lemma 12).** ForShor-layout `hybridCoreWith_peak` is `core_peak`. -/
-theorem hybridCoreWith_peak_of_scratchFree {P : ShorLoweringPolicy} (hP : P.Admissible)
+theorem hybridCoreWith_peak_of_scratchFree {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L)
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    (r : PolicyPhases P (configContext cfg) pl) :
-    (hybridCoreWith P cfg profile pl r).peakQubitsFor P.negation (hybridBase (configContext cfg)) =
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl) :
+    (hybridCoreWith L cfg profile pl r).peakQubitsFor L.policy.negation (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
-        (hybridPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+        (hybridPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
           (Hybrid.valuation (configContext cfg))).foldr max 0 :=
-  (ofModMul cfg).core_peak hP profile pl hpl hfit (Phases.ofPolicy r)
+  (ofModMul cfg).core_peak hP F profile pl hpl hfit (Phases.ofPolicy r)
 
 end ScratchFreeConfig
 

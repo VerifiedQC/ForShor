@@ -1,16 +1,17 @@
 import ApproxQFT.Model.Bridge
 import ForShor.ShorVerification.Implementation.QFT.Statement
+import ForShor.ShorVerification.Implementation.Lowerer.QFT
 
 namespace ArithmeticAQFT
 
 open Shor
 
-/-- Exactly the two pools selected by the upstream policy, in allocation order. -/
-def exactReserve (P : ShorLoweringPolicy) (r : ExtReg) : List ℕ :=
-  (Policy.qftXWork P r).qubits ++ (Policy.qftZWork P r).qubits
+/-- Exactly the two pools selected by the lowerer, in allocation order. -/
+def exactReserve (L : PhaseProductLowerer) (r : ExtReg) : List ℕ :=
+  (L.qftXWork r).qubits ++ (L.qftZWork r).qubits
 
-theorem exactReserve_disjoint (P : ShorLoweringPolicy) (r : ExtReg)
-    (h : Policy.QFTReserveOK P r) : r.active.qubits.Disjoint (exactReserve P r) :=
+theorem exactReserve_disjoint (L : PhaseProductLowerer) (r : ExtReg)
+    (h : L.QFTReserveOK r) : r.active.qubits.Disjoint (exactReserve L r) :=
   List.disjoint_append_right.mpr
     ⟨h.explicitWorkspace.data_x_disjoint, h.explicitWorkspace.data_z_disjoint⟩
 

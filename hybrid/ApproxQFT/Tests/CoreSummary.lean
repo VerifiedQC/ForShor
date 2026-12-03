@@ -25,7 +25,7 @@ example : CoreAtoms.copyCount ctx.data (11 : ℕ).bitIndices = 2 ∧
 
 /-- Compare the compact adjoint zero-angle output with the actual lowered controlled wrapper. -/
 private def zeroCleanup : LowGate :=
-  (Policy.lowerGate P (Gate.CPhaseProdUsing ctx.ctrl 0 (ctx.data.grow 1).active ctx.work.active
+  (lowerer.lowerGate (Gate.CPhaseProdUsing ctx.ctrl 0 (ctx.data.grow 1).active ctx.work.active
     ctx.hworkspace.step5Workspace) (by
       exact capacity.2.2.2.2.2.1)).adj
 

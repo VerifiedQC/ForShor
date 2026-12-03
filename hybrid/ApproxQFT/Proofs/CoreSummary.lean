@@ -1,6 +1,7 @@
 import ApproxQFT.Proofs.CoreAtoms
 import ApproxQFT.Proofs.DirectSummary
 import ApproxQFT.Step5Residue
+import ForShor.ShorVerification.Implementation.Lowerer.Instances
 import ApproxQFT.Submission.Adapter
 
 namespace ArithmeticAQFT
@@ -14,10 +15,14 @@ def FourierChoice.summary (P : ShorLoweringPolicy) (n : ℕ) : FourierChoice →
   | .arithmeticCT t => arithmeticCTSummary P t n
 
 theorem FourierChoice.summary_models (P : ShorLoweringPolicy) (r : ExtReg)
-    (hw : Policy.QFTReserveOK P r) (c : FourierChoice) (hf : c.ReserveFits P r) :
-    Models (c.summary P r.width) P (c.circuit P r hw) := by
+    (hw : (PhaseProductLowerer.ofPolicy P).QFTReserveOK r) (c : FourierChoice)
+    (hf : c.ReserveFits (PhaseProductLowerer.ofPolicy P) r) :
+    Models (c.summary P r.width) P (c.circuit (PhaseProductLowerer.ofPolicy P) r hw) := by
   cases c with
-  | exact => exact policyQFT_models P r hw
+  | exact =>
+    change Models (policyQFTSummary P r.width) P ((PhaseProductLowerer.ofPolicy P).lowerQFT r hw)
+    rw [PhaseProductLowerer.ofPolicy_lowerQFT P r hw]
+    exact policyQFT_models P r hw
   | classic m => exact classicQFT_models P m r.active
   | directCT t => exact directCT_models P t r.active
   | arithmeticCT t => exact arithmeticCT_models P t hf.explicitWorkspace
@@ -30,7 +35,7 @@ def qftSubtotal (work carry scratch : SignedPhaseSummary) :=
   (work.adjoint.seq work).seq ((carry.seq carry.adjoint).seq (scratchPair.seq scratchPair))
 
 def qft (A : ArithmeticPolicy) (ctx : ArithmeticContext) :=
-  let role (r : Role) := (A.choice r).summary A.compiler (roleWidth ctx r)
+  let role (r : Role) := (A.choice r).summary A.compiler.policy (roleWidth ctx r)
   qftSubtotal (role .work) (role .dataCarry) (role .scratch)
 
 /-- The four different arithmetic-product kernels. Comparator multiplication occurs twice. -/
@@ -64,7 +69,7 @@ def overhead (P : ShorLoweringPolicy) (c : ArithmeticContext) :=
   ((products P c).subtotal).seq (residual P c)
 
 def total (A : ArithmeticPolicy) (c : ArithmeticContext) :=
-  (qft A c).seq (overhead A.compiler c)
+  (qft A c).seq (overhead A.compiler.policy c)
 
 /-- Summary with the literal parenthesization and adjoint scopes of the five tagged steps. -/
 private def inCircuitOrder (w d s h k diff flag : SignedPhaseSummary) (p : Products) :=
@@ -105,61 +110,87 @@ private theorem regroup {P g} (w d s h k diff flag : SignedPhaseSummary) (p : Pr
       SignedPhaseSummary.adjoint, PhaseFrequency.histogram_union, inverseHistogram, invertAdd, invertTwice]
     ac_rfl
 
+private theorem models_ofPolicy {s : SignedPhaseSummary} {P : ShorLoweringPolicy} {G : Gate}
+    (hw : (PhaseProductLowerer.ofPolicy P).GateWorkspaceOK G) (hw' : Policy.GateWorkspaceOK P G)
+    (h : Models s P (Policy.lowerGate P G hw')) :
+    Models s P ((PhaseProductLowerer.ofPolicy P).lowerGate G hw) := by
+  rw [PhaseProductLowerer.ofPolicy_lowerGate P G hw hw']
+  exact h
+
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1500000 in
-theorem models (A : ArithmeticPolicy) (c : ArithmeticContext)
+theorem models (A : ArithmeticPolicy) (c : ArithmeticContext) (P : ShorLoweringPolicy)
+    (hA : A.compiler = PhaseProductLowerer.ofPolicy P)
     (fits : ∀ s, (A.choice (siteRole s)).ReserveFits A.compiler (siteRegister c s))
-    (hw : Policy.GateWorkspaceOK A.compiler c.coreGate) (hN : 1 < c.N) (hc : c.c.Coprime c.N) :
-    Models (total A c) A.compiler (buildCore A c hw) := by
-  let P := A.compiler
-  have site (s : Site) (hs : Policy.QFTReserveOK P (siteRegister c s)) :
-      Models ((A.choice (siteRole s)).summary P (roleWidth c (siteRole s))) P
-        ((A.choice (siteRole s)).circuit P (siteRegister c s) hs) := by
+    (hw : A.compiler.GateWorkspaceOK c.coreGate) (hN : 1 < c.N) (hc : c.c.Coprime c.N) :
+    Models (total A c) A.compiler.policy (buildCore A c hw) := by
+  obtain ⟨comp, ch⟩ := A
+  dsimp only at hA fits hw ⊢
+  subst hA
+  have hw0 : Policy.GateWorkspaceOK P c.coreGate :=
+    (PhaseProductLowerer.ofPolicy_gateWorkspaceOK_iff P _).mp hw
+  have site (s : Site) (hs : (PhaseProductLowerer.ofPolicy P).QFTReserveOK (siteRegister c s)) :
+      Models ((ch (siteRole s)).summary P (roleWidth c (siteRole s))) P
+        ((ch (siteRole s)).circuit (PhaseProductLowerer.ofPolicy P) (siteRegister c s) hs) := by
     rw [← siteRegister_width c s]
     exact FourierChoice.summary_models P _ hs _ (fits s)
-  have h1 := hw.1
-  have h2 := hw.2.1
-  have h3 := hw.2.2.1
-  have h4 := hw.2.2.2.1
-  have h5 := hw.2.2.2.2
-  have load := CoreAtoms.controlledProduct_models P c.ctrl _ c.hworkspace.step1Workspace h1.2.1
-  have transfer := CoreAtoms.product_models P _ c.hworkspace.step2Workspace h2.2.1
-  have mul := CoreAtoms.product_models P _ c.hstep4.mulWorkspace h4.1.2.1
-  have cleanup : Models (products P c).cleanup P (Policy.lowerGate P _ h5.2.1) := by
+  have h1 := hw0.1
+  have h2 := hw0.2.1
+  have h3 := hw0.2.2.1
+  have h4 := hw0.2.2.2.1
+  have h5 := hw0.2.2.2.2
+  have g1 := hw.1
+  have g2 := hw.2.1
+  have g3 := hw.2.2.1
+  have g4 := hw.2.2.2.1
+  have g5 := hw.2.2.2.2
+  have load := models_ofPolicy g1.2.1 h1.2.1
+    (CoreAtoms.controlledProduct_models P c.ctrl _ c.hworkspace.step1Workspace h1.2.1)
+  have transfer := models_ofPolicy g2.2.1 h2.2.1
+    (CoreAtoms.product_models P _ c.hworkspace.step2Workspace h2.2.1)
+  have mul := models_ofPolicy g4.1.2.1 h4.1.2.1
+    (CoreAtoms.product_models P _ c.hstep4.mulWorkspace h4.1.2.1)
+  have cleanup : Models (products P c).cleanup P ((PhaseProductLowerer.ofPolicy P).lowerGate _ g5.2.1) := by
     unfold products
     dsimp only
     rw [step5Residue_eq _ _ hN hc]
-    exact CoreAtoms.controlledProduct_models P c.ctrl _ c.hworkspace.step5Workspace h5.2.1
-  have H := CoreAtoms.hadamards_models P c.work.active h1.1
-  have consts := CoreAtoms.step3_models P c.N (c.data.grow 1) c.scratch c.flag h3
-  have diff := CoreAtoms.difference_models P (c.data.grow 1) c.work c.scratch c.hstep4.data_can_grow h4.2.1
+    exact models_ofPolicy g5.2.1 h5.2.1
+      (CoreAtoms.controlledProduct_models P c.ctrl _ c.hworkspace.step5Workspace h5.2.1)
+  have H := models_ofPolicy g1.1 h1.1 (CoreAtoms.hadamards_models P c.work.active h1.1)
+  have consts := models_ofPolicy g3 h3 (CoreAtoms.step3_models P c.N (c.data.grow 1) c.scratch c.flag h3)
+  have diff := models_ofPolicy g4.2.1 h4.2.1
+    (CoreAtoms.difference_models P (c.data.grow 1) c.work c.scratch c.hstep4.data_can_grow h4.2.1)
   have flag (q : ℕ) : Models (priced {cnot := 1}) P (.CNOT q c.flag) := ⟨rfl,rfl⟩
   apply regroup
-  exact (H.seq (load.seq (site .step1 h1.2.2).adjoint)).seq
-    (((site .step2Enter h2.1).seq (transfer.seq (site .step2Exit h2.2.2).adjoint)).seq
-    (consts.seq ((((site .step4ComputeEnter h4.1.1).seq
-      (mul.seq (site .step4ComputeExit h4.1.2.2).adjoint)).seq
-      (diff.seq ((flag _).seq (diff.adjoint.seq (((site .step4UncomputeExit h4.2.2.2.2.1).seq
-        (mul.seq (site .step4UncomputeEnter h4.2.2.2.2.2.2).adjoint)).adjoint))))).seq
-      (H.seq (cleanup.seq (site .step5 h5.2.2).adjoint)).adjoint)))
+  exact (H.seq (load.seq (site .step1 g1.2.2).adjoint)).seq
+    (((site .step2Enter g2.1).seq (transfer.seq (site .step2Exit g2.2.2).adjoint)).seq
+    (consts.seq ((((site .step4ComputeEnter g4.1.1).seq
+      (mul.seq (site .step4ComputeExit g4.1.2.2).adjoint)).seq
+      (diff.seq ((flag _).seq (diff.adjoint.seq (((site .step4UncomputeExit g4.2.2.2.2.1).seq
+        (mul.seq (site .step4UncomputeEnter g4.2.2.2.2.2.2).adjoint)).adjoint))))).seq
+      (H.seq (cleanup.seq (site .step5 g5.2.2).adjoint)).adjoint)))
 
 end CoreSummary
 
 namespace Submission
-theorem Registered.summary_models (r : Registered) :
-    Models (CoreSummary.total r.template.policy r.template.ctx) r.template.policy.compiler r.circuit := by
+theorem Registered.summary_models (r : Registered) (P : ShorLoweringPolicy)
+    (hA : r.template.policy.compiler = PhaseProductLowerer.ofPolicy P) :
+    Models (CoreSummary.total r.template.policy r.template.ctx) r.template.policy.compiler.policy
+      r.circuit := by
   rw [Registered.circuit_eq_buildCore]
   obtain ⟨a⟩ := r.certificate
-  apply CoreSummary.models _ _ (fun s => (a.fits s).2)
+  apply CoreSummary.models _ _ P hA (fun s => (a.fits s).2)
   · rw [← a.sameContext]; exact a.cfg.env.modulus_gt_one
   · rw [← a.sameContext]; exact a.cfg.coprime
 
-theorem Registered.baseline_models (r : Registered) :
+theorem Registered.baseline_models (r : Registered) (P : ShorLoweringPolicy)
+    (hA : r.template.policy.compiler = PhaseProductLowerer.ofPolicy P) :
     Models (CoreSummary.total (.baseline r.template.policy.compiler) r.template.ctx)
-      r.template.policy.compiler (Policy.lowerGate r.template.policy.compiler r.template.ctx.coreGate r.capacity) := by
+      r.template.policy.compiler.policy
+      (r.template.policy.compiler.lowerGate r.template.ctx.coreGate r.capacity) := by
   obtain ⟨a⟩ := r.certificate
   rw [← buildCore_baseline]
-  apply CoreSummary.models (.baseline r.template.policy.compiler) r.template.ctx (fun _ => trivial)
+  apply CoreSummary.models (.baseline r.template.policy.compiler) r.template.ctx P hA (fun _ => trivial)
   · rw [← a.sameContext]; exact a.cfg.env.modulus_gt_one
   · rw [← a.sameContext]; exact a.cfg.coprime
 end Submission

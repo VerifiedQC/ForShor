@@ -186,11 +186,11 @@ private theorem mem_coreOwned_data' {q : Nat} (h : q ∈ ctx.data.active.qubits)
 private theorem mem_coreOwned_work' {q : Nat} (h : q ∈ ctx.work.active.qubits) :
     q ∈ coreOwned ctx := mem_coreOwned_workOwned' (List.mem_append_left _ h)
 
-private theorem step4_ownedFoot (P : ShorLoweringPolicy) (hpl : CorePools ctx pl) :
-    (streamedComparator (policyMiddle P pl) (coreLayout ctx) (oddPart ctx)).ownedFoot ⊆
+private theorem step4_ownedFoot (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (hpl : CorePools ctx pl) :
+    (streamedComparator (policyMiddle L pl) (coreLayout ctx) (oddPart ctx)).ownedFoot ⊆
       (coreOwned ctx).toFinset := by
   let l := coreLayout ctx
-  refine (streamedComparator_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) l _).trans ?_
+  refine (streamedComparator_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) l _).trans ?_
   have hw (q : ℕ) (h : q ∈ l.work.qubits) : q ∈ coreOwned ctx := by
     rw [show l.work = ctx.work.active from coreLayout_work ctx] at h
     exact mem_coreOwned_work' h
@@ -215,23 +215,23 @@ private theorem step4_ownedFoot (P : ShorLoweringPolicy) (hpl : CorePools ctx pl
   · exact hpl.wires_subset h
 
 /-- The `ownedFoot` form of lemma 9, any context. -/
-theorem hybridCoreWithFor_ownedFoot (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
+theorem hybridCoreWithFor_ownedFoot (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    (pl : PolicyPools) (r : PolicyPhases P ctx pl) (hpl : CorePools ctx pl)
+    (pl : PolicyPools) (r : PolicyPhases L ctx pl) (hpl : CorePools ctx pl)
     (h3 : step3Helper ctx ∈ ctx.work.active.qubits) :
-    (hybridCoreWithFor P ctx s pl r).ownedFoot ⊆ (coreOwned ctx).toFinset := by
+    (hybridCoreWithFor L ctx s pl r).ownedFoot ⊆ (coreOwned ctx).toFinset := by
   have hW := hpl.wires_subset
   have hc : ctx.ctrl ∈ (coreOwned ctx).toFinset := List.mem_toFinset.mpr (List.mem_cons_self ..)
   have hf : ctx.flag ∈ coreOwned ctx := List.mem_cons_of_mem _ (List.mem_cons_self ..)
-  have s1 := policyStep1_ownedFoot (P := P) (pl := pl) ctx.c ctx.N ctx.ctrl ctx.data ctx.work
+  have s1 := policyStep1_ownedFoot F (Lw := L) (pl := pl) ctx.c ctx.N ctx.ctrl ctx.data ctx.work
     ctx.hworkspace r.load
-  have s2 := policyStep2_ownedFoot (P := P) (pl := pl) ctx.N ctx.data ctx.work ctx.hworkspace
+  have s2 := policyStep2_ownedFoot F (Lw := L) (pl := pl) ctx.N ctx.data ctx.work ctx.hworkspace
     r.subtract
-  have s3 := step3_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) s ctx.N
-  have s5 := policyStep5_ownedFoot (P := P) (pl := pl) (coreK5 ctx) ctx.N ctx.ctrl ctx.data
+  have s3 := step3_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) s ctx.N
+  have s5 := policyStep5_ownedFoot F (Lw := L) (pl := pl) (coreK5 ctx) ctx.N ctx.ctrl ctx.data
     ctx.work ctx.hworkspace r.unload
   simp only [hybridCoreWithFor, LowGate.ownedFoot, Finset.union_subset_iff]
-  refine ⟨?_, ?_, ?_, step4_ownedFoot P hpl, ?_⟩
+  refine ⟨?_, ?_, ?_, step4_ownedFoot L F hpl, ?_⟩
   · refine s1.trans ?_
     simp only [Finset.union_subset_iff, Finset.singleton_subset_iff]
     refine ⟨⟨⟨fun q h => List.mem_toFinset.mpr (mem_coreOwned_data' (List.mem_toFinset.mp h)),
@@ -259,20 +259,21 @@ theorem hybridCoreWithFor_ownedFoot (P : ShorLoweringPolicy) (ctx : ArithmeticCo
 end Foot
 
 section Hybrid
-variable {P : ShorLoweringPolicy} {η : ℝ} (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} (F : PhaseProductLowerer.Facts L) {η : ℝ} (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (r : PolicyPhases P (configContext cfg) pl)
+  (r : PolicyPhases L (configContext cfg) pl)
+include F
 
 /-- The policy core's `ownedFoot` lies in `coreOwned`. -/
 theorem hybridCoreWith_ownedFoot (hpl : CorePools (configContext cfg) pl) :
-    (hybridCoreWith P cfg profile pl r).ownedFoot ⊆ (coreOwned (configContext cfg)).toFinset :=
-  hybridCoreWithFor_ownedFoot P _ _ pl r hpl (step3Helper_mem cfg profile)
+    (hybridCoreWith L cfg profile pl r).ownedFoot ⊆ (coreOwned (configContext cfg)).toFinset :=
+  hybridCoreWithFor_ownedFoot L F _ _ pl r hpl (step3Helper_mem cfg profile)
 
 /-- **Reach of the policy core**: every qubit its walk can make live (deallocation bits included)
 is in `coreOwned`. -/
 theorem hybridCoreWith_reach (hpl : CorePools (configContext cfg) pl) :
-    reach (hybridCoreWith P cfg profile pl r) ⊆ (coreOwned (configContext cfg)).toFinset :=
-  (LowGate.reach_subset_ownedFoot _).trans (hybridCoreWith_ownedFoot cfg profile pl r hpl)
+    reach (hybridCoreWith L cfg profile pl r) ⊆ (coreOwned (configContext cfg)).toFinset :=
+  (LowGate.reach_subset_ownedFoot _).trans (hybridCoreWith_ownedFoot F cfg profile pl r hpl)
 
 end Hybrid
 
@@ -295,28 +296,28 @@ theorem HybridSpace.union {ctx : ArithmeticContext} {L F : Finset ℕ} (h : Hybr
   · exact absurd ho (hF q hq)
 
 section HybridWalk
-variable {P : ShorLoweringPolicy} {η : ℝ} (hP : P.Admissible) (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} {η : ℝ} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-  (r : PolicyPhases P (configContext cfg) pl)
-include hP hpl hfit
+  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+  (r : PolicyPhases L (configContext cfg) pl)
+include hP F hpl hfit
 
 /-- **The frame for the policy core.** From every `HybridSpace` live set `L`, in either direction, the
 policy core returns to `L`, peaks at `|L| + max (hybridPhasePeaks …)` and is well formed. -/
-theorem hybridCoreWith_walk_frame {L : Finset ℕ} (hL : HybridSpace (configContext cfg) L) :
-    WalkFact (scratchFor P.negation) L (hybridCoreWith P cfg profile pl r)
-      ((hybridPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+theorem hybridCoreWith_walk_frame {Ls : Finset ℕ} (hL : HybridSpace (configContext cfg) Ls) :
+    WalkFact (scratchFor L.policy.negation) Ls (hybridCoreWith L cfg profile pl r)
+      ((hybridPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
         (valuation (configContext cfg))).foldr max 0) :=
-  (hybridCoreWith_walk hP cfg profile pl hpl hfit r).of_superset_of_reach hL.base_sub
-    (hybridCoreWith_reach cfg profile pl r hpl) fun q hq ho =>
+  (hybridCoreWith_walk hP F cfg profile pl hpl hfit r).of_superset_of_reach hL.base_sub
+    (hybridCoreWith_reach F cfg profile pl r hpl) fun q hq ho =>
       hL.owned_live q hq (List.mem_toFinset.mp ho)
 
 /-- The peak from a `HybridSpace` live set. -/
-theorem hybridCoreWith_peak_frame {L : Finset ℕ} (hL : HybridSpace (configContext cfg) L) :
-    (hybridCoreWith P cfg profile pl r).peakQubitsFor P.negation L =
-      L.card + (hybridPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+theorem hybridCoreWith_peak_frame {Ls : Finset ℕ} (hL : HybridSpace (configContext cfg) Ls) :
+    (hybridCoreWith L cfg profile pl r).peakQubitsFor L.policy.negation Ls =
+      Ls.card + (hybridPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
         (valuation (configContext cfg))).foldr max 0 :=
-  ((hybridCoreWith_walk_frame hP cfg profile pl hpl hfit r hL) true).2.1
+  ((hybridCoreWith_walk_frame hP F cfg profile pl hpl hfit r hL) true).2.1
 
 end HybridWalk
 
@@ -390,56 +391,56 @@ theorem ctrl_not_mem_entryZero {ctx : ArithmeticContext} (iso : FullControlIsola
   · exact iso.2.2.2 hf
 
 section Instances
-variable {P : ShorLoweringPolicy} {η : ℝ} (hP : P.Admissible) (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} {η : ℝ} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-  (r : PolicyPhases P (configContext cfg) pl)
+  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+  (r : PolicyPhases L (configContext cfg) pl)
   (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
-include hP hpl hfit iso hcap
+include hP F hpl hfit iso hcap
 
 /-- **The policy core as a `LowCore`** against ForShor's ideal multiplier, error `stepErr K η`. -/
-noncomputable def hybridLowCore {K : ℝ} (hK : ArithConst K) : LowCore P where
-  gate := hybridCoreWith P cfg profile pl r
+noncomputable def hybridLowCore {K : ℝ} (hK : ArithConst K) : LowCore L.policy where
+  gate := hybridCoreWith L cfg profile pl r
   ideal := cfg.idealGate
   code := coreInputCode (configContext cfg)
   err := stepErr K η
   error := fun ψ hψ => by
-    have he : evalLowCLM (hybridCoreWith P cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
-      hybridCoreWith_eval P hP cfg profile pl hpl hfit r iso hcap hψ
+    have he : evalLowCLM (hybridCoreWith L cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
+      hybridCoreWith_eval L hP cfg profile pl hpl hfit r iso hcap hψ
     rw [he]
     exact hK η cfg ψ (coreInput_valid cfg hψ)
   base := hybridBase (configContext cfg)
-  term := (hybridPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+  term := (hybridPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
     (valuation (configContext cfg))).foldr max 0
-  walk := hybridCoreWith_walk hP cfg profile pl hpl hfit r
+  walk := hybridCoreWith_walk hP F cfg profile pl hpl hfit r
   foot := (coreOwned (configContext cfg)).toFinset
-  reach_sub := hybridCoreWith_reach cfg profile pl r hpl
+  reach_sub := hybridCoreWith_reach F cfg profile pl r hpl
 
 /-- **Exactness form**: the policy core as a `LowCore` against `cfg.approxGate` on the core input
 code, error `0` (lemma 7). -/
-noncomputable def hybridLowCoreExact : LowCore P where
-  gate := hybridCoreWith P cfg profile pl r
+noncomputable def hybridLowCoreExact : LowCore L.policy where
+  gate := hybridCoreWith L cfg profile pl r
   ideal := cfg.approxGate
   code := coreInputCode (configContext cfg)
   err := 0
   error := fun ψ hψ => by
-    have he : evalLowCLM (hybridCoreWith P cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
-      hybridCoreWith_eval P hP cfg profile pl hpl hfit r iso hcap hψ
+    have he : evalLowCLM (hybridCoreWith L cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
+      hybridCoreWith_eval L hP cfg profile pl hpl hfit r iso hcap hψ
     rw [he]
     simp
   base := hybridBase (configContext cfg)
-  term := (hybridPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+  term := (hybridPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
     (valuation (configContext cfg))).foldr max 0
-  walk := hybridCoreWith_walk hP cfg profile pl hpl hfit r
+  walk := hybridCoreWith_walk hP F cfg profile pl hpl hfit r
   foot := (coreOwned (configContext cfg)).toFinset
-  reach_sub := hybridCoreWith_reach cfg profile pl r hpl
+  reach_sub := hybridCoreWith_reach F cfg profile pl r hpl
 
 /-- **The approximate policy core as a `LowCoreSpec`** (lemma 8) against ForShor's ideal
 multiplier. Spec only: no walk fact for the approximate core yet. -/
 noncomputable def approxHybridLowSpec {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
     LowCoreSpec where
-  gate := approxHybridCoreWith P cfg profile pl r t1 t2 t5
+  gate := approxHybridCoreWith L cfg profile pl r t1 t2 t5
   ideal := cfg.idealGate
   code := coreInputCode (configContext cfg)
   err := stepErr K η + (ctBound (regSize (configContext cfg).work.active) t1 : ℝ) +
@@ -450,9 +451,9 @@ noncomputable def approxHybridLowSpec {t1 t2 t5 : ℕ}
     have hvalid := coreInput_valid cfg hψ
     have hS : ψ ∈ retainedCode pl.code :=
       (reached_pool_codes cfg iso (gateWorkspaceOK_P₀ cfg hcap) pl hpl.poolsInReserves hcode).1
-    have ha := approxHybridCoreWith_error_exact P hP cfg profile pl hpl hfit hafit r ψ hS
-    have he : evalLowCLM (hybridCoreWith P cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
-      hybridCoreWith_eval P hP cfg profile pl hpl hfit r iso hcap hcode
+    have ha := approxHybridCoreWith_error_exact L hP cfg profile pl hpl hfit hafit r ψ hS
+    have he : evalLowCLM (hybridCoreWith L cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
+      hybridCoreWith_eval L hP cfg profile pl hpl hfit r iso hcap hcode
     rw [he] at ha
     have hb := hK η cfg ψ hvalid
     change ‖Model.qs.eval cfg.approxGate ψ - Model.qs.eval cfg.idealGate ψ‖ ≤ _ at hb
@@ -462,11 +463,11 @@ noncomputable def approxHybridLowSpec {t1 t2 t5 : ℕ}
     nlinarith
 
 @[simp] theorem hybridLowCore_gate {K : ℝ} (hK : ArithConst K) :
-    (hybridLowCore hP cfg profile pl hpl hfit r iso hcap hK).gate =
-      hybridCoreWith P cfg profile pl r := rfl
+    (hybridLowCore hP F cfg profile pl hpl hfit r iso hcap hK).gate =
+      hybridCoreWith L cfg profile pl r := rfl
 
 @[simp] theorem hybridLowCore_ideal {K : ℝ} (hK : ArithConst K) :
-    (hybridLowCore hP cfg profile pl hpl hfit r iso hcap hK).ideal = cfg.idealGate := rfl
+    (hybridLowCore hP F cfg profile pl hpl hfit r iso hcap hK).ideal = cfg.idealGate := rfl
 
 end Instances
 

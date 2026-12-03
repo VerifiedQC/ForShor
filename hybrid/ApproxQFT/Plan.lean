@@ -1,4 +1,5 @@
 import ForShor.ShorVerification.Implementation.QFT.Statement
+import ForShor.ShorVerification.Implementation.Lowerer.Statement
 import ForShor.ShorVerification.Framework.Gatecount.ResourceModel
 
 namespace ArithmeticAQFT
@@ -8,10 +9,10 @@ open Shor
 /-- Backend and provider selections. Compilation functions below expose only implemented domains. -/
 inductive PhaseBackend where
   | direct
-  | table (policy : ShorLoweringPolicy)
+  | table (lowerer : PhaseProductLowerer)
 
 inductive ProviderChoice where
-  | upstreamExact (policy : ShorLoweringPolicy)
+  | upstreamExact (lowerer : PhaseProductLowerer)
   | directExact
   | triangular (cutoff : ℕ)
   | rectangular (retainedWidth : ℕ) (backend : PhaseBackend)

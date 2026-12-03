@@ -23,8 +23,11 @@ resolved and decided by the same rules as a policy's (`Submission/OptIn.lean`),
 attested by the same functions, so a consumer reads a tree's selections exactly
 as it reads a policy's. With `submittedComparator := .hrsPPHybrid` the document
 also carries the `hybrid` block: the 2048-bit census and pools of the HRS hybrid
-on the tree's own reserve function and reference layout
-(`HRSHybrid.lowererExtension` at `PhaseProductLowerer.ofTree`).
+on the tree's own reserve function and reference layout (`HRSHybrid.lowererExtension` at
+`PhaseProductLowerer.ofTree`), for every tree, a palette that mixes band tables and recursive nodes
+included. Its `lowerer` record names the hybrid's theorems, stated for any `PhaseProductLowerer`, as read
+at the tree (`ofTreeFacts`, `ofTree_angleFree`), the approximate-QFT driver's among them when the
+submission declares one.
 -/
 
 open Lean (Json)
@@ -102,7 +105,8 @@ def main (args : List String) : IO UInt32 := do
         (_root_.Shor.AqftDriver.mergeInto _root_.TreePolicySubmission.resolvedAqftDriver
           _root_.TreePolicySubmission.resolvedHybridApproxCT) _root_.TreePolicySubmission.resolvedHybridStep3
         (PhaseProductLowerer.ofTree s.bands.policy s.tree)
-        (_root_.TreePolicySubmission.resolvedDesign.readout == .semiclassical) with
+        (_root_.TreePolicySubmission.resolvedDesign.readout == .semiclassical)
+        (_root_.Shor.AqftDriver.canon _root_.TreePolicySubmission.resolvedAqftDriver).isSome with
     | .ok h => extra := extra.mergeObj h
     | .error e =>
         IO.eprintln s!"hybrid census FAILED: {e}"

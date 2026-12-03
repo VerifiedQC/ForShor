@@ -187,3 +187,13 @@ open Shor.Audit
 #assert_axioms Shor.Tree.cSignedPhaseProductPeak
 #assert_axioms Shor.tree_submission_correct_balanced
 #assert_axioms Shor.tree_submission_correct_semiclassical_balanced
+-- What a tree's `hybrid` block cites (`Extensions/HRSHybrid/Block.lean`, `TreeProofs`): the lowerer instance and
+-- its facts at a tree, and the whole-circuit theorems of the balanced and stacked providers, stated for any lowerer.
+#assert_axioms Shor.PhaseProductLowerer.ofTree_angleFree
+#assert_axioms Shor.PhaseProductLowerer.treeFacts
+#assert_axioms Shor.PhaseProductLowerer.ofTreeFacts
+#assert_axioms Shor.ShorTreeSubmission.policy_admissible
+#assert_axioms Hybrid.balancedMeasured2048_of
+#assert_axioms Hybrid.balancedCoherent2048_of
+#assert_axioms Hybrid.cmpStackedMeasured2048_of
+#assert_axioms Hybrid.cmpStackedCoherent2048_of

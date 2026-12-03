@@ -9,6 +9,7 @@ open Shor
 
 private def leafPolicy : ShorLoweringPolicy := { bands := [], sorted := by simp }
 private theorem admissible : leafPolicy.Admissible := by simp [ShorLoweringPolicy.Admissible, leafPolicy]
+private abbrev leafLowerer : PhaseProductLowerer := PhaseProductLowerer.ofPolicy leafPolicy
 
 private def two : Reg := ⟨[9, 2], by decide +kernel⟩
 private def three : Reg := ⟨[7, 19, 2], by decide +kernel⟩
@@ -65,20 +66,20 @@ example : (phaseHistogram (LowGate.CPhase 9 2 0)).count 0 = 3 := by decide +kern
 -- The third reserve bit is an unrestricted spectator of the upstream exact provider.
 private def exactReg : ExtReg :=
   ExtReg.withReserve two ⟨[14, 6, 27], by decide +kernel⟩ (by simp [Shor.Disjoint, two])
-private theorem reserveOK : Policy.QFTReserveOK leafPolicy exactReg := ⟨by decide +kernel⟩
-example : exactReserve leafPolicy exactReg = [14, 6] := by decide +kernel
-private noncomputable def exactExample := exactProvider leafPolicy admissible exactReg reserveOK
+private theorem reserveOK : leafLowerer.QFTReserveOK exactReg := ⟨by decide +kernel⟩
+example : exactReserve leafLowerer exactReg = [14, 6] := by decide +kernel
+private noncomputable def exactExample := exactProvider leafLowerer admissible exactReg reserveOK
 example : exactExample.provider.bound = 0 := rfl
-example : exactExample.provider.circuit = Policy.lowerQFT leafPolicy exactReg reserveOK := rfl
+example : exactExample.provider.circuit = leafLowerer.lowerQFT exactReg reserveOK := rfl
 -- Lowering the signed two-by-two leaf includes both clean sign bits in the emitted census.
-example : LowGate.resources leafPolicy.resourceModel (Policy.lowerQFT leafPolicy exactReg reserveOK) =
+example : LowGate.resources leafPolicy.resourceModel (leafLowerer.lowerQFT exactReg reserveOK) =
     { h := 2, cnot := 8, rz := 12 } := by decide +kernel
 example : Model.ket (fun q => decide (q = 27)) ∈ exactExample.provider.ready := by
   rw [exactExample.ready_eq]
   apply Submodule.subset_span
   refine ⟨_, ?_, rfl⟩
-  change ∀ q ∈ exactReserve leafPolicy exactReg, decide (q = 27) = false
-  rw [show exactReserve leafPolicy exactReg = [14, 6] by decide +kernel]
+  change ∀ q ∈ exactReserve leafLowerer exactReg, decide (q = 27) = false
+  rw [show exactReserve leafLowerer exactReg = [14, 6] by decide +kernel]
   simp
 
 private def four : Reg := ⟨[31, 5, 8, 2], by decide +kernel⟩

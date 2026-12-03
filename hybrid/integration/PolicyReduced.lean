@@ -12,7 +12,7 @@ import Hybrid.PolicyRootSupport
   policy's own dispatchers on the pools (`PolicyPhases.ofFit_circuits`).
 * `hybridCoreWith_support`: the policy core touches only `coreOwned`.
 * `hybridCoreWith_excludes_scratch`: no qubit of the scratch register (active or reserve) is
-  touched by the policy core, for every submission policy `P` (Toom–Cook bands included).
+  touched by the policy core, for every submission policy `L` (Toom–Cook bands included).
 -/
 
 namespace Hybrid
@@ -49,25 +49,25 @@ private theorem not_mem_append {c : ℕ} {a b : List ℕ} (ha : c ∉ a) (hb : c
   fun h => (List.mem_append.mp h).elim ha hb
 
 /-- The three root sites fit (clause 3 of `coreSites_fit`). -/
-theorem CoreSitesFit.load {P : ShorLoweringPolicy} (h : CoreSitesFit P ctx pl) :
-    PoolFit P pl ctx.data.active ctx.work.active :=
+theorem CoreSitesFit.load {L : PhaseProductLowerer} (h : CoreSitesFit L ctx pl) :
+    PoolFit L pl ctx.data.active ctx.work.active :=
   (coreSites_fit h).2.2 (ctx.data.active, ctx.work.active) (by simp [rootSites])
 
-theorem CoreSitesFit.subtract {P : ShorLoweringPolicy} (h : CoreSitesFit P ctx pl) :
-    PoolFit P pl ctx.work.active (ctx.data.grow 1).active :=
+theorem CoreSitesFit.subtract {L : PhaseProductLowerer} (h : CoreSitesFit L ctx pl) :
+    PoolFit L pl ctx.work.active (ctx.data.grow 1).active :=
   (coreSites_fit h).2.2 (ctx.work.active, dataCarry ctx) (by simp [rootSites])
 
-theorem CoreSitesFit.unload {P : ShorLoweringPolicy} (h : CoreSitesFit P ctx pl) :
-    PoolFit P pl (ctx.data.grow 1).active ctx.work.active :=
+theorem CoreSitesFit.unload {L : PhaseProductLowerer} (h : CoreSitesFit L ctx pl) :
+    PoolFit L pl (ctx.data.grow 1).active ctx.work.active :=
   (coreSites_fit h).2.2 (dataCarry ctx, ctx.work.active) (by simp [rootSites])
 
 end Roots
 
 /-- **Roots from the fit.** The policy roots of the core, built from the pools, the site fit and the control
 isolation. Computable; every workspace is `PoolFit.workspace` (reserves = the pools). -/
-def PolicyPhases.ofFit (P : ShorLoweringPolicy) (ctx : ArithmeticContext) (pl : PolicyPools)
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) (iso : FullControlIsolated ctx) :
-    PolicyPhases P ctx pl where
+def PolicyPhases.ofFit (L : PhaseProductLowerer) (ctx : ArithmeticContext) (pl : PolicyPools)
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) (iso : FullControlIsolated ctx) :
+    PolicyPhases L ctx pl where
   load := PolicyRoot.ofFit hfit.load (some ctx.ctrl) fun c hc => by
     cases hc
     exact ⟨not_mem_append (FullControlIsolated.ctrl_not_data iso) hpl.ctrl_not_X,
@@ -79,39 +79,39 @@ def PolicyPhases.ofFit (P : ShorLoweringPolicy) (ctx : ArithmeticContext) (pl : 
       not_mem_append (FullControlIsolated.ctrl_not_work iso) hpl.ctrl_not_Z⟩
 
 namespace PolicyPhases
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
 
-instance : Subsingleton (PolicyPhases P ctx pl) where
+instance : Subsingleton (PolicyPhases L ctx pl) where
   allEq r₁ r₂ := by
     obtain ⟨l₁, s₁, u₁⟩ := r₁
     obtain ⟨l₂, s₂, u₂⟩ := r₂
     rw [Subsingleton.elim l₁ l₂, Subsingleton.elim s₁ s₂, Subsingleton.elim u₁ u₂]
 
-/-- **The policy dictates the roots**: every `PolicyPhases P ctx pl` is `ofFit`. -/
-theorem eq_ofFit (r : PolicyPhases P ctx pl) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (iso : FullControlIsolated ctx) :
-    r = ofFit P ctx pl hpl hfit iso :=
+/-- **The policy dictates the roots**: every `PolicyPhases L ctx pl` is `ofFit`. -/
+theorem eq_ofFit (r : PolicyPhases L ctx pl) (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (iso : FullControlIsolated ctx) :
+    r = ofFit L ctx pl hpl hfit iso :=
   Subsingleton.elim _ _
 
 /-- The circuits of `ofFit`: on each root, the policy's own dispatcher
 (`Policy.lowerCSignedPhaseProd` / `Policy.lowerSignedPhaseProd`) on the operands grown into the
 pools, `PoolFit.workspace` having `xReserve = pl.X` and `zReserve = pl.Z`. -/
-theorem ofFit_circuits (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl)
+theorem ofFit_circuits (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl)
     (iso : FullControlIsolated ctx) :
-    let r := ofFit P ctx pl hpl hfit iso
+    let r := ofFit L ctx pl hpl hfit iso
     let w₁ := hfit.load.workspace
     let w₂ := hfit.subtract.workspace
     let w₅ := hfit.unload.workspace
     r.load.circuit = (LowGate.zeroExtend w₁.xExt 1 ;; LowGate.zeroExtend w₁.zExt 1 ;;
-        Policy.lowerCSignedPhaseProd P ctx.ctrl (step1Coefficient ctx.c ctx.N)
+        L.lowerCSignedPhaseProd ctx.ctrl (step1Coefficient ctx.c ctx.N)
           (w₁.xExt.grow 1) (w₁.zExt.grow 1) ;;
         LowGate.zeroDealloc w₁.zExt 1 ;; LowGate.zeroDealloc w₁.xExt 1) ∧
       r.subtract.circuit = (LowGate.zeroExtend w₂.xExt 1 ;; LowGate.zeroExtend w₂.zExt 1 ;;
-        Policy.lowerSignedPhaseProd P (step2Coefficient ctx.N ctx.data ctx.work)
+        L.lowerSignedPhaseProd (step2Coefficient ctx.N ctx.data ctx.work)
           (w₂.xExt.grow 1) (w₂.zExt.grow 1) ;;
         LowGate.zeroDealloc w₂.zExt 1 ;; LowGate.zeroDealloc w₂.xExt 1) ∧
       r.unload.circuit = (LowGate.zeroExtend w₅.xExt 1 ;; LowGate.zeroExtend w₅.zExt 1 ;;
-        Policy.lowerCSignedPhaseProd P ctx.ctrl (step5Coefficient (coreK5 ctx) ctx.N)
+        L.lowerCSignedPhaseProd ctx.ctrl (step5Coefficient (coreK5 ctx) ctx.N)
           (w₅.xExt.grow 1) (w₅.zExt.grow 1) ;;
         LowGate.zeroDealloc w₅.zExt 1 ;; LowGate.zeroDealloc w₅.xExt 1) ∧
       w₁.xReserve = pl.X ∧ w₁.zReserve = pl.Z ∧ w₂.xReserve = pl.X ∧ w₂.zReserve = pl.Z ∧
@@ -159,11 +159,11 @@ theorem CorePools.wires_subset (hpl : CorePools ctx pl) :
   · exact mem_coreOwned_dataOwned (List.mem_append_right _ (List.mem_of_mem_drop (hpl.1 q h)))
   · exact mem_coreOwned_workOwned (List.mem_append_right _ (List.mem_of_mem_drop (hpl.2.1 q h)))
 
-private theorem step4_support (P : ShorLoweringPolicy) (hpl : CorePools ctx pl) :
-    (streamedComparator (policyMiddle P pl) (coreLayout ctx) (oddPart ctx)).usedQubits ⊆
+private theorem step4_support (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (hpl : CorePools ctx pl) :
+    (streamedComparator (policyMiddle L pl) (coreLayout ctx) (oddPart ctx)).usedQubits ⊆
       (coreOwned ctx).toFinset := by
   let l := coreLayout ctx
-  refine (streamedComparator_support_in _ (policyMiddle_footprintIn P pl) l _).trans ?_
+  refine (streamedComparator_support_in _ (policyMiddle_footprintIn L F pl) l _).trans ?_
   have hw (q : ℕ) (h : q ∈ l.work.qubits) : q ∈ coreOwned ctx := by
     rw [show l.work = ctx.work.active from coreLayout_work ctx] at h
     exact mem_coreOwned_work h
@@ -189,21 +189,21 @@ private theorem step4_support (P : ShorLoweringPolicy) (hpl : CorePools ctx pl) 
 
 /-- Lemma 9 for an arbitrary context: the policy core touches only `coreOwned ctx`, given the
 pools in the reserves and the Step 3 helper `work.active[0]` present. -/
-theorem hybridCoreWithFor_support (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
+theorem hybridCoreWithFor_support (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    (pl : PolicyPools) (r : PolicyPhases P ctx pl) (hpl : CorePools ctx pl)
+    (pl : PolicyPools) (r : PolicyPhases L ctx pl) (hpl : CorePools ctx pl)
     (h3 : step3Helper ctx ∈ ctx.work.active.qubits) :
-    (hybridCoreWithFor P ctx s pl r).usedQubits ⊆ (coreOwned ctx).toFinset := by
+    (hybridCoreWithFor L ctx s pl r).usedQubits ⊆ (coreOwned ctx).toFinset := by
   have hW := hpl.wires_subset
-  have s1 := policyStep1_support (P := P) (pl := pl) ctx.c ctx.N ctx.ctrl ctx.data ctx.work
+  have s1 := policyStep1_support F (L := L) (pl := pl) ctx.c ctx.N ctx.ctrl ctx.data ctx.work
     ctx.hworkspace r.load
-  have s2 := policyStep2_support (P := P) (pl := pl) ctx.N ctx.data ctx.work ctx.hworkspace
+  have s2 := policyStep2_support F (L := L) (pl := pl) ctx.N ctx.data ctx.work ctx.hworkspace
     r.subtract
-  have s3 := step3_support_in _ (policyMiddle_footprintIn P pl) s ctx.N
-  have s5 := policyStep5_support (P := P) (pl := pl) (coreK5 ctx) ctx.N ctx.ctrl ctx.data
+  have s3 := step3_support_in _ (policyMiddle_footprintIn L F pl) s ctx.N
+  have s5 := policyStep5_support F (L := L) (pl := pl) (coreK5 ctx) ctx.N ctx.ctrl ctx.data
     ctx.work ctx.hworkspace r.unload
   simp only [hybridCoreWithFor, LowGate.usedQubits, Finset.union_subset_iff]
-  refine ⟨?_, ?_, ?_, step4_support P hpl, ?_⟩
+  refine ⟨?_, ?_, ?_, step4_support L F hpl, ?_⟩
   · refine s1.trans ?_
     simp only [Finset.union_subset_iff, Finset.singleton_subset_iff]
     refine ⟨⟨⟨fun q h => List.mem_toFinset.mpr (mem_coreOwned_data (List.mem_toFinset.mp h)),
@@ -232,59 +232,59 @@ theorem hybridCoreWithFor_support (P : ShorLoweringPolicy) (ctx : ArithmeticCont
 
 end Support
 
-/-- **Lemma 9 (support).** For every submission policy `P`, the policy core touches only the
+/-- **Lemma 9 (support).** For every submission policy `L`, the policy core touches only the
 owned registers `ctrl :: flag :: (data.owned ++ work.owned)` (same set as `hybridCore_support`),
 given the pools in `data.reserve.drop 1` / `work.reserve.drop 1`. -/
-theorem hybridCoreWith_support (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem hybridCoreWith_support (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl) :
-    (hybridCoreWith P cfg profile pl r).usedQubits ⊆ (coreOwned (configContext cfg)).toFinset :=
-  hybridCoreWithFor_support P _ _ pl r hpl (step3Helper_mem cfg profile)
+    (r : PolicyPhases L (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl) :
+    (hybridCoreWith L cfg profile pl r).usedQubits ⊆ (coreOwned (configContext cfg)).toFinset :=
+  hybridCoreWithFor_support L F _ _ pl r hpl (step3Helper_mem cfg profile)
 
-/-- **Lemma 9 (scratch excluded).** For every submission policy `P` (Toom–Cook bands included),
+/-- **Lemma 9 (scratch excluded).** For every submission policy `L` (Toom–Cook bands included),
 no qubit of the scratch register `ctx.scratch` (active bits and reserve) is used by the emitted
-policy core `hybridCoreWith P cfg profile pl r`. -/
-theorem hybridCoreWith_excludes_scratch (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+policy core `hybridCoreWith L cfg profile pl r`. -/
+theorem hybridCoreWith_excludes_scratch (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) :
     ∀ q ∈ (configContext cfg).scratch.ownedQubits,
-      q ∉ (hybridCoreWith P cfg profile pl r).usedQubits := by
+      q ∉ (hybridCoreWith L cfg profile pl r).usedQubits := by
   intro q hs hq
   exact coreOwned_disjoint_scratch _ iso
-    (List.mem_toFinset.mp (hybridCoreWith_support P cfg profile pl r hpl hq)) hs
+    (List.mem_toFinset.mp (hybridCoreWith_support L F cfg profile pl r hpl hq)) hs
 
 /-- `Finset.Disjoint` form, as `hybridCore_excludes_scratch`. -/
-theorem hybridCoreWith_disjoint_scratch (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem hybridCoreWith_disjoint_scratch (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) :
-    Disjoint (hybridCoreWith P cfg profile pl r).usedQubits
+    Disjoint (hybridCoreWith L cfg profile pl r).usedQubits
       (configContext cfg).scratch.ownedQubits.toFinset := by
   rw [Finset.disjoint_left]
   intro q hq hs
-  exact hybridCoreWith_excludes_scratch P cfg profile pl r hpl iso q (List.mem_toFinset.mp hs) hq
+  exact hybridCoreWith_excludes_scratch L F cfg profile pl r hpl iso q (List.mem_toFinset.mp hs) hq
 
 /-- Reduced intertwining of the policy core, **conditional on the core's equivalence** `heval`
 (lemma 7, `hybridCoreWith_eval`). Once lemma 7 lands this is the analogue of
 `hybridCore_reduced_intertwines`. -/
-theorem hybridCoreWith_reduced_intertwines_of_eval (P : ShorLoweringPolicy) {η : ℝ}
+theorem hybridCoreWith_reduced_intertwines_of_eval (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
     (heval : ∀ ψ ∈ coreInputCode (configContext cfg),
-      LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith P cfg profile pl r) ψ =
+      LowerGateClass.evalL (qs := Model.qs) (hybridCoreWith L cfg profile pl r) ψ =
         Model.qs.eval cfg.approxGate ψ)
-    (Q : ShorLoweringPolicy) (hQ : Q.Admissible) (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK Q (configContext cfg).coreGate)
+    (Q : PhaseProductLowerer) (hQ : Q.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hw : Q.GateWorkspaceOK (configContext cfg).coreGate)
     (ψ : ScratchFreeState (configContext cfg).scratch.ownedQubits)
     (hψ : insertZeroState (configContext cfg).scratch.ownedQubits ψ ∈
       coreInputCode (configContext cfg)) :
     let removed := (configContext cfg).scratch.ownedQubits
-    let core := hybridCoreWith P cfg profile pl r
+    let core := hybridCoreWith L cfg profile pl r
     Disjoint core.usedQubits removed.toFinset ∧
       insertZeroState removed (evalReducedCore removed core ψ) =
         Model.qs.eval cfg.approxGate (insertZeroState removed ψ) := by
-  refine ⟨hybridCoreWith_disjoint_scratch P cfg profile pl r hpl iso, ?_⟩
+  refine ⟨hybridCoreWith_disjoint_scratch L F cfg profile pl r hpl iso, ?_⟩
   unfold evalReducedCore
   rw [heval _ hψ]
   exact insert_erase_state _ (oldCoreOutput_clean_scratch cfg Q hQ iso hw hψ)
@@ -311,17 +311,17 @@ theorem profile : FactoringProfile (configContext cfg) := by
   decide
 
 /-- The roots built by `ofFit` from the fixture's fit. -/
-def phases : PolicyPhases P ctx pools :=
-  PolicyPhases.ofFit P ctx pools fixture_corePools fixture_coreSitesFit iso
+def phases : PolicyPhases lowerer ctx pools :=
+  PolicyPhases.ofFit lowerer ctx pools fixture_corePools fixture_coreSitesFit iso
 
 /-- The emitted policy core at the fixture, on physical coordinates (`ctx = configContext cfg`). -/
-def emitted : LowGate := hybridCoreWithFor P ctx (coreStep3Layout cfg profile) pools phases
+def emitted : LowGate := hybridCoreWithFor lowerer ctx (coreStep3Layout cfg profile) pools phases
 
-theorem emitted_eq : emitted = hybridCoreWith P cfg profile pools phases := rfl
+theorem emitted_eq : emitted = hybridCoreWith lowerer cfg profile pools phases := rfl
 
 theorem emitted_excludes_scratch :
     ∀ q ∈ (configContext cfg).scratch.ownedQubits, q ∉ emitted.usedQubits :=
-  emitted_eq ▸ hybridCoreWith_excludes_scratch P cfg profile pools phases fixture_corePools iso
+  emitted_eq ▸ hybridCoreWith_excludes_scratch lowerer (PhaseProductLowerer.ofPolicyFacts P) cfg profile pools phases fixture_corePools iso
 
 /-- The same fact decided by the kernel on the emitted gate itself. -/
 theorem emitted_excludes_scratch_decide :

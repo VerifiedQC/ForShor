@@ -297,13 +297,87 @@ def extension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (s : Shor
   IO.eprintln s!"  hybrid 2048 census and pools: {(← IO.monoMsNow) - t0} ms"
   return Json.mkObj [("hybrid", blockJson approxCT measured items c step3)]
 
+/-! ## What the block of a tree cites
+
+The hybrid's theorems quantify over a `PhaseProductLowerer` (and, where they read a peak or a footprint, over
+`PhaseProductLowerer.Facts` of it); a band policy `P` is the lowerer `ofPolicy P` with `ofPolicyFacts P`, a tree
+`t` of a band policy `P` is `ofTree P t` with `treeFacts P t` (`ofTreeFacts P t (treeObligations P t)`) and the
+angle-erasure fact `ofTree_angleFree P t`. The names below are checked to exist by `Tests.lean`, which also
+instantiates them at `ofTree P t` for every `P` and `t`. -/
+
+namespace TreeProofs
+
+/-- The lowerer instance and its facts. -/
+def instanceNames : List String :=
+  ["Shor.PhaseProductLowerer.ofTree", "Shor.PhaseProductLowerer.ofTreeFacts",
+   "Shor.PhaseProductLowerer.treeObligations", "Shor.PhaseProductLowerer.treeFacts",
+   "Shor.PhaseProductLowerer.ofTree_angleFree", "Shor.ShorTreeSubmission.policy_admissible"]
+
+/-- The census theorems the emitted sites are compared with. -/
+def censusNames (flag : Bool) : List String :=
+  ["Hybrid.siteList_rows", "Hybrid.census_coreFor", "Hybrid.census_coreSkeleton", "Hybrid.siteList_forShor",
+   "Hybrid.census_scaledQFTLowering", "Hybrid.scaledCT_policy_eq_scaledQFTLowering"] ++
+  (if flag then ["Hybrid.siteListFlag_rows", "Hybrid.census_coreForFlag", "Hybrid.census_coreSkeletonFlag",
+    "Hybrid.siteListFlag_forShor", "Hybrid.Step3.step3FlagG_error"] else [])
+
+/-- The error of the core. -/
+def errorNames : List String := ["Hybrid.hybridCore_error"]
+
+/-- The whole circuit of the shape: the balanced provider's, or the stacked one's when a slot or a comparator
+member is cut. The flag-carry Step 3 has the core-level theorems only. -/
+def circuitNames (shape : Shape) (measured : Bool) : List String :=
+  if shape.step3Flag then []
+  else if shape.q1 == .exact && shape.q2 == .exact && shape.q5 == .exact && !shape.cmp.any then
+    [if measured then "Hybrid.balancedMeasured2048_of" else "Hybrid.balancedCoherent2048_of"]
+  else
+    [if measured then "Hybrid.cmpStackedMeasured2048_of" else "Hybrid.cmpStackedCoherent2048_of"]
+
+/-- The approximate-QFT driver's theorems, on the reference core and on the hybrid. -/
+def driverNames (measured : Bool) : List String :=
+  ["Hybrid.aqftLowSpec", "Hybrid.AqftPeak.aqftCore_factAll", "Hybrid.aqftHybridLowCore",
+   "Hybrid.aqftHybridCore_peak"] ++
+  (if measured then ["Hybrid.aqftMeasured_dist", "Hybrid.AqftPeak.aqftMeasured_factAll",
+      "Hybrid.aqftHybridMeasured_dist"]
+   else ["Hybrid.aqftCoherent_dist", "Hybrid.AqftPeak.aqftCoherent_factAll", "Hybrid.aqftHybridCoherent_dist"])
+
+/-- Every name a tree's block can cite, for the test that they exist. -/
+def allNames : List String :=
+  instanceNames ++ censusNames true ++ errorNames ++ driverNames true ++ driverNames false ++
+  ["Hybrid.balancedMeasured2048_of", "Hybrid.balancedCoherent2048_of", "Hybrid.cmpStackedMeasured2048_of",
+   "Hybrid.cmpStackedCoherent2048_of"]
+
+def names (l : List String) : Json := Json.arr (l.map Json.str).toArray
+
+/-- The `lowerer` record of a tree's `hybrid` block. -/
+def record (shape : Shape) (measured driver : Bool) : Json :=
+  Json.mkObj ([
+    ("kind", Json.str "tree"),
+    ("reading", Json.str "the hybrid's theorems are stated for any PhaseProductLowerer L (those that read a peak or \
+      a footprint also for Facts L); a tree t of the band policy P is read at L := ofTree P t, with \
+      Facts := ofTreeFacts P t (treeObligations P t) and the angle-erasure fact ofTree_angleFree P t; the \
+      admissibility premise is the submission's policy_admissible"),
+    ("instance", Json.str "Shor.PhaseProductLowerer.ofTree"),
+    ("facts", Json.str "Shor.PhaseProductLowerer.ofTreeFacts"),
+    ("obligations", Json.str "Shor.PhaseProductLowerer.treeObligations"),
+    ("angle_free", Json.str "Shor.PhaseProductLowerer.ofTree_angleFree"),
+    ("theorems", Json.mkObj ([("census", names (censusNames shape.step3Flag)),
+      ("core_error", names errorNames), ("circuit", names (circuitNames shape measured))] ++
+      (if driver then [("driver", names (driverNames measured))] else []))),
+    ("premises", Json.str "the pools printed in `pools` fit the hybrid's sites (Hybrid.PoolFit, CoreSitesFit, \
+      WidthFit at the tree's own reserve function), which is what the census walk and the pool rule compute; \
+      nothing about a numeral of a band policy is used")])
+
+end TreeProofs
+
 /-- The `hybrid` block of a submission whose phase products a lowerer `Lw` makes and which has no
 extracted IR (a tree submission): the same census, pools, selection check and block as
-`extension`, on `Lw`'s reserves and layout. The IR agreement tier (`hybridTier`) instantiates a
-submission's extracted document against the hybrid's terms, which lower their products by a band
-policy (`Hybrid.PolicyRoot`, `Hybrid.policyMiddle`); it is not run here, and the block says so. -/
+`extension`, on `Lw`'s reserves and layout, with the `lowerer` record naming the generalised theorems
+at `Lw`'s kind (`TreeProofs.record`). The IR agreement tier (`hybridTier`) instantiates a submission's
+extracted document against the hybrid's terms; it runs only where such a document exists and is not run
+here, and the block says so. `driver` says the submission declares an approximate-QFT driver (its theorems
+are then named too). -/
 def lowererExtension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (Lw : PhaseProductLowerer)
-    (measured : Bool) : Except String Json := do
+    (measured : Bool) (driver : Bool := false) : Except String Json := do
   let shape := shapeOf approxCT step3
   let c ← match census2048L Lw shape with
     | .ok c => pure c
@@ -312,10 +386,26 @@ def lowererExtension (approxCT : Option HybridApproxCT) (step3 : HybridStep3) (L
   | .ok () => pure ()
   | .error e => throw s!"2048 census: {e}"
   let b := blockJson approxCT measured [] c step3
-  let checks := (b.getObjValD "checks").setObjVal! "ir_agreement_scope" (Json.str "not run: the \
-    submission has no extracted IR document, and the hybrid's terms lower their phase products by a band \
-    policy; the census, the pools (the submission's own reserve function) and the selection are checked")
-  return Json.mkObj [("hybrid", b.setObjVal! "checks" checks)]
+  let flag := shape.step3Flag
+  let checks := (((b.getObjValD "checks").setObjVal! "ir_agreement_scope" (Json.str "not run: the \
+    IR agreement tier compares an extracted IR document with the hybrid's terms, and a tree submission has \
+    no extracted IR document; the census, the pools (the submission's own reserve function) and the \
+    selection are checked")).setObjVal! "census" (Json.str ("the walked sites equal Hybrid.hybridRows (labels \
+    of the shape, d, w, valuation 0) position by position, and the siteList of the 2048-bit reference \
+    context of the lowerer (slot, template, widths, direction); skeleton = census_coreSkeleton {h := 2w, \
+    x := 5, phase := 2(d+2), cnot := 2, toffoli := 2}" ++
+    (if flag then "; flag-carry Step 3: the rows are Hybrid.hybridRowsFlag, skeleton census_coreSkeletonFlag \
+      {h := 2w, x := 5, phase := d+2, toffoli := 2}" else "") ++
+    ". The census theorems (`lowerer.theorems.census`) are stated for any lowerer and are read at the tree's"
+    ++ " own, the one that makes the printed pools")))
+  let pools := ((b.getObjValD "pools").setObjVal! "rule" (Json.str "1 + max over the core's PoolFit sites \
+    (roots, every transform split, P3, P4) of the lowerer's reserve function (PhaseProductLowerer.need) at \
+    the grown widths; X = data.reserve[1, 1 + X), Z = work.reserve[1, 1 + Z) (canonicalPools); balanced \
+    calls carry capacities X - 1, Z - 1"))
+  let census := ((b.getObjValD "census").setObjVal! "site_ops" (Json.str "every product site includes its \
+    zeroExtend/zeroDealloc pair per operand (the lowerer's lowerGate of Gate.(C)PhaseProdUsing)"))
+  let b := ((b.setObjVal! "checks" checks).setObjVal! "pools" pools).setObjVal! "census" census
+  return Json.mkObj [("hybrid", b.setObjVal! "lowerer" (TreeProofs.record shape measured driver))]
 
 end HRSHybrid
 end IR

@@ -1,4 +1,8 @@
 import HybridCore
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Numerals
+import ForShor.ShorVerification.Implementation.Lowerer.Instances
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Readiness.Step2
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Readiness.Primitives
 import Hybrid.PolicyRoot
 import ApproxQFT.Submission.FixtureLayout
 
@@ -19,6 +23,12 @@ open Shor ArithmeticAQFT
 
 /-- The empty-band policy: ForShor's naive signed leaf at every width, default negation. -/
 def P₀ : ShorLoweringPolicy := { bands := [], sorted := by simp }
+
+/-- The empty-band policy as a lowerer. -/
+abbrev P₀Lowerer : PhaseProductLowerer := PhaseProductLowerer.ofPolicy P₀
+
+/-- The 2-band submission policy of the numerals (`standardPolicy2`) as a lowerer. -/
+abbrev standardLowerer : PhaseProductLowerer := PhaseProductLowerer.ofPolicy standardPolicy2
 
 theorem P₀_admissible : P₀.Admissible := by simp [ShorLoweringPolicy.Admissible, P₀]
 
@@ -90,24 +100,24 @@ private theorem ws_owned_disjoint {x z : Reg} (ws : Gate.PhaseProdWorkspace x z)
     ⟨ws.xReserve_not_z, ws.reserve_disjoint⟩⟩
 
 private theorem workspaceOK_P₀ {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
-    Policy.WorkspaceOK P₀ (ws.xExt.grow 1) (ws.zExt.grow 1) :=
-  ⟨ws_owned_disjoint ws, by rw [reserveNeed_P₀]; exact Nat.zero_le _,
-    by rw [reserveNeed_P₀]; exact Nat.zero_le _⟩
+    P₀Lowerer.WorkspaceOK (ws.xExt.grow 1) (ws.zExt.grow 1) :=
+  ⟨ws_owned_disjoint ws, by show (Policy.reserveNeed P₀ _ _).1 ≤ _; rw [reserveNeed_P₀]; exact Nat.zero_le _,
+    by show (Policy.reserveNeed P₀ _ _).2 ≤ _; rw [reserveNeed_P₀]; exact Nat.zero_le _⟩
 
 private theorem cworkspaceOK_P₀ {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) (c : Nat)
     (hx : c ∉ x.qubits ++ ws.xReserve.qubits) (hz : c ∉ z.qubits ++ ws.zReserve.qubits) :
-    Policy.CWorkspaceOK P₀ c (ws.xExt.grow 1) (ws.zExt.grow 1) :=
-  { toWorkspaceOK := workspaceOK_P₀ ws
+    P₀Lowerer.CWorkspaceOK c (ws.xExt.grow 1) (ws.zExt.grow 1) :=
+  { toWorkspaceOKOf := workspaceOK_P₀ ws
     control_disjoint := by
       rw [ExtReg.CtrlDisjoint, Gate.ExtReg.ownedQubits_grow, Gate.ExtReg.ownedQubits_grow]
       exact ⟨hx, hz⟩ }
 
 /-- Copy of ForShor's private `gateWorkspaceOK_H_reg` (`Shor/Proofs/Workspace.lean`). -/
-private theorem gateWorkspaceOK_H_reg (P : ShorLoweringPolicy) (r : Reg) :
-    Policy.GateWorkspaceOK P (H_reg r) := by
+private theorem gateWorkspaceOK_H_reg (L : PhaseProductLowerer) (r : Reg) :
+    L.GateWorkspaceOK (H_reg r) := by
   unfold H_reg
-  have hfold : ∀ (l : List ℕ) (U : Gate), Policy.GateWorkspaceOK P U →
-      Policy.GateWorkspaceOK P (l.foldl (fun acc q => Gate.H q ;; acc) U) := by
+  have hfold : ∀ (l : List ℕ) (U : Gate), L.GateWorkspaceOK U →
+      L.GateWorkspaceOK (l.foldl (fun acc q => Gate.H q ;; acc) U) := by
     intro l
     induction l with
     | nil => intro U hU; simpa
@@ -162,9 +172,9 @@ private theorem mulWorkspace_zExt {N : ℕ} {data work scratch : ExtReg} {flag :
 the data and work registers, and the leaf QFT capacity `P₀Capacity`. -/
 theorem gateWorkspaceOK_P₀_of_ctx (ctx : ArithmeticContext)
     (hcd : ctx.ctrl ∉ ctx.data.ownedQubits) (hcw : ctx.ctrl ∉ ctx.work.ownedQubits)
-    (hcap : P₀Capacity ctx) : Policy.GateWorkspaceOK P₀ ctx.coreGate := by
-  have hH := gateWorkspaceOK_H_reg P₀ ctx.work.active
-  have hc1 : Policy.CWorkspaceOK P₀ ctx.ctrl (ctx.hworkspace.step1Workspace.xExt.grow 1)
+    (hcap : P₀Capacity ctx) : P₀Lowerer.GateWorkspaceOK ctx.coreGate := by
+  have hH := gateWorkspaceOK_H_reg P₀Lowerer ctx.work.active
+  have hc1 : P₀Lowerer.CWorkspaceOK ctx.ctrl (ctx.hworkspace.step1Workspace.xExt.grow 1)
       (ctx.hworkspace.step1Workspace.zExt.grow 1) := by
     refine cworkspaceOK_P₀ _ _ ?_ hcw
     intro h
@@ -172,42 +182,42 @@ theorem gateWorkspaceOK_P₀_of_ctx (ctx : ArithmeticContext)
     rcases List.mem_append.mp h with h | h
     · exact List.mem_append_left _ h
     · exact List.mem_append_right _ (List.mem_of_mem_drop h)
-  have hc5 : Policy.CWorkspaceOK P₀ ctx.ctrl (ctx.hworkspace.step5Workspace.xExt.grow 1)
+  have hc5 : P₀Lowerer.CWorkspaceOK ctx.ctrl (ctx.hworkspace.step5Workspace.xExt.grow 1)
       (ctx.hworkspace.step5Workspace.zExt.grow 1) := by
     refine cworkspaceOK_P₀ _ _ ?_ hcw
     change ctx.ctrl ∉ (ctx.data.grow 1).ownedQubits
     rw [Gate.ExtReg.ownedQubits_grow]
     exact hcd
-  have hq1 : Policy.QFTReserveOK P₀ ctx.hworkspace.step1Workspace.zExt := hcap.work
-  have hq2 : Policy.QFTReserveOK P₀ ctx.hworkspace.step2Workspace.zExt := hcap.dataCarry
-  have hq5 : Policy.QFTReserveOK P₀ ctx.hworkspace.step5Workspace.zExt := hcap.work
-  have hq4 : Policy.QFTReserveOK P₀ ctx.hstep4.mulWorkspace.zExt := by
+  have hq1 : P₀Lowerer.QFTReserveOK ctx.hworkspace.step1Workspace.zExt := hcap.work
+  have hq2 : P₀Lowerer.QFTReserveOK ctx.hworkspace.step2Workspace.zExt := hcap.dataCarry
+  have hq5 : P₀Lowerer.QFTReserveOK ctx.hworkspace.step5Workspace.zExt := hcap.work
+  have hq4 : P₀Lowerer.QFTReserveOK ctx.hstep4.mulWorkspace.zExt := by
     rw [mulWorkspace_zExt]
     exact hcap.scratch
   have hconst := constArithmeticWorkspace_of_cmpLtNWWorkspace ctx.N (ctx.data.grow 1) ctx.work
     ctx.scratch ctx.flag ctx.hstep4
-  have h1 : Policy.GateWorkspaceOK P₀ (coreU1 ctx) := by
-    simp [coreU1, step1, IQFT, Gate.CPhaseProdUsing, Policy.GateWorkspaceOK, hH, hc1, hq1]
-  have h2 : Policy.GateWorkspaceOK P₀ (coreU2 ctx) := by
-    simp [coreU2, step2, IQFT, Gate.PhaseProdUsing, Policy.GateWorkspaceOK,
+  have h1 : P₀Lowerer.GateWorkspaceOK (coreU1 ctx) := by
+    simp [coreU1, step1, IQFT, Gate.CPhaseProdUsing, PhaseProductLowerer.GateWorkspaceOK, hH, hc1, hq1]
+  have h2 : P₀Lowerer.GateWorkspaceOK (coreU2 ctx) := by
+    simp [coreU2, step2, IQFT, Gate.PhaseProdUsing, PhaseProductLowerer.GateWorkspaceOK,
       workspaceOK_P₀ ctx.hworkspace.step2Workspace, hq2]
-  have h4 : Policy.GateWorkspaceOK P₀ (coreU4 ctx) := by
+  have h4 : P₀Lowerer.GateWorkspaceOK (coreU4 ctx) := by
     simp [coreU4, step4, cmpLtNW, fastConstMulInto, cmpLtNWDifference, Gate.PhaseProdUsing,
-      Policy.GateWorkspaceOK, workspaceOK_P₀ ctx.hstep4.mulWorkspace, hq4]
-  have h5 : Policy.GateWorkspaceOK P₀
+      PhaseProductLowerer.GateWorkspaceOK, workspaceOK_P₀ ctx.hstep4.mulWorkspace, hq4]
+  have h5 : P₀Lowerer.GateWorkspaceOK
       (Shor.step5 (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace) := by
-    simp [step5, IQFT, Gate.CPhaseProdUsing, Policy.GateWorkspaceOK, hH, hc5, hq5]
+    simp [step5, IQFT, Gate.CPhaseProdUsing, PhaseProductLowerer.GateWorkspaceOK, hH, hc5, hq5]
   exact ⟨h1, h2, ⟨hconst, hconst⟩, h4, h5⟩
 
 /-- Conversely the leaf QFT capacity is necessary: `P₀Capacity` is exactly the extra premise. -/
 theorem P₀Capacity.of_gateWorkspaceOK (ctx : ArithmeticContext)
-    (hw : Policy.GateWorkspaceOK P₀ ctx.coreGate) : P₀Capacity ctx := by
-  have h1 : Policy.GateWorkspaceOK P₀ (coreU1 ctx) := hw.1
-  have h2 : Policy.GateWorkspaceOK P₀ (coreU2 ctx) := hw.2.1
-  have h4 : Policy.GateWorkspaceOK P₀ (coreU4 ctx) := hw.2.2.2.1
-  simp only [coreU1, step1, IQFT, Policy.GateWorkspaceOK] at h1
-  simp only [coreU2, step2, IQFT, Policy.GateWorkspaceOK] at h2
-  simp only [coreU4, step4, cmpLtNW, fastConstMulInto, Policy.GateWorkspaceOK] at h4
+    (hw : P₀Lowerer.GateWorkspaceOK ctx.coreGate) : P₀Capacity ctx := by
+  have h1 : P₀Lowerer.GateWorkspaceOK (coreU1 ctx) := hw.1
+  have h2 : P₀Lowerer.GateWorkspaceOK (coreU2 ctx) := hw.2.1
+  have h4 : P₀Lowerer.GateWorkspaceOK (coreU4 ctx) := hw.2.2.2.1
+  simp only [coreU1, step1, IQFT, PhaseProductLowerer.GateWorkspaceOK] at h1
+  simp only [coreU2, step2, IQFT, PhaseProductLowerer.GateWorkspaceOK] at h2
+  simp only [coreU4, step4, cmpLtNW, fastConstMulInto, PhaseProductLowerer.GateWorkspaceOK] at h4
   refine ⟨h1.2.2, h2.1, ?_⟩
   have hq := h4.1.1
   rw [mulWorkspace_zExt] at hq
@@ -215,13 +225,13 @@ theorem P₀Capacity.of_gateWorkspaceOK (ctx : ArithmeticContext)
 
 theorem gateWorkspaceOK_P₀_iff (ctx : ArithmeticContext)
     (hcd : ctx.ctrl ∉ ctx.data.ownedQubits) (hcw : ctx.ctrl ∉ ctx.work.ownedQubits) :
-    Policy.GateWorkspaceOK P₀ ctx.coreGate ↔ P₀Capacity ctx :=
+    P₀Lowerer.GateWorkspaceOK ctx.coreGate ↔ P₀Capacity ctx :=
   ⟨P₀Capacity.of_gateWorkspaceOK ctx, gateWorkspaceOK_P₀_of_ctx ctx hcd hcw⟩
 
 /-- Every `ModMulConfig` already isolates the control from data and work; with the leaf QFT
 capacity it carries the empty-band witness. No Toom–Cook-sized reserve is required anywhere. -/
 theorem gateWorkspaceOK_P₀ {η : ℝ} (cfg : ModMulConfig η) (hcap : P₀Capacity (configContext cfg)) :
-    Policy.GateWorkspaceOK P₀ (configContext cfg).coreGate :=
+    P₀Lowerer.GateWorkspaceOK (configContext cfg).coreGate :=
   gateWorkspaceOK_P₀_of_ctx _ cfg.layout.2.2.2.1 cfg.layout.2.2.2.2.1 hcap
 
 /-! ## Reached clean states -/
@@ -233,7 +243,7 @@ set_option maxHeartbeats 2000000 in
 input and at every reached reference stage. -/
 theorem reached_core_codes_full {η : ℝ} (cfg : ModMulConfig η)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P₀ (configContext cfg).coreGate)
+    (hw : P₀Lowerer.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     let ctx := configContext cfg
     let hx := coreControl_disjoint ctx _ iso.2.2.1
@@ -246,8 +256,8 @@ theorem reached_core_codes_full {η : ℝ} (cfg : ModMulConfig η)
     ShorConcreteCleanState Model.qs (coreControlReg ctx) ctx.data ctx.work ctx.scratch hx ψ₂ ∧
     ShorConcreteCleanState Model.qs (coreControlReg ctx) ctx.data ctx.work ctx.scratch hx ψ₃ ∧
     ShorConcreteCleanState Model.qs (coreControlReg ctx) ctx.data ctx.work ctx.scratch hx ψ₄ := by
-  let P := P₀
-  have hp : P.Admissible := P₀_admissible
+  let L := P₀Lowerer
+  have hp : L.policy.Admissible := P₀_admissible
   let ctx := configContext cfg
   let x := coreControlReg ctx
   have hxData := coreControl_disjoint ctx _ iso.1
@@ -267,26 +277,26 @@ theorem reached_core_codes_full {η : ℝ} (cfg : ModMulConfig η)
   have hbase := coreInput_compilerClean iso hψ
   have hcleanCarrier : ShorLoweringCleanState Model.qs carrier ctx.data ctx.work ψ := by
     simpa [carrier, shorConcreteCarrier] using! hbase
-  let ψ₁ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU1 ctx) hw.1) ψ
-  let ψ₂ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU2 ctx) hw.2.1) ψ₁
-  let ψ₃ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU3 ctx) hw.2.2.1) ψ₂
-  let ψ₄ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU4 ctx) hw.2.2.2.1) ψ₃
-  have h1 := lowered_step1_ready_and_full_clean Model.qs P hp carrier ctx.data ctx.work
+  let ψ₁ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU1 ctx) hw.1) ψ
+  let ψ₂ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU2 ctx) hw.2.1) ψ₁
+  let ψ₃ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU3 ctx) hw.2.2.1) ψ₂
+  let ψ₄ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU4 ctx) hw.2.2.2.1) ψ₃
+  have h1 := PhaseProductLowerer.lowered_step1_ready_and_full_clean Model.qs L hp carrier ctx.data ctx.work
     ctx.c ctx.N ctx.ctrl hcarrierWork ctx.hworkspace hw.1 ψ hcleanCarrier
-  have h2 := lowered_step2_ready_and_carry_clean Model.qs P hp carrier ctx.data ctx.work
+  have h2 := PhaseProductLowerer.lowered_step2_ready_and_carry_clean Model.qs L hp carrier ctx.data ctx.work
     ctx.N hcarrierData ctx.hworkspace hw.2.1 ψ₁ h1.2
   have h1' : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₁ := by
     simpa [carrier, shorConcreteCarrier] using! h1.2
   have h2' : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₂ := by
     simpa [carrier, shorConcreteCarrier] using! h2.2
-  have h3 := lowered_step3_ready_and_clean P hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
+  have h3 := PhaseProductLowerer.lowered_step3_ready_and_clean L hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
     hxData hxScratch ctx.hworkspace hflagX ctx.hstep4 hw.2.2.1 ψ₂ h2'
-  have h4 := lowered_step4_ready_and_clean P hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
+  have h4 := PhaseProductLowerer.lowered_step4_ready_and_clean L hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
     hxData hxWork hxScratch ctx.hworkspace hflagX ctx.hstep4 hw.2.2.2.1 ψ₃ h3.2
-  have he1 : ψ₁ = Model.qs.eval (coreU1 ctx) ψ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h1.1
-  have he2 : ψ₂ = Model.qs.eval (coreU2 ctx) ψ₁ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h2.1
-  have he3 : ψ₃ = Model.qs.eval (coreU3 ctx) ψ₂ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h3.1
-  have he4 : ψ₄ = Model.qs.eval (coreU4 ctx) ψ₃ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h4.1
+  have he1 : ψ₁ = Model.qs.eval (coreU1 ctx) ψ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h1.1
+  have he2 : ψ₂ = Model.qs.eval (coreU2 ctx) ψ₁ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h2.1
+  have he3 : ψ₃ = Model.qs.eval (coreU3 ctx) ψ₂ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h3.1
+  have he4 : ψ₄ = Model.qs.eval (coreU4 ctx) ψ₃ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h4.1
   have h3' : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₃ := h3.2
   have h4' : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₄ := h4.2
   change ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₁ at h1'
@@ -316,7 +326,7 @@ theorem reached_core_codes_full_of_capacity {η : ℝ} (cfg : ModMulConfig η)
 /-- The one-bit exports of `reached_core_codes`, witnessed by `P₀` instead of the submission. -/
 theorem reached_core_codes_P₀ {η : ℝ} (cfg : ModMulConfig η)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P₀ (configContext cfg).coreGate)
+    (hw : P₀Lowerer.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     let ctx := configContext cfg
     let ψ₁ := Model.qs.eval (coreU1 ctx) ψ
@@ -327,7 +337,7 @@ theorem reached_core_codes_P₀ {η : ℝ} (cfg : ModMulConfig η)
     ψ₁ ∈ retainedCode ctx.hworkspace.step2Workspace.Clean ∧
     ψ₃ ∈ retainedCode (Step4Input (ctx.data.grow 1) ctx.work ctx.scratch) ∧
     ψ₄ ∈ retainedCode ctx.hworkspace.step5Workspace.Clean :=
-  reached_core_codes cfg P₀ P₀_admissible iso hw hψ
+  reached_core_codes cfg P₀Lowerer P₀_admissible iso hw hψ
 
 /-- The existing hybrid core theorem with the readiness witness decoupled from any submission. -/
 theorem hybridCore_eval_P₀ {η : ℝ} (cfg : ModMulConfig η)
@@ -338,7 +348,7 @@ theorem hybridCore_eval_P₀ {η : ℝ} (cfg : ModMulConfig η)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     LowerGateClass.evalL (qs := Model.qs) (hybridCore cfg profile middle p) ψ =
       Model.qs.eval cfg.approxGate ψ :=
-  hybridCore_eval cfg profile middle hm p P₀ P₀_admissible iso (gateWorkspaceOK_P₀ cfg hcap) hψ
+  hybridCore_eval cfg profile middle hm p P₀Lowerer P₀_admissible iso (gateWorkspaceOK_P₀ cfg hcap) hψ
 
 /-! ## Pools inside the reserves are zero at every reached stage -/
 
@@ -385,7 +395,7 @@ theorem PoolsInReserves.wide {ctx : ArithmeticContext} {pl : PolicyPools}
 every reached reference stage. -/
 theorem reached_pool_codes {η : ℝ} (cfg : ModMulConfig η)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P₀ (configContext cfg).coreGate)
+    (hw : P₀Lowerer.GateWorkspaceOK (configContext cfg).coreGate)
     (pl : PolicyPools) (hpl : PoolsInReserves (configContext cfg) pl)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     let ctx := configContext cfg
@@ -412,7 +422,7 @@ private theorem ws_clean_of_reserveZero (ctx : ArithmeticContext) {a z : Reg}
 /-- The entry codes of the policy roots (`policyStep1/2/5_eval`) hold at the reached stages. -/
 theorem reached_root_codes {η : ℝ} (cfg : ModMulConfig η)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P₀ (configContext cfg).coreGate)
+    (hw : P₀Lowerer.GateWorkspaceOK (configContext cfg).coreGate)
     (pl : PolicyPools) (hpl : PoolsInReserves (configContext cfg) pl)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     let ctx := configContext cfg
@@ -471,7 +481,7 @@ open ArithmeticAQFT.ValidCoreChecks
 theorem fixture_capacity : P₀Capacity (configContext cfg) :=
   P₀Capacity.of_capacity _ (by decide) (by decide) (by decide)
 
-theorem fixture_gateWorkspaceOK_P₀ : Policy.GateWorkspaceOK P₀ (configContext cfg).coreGate :=
+theorem fixture_gateWorkspaceOK_P₀ : P₀Lowerer.GateWorkspaceOK (configContext cfg).coreGate :=
   gateWorkspaceOK_P₀ cfg fixture_capacity
 
 #print axioms fixture_capacity

@@ -201,17 +201,17 @@ theorem census_coreFor_2048 (S : SiteProvider) (lab : Slot → Template)
   have hw : 0 < ctx.work.width := by rcases hb.work with h | h <;> omega
   rw [census_coreFor S lab ctx s hw, hb.data]
 
-/-- **Policy provider at 2048** (any admissible-or-not policy `P`): every site is ForShor's object
+/-- **Policy provider at 2048** (any admissible-or-not policy `L`): every site is ForShor's object
 and the census table is `policyCensus_2347` / `policyCensus_2153`. -/
-theorem policyCensus_2048 {P : ShorLoweringPolicy} {pl : PolicyPools} (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (r : PolicyPhases P ctx pl) :
-    (∀ e ∈ siteList (policyProvider P pl r) policyLabels ctx,
-        IsForShorAt P pl e.template e.xw e.zw e.gate) ∧
+theorem policyCensus_2048 {L : PhaseProductLowerer} {pl : PolicyPools} (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (r : PolicyPhases L ctx pl) :
+    (∀ e ∈ siteList (policyProvider L pl r) policyLabels ctx,
+        IsForShorAt L pl e.template e.xw e.zw e.gate) ∧
       (ctx.work.width = 2347 →
-        tabulate ((siteList (policyProvider P pl r) policyLabels ctx).map SiteEntry.key) =
+        tabulate ((siteList (policyProvider L pl r) policyLabels ctx).map SiteEntry.key) =
           tabulate (hybridCallList policyLabels 2048 2347 0)) ∧
       (ctx.work.width = 2153 →
-        tabulate ((siteList (policyProvider P pl r) policyLabels ctx).map SiteEntry.key) =
+        tabulate ((siteList (policyProvider L pl r) policyLabels ctx).map SiteEntry.key) =
           tabulate (hybridCallList policyLabels 2048 2153 0)) := by
   have hw : 0 < ctx.work.width := by rcases hb.work with h | h <;> omega
   have hv : valuation ctx ≤ ctx.work.width := by rw [valuation_2048 hb]; exact Nat.zero_le _
@@ -221,15 +221,15 @@ theorem policyCensus_2048 {P : ShorLoweringPolicy} {pl : PolicyPools} (hpl : Cor
 
 /-- **Balanced provider at 2048**: every site is ForShor's object (balanced roots / Step 4 products
 are ForShor's `--balanced` lowering) and the table is `balancedCensus_2347` / `_2153`. -/
-theorem balancedCensus_2048 {P : ShorLoweringPolicy} {pl : PolicyPools} (R : Balanced.Rule)
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) (r : PolicyPhases P ctx pl) :
-    (∀ e ∈ siteList (balancedProvider P R pl r) balancedLabels ctx,
-        IsForShorAt P pl e.template e.xw e.zw e.gate) ∧
+theorem balancedCensus_2048 {L : PhaseProductLowerer} {pl : PolicyPools} (R : Balanced.Rule)
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) (r : PolicyPhases L ctx pl) :
+    (∀ e ∈ siteList (balancedProvider L R pl r) balancedLabels ctx,
+        IsForShorAt L pl e.template e.xw e.zw e.gate) ∧
       (ctx.work.width = 2347 →
-        tabulate ((siteList (balancedProvider P R pl r) balancedLabels ctx).map SiteEntry.key) =
+        tabulate ((siteList (balancedProvider L R pl r) balancedLabels ctx).map SiteEntry.key) =
           tabulate (hybridCallList balancedLabels 2048 2347 0)) ∧
       (ctx.work.width = 2153 →
-        tabulate ((siteList (balancedProvider P R pl r) balancedLabels ctx).map SiteEntry.key) =
+        tabulate ((siteList (balancedProvider L R pl r) balancedLabels ctx).map SiteEntry.key) =
           tabulate (hybridCallList balancedLabels 2048 2153 0)) := by
   have hw : 0 < ctx.work.width := by rcases hb.work with h | h <;> omega
   have hv : valuation ctx ≤ ctx.work.width := by rw [valuation_2048 hb]; exact Nat.zero_le _
@@ -281,60 +281,65 @@ include iso hb hpl
 /-- **Policy provider, `standardPolicy2`, `w = 2347`**: peak `= |hybridBase| + timelineMax =
 4399 + 1154` (5,553). -/
 theorem policyPeak_timeline_2347 (hw : (configContext cfg).work.width = 2347)
-    (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-    (r : PolicyPhases standardPolicy2 (configContext cfg) pl) :
-    ((policyProvider standardPolicy2 pl r).core cfg profile).peakQubitsFor standardPolicy2.negation
+    (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+    (r : PolicyPhases standardLowerer (configContext cfg) pl) :
+    ((policyProvider standardLowerer pl r).core cfg profile).peakQubitsFor standardLowerer.policy.negation
         (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
         timelineMax (policyTerms standardPolicy2 (configContext cfg))
-          (siteList (policyProvider standardPolicy2 pl r) policyLabels (configContext cfg)) ∧
+          (siteList (policyProvider standardLowerer pl r) policyLabels (configContext cfg)) ∧
       (hybridBase (configContext cfg)).card = 4399 ∧
       timelineMax (policyTerms standardPolicy2 (configContext cfg))
-          (siteList (policyProvider standardPolicy2 pl r) policyLabels (configContext cfg)) = 1154 := by
+          (siteList (policyProvider standardLowerer pl r) policyLabels (configContext cfg)) = 1154 := by
   refine ⟨SiteProvider.core_peak_timeline policyLabels cfg profile
-    (policyProvider_walks (standardPolicy_admissible 2 (by decide)) hpl hfit r
+    (policyProvider_walks (standardPolicy_admissible 2 (by decide))
+      (PhaseProductLowerer.ofPolicyFacts standardPolicy2) hpl hfit r
       (configContext_work_pos cfg profile)), ?_, policyTimelineMax_2347 hb hw _ _⟩
   rw [hybridBase_card iso, hb.data, hw]
 
 /-- **Balanced provider, scan widths** (`standardPolicy2`, ForShor's default rule): timeline maximum
 `558` (`w = 2347`), peak `4399 + 558` (4,957). -/
 theorem balancedPeak_timeline_2347 (hw : (configContext cfg).work.width = 2347)
-    (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-    (r : PolicyPhases standardPolicy2 (configContext cfg) pl) :
-    ((balancedProvider standardPolicy2 Balanced.defaultRule pl r).core cfg profile).peakQubitsFor
-        standardPolicy2.negation (hybridBase (configContext cfg)) =
+    (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+    (r : PolicyPhases standardLowerer (configContext cfg) pl) :
+    ((balancedProvider standardLowerer Balanced.defaultRule pl r).core cfg profile).peakQubitsFor
+        standardLowerer.policy.negation (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
         timelineMax (balancedTerms standardPolicy2 Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2 Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowerer Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) ∧
       (hybridBase (configContext cfg)).card = 4399 ∧
       timelineMax (balancedTerms standardPolicy2 Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2 Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowerer Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) = 558 := by
-  refine ⟨SiteProvider.core_peak_timeline balancedLabels cfg profile
-    (balancedProvider_walks Balanced.defaultRule (standardPolicy_admissible 2 (by decide)) hpl hfit r
-      (configContext_work_pos cfg profile)), ?_, ?_⟩
+  have hW := balancedProvider_walks Balanced.defaultRule (standardPolicy_admissible 2 (by decide))
+      (PhaseProductLowerer.ofPolicyFacts standardPolicy2) hpl hfit r
+      (configContext_work_pos cfg profile)
+  rw [← balancedTerms_eq_balancedTermsOf] at hW
+  refine ⟨SiteProvider.core_peak_timeline balancedLabels cfg profile hW, ?_, ?_⟩
   · rw [hybridBase_card iso, hb.data, hw]
   · rw [← CoreTerms.total_eq_timelineMax]
     exact balancedTerms_total_2347 cfg hb hw pl hpl hfit
 
 /-- The same at `w = 2153`: timeline maximum `358`, peak `4205 + 358`. -/
 theorem balancedPeak_timeline_2153 (hw : (configContext cfg).work.width = 2153)
-    (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-    (r : PolicyPhases standardPolicy2 (configContext cfg) pl) :
-    ((balancedProvider standardPolicy2 Balanced.defaultRule pl r).core cfg profile).peakQubitsFor
-        standardPolicy2.negation (hybridBase (configContext cfg)) =
+    (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+    (r : PolicyPhases standardLowerer (configContext cfg) pl) :
+    ((balancedProvider standardLowerer Balanced.defaultRule pl r).core cfg profile).peakQubitsFor
+        standardLowerer.policy.negation (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
         timelineMax (balancedTerms standardPolicy2 Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2 Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowerer Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) ∧
       (hybridBase (configContext cfg)).card = 4205 ∧
       timelineMax (balancedTerms standardPolicy2 Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2 Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowerer Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) = 358 := by
-  refine ⟨SiteProvider.core_peak_timeline balancedLabels cfg profile
-    (balancedProvider_walks Balanced.defaultRule (standardPolicy_admissible 2 (by decide)) hpl hfit r
-      (configContext_work_pos cfg profile)), ?_, ?_⟩
+  have hW := balancedProvider_walks Balanced.defaultRule (standardPolicy_admissible 2 (by decide))
+      (PhaseProductLowerer.ofPolicyFacts standardPolicy2) hpl hfit r
+      (configContext_work_pos cfg profile)
+  rw [← balancedTerms_eq_balancedTermsOf] at hW
+  refine ⟨SiteProvider.core_peak_timeline balancedLabels cfg profile hW, ?_, ?_⟩
   · rw [hybridBase_card iso, hb.data, hw]
   · rw [← CoreTerms.total_eq_timelineMax]
     exact balancedTerms_total_2153 hb hw hpl hfit
@@ -342,28 +347,30 @@ theorem balancedPeak_timeline_2153 (hw : (configContext cfg).work.width = 2153)
 /-- **Balanced provider, exact widths** (`standardPolicy2Exact`, the board's `--balanced` width rule):
 timeline maximum `390` / `194`, peak `4399 + 390` (4,789) at `w = 2347`, `4205 + 194` at
 `w = 2153`. -/
-theorem balancedExactPeak_timeline (hfit : CoreSitesFit standardPolicy2Exact (configContext cfg) pl)
-    (r : PolicyPhases standardPolicy2Exact (configContext cfg) pl) :
-    ((balancedProvider standardPolicy2Exact Balanced.defaultRule pl r).core cfg profile).peakQubitsFor
-        standardPolicy2Exact.negation (hybridBase (configContext cfg)) =
+theorem balancedExactPeak_timeline (hfit : CoreSitesFit standardLowererExact (configContext cfg) pl)
+    (r : PolicyPhases standardLowererExact (configContext cfg) pl) :
+    ((balancedProvider standardLowererExact Balanced.defaultRule pl r).core cfg profile).peakQubitsFor
+        standardLowererExact.policy.negation (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
         timelineMax (balancedTerms standardPolicy2Exact Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2Exact Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowererExact Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) ∧
       ((configContext cfg).work.width = 2347 →
         (hybridBase (configContext cfg)).card = 4399 ∧
         timelineMax (balancedTerms standardPolicy2Exact Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2Exact Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowererExact Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) = 390) ∧
       ((configContext cfg).work.width = 2153 →
         (hybridBase (configContext cfg)).card = 4205 ∧
         timelineMax (balancedTerms standardPolicy2Exact Balanced.defaultRule (configContext cfg) pl)
-          (siteList (balancedProvider standardPolicy2Exact Balanced.defaultRule pl r) balancedLabels
+          (siteList (balancedProvider standardLowererExact Balanced.defaultRule pl r) balancedLabels
             (configContext cfg)) = 194) := by
   have ht := balancedTerms_total_exact hb hpl hfit
-  refine ⟨SiteProvider.core_peak_timeline balancedLabels cfg profile
-    (balancedProvider_walks Balanced.defaultRule standardPolicy2Exact_admissible hpl hfit r
-      (configContext_work_pos cfg profile)), fun hw => ⟨?_, ?_⟩, fun hw => ⟨?_, ?_⟩⟩
+  have hW := balancedProvider_walks Balanced.defaultRule standardPolicy2Exact_admissible
+      (PhaseProductLowerer.ofPolicyFacts standardPolicy2Exact) hpl hfit r
+      (configContext_work_pos cfg profile)
+  rw [← balancedTerms_eq_balancedTermsOf] at hW
+  refine ⟨SiteProvider.core_peak_timeline balancedLabels cfg profile hW, fun hw => ⟨?_, ?_⟩, fun hw => ⟨?_, ?_⟩⟩
   · rw [hybridBase_card iso, hb.data, hw]
   · rw [← CoreTerms.total_eq_timelineMax]
     exact ht.1 hw

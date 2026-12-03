@@ -12,7 +12,7 @@ private def choiceJson : FourierChoice → Json
   | .directCT t => Json.mkObj [("strategy", "directCT"), ("retained", toJson t)]
   | .arithmeticCT t => Json.mkObj [("strategy", "arithmeticCT"), ("retained", toJson t)]
 
-private def privateBits (p : ShorLoweringPolicy) (r : ExtReg) : FourierChoice → List ℕ
+private def privateBits (p : PhaseProductLowerer) (r : ExtReg) : FourierChoice → List ℕ
   | .exact => exactReserve p r
   | .arithmeticCT t => tableReserve p t r
   | _ => []
@@ -44,7 +44,7 @@ private def spaceJson (a : ArithmeticPolicy) (c : ArithmeticContext) (transient 
 /-- A small Fourier view drawn from the same policy, register and site as the emitted core. -/
 private def fixtureFourierCircuit (s : Site) (choice : FourierChoice) : LowGate :=
   let r := siteRegister ValidCoreChecks.ctx s
-  choice.circuit ValidCoreChecks.P r (by cases s <;> exact ⟨by decide +kernel⟩)
+  choice.circuit ValidCoreChecks.lowerer r (by cases s <;> exact ⟨by decide +kernel⟩)
 
 inductive Fixture | mixed | exact
 
@@ -62,7 +62,7 @@ def registeredReport (f : Registered) (withIR : Bool := false) : Json := Id.run 
   let c := t.ctx
   let a := t.policy
   let exactPolicy := ArithmeticPolicy.baseline a.compiler
-  let overhead := CoreSummary.overhead a.compiler c
+  let overhead := CoreSummary.overhead a.compiler.policy c
   let qftResources := CoreSummary.qft a c
   let selected := qftResources.seq overhead
   let exactQft := CoreSummary.qft exactPolicy c
@@ -75,7 +75,7 @@ def registeredReport (f : Registered) (withIR : Bool := false) : Json := Id.run 
     ("compilerPolicy", toJson t.compilerId),
     ("costModel", toJson resourceModelName),
     ("permutationConvention", toJson permutationConvention),
-    ("negation", negationMethodJson a.compiler.negation),
+    ("negation", negationMethodJson a.compiler.policy.negation),
     ("N", toJson c.N), ("d", toJson c.data.width), ("c", toJson c.c),
     ("eta", ratJson t.eta), ("workExtraBits", toJson (c.work.width - c.data.width)),
     ("layout", Json.mkObj [("data", extRegJson c.data), ("work", extRegJson c.work),

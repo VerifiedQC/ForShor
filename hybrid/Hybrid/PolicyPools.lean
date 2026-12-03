@@ -1,4 +1,5 @@
 import Hybrid.Retained
+import Hybrid.LowererFacts
 
 namespace Hybrid
 open Shor

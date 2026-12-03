@@ -79,9 +79,9 @@ theorem approxHybridCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
         (R : CTResolver) (t1 t2 t5 : Nat) (p : CorePhases (configContext cfg))
-        (P : ShorLoweringPolicy) (_hp : P.Admissible)
+        (L : PhaseProductLowerer) (_hp : L.policy.Admissible)
         (_iso : FullControlIsolated (configContext cfg))
-        (_hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) (ψ : Model.State),
+        (_hw : L.GateWorkspaceOK (configContext cfg).coreGate) (ψ : Model.State),
         ψ ∈ coreInputCode (configContext cfg) → cfg.ValidState Model.qs ψ →
         ‖evalLowCLM (approxHybridCore cfg profile R t1 t2 t5 p) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤
@@ -90,9 +90,9 @@ theorem approxHybridCore_error :
            (ctBound (regSize (configContext cfg).work.active) t5 : ℝ)) * ‖ψ‖ := by
   obtain ⟨K,hK,hmax,hexact⟩ := hybridCore_error
   refine ⟨K,hK,hmax,?_⟩
-  intro η cfg profile R t1 t2 t5 p P hp iso hw ψ hcode hvalid
+  intro η cfg profile R t1 t2 t5 p L hp iso hw ψ hcode hvalid
   have ha := approxHybridCore_error_exact cfg profile R t1 t2 t5 p ψ
-  have hb := hexact η cfg profile R.middle R.middle_exact p P hp iso hw ψ hcode hvalid
+  have hb := hexact η cfg profile R.middle R.middle_exact p L hp iso hw ψ hcode hvalid
   change ‖evalLowCLM (hybridCore cfg profile R.middle p) ψ - Model.qs.eval cfg.idealGate ψ‖ ≤ _ at hb
   refine (norm_sub_le_norm_sub_add_norm_sub _ (evalLowCLM (hybridCore cfg profile R.middle p) ψ) _).trans ?_
   push_cast at ha

@@ -4,7 +4,7 @@ import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Arith
 /-!
 # Site fit by widths only (adapter lemma 14)
 
-`CoreSitesFit P ctx pl` checks `PoolFit` on every root and middle call of the core, which re-checks
+`CoreSitesFit L ctx pl` checks `PoolFit` on every root and middle call of the core, which re-checks
 list disjointness of the operands and pools at every Cooley–Tukey split. Under `CorePools` the
 disjointness is automatic, and only the capacity condition on the operand widths remains.
 
@@ -13,12 +13,12 @@ disjointness is automatic, and only the capacity condition on the operand widths
   level holding at most the two sizes `⌊n/2^j⌋`, `⌈n/2^j⌉` (`mem_ctSplitWidthsFast`).
 * `coreSiteWidths d w v`: the operand widths of every root and middle call of the core, for data
   width `d`, work width `w` and 2-adic valuation `v` of `N` (`highWork` width), deduplicated.
-* `WidthFit P S nx nz`: pools of sizes `nx`, `nz` hold the sign bit and `Policy.reserveNeed P` at
+* `WidthFit L S nx nz`: pools of sizes `nx`, `nz` hold the sign bit and `L.need` at
   the grown widths of every listed pair; it is `PoolFit` without the disjointness clauses.
-* `coreSitesFit_iff_widthFit`: under `CorePools`, `CoreSitesFit P ctx pl` iff
-  `WidthFit P (coreSiteWidths d w v) |pl.X| |pl.Z|` (premises `0 < w`, `v ≤ w`).
+* `coreSitesFit_iff_widthFit`: under `CorePools`, `CoreSitesFit L ctx pl` iff
+  `WidthFit L (coreSiteWidths d w v) |pl.X| |pl.Z|` (premises `0 < w`, `v ≤ w`).
 * `approxSitesFit_iff_widthFit`: the same for the approximate-CT retained terms.
-* `widthFit_iff_poolNeed`: `WidthFit` is two numeral comparisons against `poolNeed P S`, which
+* `widthFit_iff_poolNeed`: `WidthFit` is two numeral comparisons against `poolNeed L S`, which
   is computed by the fuel recursion `reserveBudgetD` (`poolNeed_eq_budget`) and so is
   kernel-decidable.
 * `canonicalPools ctx nx nz`: the prefixes of `data.reserve.drop 1` and `work.reserve.drop 1`;
@@ -394,27 +394,27 @@ theorem CorePools.not_live {ctx : ArithmeticContext} {pl : PolicyPools} (hpl : C
 
 /-! ## Width-only fit -/
 
-/-- Pools of sizes `nx`, `nz` hold the sign bit and `Policy.reserveNeed P` at the grown widths
+/-- Pools of sizes `nx`, `nz` hold the sign bit and `L.need` at the grown widths
 `(a+1, b+1)` of every listed operand-width pair `(a, b)`: the capacity clauses of `PoolFit`. -/
-def WidthFit (P : ShorLoweringPolicy) (S : List (ℕ × ℕ)) (nx nz : ℕ) : Prop :=
-  ∀ p ∈ S, 1 + (Policy.reserveNeed P (p.1 + 1) (p.2 + 1)).1 ≤ nx ∧
-    1 + (Policy.reserveNeed P (p.1 + 1) (p.2 + 1)).2 ≤ nz
+def WidthFit (L : PhaseProductLowerer) (S : List (ℕ × ℕ)) (nx nz : ℕ) : Prop :=
+  ∀ p ∈ S, 1 + (L.need (p.1 + 1) (p.2 + 1)).1 ≤ nx ∧
+    1 + (L.need (p.1 + 1) (p.2 + 1)).2 ≤ nz
 
-instance WidthFit.decidable (P : ShorLoweringPolicy) (S : List (ℕ × ℕ)) (nx nz : ℕ) :
-    Decidable (WidthFit P S nx nz) := by
+instance WidthFit.decidable (L : PhaseProductLowerer) (S : List (ℕ × ℕ)) (nx nz : ℕ) :
+    Decidable (WidthFit L S nx nz) := by
   unfold WidthFit
   infer_instance
 
-theorem WidthFit.mono {P : ShorLoweringPolicy} {S : List (ℕ × ℕ)} {nx nz nx' nz' : ℕ}
-    (h : WidthFit P S nx nz) (hx : nx ≤ nx') (hz : nz ≤ nz') : WidthFit P S nx' nz' :=
+theorem WidthFit.mono {L : PhaseProductLowerer} {S : List (ℕ × ℕ)} {nx nz nx' nz' : ℕ}
+    (h : WidthFit L S nx nz) (hx : nx ≤ nx') (hz : nz ≤ nz') : WidthFit L S nx' nz' :=
   fun p hp => ⟨(h p hp).1.trans hx, (h p hp).2.trans hz⟩
 
 /-- On a live site, `PoolFit` is its capacity clauses. -/
-theorem poolFit_iff_of_live {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
+theorem poolFit_iff_of_live {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
     (hpl : CorePools ctx pl) {p : Reg × Reg} (hp : LiveSite ctx p) :
-    PoolFit P pl p.1 p.2 ↔
-      1 + (Policy.reserveNeed P ((siteWidth p).1 + 1) ((siteWidth p).2 + 1)).1 ≤ regSize pl.X ∧
-      1 + (Policy.reserveNeed P ((siteWidth p).1 + 1) ((siteWidth p).2 + 1)).2 ≤ regSize pl.Z := by
+    PoolFit L pl p.1 p.2 ↔
+      1 + (L.need ((siteWidth p).1 + 1) ((siteWidth p).2 + 1)).1 ≤ regSize pl.X ∧
+      1 + (L.need ((siteWidth p).1 + 1) ((siteWidth p).2 + 1)).2 ≤ regSize pl.Z := by
   obtain ⟨hxz, hx, hz⟩ := hp
   have away : ∀ (r : Reg), (∀ q ∈ r.qubits, q ∈ coreLive ctx) →
       Shor.Disjoint r pl.X ∧ Shor.Disjoint r pl.Z := fun r hr =>
@@ -428,11 +428,11 @@ theorem poolFit_iff_of_live {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {
 
 /-- **Lemma 14 (exact core).** Under `CorePools`, the site fit of the core is the width-only fit
 on `coreSiteWidths d w v` with `d = data.width`, `w = work.width`, `v = valuation ctx`. -/
-theorem coreSitesFit_iff_widthFit {P : ShorLoweringPolicy} {ctx : ArithmeticContext}
+theorem coreSitesFit_iff_widthFit {L : PhaseProductLowerer} {ctx : ArithmeticContext}
     {pl : PolicyPools} (hpl : CorePools ctx pl) (hw : 0 < ctx.work.width)
     (hv : valuation ctx ≤ ctx.work.width) :
-    CoreSitesFit P ctx pl ↔
-      WidthFit P (coreSiteWidths ctx.data.width ctx.work.width (valuation ctx))
+    CoreSitesFit L ctx pl ↔
+      WidthFit L (coreSiteWidths ctx.data.width ctx.work.width (valuation ctx))
         (regSize pl.X) (regSize pl.Z) := by
   unfold CoreSitesFit WidthFit
   constructor
@@ -498,10 +498,10 @@ theorem approxRetainedSites_live {ctx : ArithmeticContext} {t1 t2 t5 : ℕ} :
 
 /-- **Lemma 14 (approximate retained terms).** Under `CorePools`, `ApproxSitesFit` is the
 width-only fit on `approxSiteWidths d w t1 t2 t5`. -/
-theorem approxSitesFit_iff_widthFit {P : ShorLoweringPolicy} {ctx : ArithmeticContext}
+theorem approxSitesFit_iff_widthFit {L : PhaseProductLowerer} {ctx : ArithmeticContext}
     {pl : PolicyPools} (hpl : CorePools ctx pl) (t1 t2 t5 : ℕ) :
-    ApproxSitesFit P ctx pl t1 t2 t5 ↔
-      WidthFit P (approxSiteWidths ctx.data.width ctx.work.width t1 t2 t5)
+    ApproxSitesFit L ctx pl t1 t2 t5 ↔
+      WidthFit L (approxSiteWidths ctx.data.width ctx.work.width t1 t2 t5)
         (regSize pl.X) (regSize pl.Z) := by
   unfold ApproxSitesFit WidthFit
   constructor
@@ -523,8 +523,8 @@ def poolNeedOf (res : ℕ → ℕ → ℕ × ℕ) : List (ℕ × ℕ) → ℕ ×
     | (a, b), (c, e) => (max (1 + a) c, max (1 + b) e)
 
 /-- `poolNeedOf` for the policy's reserve model. -/
-def poolNeed (P : ShorLoweringPolicy) (S : List (ℕ × ℕ)) : ℕ × ℕ :=
-  poolNeedOf (Policy.reserveNeed P) S
+def poolNeed (L : PhaseProductLowerer) (S : List (ℕ × ℕ)) : ℕ × ℕ :=
+  poolNeedOf (L.need) S
 
 theorem poolNeedOf_cons (res : ℕ → ℕ → ℕ × ℕ) (p : ℕ × ℕ) (S : List (ℕ × ℕ)) :
     poolNeedOf res (p :: S) =
@@ -533,8 +533,8 @@ theorem poolNeedOf_cons (res : ℕ → ℕ → ℕ × ℕ) (p : ℕ × ℕ) (S :
   rw [poolNeedOf]
 
 /-- `WidthFit` is two comparisons against the least pool sizes. -/
-theorem widthFit_iff_poolNeed (P : ShorLoweringPolicy) (S : List (ℕ × ℕ)) (nx nz : ℕ) :
-    WidthFit P S nx nz ↔ (poolNeed P S).1 ≤ nx ∧ (poolNeed P S).2 ≤ nz := by
+theorem widthFit_iff_poolNeed (L : PhaseProductLowerer) (S : List (ℕ × ℕ)) (nx nz : ℕ) :
+    WidthFit L S nx nz ↔ (poolNeed L S).1 ≤ nx ∧ (poolNeed L S).2 ≤ nz := by
   unfold WidthFit poolNeed
   induction S with
   | nil => simp [poolNeedOf]
@@ -546,8 +546,10 @@ theorem widthFit_iff_poolNeed (P : ShorLoweringPolicy) (S : List (ℕ × ℕ)) (
 /-- `poolNeed` by ForShor's fuel recursion for the reserve (`reserveBudgetD_eq`), which the
 kernel evaluates. -/
 theorem poolNeed_eq_budget (P : ShorLoweringPolicy) (S : List (ℕ × ℕ)) :
-    poolNeed P S = poolNeedOf (reserveBudgetD P.widthRule (Policy.compile P)) S := by
-  rw [poolNeed, QubitCount.reserveBudgetD_eq]
+    poolNeed (PhaseProductLowerer.ofPolicy P) S =
+      poolNeedOf (reserveBudgetD P.widthRule (Policy.compile P)) S := by
+  show poolNeedOf (Policy.reserveNeed P) S = _
+  rw [QubitCount.reserveBudgetD_eq]
 
 /-! ## Canonical pools -/
 
@@ -636,11 +638,11 @@ theorem canonicalPools_corePools (iso : FullControlIsolated ctx) (hw : 0 < ctx.w
 /-- **Width-only fit on the canonical pools.** If the reserves have room for the sign bit plus
 `nx` (data side) and `nz` (work side) bits, a width-only fit at `(nx, nz)` gives `CorePools` and
 `CoreSitesFit` for the canonical pools. -/
-theorem canonicalPools_coreSitesFit {P : ShorLoweringPolicy} (iso : FullControlIsolated ctx)
+theorem canonicalPools_coreSitesFit {L : PhaseProductLowerer} (iso : FullControlIsolated ctx)
     (hw : 0 < ctx.work.width) (hv : valuation ctx ≤ ctx.work.width) {nx nz : ℕ}
     (hx : nx + 1 ≤ ctx.data.capacity) (hz : nz + 1 ≤ ctx.work.capacity)
-    (hfit : WidthFit P (coreSiteWidths ctx.data.width ctx.work.width (valuation ctx)) nx nz) :
-    CorePools ctx (canonicalPools ctx nx nz) ∧ CoreSitesFit P ctx (canonicalPools ctx nx nz) := by
+    (hfit : WidthFit L (coreSiteWidths ctx.data.width ctx.work.width (valuation ctx)) nx nz) :
+    CorePools ctx (canonicalPools ctx nx nz) ∧ CoreSitesFit L ctx (canonicalPools ctx nx nz) := by
   have hpl := canonicalPools_corePools ctx iso hw nx nz
   refine ⟨hpl, (coreSitesFit_iff_widthFit hpl hw hv).mpr ?_⟩
   rw [regSize_canonicalPools_X ctx hx, regSize_canonicalPools_Z ctx hz]

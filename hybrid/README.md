@@ -49,13 +49,18 @@ Not claimed here: a synthesized Clifford+T implementation, or that the 2048-bit 
 export (the census theorems are about the closed form; `Extensions/HRSHybrid` compares the emitted templates with
 it, at sampled widths and by the census walk).
 
-The emitted-block tier of `ForShor/Extensions/HRSHybrid` takes the hybrid's terms at a lowerer
-(`PhaseProductLowerer`): a band policy is the lowerer `PhaseProductLowerer.ofPolicy P` and its block is the one
-printed before. The terms in this directory still lower their phase products by a band policy
-(`Hybrid.PolicyRoot`, `Hybrid.policyMiddle`), so for a tree submission (no extracted IR document, a table chosen
-per call) the block carries the census, the pools and the selection check on the lowerer's own reserves and
-layout, and states that the IR agreement tier is not run; that tier compares instantiated documents with these
-terms and applies to band policies only.
+The hybrid's constructions and theorems are stated for any `PhaseProductLowerer` `L` (a band policy `P` is
+`PhaseProductLowerer.ofPolicy P`, a tree `t` of a band policy `P` is `PhaseProductLowerer.ofTree P t`); the theorems
+that read a peak or a footprint take `PhaseProductLowerer.Facts L` (`ofPolicyFacts P`, `treeFacts P t`), and the census
+theorems take the angle-erasure fact (`ofPolicy_angleFree P`, `ofTree_angleFree P t`). The resource-summary theorems
+of the approximate-QFT driver (`ApproxQFT/Proofs/{CanonicalPhase,FourierSummary,CoreAtoms,DirectSummary,CoreSummary}`)
+stay about band policies: they assume `A.compiler = ofPolicy P`.
+
+`ForShor/Extensions/HRSHybrid` prints the hybrid's block for a band policy and for a tree. For a band policy the
+block also carries the IR agreement tier, which compares the submission's extracted IR document with the hybrid's
+terms; a tree has no extracted IR document, so its block carries the census, the pools of the tree's own reserve
+function, the selection check and a `lowerer` record naming the theorems above as read at `ofTree P t`, and says that
+the agreement tier is not run.
 
 Build and check:
 

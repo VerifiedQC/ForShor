@@ -66,13 +66,13 @@ theorem occurrenceCore_same {η : ℝ} (cfg : ModMulConfig η)
 
 theorem occurrenceCore_eval {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (policies : CorePolicies)
-    (p : CorePhases (configContext cfg)) (P : ShorLoweringPolicy) (hp : P.Admissible)
+    (p : CorePhases (configContext cfg)) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     evalLowCLM (occurrenceCore cfg profile policies p) ψ = Model.qs.eval cfg.approxGate ψ := by
   rw [occurrenceCore_same cfg profile policies p policies.ct1.middle policies.ct1.middle_exact ψ]
-  exact hybridCore_eval cfg profile policies.ct1.middle policies.ct1.middle_exact p P hp iso hw hψ
+  exact hybridCore_eval cfg profile policies.ct1.middle policies.ct1.middle_exact p L hp iso hw hψ
 
 #print axioms CorePolicies.step3_exact
 #print axioms CorePolicies.step4_exact

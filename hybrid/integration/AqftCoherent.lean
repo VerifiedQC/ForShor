@@ -40,10 +40,10 @@ theorem lowSteps_dist_of_cfgCores {η : ℝ} (S : Submodule ℂ Model.State) (cf
 /-- **The reference's coherent chain with the driver** (distance): within
 `∑_i (coreQFTBudget + stepErr 1600 η)` of ForShor's ideal chain. -/
 theorem aqftCoherent_dist {η : ℝ} (S : Submodule ℂ Model.State) (cfgOf : ℕ → ℕ → ModMulConfig η)
-    (A : ArithmeticPolicy) (hp : A.compiler.Admissible)
+    (A : ArithmeticPolicy) (hp : A.compiler.policy.Admissible)
     (iso : ∀ e c, FullControlIsolated (configContext (cfgOf e c)))
     (fits : ∀ e c s, (A.choice (siteRole s)).Fits A.compiler (siteRegister (configContext (cfgOf e c)) s))
-    (hw : ∀ e c, Policy.GateWorkspaceOK A.compiler (configContext (cfgOf e c)).coreGate)
+    (hw : ∀ e c, A.compiler.GateWorkspaceOK (configContext (cfgOf e c)).coreGate)
     (I : ℕ → ℕ → Gate) (ctrls : List ℕ) (e : ℕ)
     (hideal : ∀ i : Fin ctrls.length, (cfgOf (e + i.1) (ctrls.get i)).idealGate = I (e + i.1) (ctrls.get i))
     (hS : ∀ i : Fin ctrls.length, S ≤ coreInputCode (configContext (cfgOf (e + i.1) (ctrls.get i))))
@@ -57,22 +57,23 @@ theorem aqftCoherent_dist {η : ℝ} (S : Submodule ℂ Model.State) (cfgOf : �
     (fun _ => rfl) (fun _ => rfl) hideal hS hI ψ hψ
 
 section HybridCoherent
-variable (S : ℕ → ℕ → SiteProvider) (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ}
+variable (S : ℕ → ℕ → SiteProvider) (L : PhaseProductLowerer) (hP : L.policy.Admissible)
+  (F : PhaseProductLowerer.Facts L) {η : ℝ}
   (cfgOf : ℕ → ℕ → ModMulConfig η) (profile : ∀ e c, FactoringProfile (configContext (cfgOf e c)))
   (pl : PolicyPools) (hpl : ∀ e c, CorePools (configContext (cfgOf e c)) pl)
-  (hfit : ∀ e c, CoreSitesFit P (configContext (cfgOf e c)) pl)
+  (hfit : ∀ e c, CoreSitesFit L (configContext (cfgOf e c)) pl)
   (hS : ∀ e c, (S e c).Exact (configContext (cfgOf e c)) pl) (t : ℕ → ℕ → CoreTerms)
-  (hW : ∀ e c, (S e c).Walks (configContext (cfgOf e c)) P.negation (t e c))
+  (hW : ∀ e c, (S e c).Walks (configContext (cfgOf e c)) L.policy.negation (t e c))
   (hF : ∀ e c, (S e c).Foot (configContext (cfgOf e c)) pl.wires)
   (iso : ∀ e c, FullControlIsolated (configContext (cfgOf e c)))
   (hcap : ∀ e c, P₀Capacity (configContext (cfgOf e c)))
-  (cw cd : FourierChoice) (hcw : ∀ e c, HybridFits P pl (configContext (cfgOf e c)).work.active cw)
-  (hcd : ∀ e c, HybridFits P pl (dataCarry (configContext (cfgOf e c))) cd) {K : ℝ} (hK : ArithConst K)
-include hP hpl hfit hS hW hF iso hcap hcw hcd hK
+  (cw cd : FourierChoice) (hcw : ∀ e c, HybridFits L pl (configContext (cfgOf e c)).work.active cw)
+  (hcd : ∀ e c, HybridFits L pl (dataCarry (configContext (cfgOf e c))) cd) {K : ℝ} (hK : ArithConst K)
+include hP F hpl hfit hS hW hF iso hcap hcw hcd hK
 
 /-- The chain's step `(e, c)`: the hybrid with the driver at configuration `cfgOf e c`. -/
-noncomputable abbrev aqftHybridStep (e c : ℕ) : LowCore P :=
-  aqftHybridLowCore (S e c) P hP (cfgOf e c) (profile e c) pl (hpl e c) (hfit e c) (hS e c) (t e c) (hW e c)
+noncomputable abbrev aqftHybridStep (e c : ℕ) : LowCore L.policy :=
+  aqftHybridLowCore (S e c) L hP F (cfgOf e c) (profile e c) pl (hpl e c) (hfit e c) (hS e c) (t e c) (hW e c)
     (hF e c) (iso e c) (hcap e c) cw cd (hcw e c) (hcd e c) hK
 
 /-- **The hybrid's coherent chain with the driver** (distance). -/
@@ -81,27 +82,27 @@ theorem aqftHybridCoherent_dist (V : Submodule ℂ Model.State) (I : ℕ → ℕ
     (hV : ∀ i : Fin ctrls.length, V ≤ coreInputCode (configContext (cfgOf (e + i.1) (ctrls.get i))))
     (hI : ∀ i : Fin ctrls.length, ∀ ψ ∈ V, evalHighCLM (I (e + i.1) (ctrls.get i)) ψ ∈ V)
     (ψ : Model.State) (hψ : ψ ∈ V) :
-    ‖evalLowCLM (lowSteps (fun e c => ((S e c).withFourier (policyMiddle P pl) cw cd).core (cfgOf e c) (profile e c))
+    ‖evalLowCLM (lowSteps (fun e c => ((S e c).withFourier (policyMiddle L pl) cw cd).core (cfgOf e c) (profile e c))
         e ctrls) ψ - evalHighCLM (highSteps I e ctrls) ψ‖
       ≤ (∑ i ∈ Finset.range ctrls.length,
-          (aqftHybridStep S P hP cfgOf profile pl hpl hfit hS t hW hF iso hcap cw cd hcw hcd hK
+          (aqftHybridStep S L hP F cfgOf profile pl hpl hfit hS t hW hF iso hcap cw cd hcw hcd hK
             (e + i) (ctrls.getD i 0)).err) * ‖ψ‖ :=
   lowSteps_dist_of_cfgCores V cfgOf
-    (fun e c => (aqftHybridStep S P hP cfgOf profile pl hpl hfit hS t hW hF iso hcap cw cd hcw hcd hK e c).toLowCoreSpec)
+    (fun e c => (aqftHybridStep S L hP F cfgOf profile pl hpl hfit hS t hW hF iso hcap cw cd hcw hcd hK e c).toLowCoreSpec)
     I ctrls e (fun _ => rfl) (fun _ => rfl) hideal hV hI ψ hψ
 
 /-- **The hybrid's coherent chain with the driver** (walk): from every live set holding each step's base,
 whose live owned qubits are base qubits. -/
-theorem aqftHybridCoherent_walk {L : Finset ℕ} (ctrls : List ℕ) (e : ℕ)
-    (hB : ∀ i : Fin ctrls.length, hybridBase (configContext (cfgOf (e + i.1) (ctrls.get i))) ⊆ L)
-    (hL : ∀ i : Fin ctrls.length, ∀ q ∈ L, q ∈ (coreOwned (configContext (cfgOf (e + i.1) (ctrls.get i)))).toFinset →
+theorem aqftHybridCoherent_walk {Ls : Finset ℕ} (ctrls : List ℕ) (e : ℕ)
+    (hB : ∀ i : Fin ctrls.length, hybridBase (configContext (cfgOf (e + i.1) (ctrls.get i))) ⊆ Ls)
+    (hL : ∀ i : Fin ctrls.length, ∀ q ∈ Ls, q ∈ (coreOwned (configContext (cfgOf (e + i.1) (ctrls.get i)))).toFinset →
       q ∈ hybridBase (configContext (cfgOf (e + i.1) (ctrls.get i)))) :
-    WalkFact (scratchFor P.negation) L
-      (lowSteps (fun e c => ((S e c).withFourier (policyMiddle P pl) cw cd).core (cfgOf e c) (profile e c)) e ctrls)
+    WalkFact (scratchFor L.policy.negation) Ls
+      (lowSteps (fun e c => ((S e c).withFourier (policyMiddle L pl) cw cd).core (cfgOf e c) (profile e c)) e ctrls)
       ((Finset.range ctrls.length).sup fun i =>
-        ((t (e + i) (ctrls.getD i 0)).withFourier P (configContext (cfgOf (e + i) (ctrls.getD i 0))) cw cd).total
+        ((t (e + i) (ctrls.getD i 0)).withFourier F (configContext (cfgOf (e + i) (ctrls.getD i 0))) cw cd).total
           (coreLayout (configContext (cfgOf (e + i) (ctrls.getD i 0)))).highWork) :=
-  lowSteps_walk_of_cores (aqftHybridStep S P hP cfgOf profile pl hpl hfit hS t hW hF iso hcap cw cd hcw hcd hK)
+  lowSteps_walk_of_cores (aqftHybridStep S L hP F cfgOf profile pl hpl hfit hS t hW hF iso hcap cw cd hcw hcd hK)
     ctrls e hB hL
 
 end HybridCoherent
@@ -143,19 +144,19 @@ theorem lowSteps_forward (anc : LowGate → ℕ) (A : ℕ → ℕ → LowGate) (
 
 /-- **The reference's coherent chain with the driver** (forward walk): from a live set that is a
 `MulSpace` of every step's configuration, the chain returns to it and peaks at `|L| + max aqftModMulPeak`. -/
-theorem aqftCoherent_fact (A : ArithmeticPolicy) (hP : A.compiler.Admissible)
+theorem aqftCoherent_fact (A : ArithmeticPolicy) (F : PhaseProductLowerer.Facts A.compiler) (hP : A.compiler.policy.Admissible)
     (hcw : ∀ t, A.choice .work ≠ .arithmeticCT t) (hcd : ∀ t, A.choice .dataCarry ≠ .arithmeticCT t)
     (hcs : A.choice .scratch = .exact) (ctxOf : ℕ → ℕ → ArithmeticContext)
-    (hw : ∀ e c, Policy.GateWorkspaceOK A.compiler (ctxOf e c).coreGate) {L : Finset ℕ}
+    (hw : ∀ e c, A.compiler.GateWorkspaceOK (ctxOf e c).coreGate) {L : Finset ℕ}
     (ctrls : List ℕ) (e : ℕ)
     (hL : ∀ i : Fin ctrls.length, MulSpace (ctxOf (e + i.1) (ctrls.get i)).data (ctxOf (e + i.1) (ctrls.get i)).work
       (ctxOf (e + i.1) (ctrls.get i)).scratch (ctxOf (e + i.1) (ctrls.get i)).flag (ctxOf (e + i.1) (ctrls.get i)).ctrl L) :
     after (lowSteps (fun e c => buildCore A (ctxOf e c) (hw e c)) e ctrls) true L = L ∧
-      peak (scratchFor A.compiler.negation) (lowSteps (fun e c => buildCore A (ctxOf e c) (hw e c)) e ctrls) true L =
-        L.card + (Finset.range ctrls.length).sup fun i => AqftPeak.aqftModMulPeak A (ctxOf (e + i) (ctrls.getD i 0)) := by
-  have h := lowSteps_forward (scratchFor A.compiler.negation) (fun e c => buildCore A (ctxOf e c) (hw e c))
-    (fun k => AqftPeak.aqftModMulPeak A (ctxOf k (ctrls.getD (k - e) 0))) ctrls e fun i => by
-      have := AqftPeak.aqftCore_fact hP hcw hcd hcs (hL i) (hw _ _)
+      peak (scratchFor A.compiler.policy.negation) (lowSteps (fun e c => buildCore A (ctxOf e c) (hw e c)) e ctrls) true L =
+        L.card + (Finset.range ctrls.length).sup fun i => AqftPeak.aqftModMulPeak A F (ctxOf (e + i) (ctrls.getD i 0)) := by
+  have h := lowSteps_forward (scratchFor A.compiler.policy.negation) (fun e c => buildCore A (ctxOf e c) (hw e c))
+    (fun k => AqftPeak.aqftModMulPeak A F (ctxOf k (ctrls.getD (k - e) 0))) ctrls e fun i => by
+      have := AqftPeak.aqftCore_fact (F := F) hP hcw hcd hcs (hL i) (hw _ _)
       simpa [List.getD_eq_getElem _ _ i.2] using this
   simpa using h
 

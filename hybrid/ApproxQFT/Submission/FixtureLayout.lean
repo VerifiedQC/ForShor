@@ -6,6 +6,9 @@ open Shor
 def P : ShorLoweringPolicy := { bands := [], sorted := by simp }
 theorem hP : P.Admissible := by simp [ShorLoweringPolicy.Admissible, P]
 
+/-- The fixture's policy as a lowerer. -/
+abbrev lowerer : PhaseProductLowerer := PhaseProductLowerer.ofPolicy P
+
 private def reg (bits : List ℕ) (h : bits.Nodup := by decide) : Reg := ⟨bits, h⟩
 local instance (e : ExtReg) (n : ℕ) : Decidable (e.CanGrow n) :=
   inferInstanceAs (Decidable (n ≤ e.capacity))
@@ -53,7 +56,7 @@ def ctx : ArithmeticContext :=
   ⟨2, 3, 26, data, work, scratch, 27, cfg.env.circuit_workspace, cfg.step4_workspace⟩
 
 example : ctx = configContext cfg := rfl
-def mixed : ArithmeticPolicy := ⟨P, fun
+def mixed : ArithmeticPolicy := ⟨lowerer, fun
   | .work => .classic 5
   | .dataCarry => .directCT 2
   | .scratch => .arithmeticCT 5⟩
@@ -61,13 +64,13 @@ def mixed : ArithmeticPolicy := ⟨P, fun
 theorem iso : FullControlIsolated ctx := fullControl_of_config cfg (by decide +kernel)
 
 set_option maxRecDepth 8192 in
-theorem capacity : Policy.GateWorkspaceOK P ctx.coreGate := by
+theorem capacity : lowerer.GateWorkspaceOK ctx.coreGate := by
   dsimp only [ArithmeticContext.coreGate, CmodMulInPlaceCore, step1, step2, step3, step4, step5,
     cmpLtNW, cmpLtNWDifference, fastConstMulInto, IQFT, Gate.PhaseProdUsing, Gate.CPhaseProdUsing,
-    H_reg, regQubits, ctx, configContext, cfg, work, reg, ExtReg.withReserve, List.foldl, Policy.GateWorkspaceOK]
+    H_reg, regQubits, ctx, configContext, cfg, work, reg, ExtReg.withReserve, List.foldl, PhaseProductLowerer.GateWorkspaceOK]
   all_goals repeat' first | decide +kernel | constructor
 
-theorem fits (s : Site) : (mixed.choice (siteRole s)).Fits P (siteRegister ctx s) := by
+theorem fits (s : Site) : (mixed.choice (siteRole s)).Fits lowerer (siteRegister ctx s) := by
   cases s <;> constructor <;>
     first | exact Nat.succ_le_succ (Nat.zero_le _) | exact True.intro | exact ⟨by decide +kernel⟩
 

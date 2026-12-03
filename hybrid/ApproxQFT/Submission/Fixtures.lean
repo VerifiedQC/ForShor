@@ -10,7 +10,7 @@ private theorem retag_context {η η' : ℝ} (h : η = η') (c : ModMulConfig η
     configContext (retag h c) = configContext c := by subst η'; rfl
 
 def mixedTemplate : Template := ⟨ctx, mixed, 1/4, 517/896, 29, 29 + 517/896, "ValidCoreChecks.P.emptyBands"⟩
-def exactTemplate : Template := ⟨ctx, .baseline P, 1/4, 0, 29, 29, "ValidCoreChecks.P.emptyBands"⟩
+def exactTemplate : Template := ⟨ctx, .baseline lowerer, 1/4, 0, 29, 29, "ValidCoreChecks.P.emptyBands"⟩
 
 private theorem etaCast : (1/4 : ℝ) = ((1/4 : ℚ) : ℝ) := by norm_num
 

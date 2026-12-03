@@ -92,7 +92,8 @@ jobs:
         # builds the rest (fixtures, exports, 2048-bit instances) under the same warning rule.
         run: |
           set -o pipefail
-          lake build ApproxQFT Shared Hybrid Integration IntegrationAll PeakLemma PolicyIntegration 2>&1 | tee hybrid.log
+          lake build ApproxQFT Shared Hybrid Integration IntegrationAll PeakLemma PolicyIntegration \
+            ForShor.Extensions.HRSHybrid.TreeTests 2>&1 | tee hybrid.log
           if grep -q "warning:" hybrid.log; then
             echo "::error::hybrid libraries produced warnings:"
             grep "warning:" hybrid.log

@@ -295,37 +295,37 @@ theorem chosen_authorizedP (a : PreparedComparator l ctrl) (hp : PoolsApart l ct
 /-- **Lemma 13 target.** The comparator whose every product and CT site is the policy middle on
 the fixed pools is authorized under the comparator's scope with the pools granted clean. -/
 theorem chosen_authorized_policy (a : PreparedComparator l ctrl)
-    (P : ShorLoweringPolicy) (pl : PolicyPools) (hp : PoolsApart l ctrl pl) (M : Nat) :
+    (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (pl : PolicyPools) (hp : PoolsApart l ctrl pl) (M : Nat) :
     QuantumAuthorizedP (a.scopeWithPools hp).authority
-      (streamedComparator (policyMiddle P pl) l M) := by
+      (streamedComparator (policyMiddle L pl) l M) := by
   rw [streamedComparator_eq_chosen]
   exact a.chosen_authorizedP hp _ M (TransferChoices.uniform_authorizedP
-    (policyMiddle_authorizedP P pl (a.pools_granted hp) (a.mutable_data_pools hp)))
+    (policyMiddle_authorizedP L F pl (a.pools_granted hp) (a.mutable_data_pools hp)))
 
 /-- The two-slot comparator (`streamedComparatorG`, the provider cores' Step 4) with the policy
 middle at every product site, for any three accumulator/low-word transforms that are themselves
 authorized under the same scope. -/
 theorem chosenG_authorized_policy (a : PreparedComparator l ctrl)
-    (P : ShorLoweringPolicy) (pl : PolicyPools) (hp : PoolsApart l ctrl pl) (M : Nat)
+    (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (pl : PolicyPools) (hp : PoolsApart l ctrl pl) (M : Nat)
     {Fz Fa F1 : LowGate}
     (hz : QuantumAuthorizedP (a.scopeWithPools hp).authority Fz)
     (ha : QuantumAuthorizedP (a.scopeWithPools hp).authority Fa)
     (h1 : QuantumAuthorizedP (a.scopeWithPools hp).authority F1) :
     QuantumAuthorizedP (a.scopeWithPools hp).authority
-      (streamedComparatorG (policyMiddle P pl) l M Fz Fa F1) := by
+      (streamedComparatorG (policyMiddle L pl) l M Fz Fa F1) := by
   have hL : l.lowWork.qubits ⊆ mutable l := by intro q hq; simp [mutable,hq]
   have hH : l.highWork.qubits ⊆ mutable l := by intro q hq; simp [mutable,hq]
   have hA : l.accum.qubits ⊆ mutable l := by
     intro q hq
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ hq))
-  have hpm := policyMiddle_authorizedP P pl (a.pools_granted hp) (a.mutable_data_pools hp)
+  have hpm := policyMiddle_authorizedP L F pl (a.pools_granted hp) (a.mutable_data_pools hp)
   have hm := a.maskedCopy_authorizedP hp
   have hx := hpm l.lowWork l.accum (2 * (-(M:ℤ) : ℚ) / (ASize l.lowWork * ASize l.accum))
     l.low_accum hL hA
   have hy := hpm l.lowWork l.accum (-2 / (ASize l.lowWork * ASize l.accum)) l.low_accum hL hA
   have hw := hpm l.highWork l.accum (2 * (-(M:ℤ) : ℚ) / ASize l.accum) l.high_accum hH hA
   have hb : QuantumAuthorizedP (a.scopeWithPools hp).authority
-      (streamBodyG (policyMiddle P pl) l M Fz Fa F1) := by
+      (streamBodyG (policyMiddle L pl) l M Fz Fa F1) := by
     unfold streamBodyG splitTransferWithHighG splitTransferG splitTransferRegionG fourierMulG
       splitActions
     split
@@ -339,12 +339,12 @@ end PreparedComparator
 /-- **σ2 on the core.** Under `FullControlIsolated` and `CorePools` (the premises of every policy
 core theorem), the core's Step 4 policy comparator is authorized with the pools granted clean. -/
 theorem core_chosen_authorized_policy (ctx : ArithmeticContext) (iso : FullControlIsolated ctx)
-    (P : ShorLoweringPolicy) {pl : PolicyPools} (hpl : CorePools ctx pl) :
+    (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {pl : PolicyPools} (hpl : CorePools ctx pl) :
     QuantumAuthorizedP
       ((core_preparedComparator ctx iso).scopeWithPools
         (PreparedComparator.poolsApart_of_corePools hpl)).authority
-      (streamedComparator (policyMiddle P pl) (coreLayout ctx) (oddPart ctx)) :=
-  (core_preparedComparator ctx iso).chosen_authorized_policy P pl _ (oddPart ctx)
+      (streamedComparator (policyMiddle L pl) (coreLayout ctx) (oddPart ctx)) :=
+  (core_preparedComparator ctx iso).chosen_authorized_policy L F pl _ (oddPart ctx)
 
 #print axioms PreparedComparator.poolsApart_of_corePools
 #print axioms PreparedComparator.admissionWithPools

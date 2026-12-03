@@ -5,23 +5,24 @@ open Shor
 
 private def P : ShorLoweringPolicy := { bands := [], sorted := by simp }
 private theorem hP : P.Admissible := by simp [ShorLoweringPolicy.Admissible, P]
+private abbrev L : PhaseProductLowerer := PhaseProductLowerer.ofPolicy P
 private def r3 : Reg := ⟨[7,2,11], by decide⟩
 private def r5 : Reg := ⟨[7,2,11,5,9], by decide⟩
 private def pool : Reg := ⟨[13,17], by decide⟩
 private def e3 := ExtReg.withReserve r3 pool (by simp [Shor.Disjoint, r3, pool])
 private def e5 := ExtReg.withReserve r5 pool (by simp [Shor.Disjoint, r5, pool])
 private def eShort := ExtReg.withReserve r3 (Reg.singleton 13) (by simp [Shor.Disjoint, r3, Reg.singleton])
-private theorem hs3 : TableReserveOK P 2 e3 := ⟨by decide +kernel⟩
-private theorem hs5 : TableReserveOK P 2 e5 := ⟨by decide +kernel⟩
+private theorem hs3 : TableReserveOK L 2 e3 := ⟨by decide +kernel⟩
+private theorem hs5 : TableReserveOK L 2 e5 := ⟨by decide +kernel⟩
 private def g3 := tableMiddle hs3.explicitWorkspace (by decide +kernel)
 private def g5 := tableMiddle hs5.explicitWorkspace (by decide +kernel)
 
-example : ¬ TableReserveOK P 2 eShort := fun h => (by decide +kernel : ¬
-    (tableWorkspaceNeed P 2 eShort.width).1 + (tableWorkspaceNeed P 2 eShort.width).2 ≤ eShort.capacity)
+example : ¬ TableReserveOK L 2 eShort := fun h => (by decide +kernel : ¬
+    (tableWorkspaceNeed L 2 eShort.width).1 + (tableWorkspaceNeed L 2 eShort.width).2 ≤ eShort.capacity)
     h.reserve_large_enough
 
-example : tableReserve P 2 e3 = [13,17] ∧ tableWorkspaceNeed P 2 3 = (1,1) ∧
-    tableWorkspaceNeed P 2 0 = (0,0) ∧ tableWorkspaceNeed P 2 1 = (0,0) := by decide +kernel
+example : tableReserve L 2 e3 = [13,17] ∧ tableWorkspaceNeed L 2 3 = (1,1) ∧
+    tableWorkspaceNeed L 2 0 = (0,0) ∧ tableWorkspaceNeed L 2 1 = (0,0) := by decide +kernel
 example : (highReg (leftReg r3) 2).qubits = [7] ∧ (highReg (rightReg r3) 2).qubits = [2,11] ∧
     tableAngle r3 2 = 1/4 ∧ retainedTurns 1 2 2 2 1 3 = 3/8 := by decide +kernel
 example : let ws := tableWorkspace hs3.explicitWorkspace (by decide +kernel)
@@ -40,14 +41,14 @@ example : (highReg (leftReg r5) 2).qubits = [7,2] ∧ (highReg (rightReg r5) 2).
     tableAngle r5 2 = 1/8 ∧ retainedTurns 2 3 2 2 3 4 = 3/8 ∧
     retainedTurns 2 3 2 2 3 5 = 3/8 ∧ 11 ∉ g5.usedQubits := by decide +kernel
 
-example {ψ : Model.State} (h : ψ ∈ cleanReserveCode Model.qs (tableReserve P 2 e5)) :
+example {ψ : Model.State} (h : ψ ∈ cleanReserveCode Model.qs (tableReserve L 2 e5)) :
     evalLowCLM g5 ψ = evalLowCLM (phaseProgram (leadingPairs r5 2)) ψ :=
   tableMiddle_agrees hP hs5.explicitWorkspace _ h
 
-private def whole3 := tableCT P 2 e3.active (qftXWorkOf (tableWorkspaceNeed P 2) e3)
-  (qftZWorkOf (tableWorkspaceNeed P 2) e3)
-private def whole5 := tableCT P 2 e5.active (qftXWorkOf (tableWorkspaceNeed P 2) e5)
-  (qftZWorkOf (tableWorkspaceNeed P 2) e5)
+private def whole3 := tableCT L 2 e3.active (qftXWorkOf (tableWorkspaceNeed L 2) e3)
+  (qftZWorkOf (tableWorkspaceNeed L 2) e3)
+private def whole5 := tableCT L 2 e5.active (qftXWorkOf (tableWorkspaceNeed L 2) e5)
+  (qftZWorkOf (tableWorkspaceNeed L 2) e5)
 
 example : whole3.usedQubits = ([7,2,11,13,17] : List ℕ).toFinset ∧
     LowGate.resources P.resourceModel whole3 = { h := 3, cnot := 20, rz := 30 } ∧
@@ -61,12 +62,12 @@ example : whole5.usedQubits = ([7,2,11,5,9,13,17] : List ℕ).toFinset ∧
 example : ([(1/16:Angle),-1/16,1/8,-1/8,1/4,-1/4,1/2,-1/2,1,-1].map (phaseHistogram whole5).count) =
     [2,1,6,3,11,10,8,16,8,4] := by decide +kernel
 
-example (ψ : Model.State) (hψ : ψ ∈ cleanReserveCode Model.qs (tableReserve P 2 e5)) :
+example (ψ : Model.State) (hψ : ψ ∈ cleanReserveCode Model.qs (tableReserve L 2 e5)) :
     evalLowCLM whole5.adj ψ = evalLowCLM (lowerPlan (leadingPlan r5 2)).adj ψ :=
   tableCT_adj_agrees hP hs5.explicitWorkspace ψ hψ
-example (ψ : Model.State) (hψ : ψ ∈ cleanReserveCode Model.qs (tableReserve P 2 e5)) :
-    evalLowCLM whole5.adj ψ ∈ cleanReserveCode Model.qs (tableReserve P 2 e5) :=
-  (tableCTProvider P hP 2 e5 hs5).provider.inverse_preserves_ready ψ hψ
+example (ψ : Model.State) (hψ : ψ ∈ cleanReserveCode Model.qs (tableReserve L 2 e5)) :
+    evalLowCLM whole5.adj ψ ∈ cleanReserveCode Model.qs (tableReserve L 2 e5) :=
+  (tableCTProvider L hP 2 e5 hs5).provider.inverse_preserves_ready ψ hψ
 
 #print axioms read_zero_iff
 #print axioms highReg

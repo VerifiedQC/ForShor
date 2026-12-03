@@ -17,8 +17,9 @@ private def P : ShorLoweringPolicy := { bands := [], sorted := by simp }
 private def r : Reg := ⟨[7,2,11], by decide⟩
 private def e := ExtReg.withReserve r ⟨[13,17], by decide⟩ (by simp [Shor.Disjoint, r])
 private theorem he : Policy.QFTReserveOK P e := ⟨by decide +kernel⟩
-private def table (t : ℕ) := tableCT P t e.active (qftXWorkOf (tableWorkspaceNeed P t) e)
-  (qftZWorkOf (tableWorkspaceNeed P t) e)
+private def table (t : ℕ) := tableCT (PhaseProductLowerer.ofPolicy P) t e.active
+  (qftXWorkOf (tableWorkspaceNeed (PhaseProductLowerer.ofPolicy P) t) e)
+  (qftZWorkOf (tableWorkspaceNeed (PhaseProductLowerer.ofPolicy P) t) e)
 
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
@@ -69,9 +70,9 @@ private def large : ExtReg :=
 
 private theorem hlarge : Policy.QFTReserveOK recursiveP large := ⟨by decide +kernel⟩
 
-private def recTable := tableCT recursiveP 4 large.active
-  (qftXWorkOf (tableWorkspaceNeed recursiveP 4) large)
-  (qftZWorkOf (tableWorkspaceNeed recursiveP 4) large)
+private def recTable := tableCT (PhaseProductLowerer.ofPolicy recursiveP) 4 large.active
+  (qftXWorkOf (tableWorkspaceNeed (PhaseProductLowerer.ofPolicy recursiveP) 4) large)
+  (qftZWorkOf (tableWorkspaceNeed (PhaseProductLowerer.ofPolicy recursiveP) 4) large)
 
 private def recPrice : GateResources :=
   { h := 7, x := 34, cnot := 254, toffoli := 40, rz := 225, cleanAnc := 1 }

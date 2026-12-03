@@ -22,7 +22,7 @@ import Hybrid.Admission
 
 `SiteProvider.coreFor S ctx s` is the hybrid core assembled from the slots (the two-slot
 constructions of `Hybrid/TwoSlot.lean`). Today's policy core is the instance
-every transform slot `scaledCT pm a`, both product slots `pm = policyMiddle P pl`, and
+every transform slot `scaledCT pm a`, both product slots `pm = policyMiddle Lw pl`, and
 roots R1, R2 and R5 the policy roots (`integration/ProviderInstances.lean`, by `rfl`).
 
 This file also has the slot-level glue every core theorem uses, proved once:
@@ -243,8 +243,8 @@ theorem adj_preserves (h : RootLaw K root ctrl φ x z) {Q : Model.ModelBasis →
 end RootLaw
 
 /-- A policy root satisfies the root law on the pool code. -/
-theorem PolicyRoot.rootLaw {P : ShorLoweringPolicy} (hP : P.Admissible) {x z : Reg}
-    {ctrl : Option ℕ} {φ : Angle} {pl : PolicyPools} (r : PolicyRoot P x z ctrl φ pl) :
+theorem PolicyRoot.rootLaw {Lw : PhaseProductLowerer} (hP : Lw.policy.Admissible) {x z : Reg}
+    {ctrl : Option ℕ} {φ : Angle} {pl : PolicyPools} (r : PolicyRoot Lw x z ctrl φ pl) :
     RootLaw pl.code r.circuit ctrl φ x z :=
   fun _ hb => r.ket hP hb
 

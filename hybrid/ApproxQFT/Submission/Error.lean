@@ -4,9 +4,9 @@ namespace ArithmeticAQFT.Submission
 open Shor
 
 theorem core_total_error_1600 {η : ℝ} (cfg : ModMulConfig η) (A : ArithmeticPolicy)
-    (hp : A.compiler.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hp : A.compiler.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
     (fits : ∀ s, (A.choice (siteRole s)).Fits A.compiler (siteRegister (configContext cfg) s))
-    (hw : Policy.GateWorkspaceOK A.compiler (configContext cfg).coreGate) {ψ}
+    (hw : A.compiler.GateWorkspaceOK (configContext cfg).coreGate) {ψ}
     (h : ψ ∈ coreInputCode (configContext cfg)) :
     ‖Model.evalLG (buildCore A (configContext cfg) hw) ψ - Model.evalG cfg.idealGate ψ‖ ≤
         ((coreQFTBudget A (configContext cfg) : ℝ) + stepErr 1600 η) * ‖ψ‖ := by

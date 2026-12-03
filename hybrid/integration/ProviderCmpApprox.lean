@@ -28,7 +28,7 @@ The site provider (`SiteProvider`) left the comparator stages as `GateErrorOn` h
   `ε3 = 4 εW + 2 εD`, `ε4 = 4 εA + 2·0 + 2 εL` (the scaled `a = −M` member `cmpScaled` is kept exact
   by `withCmp`).
 * `SiteProvider.stage3_leadingCmp_error`, `SiteProvider.stage4_leadingCmp_error`: the members
-  replaced by the leading-bit transforms `approxCTWith (policyMiddle P pl) t` (retained terms the
+  replaced by the leading-bit transforms `approxCTWith (policyMiddle L pl) t` (retained terms the
   policy's products), for any exact provider whose comparator members are the policy transforms
   (`PolicyCmp`: the policy and the balanced providers). Premises: `CoreSitesFit` and
   `CmpApproxSitesFit`.
@@ -41,7 +41,7 @@ No code mismatch arises: those theorems are stated on `retainedCode pl.code`, th
 
 ## The approximate-comparator core through the provider
 
-* `approxCmpCoreWith_eq_provider`: `approxCmpCoreWith … = ((policyProvider P pl r).withQFT (approxCTWith pm
+* `approxCmpCoreWith_eq_provider`: `approxCmpCoreWith … = ((policyProvider L pl r).withQFT (approxCTWith pm
   t1) (approxCTWith pm t2) (approxCTWith pm t5) |>.withCmp (approxCTWith pm tW) … (approxCTWith pm
   tL)).core …` (the only non-`rfl` step: `Step3.wide s = wideOf ctx`).
 * `approxCmpCoreWith_error_exact'`: `approxCmpCoreWith_error_exact`, same statement and premises,
@@ -49,7 +49,7 @@ No code mismatch arises: those theorems are stated on `retainedCode pl.code`, th
 
 ## The fully stacked instance
 
-`cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL`: the balanced-aware core, ApproxQFT's lowered
+`cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL`: the balanced-aware core, ApproxQFT's lowered
 leading-bit transform in the `work` family (ApproxQFT's leading-bit QFT is an allowed
 `work`/`data` QFT choice; the policy still dictates every phase product outside it), the hybrid's
 approximate CT in the `data` family, and the four approximable comparator members leading-bit with
@@ -59,9 +59,9 @@ the policy's products (`a = −M` exact).
   ctBound w t5 + cmpAllowance ctx tW tD tA tL)` (work + data + comparator families).
 * `cmpStackedLowCore` (`_gate`, `_err`): the same core as a `LowCore` (`lowRounds_dist_of_specs` consumes it unchanged).
 * `cmpStackedCore_peak`: the provider's generic peak, `|hybridBase| + (cmpStackedTerms …).total`, with
-  comparator-member walk terms `approxQftPeak P t` at each member's width (`cmpStacked_walks`).
+  comparator-member walk terms `approxQftPeak L t` at each member's width (`cmpStacked_walks`).
 
-## 2048 values (`standardPolicy2`, odd `N`, `d = 2048`)
+## 2048 values (`standardLowerer`, odd `N`, `d = 2048`)
 
 * `cmpApproxSitesFit_standard_iff` (lemma-14-style width reduction `cmpApproxSitesFit_iff_widthFit`):
   `CmpApproxSitesFit` at cutoffs `85` (`w = 2347`) needs pools `(1335, 1334)`, at `38` (`w = 2153`)
@@ -279,40 +279,40 @@ end Stages
 /-! ### Leading-bit members with the policy's products -/
 
 /-- The four approximable comparator members of `S` are the policy's exact transforms. -/
-def PolicyCmp (S : SiteProvider) (P : ShorLoweringPolicy) (pl : PolicyPools) : Prop :=
-  S.cmpWide = scaledCT (policyMiddle P pl) 1 ∧ S.cmpCarry = scaledCT (policyMiddle P pl) 1 ∧
-    S.cmpAccum = scaledCT (policyMiddle P pl) 1 ∧ S.cmpLow = scaledCT (policyMiddle P pl) 1
+def PolicyCmp (S : SiteProvider) (L : PhaseProductLowerer) (pl : PolicyPools) : Prop :=
+  S.cmpWide = scaledCT (policyMiddle L pl) 1 ∧ S.cmpCarry = scaledCT (policyMiddle L pl) 1 ∧
+    S.cmpAccum = scaledCT (policyMiddle L pl) 1 ∧ S.cmpLow = scaledCT (policyMiddle L pl) 1
 
-theorem PolicyCmp.withQFT {S : SiteProvider} {P : ShorLoweringPolicy} {pl : PolicyPools}
-    (h : S.PolicyCmp P pl) (q1 q2 q5 : QFTSlot) : (S.withQFT q1 q2 q5).PolicyCmp P pl := h
+theorem PolicyCmp.withQFT {S : SiteProvider} {L : PhaseProductLowerer} {pl : PolicyPools}
+    (h : S.PolicyCmp L pl) (q1 q2 q5 : QFTSlot) : (S.withQFT q1 q2 q5).PolicyCmp L pl := h
 
 end SiteProvider
 
-theorem policyProvider_policyCmp (P : ShorLoweringPolicy) (pl : PolicyPools) {ctx : ArithmeticContext}
-    (r : PolicyPhases P ctx pl) : (policyProvider P pl r).PolicyCmp P pl :=
+theorem policyProvider_policyCmp (L : PhaseProductLowerer) (pl : PolicyPools) {ctx : ArithmeticContext}
+    (r : PolicyPhases L ctx pl) : (policyProvider L pl r).PolicyCmp L pl :=
   ⟨rfl, rfl, rfl, rfl⟩
 
-theorem balancedProvider_policyCmp (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools)
-    {ctx : ArithmeticContext} (r : PolicyPhases P ctx pl) :
-    (balancedProvider P R pl r).PolicyCmp P pl :=
+theorem balancedProvider_policyCmp (L : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools)
+    {ctx : ArithmeticContext} (r : PolicyPhases L ctx pl) :
+    (balancedProvider L R pl r).PolicyCmp L pl :=
   ⟨rfl, rfl, rfl, rfl⟩
 
 namespace CmpApproxSitesFit
 
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools} {tW tD tA tL : ℕ}
-  (h : CmpApproxSitesFit P ctx pl tW tD tA tL)
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools} {tW tD tA tL : ℕ}
+  (h : CmpApproxSitesFit L ctx pl tW tD tA tL)
 include h
 
-theorem wide : ∀ p ∈ approxSplits tW (wideOf ctx), PoolFit P pl p.1 p.2 :=
+theorem wide : ∀ p ∈ approxSplits tW (wideOf ctx), PoolFit L pl p.1 p.2 :=
   fun p hp => h p (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hp)))
 
-theorem carry : ∀ p ∈ approxSplits tD (dataCarry ctx), PoolFit P pl p.1 p.2 :=
+theorem carry : ∀ p ∈ approxSplits tD (dataCarry ctx), PoolFit L pl p.1 p.2 :=
   fun p hp => h p (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ hp)))
 
-theorem accum : ∀ p ∈ approxSplits tA (coreLayout ctx).accum, PoolFit P pl p.1 p.2 :=
+theorem accum : ∀ p ∈ approxSplits tA (coreLayout ctx).accum, PoolFit L pl p.1 p.2 :=
   fun p hp => h p (List.mem_append_left _ (List.mem_append_right _ hp))
 
-theorem low : ∀ p ∈ approxSplits tL (coreLayout ctx).lowWork, PoolFit P pl p.1 p.2 :=
+theorem low : ∀ p ∈ approxSplits tL (coreLayout ctx).lowWork, PoolFit L pl p.1 p.2 :=
   fun p hp => h p (List.mem_append_right _ hp)
 
 end CmpApproxSitesFit
@@ -325,48 +325,48 @@ private theorem disjoint_of_off' {pl : PolicyPools} {r : Reg}
 namespace SiteProvider
 
 section Leading
-variable {P : ShorLoweringPolicy} {S : SiteProvider} {ctx : ArithmeticContext} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {S : SiteProvider} {ctx : ArithmeticContext} {pl : PolicyPools}
 
 /-- **`ε3` for leading-bit members** (cutoffs `tW`, `tD`, retained terms the policy's products):
 `4 ctBound (d+2) tW + 2 ctBound (d+1) tD`. -/
-theorem stage3_leadingCmp_error (hP : P.Admissible) (hS : S.Exact ctx pl) (hc : S.PolicyCmp P pl)
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) {tW tD tA tL : ℕ}
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL)
+theorem stage3_leadingCmp_error (hP : L.policy.Admissible) (hS : S.Exact ctx pl) (hc : S.PolicyCmp L pl)
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) {tW tD tA tL : ℕ}
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL)
     (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag)
     (hN : ctx.N < ASize (dataCarry ctx)) :
     GateErrorOn (retainedCode pl.code)
-      ((S.withCmp (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-        (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL)).stage3 ctx s)
+      ((S.withCmp (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+        (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL)).stage3 ctx s)
       (S.stage3 ctx s)
       (4 * ctBound (regSize (wideOf ctx)) tW + 2 * ctBound (regSize (dataCarry ctx)) tD) := by
   obtain ⟨cW, cD, -, -⟩ := hc
   refine stage3_withCmp_error hS hpl s hN _ _ ?_ ?_
   · rw [cW]
-    exact approxCTWith_error_on P hP pl tW _ (disjoint_of_off' hpl.not_wideOf) hcfit.wide
+    exact approxCTWith_error_on L hP pl tW _ (disjoint_of_off' hpl.not_wideOf) hcfit.wide
       hfit.ct_wide
   · rw [cD]
-    exact approxCTWith_error_on P hP pl tD _ (disjoint_of_off' hpl.not_dataCarry) hcfit.carry
+    exact approxCTWith_error_on L hP pl tD _ (disjoint_of_off' hpl.not_dataCarry) hcfit.carry
       hfit.ct_carry
 
 /-- **`ε4` for leading-bit members** (cutoffs `tA`, `tL`; `a = −M` exact):
 `4 ctBound (d+1) tA + 2·0 + 2 ctBound (w−v) tL`. -/
-theorem stage4_leadingCmp_error (hP : P.Admissible) (hS : S.Exact ctx pl) (hc : S.PolicyCmp P pl)
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) {tW tD tA tL : ℕ}
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL)
+theorem stage4_leadingCmp_error (hP : L.policy.Admissible) (hS : S.Exact ctx pl) (hc : S.PolicyCmp L pl)
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) {tW tD tA tL : ℕ}
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL)
     (ad : StreamAdmission (coreLayout ctx) ctx.N (oddPart ctx)) :
     GateErrorOn (retainedCode pl.code)
-      ((S.withCmp (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-        (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL)).stage4 ctx)
+      ((S.withCmp (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+        (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL)).stage4 ctx)
       (S.stage4 ctx)
       (4 * ctBound (regSize (coreLayout ctx).accum) tA + 2 * 0 +
         2 * ctBound (regSize (coreLayout ctx).lowWork) tL) := by
   obtain ⟨-, -, cA, cL⟩ := hc
   refine stage4_withCmp_error hS hpl ad _ _ ?_ ?_
   · rw [cA]
-    exact approxCTWith_error_on P hP pl tA _ (disjoint_of_off' hpl.not_accum) hcfit.accum
+    exact approxCTWith_error_on L hP pl tA _ (disjoint_of_off' hpl.not_accum) hcfit.accum
       hfit.ct_accum
   · rw [cL]
-    exact approxCTWith_error_on P hP pl tL _ (disjoint_of_off' hpl.not_lowWork) hcfit.low
+    exact approxCTWith_error_on L hP pl tL _ (disjoint_of_off' hpl.not_lowWork) hcfit.low
       hfit.ct_low
 
 end Leading
@@ -376,145 +376,145 @@ end SiteProvider
 /-! ## The policy provider: the stage errors literally from the comparator approximation's theorems -/
 
 section PolicyL3
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
 
-theorem approxStep3With_eq_stage3 (P : ShorLoweringPolicy) (pl : PolicyPools)
+theorem approxStep3With_eq_stage3 (L : PhaseProductLowerer) (pl : PolicyPools)
     (ctx : ArithmeticContext) (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag)
-    (r : PolicyPhases P ctx pl) (tW tD : ℕ) (fz f1 : QFTSlot) :
-    approxStep3With ctx s (policyMiddle P pl) tW tD =
-      ((policyProvider P pl r).withCmp (approxCTWith (policyMiddle P pl) tW)
-        (approxCTWith (policyMiddle P pl) tD) fz f1).stage3 ctx s := by
-  change _ = Step3.step3G (policyMiddle P pl) s ctx.N
-    (approxCTWith (policyMiddle P pl) tW (Step3.wide s)) (approxCTWith (policyMiddle P pl) tD (dataCarry ctx))
+    (r : PolicyPhases L ctx pl) (tW tD : ℕ) (fz f1 : QFTSlot) :
+    approxStep3With ctx s (policyMiddle L pl) tW tD =
+      ((policyProvider L pl r).withCmp (approxCTWith (policyMiddle L pl) tW)
+        (approxCTWith (policyMiddle L pl) tD) fz f1).stage3 ctx s := by
+  change _ = Step3.step3G (policyMiddle L pl) s ctx.N
+    (approxCTWith (policyMiddle L pl) tW (Step3.wide s)) (approxCTWith (policyMiddle L pl) tD (dataCarry ctx))
   rw [wide_eq_wideOf ctx s]
   rfl
 
-theorem approxStep4With_eq_stage4 (P : ShorLoweringPolicy) (pl : PolicyPools)
-    (ctx : ArithmeticContext) (r : PolicyPhases P ctx pl) (tA tL : ℕ) (fw fd : QFTSlot) :
-    approxStep4With ctx (policyMiddle P pl) tA tL =
-      ((policyProvider P pl r).withCmp fw fd (approxCTWith (policyMiddle P pl) tA)
-        (approxCTWith (policyMiddle P pl) tL)).stage4 ctx := rfl
+theorem approxStep4With_eq_stage4 (L : PhaseProductLowerer) (pl : PolicyPools)
+    (ctx : ArithmeticContext) (r : PolicyPhases L ctx pl) (tA tL : ℕ) (fw fd : QFTSlot) :
+    approxStep4With ctx (policyMiddle L pl) tA tL =
+      ((policyProvider L pl r).withCmp fw fd (approxCTWith (policyMiddle L pl) tA)
+        (approxCTWith (policyMiddle L pl) tL)).stage4 ctx := rfl
 
-private theorem approxStep3With_fitMiddle {tW tD tA tL : ℕ} (hfit : CoreSitesFit P ctx pl)
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL)
+private theorem approxStep3With_fitMiddle {tW tD tA tL : ℕ} (hfit : CoreSitesFit L ctx pl)
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL)
     (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) :
-    approxStep3With ctx s (policyMiddle P pl) tW tD =
-      approxStep3With ctx s (fitMiddle P pl coreFallback) tW tD :=
+    approxStep3With ctx s (policyMiddle L pl) tW tD =
+      approxStep3With ctx s (fitMiddle L pl coreFallback) tW tD :=
   approxStep3With_callsOnly ctx s tW tD _ _ fun p hp θ => by
-    have hf : PoolFit P pl p.1 p.2 := by
-      have hC : p ∈ cmpApproxSites ctx tW tD tA tL → PoolFit P pl p.1 p.2 := hcfit p
-      have hE : p ∈ coreSites ctx → PoolFit P pl p.1 p.2 := hfit p
+    have hf : PoolFit L pl p.1 p.2 := by
+      have hC : p ∈ cmpApproxSites ctx tW tD tA tL → PoolFit L pl p.1 p.2 := hcfit p
+      have hE : p ∈ coreSites ctx → PoolFit L pl p.1 p.2 := hfit p
       simp only [cmpApproxSites, coreSites, coreCalls, rootSites, step3Sites, translationSites,
         streamSites, List.mem_append, List.mem_cons] at hC hE
       simp only [approxStep3Sites, List.mem_append, List.mem_singleton] at hp
       tauto
-    rw [policyMiddle_of_fit P pl hf, fitMiddle_of_fit P pl _ hf]
+    rw [policyMiddle_of_fit L pl hf, fitMiddle_of_fit L pl _ hf]
 
-private theorem step3_fitMiddle (hfit : CoreSitesFit P ctx pl)
+private theorem step3_fitMiddle (hfit : CoreSitesFit L ctx pl)
     (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) :
-    Step3.step3 (policyMiddle P pl) s ctx.N = Step3.step3 (fitMiddle P pl coreFallback) s ctx.N := by
+    Step3.step3 (policyMiddle L pl) s ctx.N = Step3.step3 (fitMiddle L pl coreFallback) s ctx.N := by
   have h := step3_callsOnly s ctx.N
   rw [wide_eq_wideOf ctx s] at h
   exact h _ _ fun p hp θ => by
-    have hf : PoolFit P pl p.1 p.2 := by
-      have hE : p ∈ coreSites ctx → PoolFit P pl p.1 p.2 := hfit p
+    have hf : PoolFit L pl p.1 p.2 := by
+      have hE : p ∈ coreSites ctx → PoolFit L pl p.1 p.2 := hfit p
       simp only [coreSites, coreCalls, List.mem_append] at hE
       tauto
-    rw [policyMiddle_of_fit P pl hf, fitMiddle_of_fit P pl _ hf]
+    rw [policyMiddle_of_fit L pl hf, fitMiddle_of_fit L pl _ hf]
 
-private theorem streamedComparator_fitMiddle (hfit : CoreSitesFit P ctx pl) :
-    streamedComparator (policyMiddle P pl) (coreLayout ctx) (oddPart ctx) =
-      streamedComparator (fitMiddle P pl coreFallback) (coreLayout ctx) (oddPart ctx) :=
+private theorem streamedComparator_fitMiddle (hfit : CoreSitesFit L ctx pl) :
+    streamedComparator (policyMiddle L pl) (coreLayout ctx) (oddPart ctx) =
+      streamedComparator (fitMiddle L pl coreFallback) (coreLayout ctx) (oddPart ctx) :=
   streamedComparator_callsOnly (coreLayout ctx) (oddPart ctx) _ _ fun p hp θ => by
-    have hf : PoolFit P pl p.1 p.2 := by
-      have hE : p ∈ coreSites ctx → PoolFit P pl p.1 p.2 := hfit p
+    have hf : PoolFit L pl p.1 p.2 := by
+      have hE : p ∈ coreSites ctx → PoolFit L pl p.1 p.2 := hfit p
       simp only [coreSites, coreCalls, List.mem_append] at hE
       tauto
-    rw [policyMiddle_of_fit P pl hf, fitMiddle_of_fit P pl _ hf]
+    rw [policyMiddle_of_fit L pl hf, fitMiddle_of_fit L pl _ hf]
 
 variable {η : ℝ} (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
 
 /-- **`ε3` of the policy provider from `approxStep3With_error_on`** (hence
 `ComparatorApprox.step3With_error`): the same bound as `stage3_leadingCmp_error`. -/
-theorem policyStage3_error_L3 (hP : P.Admissible) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {tW tD tA tL : ℕ} (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) :
+theorem policyStage3_error_L3 (hP : L.policy.Admissible) (pl : PolicyPools)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    {tW tD tA tL : ℕ} (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) :
     GateErrorOn (retainedCode pl.code)
-      (((policyProvider P pl r).withCmp (approxCTWith (policyMiddle P pl) tW)
-        (approxCTWith (policyMiddle P pl) tD) (approxCTWith (policyMiddle P pl) tA)
-        (approxCTWith (policyMiddle P pl) tL)).stage3 (configContext cfg) (coreStep3Layout cfg profile))
-      ((policyProvider P pl r).stage3 (configContext cfg) (coreStep3Layout cfg profile))
+      (((policyProvider L pl r).withCmp (approxCTWith (policyMiddle L pl) tW)
+        (approxCTWith (policyMiddle L pl) tD) (approxCTWith (policyMiddle L pl) tA)
+        (approxCTWith (policyMiddle L pl) tL)).stage3 (configContext cfg) (coreStep3Layout cfg profile))
+      ((policyProvider L pl r).stage3 (configContext cfg) (coreStep3Layout cfg profile))
       (4 * ctBound (regSize (wideOf (configContext cfg))) tW +
         2 * ctBound (regSize (dataCarry (configContext cfg))) tD) := by
   rw [← approxStep3With_eq_stage3]
-  change GateErrorOn _ _ (Step3.step3 (policyMiddle P pl) (coreStep3Layout cfg profile)
+  change GateErrorOn _ _ (Step3.step3 (policyMiddle L pl) (coreStep3Layout cfg profile)
     (configContext cfg).N) _
   rw [approxStep3With_fitMiddle hfit hcfit, step3_fitMiddle hfit]
   exact approxStep3With_error_on cfg profile pl hpl
-    (fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact) tW tD
+    (fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact) tW tD
 
 include profile in
 /-- **`ε4` of the policy provider from `approxStep4With_error_on`** (hence
 `ComparatorApprox.streamedComparatorWith_error`). -/
-theorem policyStage4_error_L3 (hP : P.Admissible) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {tW tD tA tL : ℕ} (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) :
+theorem policyStage4_error_L3 (hP : L.policy.Admissible) (pl : PolicyPools)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    {tW tD tA tL : ℕ} (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) :
     GateErrorOn (retainedCode pl.code)
-      (((policyProvider P pl r).withCmp (approxCTWith (policyMiddle P pl) tW)
-        (approxCTWith (policyMiddle P pl) tD) (approxCTWith (policyMiddle P pl) tA)
-        (approxCTWith (policyMiddle P pl) tL)).stage4 (configContext cfg))
-      ((policyProvider P pl r).stage4 (configContext cfg))
+      (((policyProvider L pl r).withCmp (approxCTWith (policyMiddle L pl) tW)
+        (approxCTWith (policyMiddle L pl) tD) (approxCTWith (policyMiddle L pl) tA)
+        (approxCTWith (policyMiddle L pl) tL)).stage4 (configContext cfg))
+      ((policyProvider L pl r).stage4 (configContext cfg))
       (4 * ctBound (regSize (coreLayout (configContext cfg)).accum) tA + 2 * 0 +
         2 * ctBound (regSize (coreLayout (configContext cfg)).lowWork) tL) := by
   rw [← approxStep4With_eq_stage4]
-  change GateErrorOn _ _ (streamedComparator (policyMiddle P pl) (coreLayout (configContext cfg))
+  change GateErrorOn _ _ (streamedComparator (policyMiddle L pl) (coreLayout (configContext cfg))
     (oddPart (configContext cfg))) _
   rw [approxStep4With_eq_fitMiddle hfit hcfit, streamedComparator_fitMiddle hfit]
   exact approxStep4With_error_on cfg profile pl hpl
-    (fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact) tA tL
+    (fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact) tA tL
 
 end PolicyL3
 
 /-! ## The approximate-comparator core through the provider -/
 
-theorem approxCmpCoreWithMid_eq_provider (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
+theorem approxCmpCoreWithMid_eq_provider (L : PhaseProductLowerer) (ctx : ArithmeticContext)
     (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (pl : PolicyPools)
-    (r : PolicyPhases P ctx pl) (t1 t2 t5 tW tD tA tL : ℕ) :
-    approxCmpCoreWithMid ctx s r (policyMiddle P pl) t1 t2 t5 tW tD tA tL =
-      (((policyProvider P pl r).withQFT (approxCTWith (policyMiddle P pl) t1)
-        (approxCTWith (policyMiddle P pl) t2) (approxCTWith (policyMiddle P pl) t5)).withCmp
-        (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-        (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL)).coreFor ctx s := by
+    (r : PolicyPhases L ctx pl) (t1 t2 t5 tW tD tA tL : ℕ) :
+    approxCmpCoreWithMid ctx s r (policyMiddle L pl) t1 t2 t5 tW tD tA tL =
+      (((policyProvider L pl r).withQFT (approxCTWith (policyMiddle L pl) t1)
+        (approxCTWith (policyMiddle L pl) t2) (approxCTWith (policyMiddle L pl) t5)).withCmp
+        (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+        (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL)).coreFor ctx s := by
   unfold approxCmpCoreWithMid
-  rw [approxStep3With_eq_stage3 P pl ctx s r tW tD (approxCTWith (policyMiddle P pl) tA)
-    (approxCTWith (policyMiddle P pl) tL)]
+  rw [approxStep3With_eq_stage3 L pl ctx s r tW tD (approxCTWith (policyMiddle L pl) tA)
+    (approxCTWith (policyMiddle L pl) tL)]
   rfl
 
 /-- **The approximate-comparator core is the stacked policy provider's core.** -/
-theorem approxCmpCoreWith_eq_provider (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem approxCmpCoreWith_eq_provider (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (t1 t2 t5 tW tD tA tL : ℕ) :
-    approxCmpCoreWith P cfg profile pl r t1 t2 t5 tW tD tA tL =
-      (((policyProvider P pl r).withQFT (approxCTWith (policyMiddle P pl) t1)
-        (approxCTWith (policyMiddle P pl) t2) (approxCTWith (policyMiddle P pl) t5)).withCmp
-        (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-        (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL)).core cfg profile :=
-  approxCmpCoreWithMid_eq_provider P _ _ pl r t1 t2 t5 tW tD tA tL
+    (r : PolicyPhases L (configContext cfg) pl) (t1 t2 t5 tW tD tA tL : ℕ) :
+    approxCmpCoreWith L cfg profile pl r t1 t2 t5 tW tD tA tL =
+      (((policyProvider L pl r).withQFT (approxCTWith (policyMiddle L pl) t1)
+        (approxCTWith (policyMiddle L pl) t2) (approxCTWith (policyMiddle L pl) t5)).withCmp
+        (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+        (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL)).core cfg profile :=
+  approxCmpCoreWithMid_eq_provider L _ _ pl r t1 t2 t5 tW tD tA tL
 
 /-- **`approxCmpCoreWith_error_exact` recovered through the provider**: same statement, same premises
 (`CorePools`, `CoreSitesFit`, `ApproxSitesFit`, `CmpApproxSitesFit`), from
 `SiteProvider.coreFor_error_stacked` with `ε3`, `ε4` from the comparator approximation's theorems (`policyStage3_error_L3`,
 `policyStage4_error_L3`). -/
-theorem approxCmpCoreWith_error_exact' {P : ShorLoweringPolicy} (hP : P.Admissible) {η : ℝ}
+theorem approxCmpCoreWith_error_exact' {L : PhaseProductLowerer} (hP : L.policy.Admissible) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {t1 t2 t5 tW tD tA tL : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) :
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    {t1 t2 t5 tW tD tA tL : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) :
     GateErrorOn (retainedCode pl.code)
-      (approxCmpCoreWith P cfg profile pl r t1 t2 t5 tW tD tA tL) (hybridCoreWith P cfg profile pl r)
+      (approxCmpCoreWith L cfg profile pl r t1 t2 t5 tW tD tA tL) (hybridCoreWith L cfg profile pl r)
       (ctBound (regSize (configContext cfg).work.active) t1 +
        2 * ctBound (regSize ((configContext cfg).data.grow 1).active) t2 +
        ctBound (regSize (configContext cfg).work.active) t5 +
@@ -544,50 +544,69 @@ theorem approxCmpCoreWith_error_exact' {P : ShorLoweringPolicy} (hP : P.Admissib
 
 /-- **Balanced core + ApproxQFT `work` + approximate-CT `data` + leading-bit comparator
 members** (`a = −M` exact). -/
-abbrev cmpStackedProvider (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools)
-    {ctx : ArithmeticContext} (r : PolicyPhases P ctx pl) (t1 t2 t5 tW tD tA tL : ℕ) :
+abbrev cmpStackedProvider (L : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools)
+    {ctx : ArithmeticContext} (r : PolicyPhases L ctx pl) (t1 t2 t5 tW tD tA tL : ℕ) :
     SiteProvider :=
-  (stackedProvider P R pl r t1 t2 t5).withCmp (approxCTWith (policyMiddle P pl) tW)
-    (approxCTWith (policyMiddle P pl) tD) (approxCTWith (policyMiddle P pl) tA)
-    (approxCTWith (policyMiddle P pl) tL)
+  (stackedProvider L R pl r t1 t2 t5).withCmp (approxCTWith (policyMiddle L pl) tW)
+    (approxCTWith (policyMiddle L pl) tD) (approxCTWith (policyMiddle L pl) tA)
+    (approxCTWith (policyMiddle L pl) tL)
 
-/-- Its terms: the stacked terms, and `approxQftPeak P t` at each approximate comparator member. -/
+/-- Its terms: the stacked terms, and `approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t` at each approximate comparator member. -/
 def cmpStackedTerms (P : ShorLoweringPolicy) (R : Balanced.Rule) (ctx : ArithmeticContext)
     (pl : PolicyPools) (t2 tW tD tA tL : ℕ) : CoreTerms :=
   { stackedTerms P R ctx pl t2 with
-    cmpWide := approxQftPeak P tW (regSize (wideOf ctx))
-    cmpCarry := approxQftPeak P tD (regSize (dataCarry ctx))
-    cmpAccum := approxQftPeak P tA (regSize (coreLayout ctx).accum)
-    cmpLow := approxQftPeak P tL (regSize (coreLayout ctx).lowWork) }
+    cmpWide := approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) tW (regSize (wideOf ctx))
+    cmpCarry := approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) tD (regSize (dataCarry ctx))
+    cmpAccum := approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) tA (regSize (coreLayout ctx).accum)
+    cmpLow := approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) tL (regSize (coreLayout ctx).lowWork) }
+
+/-- Its terms: the stacked terms, and `Rec.qftPeakOf (truncPeak F.peak.need t)` at each approximate comparator member. -/
+def cmpStackedTermsOf (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) (R : Balanced.Rule) (ctx : ArithmeticContext)
+    (pl : PolicyPools) (t2 tW tD tA tL : ℕ) : CoreTerms :=
+  { stackedTermsOf L F R ctx pl t2 with
+    cmpWide := Rec.qftPeakOf (truncPeak F.peak.need tW) (regSize (wideOf ctx))
+    cmpCarry := Rec.qftPeakOf (truncPeak F.peak.need tD) (regSize (dataCarry ctx))
+    cmpAccum := Rec.qftPeakOf (truncPeak F.peak.need tA) (regSize (coreLayout ctx).accum)
+    cmpLow := Rec.qftPeakOf (truncPeak F.peak.need tL) (regSize (coreLayout ctx).lowWork) }
+
+
+theorem cmpStackedTerms_eq_cmpStackedTermsOf (P : ShorLoweringPolicy) (R : Balanced.Rule)
+    (ctx : ArithmeticContext) (pl : PolicyPools) (t2 tW tD tA tL : ℕ) :
+    cmpStackedTerms P R ctx pl t2 tW tD tA tL =
+      cmpStackedTermsOf (PhaseProductLowerer.ofPolicy P) (PhaseProductLowerer.ofPolicyFacts P) R ctx
+        pl t2 tW tD tA tL := by
+  unfold cmpStackedTerms cmpStackedTermsOf
+  rw [stackedTerms_eq_stackedTermsOf]
+  rfl
 
 section CmpStacked
-variable {P : ShorLoweringPolicy} (R : Balanced.Rule) {ctx : ArithmeticContext} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} (R : Balanced.Rule) {ctx : ArithmeticContext} {pl : PolicyPools}
 
 /-- **Walks of the fully stacked provider**: the comparator members' terms are
-`approxQftPeak P t` at the member's width (`approxCTWith_fact`). -/
-theorem cmpStacked_walks (hP : P.Admissible) (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl)
+`approxQftPeak L t` at the member's width (`approxCTWith_fact`). -/
+theorem cmpStacked_walks (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl)
     {t1 t2 t5 tW tD tA tL : ℕ}
-    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry ctx), PoolFit P pl p.1 p.2)
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL) (r : PolicyPhases P ctx pl)
+    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry ctx), PoolFit L pl p.1 p.2)
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL) (r : PolicyPhases L ctx pl)
     (hw : 0 < ctx.work.width) :
-    (cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL).Walks ctx P.negation
-      (cmpStackedTerms P R ctx pl t2 tW tD tA tL) := by
-  have hs := stackedProvider_walks R hP hpl hfit (t1 := t1) (t5 := t5) hafit2 r hw
+    (cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL).Walks ctx L.policy.negation
+      (cmpStackedTermsOf L F R ctx pl t2 tW tD tA tL) := by
+  have hs := stackedProvider_walks R hP F hpl hfit (t1 := t1) (t5 := t5) hafit2 r hw
   have hpool := hybridBase_pools hpl
   exact
     { hs with
-      cmpWide := approxCTWith_fact hP pl hpool tW hcfit.wide (wideOf_sub_hybridBase hw)
-      cmpCarry := approxCTWith_fact hP pl hpool tD hcfit.carry dataCarry_sub_hybridBase
-      cmpAccum := approxCTWith_fact hP pl hpool tA hcfit.accum accum_sub_hybridBase
-      cmpLow := approxCTWith_fact hP pl hpool tL hcfit.low lowWork_sub_hybridBase }
+      cmpWide := approxCTWith_fact hP F pl hpool tW hcfit.wide (wideOf_sub_hybridBase hw)
+      cmpCarry := approxCTWith_fact hP F pl hpool tD hcfit.carry dataCarry_sub_hybridBase
+      cmpAccum := approxCTWith_fact hP F pl hpool tA hcfit.accum accum_sub_hybridBase
+      cmpLow := approxCTWith_fact hP F pl hpool tL hcfit.low lowWork_sub_hybridBase }
 
-theorem cmpStacked_foot (r : PolicyPhases P ctx pl) (t1 t2 t5 tW tD tA tL : ℕ) :
-    (cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL).Foot ctx pl.wires :=
-  { stackedProvider_foot R r t1 t2 t5 with
-    cmpWide := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) tW _ _ le_rfl
-    cmpCarry := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) tD _ _ le_rfl
-    cmpAccum := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) tA _ _ le_rfl
-    cmpLow := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) tL _ _ le_rfl }
+theorem cmpStacked_foot (F : PhaseProductLowerer.Facts L) (r : PolicyPhases L ctx pl) (t1 t2 t5 tW tD tA tL : ℕ) :
+    (cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL).Foot ctx pl.wires :=
+  { stackedProvider_foot R F r t1 t2 t5 with
+    cmpWide := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) tW _ _ le_rfl
+    cmpCarry := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) tD _ _ le_rfl
+    cmpAccum := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) tA _ _ le_rfl
+    cmpLow := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) tL _ _ le_rfl }
 
 end CmpStacked
 
@@ -598,15 +617,15 @@ family (`cmpAllowance`). Premises: those of `stackedCore_error` and `CmpApproxSi
 theorem cmpStackedCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
-        (P : ShorLoweringPolicy), P.Admissible → ∀ (R : Balanced.Rule) (pl : PolicyPools),
-        CorePools (configContext cfg) pl → CoreSitesFit P (configContext cfg) pl →
+        (L : PhaseProductLowerer), L.policy.Admissible → ∀ (R : Balanced.Rule) (pl : PolicyPools),
+        CorePools (configContext cfg) pl → CoreSitesFit L (configContext cfg) pl →
         ∀ (t1 t2 t5 tW tD tA tL : ℕ), (∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)),
-          PoolFit P pl p.1 p.2) →
-        CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL →
-        ∀ (r : PolicyPhases P (configContext cfg) pl),
+          PoolFit L pl p.1 p.2) →
+        CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL →
+        ∀ (r : PolicyPhases L (configContext cfg) pl),
         FullControlIsolated (configContext cfg) → P₀Capacity (configContext cfg) →
         ∀ (ψ : Model.State), ψ ∈ coreInputCode (configContext cfg) →
-        ‖evalLowCLM ((cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL).core cfg profile) ψ -
+        ‖evalLowCLM ((cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL).core cfg profile) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤
           (stepErr K η + ((ctBound (regSize (configContext cfg).work.active) t1 +
             2 * ctBound (regSize (dataCarry (configContext cfg))) t2 +
@@ -614,19 +633,19 @@ theorem cmpStackedCore_error :
             cmpAllowance (configContext cfg) tW tD tA tL : ℚ) : ℝ)) * ‖ψ‖ := by
   obtain ⟨K, hK, hmax, h⟩ := SiteProvider.core_error_stacked
   refine ⟨K, hK, hmax, ?_⟩
-  intro η cfg profile P hP R pl hpl hfit t1 t2 t5 tW tD tA tL hafit2 hcfit r iso hcap ψ hcode
+  intro η cfg profile L hP R pl hpl hfit t1 t2 t5 tW tD tA tL hafit2 hcfit r iso hcap ψ hcode
   have hdC : (dataCarry (configContext cfg)).qubits.Disjoint (pl.X.qubits ++ pl.Z.qubits) :=
     disjoint_of_off' hpl.not_dataCarry
   have hS := balancedProvider_exact R hP hpl hfit r (coreLayout_admitted cfg profile).odd
-  have hc := balancedProvider_policyCmp P R pl r
+  have hc := balancedProvider_policyCmp L R pl r
   have h3 := SiteProvider.stage3_leadingCmp_error hP hS hc hpl hfit hcfit
     (coreStep3Layout cfg profile) (coreStep3_fits cfg profile)
   have h4 := SiteProvider.stage4_leadingCmp_error hP hS hc hpl hfit hcfit
     (coreLayout_admitted cfg profile)
-  have hb := h η cfg profile pl hpl (balancedProvider P R pl r) hS iso hcap
-    (aqftSlot t1) (approxCTWith (policyMiddle P pl) t2) (aqftSlot t5)
-    (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-    (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL) _ _ _ _ _
+  have hb := h η cfg profile pl hpl (balancedProvider L R pl r) hS iso hcap
+    (aqftSlot t1) (approxCTWith (policyMiddle L pl) t2) (aqftSlot t5)
+    (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+    (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL) _ _ _ _ _
     (aqftSlot_qftErrorOn _ t1 _) (approxCTWith_qftErrorOn hP pl t2 _ hdC hafit2 hfit.ct_carry)
     h3 h4 (aqftSlot_qftErrorOn _ t5 _) ψ hcode
   refine hb.trans (le_of_eq ?_)
@@ -638,49 +657,52 @@ theorem cmpStackedCore_error :
 /-- **The fully stacked core as a `LowCore`** (`SiteProvider.lowCoreStacked`), so the measured loop's
 `lowRounds_dist_of_specs` applies: error `stepErr K η + ε1 + 2 ε2 + ε3 + ε4 + ε5` with the family
 terms of `cmpStackedCore_error` (`cmpStackedLowCore_err`), term `cmpStackedTerms … |>.total`. -/
-noncomputable def cmpStackedLowCore {P : ShorLoweringPolicy} (hP : P.Admissible) (R : Balanced.Rule)
+noncomputable def cmpStackedLowCore {L : PhaseProductLowerer} (hP : L.policy.Admissible)
+    (F : PhaseProductLowerer.Facts L) (R : Balanced.Rule)
     {η : ℝ} (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
     (t1 t5 : ℕ) {t2 tW tD tA tL : ℕ}
-    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit P pl p.1 p.2)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) (iso : FullControlIsolated (configContext cfg))
-    (hcap : P₀Capacity (configContext cfg)) {K : ℝ} (hK : ArithConst K) : LowCore P :=
+    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit L pl p.1 p.2)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) (iso : FullControlIsolated (configContext cfg))
+    (hcap : P₀Capacity (configContext cfg)) {K : ℝ} (hK : ArithConst K) : LowCore L.policy :=
   have hS := balancedProvider_exact R hP hpl hfit r (coreLayout_admitted cfg profile).odd
-  have hc := balancedProvider_policyCmp P R pl r
-  SiteProvider.lowCoreStacked (balancedProvider P R pl r) P cfg profile pl hpl hS iso hcap
-    (aqftSlot t1) (approxCTWith (policyMiddle P pl) t2) (aqftSlot t5)
-    (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-    (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL) _ _ _ _ _
+  have hc := balancedProvider_policyCmp L R pl r
+  SiteProvider.lowCoreStacked (balancedProvider L R pl r) L.policy cfg profile pl hpl hS iso hcap
+    (aqftSlot t1) (approxCTWith (policyMiddle L pl) t2) (aqftSlot t5)
+    (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+    (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL) _ _ _ _ _
     (aqftSlot_qftErrorOn _ t1 _)
     (approxCTWith_qftErrorOn hP pl t2 _ (disjoint_of_off' hpl.not_dataCarry) hafit2 hfit.ct_carry)
     (SiteProvider.stage3_leadingCmp_error hP hS hc hpl hfit hcfit (coreStep3Layout cfg profile)
       (coreStep3_fits cfg profile))
     (SiteProvider.stage4_leadingCmp_error hP hS hc hpl hfit hcfit (coreLayout_admitted cfg profile))
-    (aqftSlot_qftErrorOn _ t5 _) (cmpStackedTerms P R (configContext cfg) pl t2 tW tD tA tL)
-    (cmpStacked_walks R hP hpl hfit hafit2 hcfit r (configContext_work_pos cfg profile))
-    (cmpStacked_foot R r t1 t2 t5 tW tD tA tL) hK
+    (aqftSlot_qftErrorOn _ t5 _) (cmpStackedTermsOf L F R (configContext cfg) pl t2 tW tD tA tL)
+    (cmpStacked_walks R hP F hpl hfit hafit2 hcfit r (configContext_work_pos cfg profile))
+    (cmpStacked_foot R F r t1 t2 t5 tW tD tA tL) hK
 
-theorem cmpStackedLowCore_gate {P : ShorLoweringPolicy} (hP : P.Admissible) (R : Balanced.Rule)
+theorem cmpStackedLowCore_gate {L : PhaseProductLowerer} (hP : L.policy.Admissible)
+    (F : PhaseProductLowerer.Facts L) (R : Balanced.Rule)
     {η : ℝ} (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
     (t1 t5 : ℕ) {t2 tW tD tA tL : ℕ}
-    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit P pl p.1 p.2)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) (iso : FullControlIsolated (configContext cfg))
+    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit L pl p.1 p.2)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) (iso : FullControlIsolated (configContext cfg))
     (hcap : P₀Capacity (configContext cfg)) {K : ℝ} (hK : ArithConst K) :
-    (cmpStackedLowCore hP R cfg profile pl hpl hfit t1 t5 hafit2 hcfit r iso hcap hK).gate =
-      (cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL).core cfg profile := rfl
+    (cmpStackedLowCore hP F R cfg profile pl hpl hfit t1 t5 hafit2 hcfit r iso hcap hK).gate =
+      (cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL).core cfg profile := rfl
 
-theorem cmpStackedLowCore_err {P : ShorLoweringPolicy} (hP : P.Admissible) (R : Balanced.Rule)
+theorem cmpStackedLowCore_err {L : PhaseProductLowerer} (hP : L.policy.Admissible)
+    (F : PhaseProductLowerer.Facts L) (R : Balanced.Rule)
     {η : ℝ} (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
     (t1 t5 : ℕ) {t2 tW tD tA tL : ℕ}
-    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit P pl p.1 p.2)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) (iso : FullControlIsolated (configContext cfg))
+    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit L pl p.1 p.2)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) (iso : FullControlIsolated (configContext cfg))
     (hcap : P₀Capacity (configContext cfg)) {K : ℝ} (hK : ArithConst K) :
-    (cmpStackedLowCore hP R cfg profile pl hpl hfit t1 t5 hafit2 hcfit r iso hcap hK).err =
+    (cmpStackedLowCore hP F R cfg profile pl hpl hfit t1 t5 hafit2 hcfit r iso hcap hK).err =
       stepErr K η + ((ctBound (regSize (configContext cfg).work.active) t1 +
         2 * ctBound (regSize (dataCarry (configContext cfg))) t2 +
         ctBound (regSize (configContext cfg).work.active) t5 +
@@ -691,20 +713,21 @@ theorem cmpStackedLowCore_err {P : ShorLoweringPolicy} (hP : P.Admissible) (R : 
   ring
 
 /-- **The fully stacked core's peak** (equality, the provider's generic peak). -/
-theorem cmpStackedCore_peak {P : ShorLoweringPolicy} (R : Balanced.Rule) (hP : P.Admissible)
+theorem cmpStackedCore_peak {L : PhaseProductLowerer} (R : Balanced.Rule) (hP : L.policy.Admissible)
+    (F : PhaseProductLowerer.Facts L)
     {η : ℝ} (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
     {t1 t2 t5 tW tD tA tL : ℕ}
-    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit P pl p.1 p.2)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) :
-    ((cmpStackedProvider P R pl r t1 t2 t5 tW tD tA tL).core cfg profile).peakQubitsFor P.negation
+    (hafit2 : ∀ p ∈ approxSplits t2 (dataCarry (configContext cfg)), PoolFit L pl p.1 p.2)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) :
+    ((cmpStackedProvider L R pl r t1 t2 t5 tW tD tA tL).core cfg profile).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
-        (cmpStackedTerms P R (configContext cfg) pl t2 tW tD tA tL).total
+        (cmpStackedTermsOf L F R (configContext cfg) pl t2 tW tD tA tL).total
           (coreLayout (configContext cfg)).highWork :=
   SiteProvider.core_peak cfg profile
-    (cmpStacked_walks R hP hpl hfit hafit2 hcfit r (configContext_work_pos cfg profile))
+    (cmpStacked_walks R hP F hpl hfit hafit2 hcfit r (configContext_work_pos cfg profile))
 
 /-! ## 2048: the comparator allowance
 
@@ -856,10 +879,10 @@ theorem cmpApproxSites_live {tW tD tA tL : ℕ} :
 
 /-- **Lemma 14 for the comparator's retained terms.** Under `CorePools`, `CmpApproxSitesFit` is
 the width-only fit on `cmpSiteWidths d w v tW tD tA tL`. -/
-theorem cmpApproxSitesFit_iff_widthFit {P : ShorLoweringPolicy} {pl : PolicyPools}
+theorem cmpApproxSitesFit_iff_widthFit {L : PhaseProductLowerer} {pl : PolicyPools}
     (hpl : CorePools ctx pl) (hw : 0 < ctx.work.width) (tW tD tA tL : ℕ) :
-    CmpApproxSitesFit P ctx pl tW tD tA tL ↔
-      WidthFit P (cmpSiteWidths ctx.data.width ctx.work.width (valuation ctx) tW tD tA tL)
+    CmpApproxSitesFit L ctx pl tW tD tA tL ↔
+      WidthFit L (cmpSiteWidths ctx.data.width ctx.work.width (valuation ctx) tW tD tA tL)
         (regSize pl.X) (regSize pl.Z) := by
   unfold CmpApproxSitesFit WidthFit
   constructor
@@ -873,12 +896,12 @@ theorem cmpApproxSitesFit_iff_widthFit {P : ShorLoweringPolicy} {pl : PolicyPool
 end CmpWidths
 
 theorem poolNeed_standard_cmp_2347 :
-    poolNeed standardPolicy2 (cmpSiteWidths 2048 2347 0 85 85 85 85) = (1335, 1334) := by
+    poolNeed standardLowerer (cmpSiteWidths 2048 2347 0 85 85 85 85) = (1335, 1334) := by
   rw [poolNeed_eq_budget]
   decide +kernel
 
 theorem poolNeed_standard_cmp_2153 :
-    poolNeed standardPolicy2 (cmpSiteWidths 2048 2153 0 38 38 38 38) = (320, 320) := by
+    poolNeed standardLowerer (cmpSiteWidths 2048 2153 0 38 38 38 38) = (320, 320) := by
   rw [poolNeed_eq_budget]
   decide +kernel
 
@@ -889,10 +912,10 @@ variable {ctx : ArithmeticContext} {pl : PolicyPools}
 qubits, at `38` (`w = 2153`) `(320, 320)`. -/
 theorem cmpApproxSitesFit_standard_iff (hb : Bench2048 ctx) (hpl : CorePools ctx pl) :
     (ctx.work.width = 2347 →
-      (CmpApproxSitesFit standardPolicy2 ctx pl 85 85 85 85 ↔
+      (CmpApproxSitesFit standardLowerer ctx pl 85 85 85 85 ↔
         1335 ≤ regSize pl.X ∧ 1334 ≤ regSize pl.Z)) ∧
     (ctx.work.width = 2153 →
-      (CmpApproxSitesFit standardPolicy2 ctx pl 38 38 38 38 ↔
+      (CmpApproxSitesFit standardLowerer ctx pl 38 38 38 38 ↔
         320 ≤ regSize pl.X ∧ 320 ≤ regSize pl.Z)) := by
   refine ⟨fun h => ?_, fun h => ?_⟩ <;>
     rw [cmpApproxSitesFit_iff_widthFit hpl (by omega), hb.data, h,
@@ -903,11 +926,11 @@ theorem cmpApproxSitesFit_standard_iff (hb : Bench2048 ctx) (hpl : CorePools ctx
 /-- Under the core's own fit `CoreSitesFit standardPolicy2` (pools `(43008, 43007)`), the
 comparator's retained terms fit at the measured cutoffs, and so do the `data` family's. -/
 theorem cmpApproxSitesFit_of_coreSitesFit_2048 (hb : Bench2048 ctx) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit standardPolicy2 ctx pl) :
-    (ctx.work.width = 2347 → CmpApproxSitesFit standardPolicy2 ctx pl 85 85 85 85 ∧
-      ApproxSitesFit standardPolicy2 ctx pl 85 85 85) ∧
-    (ctx.work.width = 2153 → CmpApproxSitesFit standardPolicy2 ctx pl 38 38 38 38 ∧
-      ApproxSitesFit standardPolicy2 ctx pl 38 38 38) := by
+    (hfit : CoreSitesFit standardLowerer ctx pl) :
+    (ctx.work.width = 2347 → CmpApproxSitesFit standardLowerer ctx pl 85 85 85 85 ∧
+      ApproxSitesFit standardLowerer ctx pl 85 85 85) ∧
+    (ctx.work.width = 2153 → CmpApproxSitesFit standardLowerer ctx pl 38 38 38 38 ∧
+      ApproxSitesFit standardLowerer ctx pl 38 38 38) := by
   obtain ⟨hX, hZ⟩ := (coreSitesFit_standard_iff hb hpl).mp hfit
   refine ⟨fun h => ⟨((cmpApproxSitesFit_standard_iff hb hpl).1 h).mpr ⟨by omega, by omega⟩,
       ((approxSitesFit_standard_iff hb hpl).1 h).mpr ⟨by omega, by omega⟩⟩,
@@ -919,7 +942,7 @@ end CmpFit2048
 /-! ## 2048: the fully stacked core's peak -/
 
 theorem approxQftPeak_standard_2050 :
-    approxQftPeak standardPolicy2 85 2050 = 149 ∧ approxQftPeak standardPolicy2 38 2050 = 112 := by
+    approxQftPeak (PhaseProductLowerer.ofPolicyFacts standardPolicy2) 85 2050 = 149 ∧ approxQftPeak (PhaseProductLowerer.ofPolicyFacts standardPolicy2) 38 2050 = 112 := by
   simp only [approxQftPeak_eq_fuel]
   decide +kernel
 
@@ -927,8 +950,8 @@ section Peaks
 variable {η : ℝ} (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
   (iso : FullControlIsolated (configContext cfg)) (hb : Bench2048 (configContext cfg))
   (pl : PolicyPools) (hpl : CorePools (configContext cfg) pl)
-  (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-  (r : PolicyPhases standardPolicy2 (configContext cfg) pl)
+  (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+  (r : PolicyPhases standardLowerer (configContext cfg) pl)
 include iso hb hpl hfit
 
 /-- **The fully stacked core at 2048, `w = 2347`**: balanced roots and Step 4 products, ApproxQFT
@@ -936,12 +959,14 @@ include iso hb hpl hfit
 approximable comparator members at `t = 85` (`a = −M` exact): `4399 + 558`, under the premises of
 the balanced peak theorem (the retained-term fits follow from `CoreSitesFit`). -/
 theorem cmpStackedCore_peak_standard_2347 (hw : (configContext cfg).work.width = 2347) (t1 t5 : ℕ) :
-    ((cmpStackedProvider standardPolicy2 Balanced.defaultRule pl r t1 85 t5 85 85 85 85).core cfg
-        profile).peakQubitsFor standardPolicy2.negation (hybridBase (configContext cfg)) =
+    ((cmpStackedProvider standardLowerer Balanced.defaultRule pl r t1 85 t5 85 85 85 85).core cfg
+        profile).peakQubitsFor standardLowerer.policy.negation (hybridBase (configContext cfg)) =
       4399 + 558 := by
   obtain ⟨hc, -⟩ := cmpApproxSitesFit_of_coreSitesFit_2048 hb hpl hfit
-  rw [cmpStackedCore_peak Balanced.defaultRule (standardPolicy_admissible 2 (by decide)) cfg profile
-    pl hpl hfit (stacked_fit_2347 cfg hb hw pl hpl hfit) (hc hw).1 r, hybridBase_card iso, hb.data, hw]
+  rw [cmpStackedCore_peak Balanced.defaultRule (standardPolicy_admissible 2 (by decide))
+    (PhaseProductLowerer.ofPolicyFacts standardPolicy2) cfg profile
+    pl hpl hfit (stacked_fit_2347 cfg hb hw pl hpl hfit) (hc hw).1 r, hybridBase_card iso, hb.data, hw,
+    ← cmpStackedTerms_eq_cmpStackedTermsOf]
   obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := widths_2347 hb hw
   obtain ⟨q1, q2, q3, p3⟩ := standard_terms_2347
   obtain ⟨hX, hZ⟩ := (coreSitesFit_standard_iff hb hpl).mp hfit
@@ -961,15 +986,17 @@ theorem cmpStackedCore_peak_standard_2347 (hw : (configContext cfg).work.width =
 /-- **The fully stacked core at 2048, `w = 2153`**, every approximate member at `t = 38`:
 `4205 + 358` (balanced root R1 `2 + 356`). -/
 theorem cmpStackedCore_peak_standard_2153 (hw : (configContext cfg).work.width = 2153) (t1 t5 : ℕ) :
-    ((cmpStackedProvider standardPolicy2 Balanced.defaultRule pl r t1 38 t5 38 38 38 38).core cfg
-        profile).peakQubitsFor standardPolicy2.negation (hybridBase (configContext cfg)) =
+    ((cmpStackedProvider standardLowerer Balanced.defaultRule pl r t1 38 t5 38 38 38 38).core cfg
+        profile).peakQubitsFor standardLowerer.policy.negation (hybridBase (configContext cfg)) =
       4205 + 358 := by
   obtain ⟨-, hc⟩ := cmpApproxSitesFit_of_coreSitesFit_2048 hb hpl hfit
   have hafit2 : ∀ p ∈ approxSplits 38 (dataCarry (configContext cfg)),
-      PoolFit standardPolicy2 pl p.1 p.2 :=
+      PoolFit standardLowerer pl p.1 p.2 :=
     fun p hp => (hc hw).2 p (List.mem_append_left _ (List.mem_append_right _ hp))
-  rw [cmpStackedCore_peak Balanced.defaultRule (standardPolicy_admissible 2 (by decide)) cfg profile
-    pl hpl hfit hafit2 (hc hw).1 r, hybridBase_card iso, hb.data, hw]
+  rw [cmpStackedCore_peak Balanced.defaultRule (standardPolicy_admissible 2 (by decide))
+    (PhaseProductLowerer.ofPolicyFacts standardPolicy2) cfg profile
+    pl hpl hfit hafit2 (hc hw).1 r, hybridBase_card iso, hb.data, hw,
+    ← cmpStackedTerms_eq_cmpStackedTermsOf]
   obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := widths_2153 hb hw
   obtain ⟨-, q2, q3⟩ := qftPeak_standard_2048
   obtain ⟨-, -, c3, p3⟩ := standard_terms_2347

@@ -12,7 +12,8 @@ extension. The hybrid's constructions and theorems are the in-tree libraries und
 | `Census.lean` | the symbolic census walk and its comparison with `Hybrid.hybridRows`; imports the `hybrid/` modules the block reads |
 | `Verify.lean` | the evaluation tier: `instantiate` = the hybrid's terms at sampled widths and odd reference instances |
 | `Block.lean` | the 2048-bit census, pools and balanced-split record; the JSON block; `extension` (what `PolicyMain` calls) |
-| `Tests.lean` | build-time positive controls and mutants (`lake build ForShor.Extensions.HRSHybrid.Tests`) |
+| `Tests.lean` | build-time positive controls and mutants, the pinned band block, and the tree block of a tree that mixes band tables and recursive nodes (`lake build ForShor.Extensions.HRSHybrid.Tests`) |
+| `TreeTests.lean` | the theorems a tree's block cites exist and apply at `PhaseProductLowerer.ofTree P t` for every `P` and `t` (`lake build ForShor.Extensions.HRSHybrid.TreeTests`) |
 
 Touch point outside this directory: `Submission/PolicyMain.lean` (one import; `withHybrid`; an optional
 `hybrid` argument of `attempt`, `none` by default; `main` passes it only for `.hrsPPHybrid`).
@@ -59,3 +60,13 @@ declaration the block is the one printed before (sample shapes unchanged).
 `checks.definitions_from` names where the compared definitions live (`hybrid/` of this repository, the
 seven libraries); it replaced the earlier `checks.vendored_from` (a source commit of a separate repository and
 a manifest), which no consumer reads.
+
+## Trees
+
+`forshor_tree_policy_submission` prints the same block for a tree submission that declares
+`submittedComparator := .hrsPPHybrid`, for every tree: the census, pools and selection check are computed on the
+tree's own reserve function and reference layout (`lowererExtension` at `PhaseProductLowerer.ofTree`), whatever mix of
+band tables and recursive nodes the palette has. Its `lowerer` record names the hybrid's theorems, which quantify over
+any `PhaseProductLowerer`, as read at the tree (`ofTreeFacts`, `treeObligations`, `ofTree_angleFree`); under a declared
+approximate-QFT driver it names the driver's theorems too. The IR agreement tier compares an extracted IR document
+with the hybrid's terms and runs only where such a document exists, so a tree's block says it was not run.

@@ -49,7 +49,7 @@ private def commonJson (f : Frame) : Json :=
   Json.mkObj [("N", toJson c.N), ("c", toJson c.c), ("d", toJson c.data.width),
     ("eta", ratJson t.eta), ("compilerPolicy", toJson t.compilerId),
     ("upstreamCommit", toJson upstreamRevision), ("costModel", toJson resourceModelName),
-    ("negation", negationMethodJson t.policy.compiler.negation),
+    ("negation", negationMethodJson t.policy.compiler.policy.negation),
     ("permutationConvention", toJson permutationConvention),
     ("qftAllowance", ratJson f.qft), ("arithmeticAllowance", ratJson f.arithmetic),
     ("totalAllowance", ratJson f.total),

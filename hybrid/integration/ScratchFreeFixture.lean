@@ -29,33 +29,33 @@ set_option maxRecDepth 16384 in
 theorem pools_fit : sfx.Pools pools := by decide +kernel
 
 set_option maxRecDepth 16384 in
-theorem sites_fit : sfx.SitesFit P pools := by decide +kernel
+theorem sites_fit : sfx.SitesFit lowerer pools := by decide +kernel
 
 set_option maxRecDepth 16384 in
-theorem approx_fit : sfx.ApproxFit P pools 1 1 1 := by decide +kernel
+theorem approx_fit : sfx.ApproxFit lowerer pools 1 1 1 := by decide +kernel
 
 theorem capacity : sfx.LeafCapacity :=
   ScratchFreeConfig.leafCapacity_of cfg PolicyReachFixture.fixture_capacity
 
-noncomputable def roots : sfx.Phases P pools := ScratchFreeConfig.Phases.ofFit pools_fit sites_fit
+noncomputable def roots : sfx.Phases lowerer pools := ScratchFreeConfig.Phases.ofFit pools_fit sites_fit
 
 theorem fixture_eval {ψ : Model.State} (hψ : ψ ∈ sfx.inputCode) :
-    LowerGateClass.evalL (qs := Model.qs) (sfx.core P profile pools roots) ψ = sfx.approxSpec ψ :=
-  sfx.core_eval P hP profile pools pools_fit sites_fit roots capacity hψ
+    LowerGateClass.evalL (qs := Model.qs) (sfx.core lowerer profile pools roots) ψ = sfx.approxSpec ψ :=
+  sfx.core_eval lowerer hP profile pools pools_fit sites_fit roots capacity hψ
 
 theorem fixture_error : ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧ ∀ ψ ∈ sfx.inputCode,
-    ‖evalLowCLM (sfx.approxCore P profile pools roots 1 1 1) ψ - sfx.idealSpec ψ‖ ≤
+    ‖evalLowCLM (sfx.approxCore lowerer profile pools roots 1 1 1) ψ - sfx.idealSpec ψ‖ ≤
       (stepErr K (1/4) + (ctBound (regSize sfx.work.active) 1 : ℝ) +
         2 * (ctBound (regSize (sfx.data.grow 1).active) 1 : ℝ) +
         (ctBound (regSize sfx.work.active) 1 : ℝ)) * ‖ψ‖ := by
   obtain ⟨K, hK, hmax, h⟩ := ScratchFreeConfig.approxCore_error
   exact ⟨K, hK, hmax, fun ψ hψ =>
-    h _ sfx profile P hP pools pools_fit sites_fit 1 1 1 approx_fit roots capacity ψ hψ⟩
+    h _ sfx profile lowerer hP pools pools_fit sites_fit 1 1 1 approx_fit roots capacity ψ hψ⟩
 
 theorem fixture_peak :
-    (sfx.core P profile pools roots).peakQubitsFor P.negation sfx.base =
+    (sfx.core lowerer profile pools roots).peakQubitsFor lowerer.policy.negation sfx.base =
       12 + (hybridPhasePeaks P 2 6 sfx.valuation).foldr max 0 :=
-  sfx.core_peak_card hP profile pools pools_fit sites_fit roots
+  sfx.core_peak_card hP (PhaseProductLowerer.ofPolicyFacts P) profile pools pools_fit sites_fit roots
 
 /-- A basis state with the old scratch qubit 13 set: in the scratch-free code, not in the old. -/
 def dirtyBasis : Model.ModelBasis := fun q => decide (q = 13)
@@ -70,7 +70,7 @@ theorem dirty_not_old : Model.ket dirtyBasis ∉ coreInputCode (configContext cf
   exact absurd (hb.2 13 (by decide)) (by decide)
 
 theorem dirty_eval :
-    LowerGateClass.evalL (qs := Model.qs) (sfx.core P profile pools roots) (Model.ket dirtyBasis) =
+    LowerGateClass.evalL (qs := Model.qs) (sfx.core lowerer profile pools roots) (Model.ket dirtyBasis) =
       sfx.approxSpec (Model.ket dirtyBasis) :=
   fixture_eval dirty_mem
 

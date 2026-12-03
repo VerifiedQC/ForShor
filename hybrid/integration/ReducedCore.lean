@@ -1,3 +1,4 @@
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Readiness.ModMul
 import HybridCore
 import Hybrid.FourierFootprint
 
@@ -226,24 +227,24 @@ private theorem clean_scratch_of_concrete (x data work scratch : ExtReg)
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
-theorem oldCoreOutput_clean_scratch {η : ℝ} (cfg : ModMulConfig η) (P : ShorLoweringPolicy)
-    (hp : P.Admissible) (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+theorem oldCoreOutput_clean_scratch {η : ℝ} (cfg : ModMulConfig η) (L : PhaseProductLowerer)
+    (hp : L.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     Model.qs.eval cfg.approxGate ψ ∈ cleanReserveCode Model.qs (configContext cfg).scratch.ownedQubits := by
   let ctx := configContext cfg
   have hf : ctx.flag ∉ (coreControlReg ctx).ownedQubits := by
     change ctx.flag ∉ [ctx.ctrl]
     simpa only [List.mem_singleton] using iso.2.2.2.symm
-  have h := lowered_CmodMulInPlaceCore_ready_and_clean (qs := Model.qs) P hp
+  have h := PhaseProductLowerer.lowered_CmodMulInPlaceCore_ready_and_clean (qs := Model.qs) L hp
     (coreControlReg ctx) ctx.data ctx.work ctx.scratch ctx.c ctx.N ctx.ctrl ctx.flag
     (coreControl_disjoint ctx _ iso.1) (coreControl_disjoint ctx _ iso.2.1)
     (coreControl_disjoint ctx _ iso.2.2.1) ctx.hworkspace hf cfg.layout
     ctx.hstep4 hw ψ (coreInput_compilerClean iso hψ)
   have hc := clean_scratch_of_concrete _ _ _ _ _ h.2
-  change LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P ctx.coreGate hw) ψ ∈
+  change LowerGateClass.evalL (qs := Model.qs) (L.lowerGate ctx.coreGate hw) ψ ∈
     cleanReserveCode Model.qs ctx.scratch.ownedQubits at hc
-  rw [Policy.lowerGate_correctness Model.qs P hp ctx.coreGate hw ψ h.1] at hc
+  rw [PhaseProductLowerer.lowerGate_correctness Model.qs L hp ctx.coreGate hw ψ h.1] at hc
   exact hc
 
 /-- Evaluate on erased coordinates by conjugating the actual compiled circuit
@@ -259,9 +260,9 @@ on the original core input code. -/
 theorem hybridCore_reduced_intertwines {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (middle : Middle)
     (hm : MiddleExact Model.qs (fun _ => True) middle) (hf : MiddleFootprint middle)
-    (p : CorePhases (configContext cfg)) (P : ShorLoweringPolicy) (hp : P.Admissible)
+    (p : CorePhases (configContext cfg)) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     (ψ : ScratchFreeState (configContext cfg).scratch.ownedQubits)
     (hψ : insertZeroState (configContext cfg).scratch.ownedQubits ψ ∈ coreInputCode (configContext cfg)) :
     let removed := (configContext cfg).scratch.ownedQubits
@@ -271,8 +272,8 @@ theorem hybridCore_reduced_intertwines {η : ℝ} (cfg : ModMulConfig η)
         Model.qs.eval cfg.approxGate (insertZeroState removed ψ) := by
   refine ⟨hybridCore_excludes_scratch cfg profile middle hf p iso, ?_⟩
   unfold evalReducedCore
-  rw [hybridCore_eval cfg profile middle hm p P hp iso hw hψ]
-  exact insert_erase_state _ (oldCoreOutput_clean_scratch cfg P hp iso hw hψ)
+  rw [hybridCore_eval cfg profile middle hm p L hp iso hw hψ]
+  exact insert_erase_state _ (oldCoreOutput_clean_scratch cfg L hp iso hw hψ)
 
 #print axioms hybridCore_reduced_intertwines
 
@@ -314,9 +315,9 @@ theorem largestSquareCore_support {η : ℝ} (cfg : ModMulConfig η)
   hybridCore_support cfg profile _ (largestSquareResolver "Core/CT").middle_footprint _
 
 theorem largestSquareCore_reduced {η : ℝ} (cfg : ModMulConfig η)
-    (profile : FactoringProfile (configContext cfg)) (P : ShorLoweringPolicy) (hp : P.Admissible)
+    (profile : FactoringProfile (configContext cfg)) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     (ψ : ScratchFreeState (configContext cfg).scratch.ownedQubits)
     (hψ : insertZeroState (configContext cfg).scratch.ownedQubits ψ ∈ coreInputCode (configContext cfg)) :
     let removed := (configContext cfg).scratch.ownedQubits
@@ -326,7 +327,7 @@ theorem largestSquareCore_reduced {η : ℝ} (cfg : ModMulConfig η)
         Model.qs.eval cfg.approxGate (insertZeroState removed ψ) :=
   hybridCore_reduced_intertwines cfg profile _
     (largestSquareResolver "Core/CT").middle_exact
-    (largestSquareResolver "Core/CT").middle_footprint _ P hp iso hw ψ hψ
+    (largestSquareResolver "Core/CT").middle_footprint _ L hp iso hw ψ hψ
 
 #print axioms largestSquareCore_support
 #print axioms largestSquareCore_reduced

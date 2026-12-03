@@ -5,7 +5,7 @@ import Hybrid.ComparatorApprox
 # Approximate comparator transforms in the policy core
 
 The policy core of `ApproxPolicyCore` with, in addition, leading-bit transforms
-`approxCTWith (policyMiddle P pl) t` (retained terms the policy's products) at three of
+`approxCTWith (policyMiddle L pl) t` (retained terms the policy's products) at three of
 the four comparator transform families:
 
 * `tW`: Step 3 compare transforms on `wide = dataCarry ++ [step3Helper]` (4 occurrences);
@@ -81,13 +81,13 @@ def cmpApproxSites (ctx : ArithmeticContext) (tW tD tA tL : ℕ) : Sites :=
 
 /-- **New premise.** The policy's products fit the pools at the retained terms of the comparator's
 approximate transforms (the analogue of `ApproxSitesFit`). -/
-def CmpApproxSitesFit (P : ShorLoweringPolicy) (ctx : ArithmeticContext) (pl : PolicyPools)
+def CmpApproxSitesFit (L : PhaseProductLowerer) (ctx : ArithmeticContext) (pl : PolicyPools)
     (tW tD tA tL : ℕ) : Prop :=
-  ∀ p ∈ cmpApproxSites ctx tW tD tA tL, PoolFit P pl p.1 p.2
+  ∀ p ∈ cmpApproxSites ctx tW tD tA tL, PoolFit L pl p.1 p.2
 
 attribute [local instance] decDisjoint in
-instance CmpApproxSitesFit.decidable (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
-    (pl : PolicyPools) (tW tD tA tL : ℕ) : Decidable (CmpApproxSitesFit P ctx pl tW tD tA tL) := by
+instance CmpApproxSitesFit.decidable (L : PhaseProductLowerer) (ctx : ArithmeticContext)
+    (pl : PolicyPools) (tW tD tA tL : ℕ) : Decidable (CmpApproxSitesFit L ctx pl tW tD tA tL) := by
   unfold CmpApproxSitesFit
   infer_instance
 
@@ -106,9 +106,9 @@ def approxStep4With (ctx : ArithmeticContext) (m : Middle) (tA tL : ℕ) : LowGa
     (scaledCT m (-(oddPart ctx : ℤ)) (coreLayout ctx).lowWork)
     (approxCTWith m tL (coreLayout ctx).lowWork)
 
-def approxCmpCoreWithMid {P : ShorLoweringPolicy} (ctx : ArithmeticContext)
+def approxCmpCoreWithMid {L : PhaseProductLowerer} (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    {pl : PolicyPools} (r : PolicyPhases P ctx pl) (m : Middle) (t1 t2 t5 tW tD tA tL : ℕ) :
+    {pl : PolicyPools} (r : PolicyPhases L ctx pl) (m : Middle) (t1 t2 t5 tW tD tA tL : ℕ) :
     LowGate :=
   approxPolicyLoad m t1 r.load ;;
   approxPolicyStep2 m t2 r.subtract ;;
@@ -119,10 +119,10 @@ def approxCmpCoreWithMid {P : ShorLoweringPolicy} (ctx : ArithmeticContext)
 /-- **The approximate-comparator policy core.** `approxHybridCoreWith` with, in addition, the
 comparator's `wide`, `dataCarry`, `accum` and `a = 1` `lowWork` transforms replaced by leading-bit
 transforms with cutoffs `tW`, `tD`, `tA`, `tL`; every phase product is the policy's. -/
-def approxCmpCoreWith (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+def approxCmpCoreWith (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (t1 t2 t5 tW tD tA tL : ℕ) : LowGate :=
-  approxCmpCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r (policyMiddle P pl)
+    (r : PolicyPhases L (configContext cfg) pl) (t1 t2 t5 tW tD tA tL : ℕ) : LowGate :=
+  approxCmpCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r (policyMiddle L pl)
     t1 t2 t5 tW tD tA tL
 
 /-- The exact Step 3 is the instance with the exact transforms. -/
@@ -134,7 +134,7 @@ theorem approxStep3With_exact_transforms (ctx : ArithmeticContext)
 /-! ## Middle calls -/
 
 section Calls
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {pl : PolicyPools}
 
 /-- Calls of the approximate Step 3. -/
 def approxStep3Sites (ctx : ArithmeticContext) (tW tD : ℕ) : Sites :=
@@ -205,7 +205,7 @@ def approxCmpCoreCalls (ctx : ArithmeticContext) (t1 t2 t5 tW tD tA tL : ℕ) : 
     approxStep3Sites ctx tW tD ++ approxStep4Sites ctx tA tL ++ approxSplits t5 ctx.work.active
 
 theorem approxCmpCoreWithMid_callsOnly (ctx : ArithmeticContext)
-    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases P ctx pl)
+    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases L ctx pl)
     (t1 t2 t5 tW tD tA tL : ℕ) :
     CallsOnly (approxCmpCoreCalls ctx t1 t2 t5 tW tD tA tL) fun m =>
       approxCmpCoreWithMid ctx s r m t1 t2 t5 tW tD tA tL :=
@@ -217,45 +217,45 @@ theorem approxCmpCoreWithMid_callsOnly (ctx : ArithmeticContext)
 
 /-- `CoreSitesFit`, `ApproxSitesFit` and `CmpApproxSitesFit` cover every middle call. -/
 theorem approxCmpCoreCalls_fit {ctx : ArithmeticContext} {t1 t2 t5 tW tD tA tL : ℕ}
-    (hfit : CoreSitesFit P ctx pl) (hafit : ApproxSitesFit P ctx pl t1 t2 t5)
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL) :
-    ∀ p ∈ approxCmpCoreCalls ctx t1 t2 t5 tW tD tA tL, PoolFit P pl p.1 p.2 := by
+    (hfit : CoreSitesFit L ctx pl) (hafit : ApproxSitesFit L ctx pl t1 t2 t5)
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL) :
+    ∀ p ∈ approxCmpCoreCalls ctx t1 t2 t5 tW tD tA tL, PoolFit L pl p.1 p.2 := by
   intro p hp
-  have hA : p ∈ approxRetainedSites ctx t1 t2 t5 → PoolFit P pl p.1 p.2 := hafit p
-  have hC : p ∈ cmpApproxSites ctx tW tD tA tL → PoolFit P pl p.1 p.2 := hcfit p
-  have hE : p ∈ coreSites ctx → PoolFit P pl p.1 p.2 := hfit p
+  have hA : p ∈ approxRetainedSites ctx t1 t2 t5 → PoolFit L pl p.1 p.2 := hafit p
+  have hC : p ∈ cmpApproxSites ctx tW tD tA tL → PoolFit L pl p.1 p.2 := hcfit p
+  have hE : p ∈ coreSites ctx → PoolFit L pl p.1 p.2 := hfit p
   simp only [approxRetainedSites, cmpApproxSites, coreSites, coreCalls, rootSites, step3Sites,
     translationSites, streamSites, List.mem_append, List.mem_cons] at hA hC hE
   simp only [approxCmpCoreCalls, approxStep3Sites, approxStep4Sites, List.mem_append,
     List.mem_singleton] at hp
   tauto
 
-theorem approxCmpCoreWith_eq_fitMiddle (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem approxCmpCoreWith_eq_fitMiddle (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hfit : CoreSitesFit P (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) :
-    approxCmpCoreWith P cfg profile pl r t1 t2 t5 tW tD tA tL =
+    (hfit : CoreSitesFit L (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) :
+    approxCmpCoreWith L cfg profile pl r t1 t2 t5 tW tD tA tL =
       approxCmpCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r
-        (fitMiddle P pl coreFallback) t1 t2 t5 tW tD tA tL :=
+        (fitMiddle L pl coreFallback) t1 t2 t5 tW tD tA tL :=
   approxCmpCoreWithMid_callsOnly _ _ r t1 t2 t5 tW tD tA tL _ _ fun p hp θ => by
     have hf := approxCmpCoreCalls_fit hfit hafit hcfit p hp
-    rw [policyMiddle_of_fit P pl hf, fitMiddle_of_fit P pl _ hf]
+    rw [policyMiddle_of_fit L pl hf, fitMiddle_of_fit L pl _ hf]
 
 theorem approxStep4With_eq_fitMiddle {ctx : ArithmeticContext} {tW tD tA tL : ℕ}
-    (hfit : CoreSitesFit P ctx pl) (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL) :
-    approxStep4With ctx (policyMiddle P pl) tA tL =
-      approxStep4With ctx (fitMiddle P pl coreFallback) tA tL :=
+    (hfit : CoreSitesFit L ctx pl) (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL) :
+    approxStep4With ctx (policyMiddle L pl) tA tL =
+      approxStep4With ctx (fitMiddle L pl coreFallback) tA tL :=
   approxStep4With_callsOnly ctx tA tL _ _ fun p hp θ => by
-    have hf : PoolFit P pl p.1 p.2 := by
-      have hC : p ∈ cmpApproxSites ctx tW tD tA tL → PoolFit P pl p.1 p.2 := hcfit p
-      have hE : p ∈ coreSites ctx → PoolFit P pl p.1 p.2 := hfit p
+    have hf : PoolFit L pl p.1 p.2 := by
+      have hC : p ∈ cmpApproxSites ctx tW tD tA tL → PoolFit L pl p.1 p.2 := hcfit p
+      have hE : p ∈ coreSites ctx → PoolFit L pl p.1 p.2 := hfit p
       simp only [cmpApproxSites, coreSites, coreCalls, rootSites, step3Sites, translationSites,
         streamSites, List.mem_append, List.mem_cons] at hC hE
       simp only [approxStep4Sites, List.mem_append, List.mem_singleton] at hp
       tauto
-    rw [policyMiddle_of_fit P pl hf, fitMiddle_of_fit P pl _ hf]
+    rw [policyMiddle_of_fit L pl hf, fitMiddle_of_fit L pl _ hf]
 
 end Calls
 
@@ -268,7 +268,7 @@ def cmpAllowance (ctx : ArithmeticContext) (tW tD tA tL : ℕ) : ℚ :=
       2 * ctBound (regSize (coreLayout ctx).lowWork) tL)
 
 section Errors
-variable {P : ShorLoweringPolicy} {η : ℝ} (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} {η : ℝ} (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
   (hpl : CorePools (configContext cfg) pl)
 include hpl
@@ -310,8 +310,8 @@ theorem approxStep4With_error_on {m : Middle} (hm : MiddleExact Model.qs pl.code
 
 /-- **The approximate-comparator core against the exact core with the same middle**, on the pool
 code. -/
-theorem approxCmpCoreWithMid_error_on (hP : P.Admissible)
-    (r : PolicyPhases P (configContext cfg) pl) {m : Middle} (hm : MiddleExact Model.qs pl.code m)
+theorem approxCmpCoreWithMid_error_on (hP : L.policy.Admissible)
+    (r : PolicyPhases L (configContext cfg) pl) {m : Middle} (hm : MiddleExact Model.qs pl.code m)
     (t1 t2 t5 tW tD tA tL : ℕ) :
     GateErrorOn (retainedCode pl.code)
       (approxCmpCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r m
@@ -352,32 +352,32 @@ theorem approxCmpCoreWithMid_error_on (hP : P.Admissible)
 /-- **The approximate-comparator policy core against the exact policy core.** On the pool code the
 discrepancy is the existing allowance plus `cmpAllowance`; the only added premise is
 `CmpApproxSitesFit`. -/
-theorem approxCmpCoreWith_error_exact (hP : P.Admissible)
-    (hfit : CoreSitesFit P (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl) :
+theorem approxCmpCoreWith_error_exact (hP : L.policy.Admissible)
+    (hfit : CoreSitesFit L (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl) :
     GateErrorOn (retainedCode pl.code)
-      (approxCmpCoreWith P cfg profile pl r t1 t2 t5 tW tD tA tL) (hybridCoreWith P cfg profile pl r)
+      (approxCmpCoreWith L cfg profile pl r t1 t2 t5 tW tD tA tL) (hybridCoreWith L cfg profile pl r)
       (ctBound (regSize (configContext cfg).work.active) t1 +
        2 * ctBound (regSize ((configContext cfg).data.grow 1).active) t2 +
        ctBound (regSize (configContext cfg).work.active) t5 +
        cmpAllowance (configContext cfg) tW tD tA tL) := by
-  rw [approxCmpCoreWith_eq_fitMiddle P cfg profile pl hfit hafit hcfit r,
-    hybridCoreWith_eq_fitMiddle P cfg profile pl hfit r]
+  rw [approxCmpCoreWith_eq_fitMiddle L cfg profile pl hfit hafit hcfit r,
+    hybridCoreWith_eq_fitMiddle L cfg profile pl hfit r]
   exact approxCmpCoreWithMid_error_on cfg profile pl hpl hP r
-    (fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact) t1 t2 t5 tW tD tA tL
+    (fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact) t1 t2 t5 tW tD tA tL
 
 /-- **Error of the approximate-comparator policy core** against `cfg.idealGate` on the core input
 code: the inherited arithmetic error, the four Step 1/2/5 allowances, and `cmpAllowance`. -/
-theorem approxCmpCoreWith_error (hP : P.Admissible)
-    (hfit : CoreSitesFit P (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl)
+theorem approxCmpCoreWith_error (hP : L.policy.Admissible)
+    (hfit : CoreSitesFit L (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
     {K : ℝ} (hK : ArithConst K) (ψ : Model.State) (hcode : ψ ∈ coreInputCode (configContext cfg)) :
-    ‖evalLowCLM (approxCmpCoreWith P cfg profile pl r t1 t2 t5 tW tD tA tL) ψ -
+    ‖evalLowCLM (approxCmpCoreWith L cfg profile pl r t1 t2 t5 tW tD tA tL) ψ -
         Model.qs.eval cfg.idealGate ψ‖ ≤
       (stepErr K η + ((ctBound (regSize (configContext cfg).work.active) t1 +
         2 * ctBound (regSize ((configContext cfg).data.grow 1).active) t2 +
@@ -386,8 +386,8 @@ theorem approxCmpCoreWith_error (hP : P.Admissible)
   have hS : ψ ∈ retainedCode pl.code :=
     (reached_pool_codes cfg iso (gateWorkspaceOK_P₀ cfg hcap) pl hpl.poolsInReserves hcode).1
   have ha := approxCmpCoreWith_error_exact cfg profile pl hpl hP hfit hafit hcfit r ψ hS
-  have he : evalLowCLM (hybridCoreWith P cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
-    hybridCoreWith_eval P hP cfg profile pl hpl hfit r iso hcap hcode
+  have he : evalLowCLM (hybridCoreWith L cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
+    hybridCoreWith_eval L hP cfg profile pl hpl hfit r iso hcap hcode
   rw [he] at ha
   have hb := hK η cfg ψ (coreInput_valid cfg hcode)
   change ‖Model.qs.eval cfg.approxGate ψ - Model.qs.eval cfg.idealGate ψ‖ ≤ _ at hb
@@ -398,14 +398,14 @@ theorem approxCmpCoreWith_error (hP : P.Admissible)
 /-- **The approximate-comparator core as a `LowCoreSpec`** (spec only, like
 `approxHybridLowSpec`): `lowRounds_dist_of_specs` consumes it unchanged, with per-round error
 `stepErr K η + allowance`. -/
-noncomputable def approxCmpLowSpec (hP : P.Admissible)
-    (hfit : CoreSitesFit P (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL)
-    (r : PolicyPhases P (configContext cfg) pl)
+noncomputable def approxCmpLowSpec (hP : L.policy.Admissible)
+    (hfit : CoreSitesFit L (configContext cfg) pl) {t1 t2 t5 tW tD tA tL : ℕ}
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL)
+    (r : PolicyPhases L (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
     {K : ℝ} (hK : ArithConst K) : LowCoreSpec where
-  gate := approxCmpCoreWith P cfg profile pl r t1 t2 t5 tW tD tA tL
+  gate := approxCmpCoreWith L cfg profile pl r t1 t2 t5 tW tD tA tL
   ideal := cfg.idealGate
   code := coreInputCode (configContext cfg)
   err := stepErr K η + ((ctBound (regSize (configContext cfg).work.active) t1 +
@@ -419,19 +419,19 @@ include profile in
 /-- **Approximate return of the Step 4 helper to `0`, policy products.** For inputs on the pool code
 with the Step 4 helper `0`, the policy Step 4 with approximate `accum`/`lowWork` transforms leaves a
 helper-`1` component of norm at most its allowance. -/
-theorem approxStep4_helper_residue (hP : P.Admissible)
-    (hfit : CoreSitesFit P (configContext cfg) pl) {tW tD tA tL : ℕ}
-    (hcfit : CmpApproxSitesFit P (configContext cfg) pl tW tD tA tL) :
+theorem approxStep4_helper_residue (hP : L.policy.Admissible)
+    (hfit : CoreSitesFit L (configContext cfg) pl) {tW tD tA tL : ℕ}
+    (hcfit : CmpApproxSitesFit L (configContext cfg) pl tW tD tA tL) :
     ∀ ψ ∈ retainedCode (fun b => pl.code b ∧ b (coreLayout (configContext cfg)).helper = false),
       ‖ComparatorApprox.bitComponent (coreLayout (configContext cfg)).helper true
-          (evalLowCLM (approxStep4With (configContext cfg) (policyMiddle P pl) tA tL) ψ)‖ ≤
+          (evalLowCLM (approxStep4With (configContext cfg) (policyMiddle L pl) tA tL) ψ)‖ ≤
         ((4 * ctBound (regSize (coreLayout (configContext cfg)).accum) tA + 2 * 0 +
           2 * ctBound (regSize (coreLayout (configContext cfg)).lowWork) tL : ℚ) : ℝ) * ‖ψ‖ := by
   rw [approxStep4With_eq_fitMiddle hfit hcfit]
   let ctx := configContext cfg
-  let m := fitMiddle P pl coreFallback
+  let m := fitMiddle L pl coreFallback
   have hm : MiddleExact Model.qs pl.code m :=
-    fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact
+    fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact
   have hz := approxCTWith_error_on_of_exact m hm tA (coreLayout ctx).accum
     (disjoint_of_off hpl.not_accum)
   have h1 := approxCTWith_error_on_of_exact m hm tL (coreLayout ctx).lowWork
@@ -444,7 +444,7 @@ end Errors
 
 /-! ## Smoke check at the N = 3 fixture
 
-Empty-band `P`, pools `X = [3]`, `Z = [12]`, every cutoff `1`. The new premise is decided by the
+Empty-band `lowerer`, pools `X = [3]`, `Z = [12]`, every cutoff `1`. The new premise is decided by the
 kernel; at cutoff `1` the comparator approximation engages on `wide` and on `accum`. -/
 
 namespace ComparatorApproxFixture
@@ -454,13 +454,13 @@ open PolicyReducedFixture (profile phases)
 
 set_option maxRecDepth 16384
 
-theorem fixture_cmpApproxSitesFit : CmpApproxSitesFit P ctx pools 1 1 1 1 := by decide +kernel
+theorem fixture_cmpApproxSitesFit : CmpApproxSitesFit lowerer ctx pools 1 1 1 1 := by decide +kernel
 
 /-- The emitted approximate-comparator policy core at the fixture. -/
-noncomputable def emitted : LowGate := approxCmpCoreWith P cfg profile pools phases 1 1 1 1 1 1 1
+noncomputable def emitted : LowGate := approxCmpCoreWith lowerer cfg profile pools phases 1 1 1 1 1 1 1
 
 theorem fixture_error_exact :
-    GateErrorOn (retainedCode pools.code) emitted (hybridCoreWith P cfg profile pools phases)
+    GateErrorOn (retainedCode pools.code) emitted (hybridCoreWith lowerer cfg profile pools phases)
       (ctBound (regSize (configContext cfg).work.active) 1 +
        2 * ctBound (regSize ((configContext cfg).data.grow 1).active) 1 +
        ctBound (regSize (configContext cfg).work.active) 1 +
