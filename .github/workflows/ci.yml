@@ -72,7 +72,7 @@ jobs:
         # the build log is grepped instead.
         run: |
           set -o pipefail
-          lake build ForShor EmitTests Submission PolicySubmission PTPPolicySubmission PolicyTests Balanced \
+          lake build ForShor EmitTests Submission PolicySubmission PolicyBoardLadder BoardCheckTests PTPPolicySubmission PolicyTests TreePolicySubmission TreeTests Balanced \
             ForShor.Extensions.HRSHybrid.Tests \
             ForShor.ShorVerification.Model.Standard.Headline \
             ForShor.ShorVerification.Model.Standard.PhaseTripleProductHeadline \
@@ -92,7 +92,8 @@ jobs:
         # builds the rest (fixtures, exports, 2048-bit instances) under the same warning rule.
         run: |
           set -o pipefail
-          lake build ApproxQFT Shared Hybrid Integration IntegrationAll PeakLemma PolicyIntegration 2>&1 | tee hybrid.log
+          lake build ApproxQFT Shared Hybrid Integration IntegrationAll PeakLemma PolicyIntegration \
+            ForShor.Extensions.HRSHybrid.TreeTests 2>&1 | tee hybrid.log
           if grep -q "warning:" hybrid.log; then
             echo "::error::hybrid libraries produced warnings:"
             grep "warning:" hybrid.log
@@ -105,7 +106,7 @@ jobs:
         # does not import Submission/Main.lean, and PolicyCheck.lean does not
         # import PolicyMain.lean (nor PTPPolicyCheck.lean PTPPolicyMain.lean) -- so
         # without this they can stop compiling without CI noticing.
-        run: lake build forshor_emit forshor_submission forshor_policy_submission forshor_ptp_policy_submission forshor_balanced_u
+        run: lake build forshor_emit forshor_submission forshor_policy_submission forshor_ptp_policy_submission forshor_balanced_u forshor_tree_policy_submission
 
       - name: Smoke-run executables
         run: |
@@ -122,6 +123,8 @@ jobs:
           # Protect every field of the existing submission outputs, not just the schema and negation anchors.
           lake exe forshor_policy_submission | python3 scripts/check_coherent_policy_output.py policy
           lake exe forshor_policy_submission --balanced | python3 scripts/check_coherent_policy_output.py balanced
+          # The shipped template's points are dyadic: its document carries no board_check (byte-identical emission).
+          lake exe forshor_policy_submission --balanced | python3 -c 'import json,sys; assert "board_check" not in json.load(sys.stdin)'
           lake exe forshor_policy_submission --balanced --readout coherent | python3 scripts/check_coherent_policy_output.py balanced
           lake exe forshor_policy_submission --balanced --readout semiclassical | python3 scripts/check_compact_readout_output.py
           lake exe forshor_policy_submission --balanced --readout submitted | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["submitted_readout"]=="coherent" and d["schema"]=="forshor.policy-submission/v1"'
@@ -130,6 +133,9 @@ jobs:
           test "$readout_rc" -eq 2 && test -z "$invalid"
           lake exe forshor_ptp_policy_submission | python3 scripts/check_coherent_policy_output.py ptp
           lake exe forshor_balanced_u | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ir"] is not None and "balanced_unconditional" in d, "unconditional balanced submission printed no IR"'
+          # The tree submission's document: the shipped tree (a Toom-3 root whose children include a Karatsuba node and
+          # a Toom-3 node), well formed, priced at 64 bits and cross-checked against the plan walk at 32.
+          lake exe forshor_tree_policy_submission 64 p32 | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); assert d["schema"]=="forshor.tree-policy-submission/v1" and d["well_formed"] and d["nodes"]==3 and d["depth"]==2, d; assert [p["n"] for p in d["prices"]]==[64,32]; assert d["prices"][1]["plan"]==d["prices"][1]["resources"], "plan walk disagrees with the recurrence"'
 
       - name: Axiom guard
         # The README's claim that the headline theorems use only propext,
@@ -156,6 +162,7 @@ jobs:
           bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/Template.lean
           bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PolicyTemplate.lean
           bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PTPPolicyTemplate.lean
+          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/TreePolicyTemplate.lean
 
       - name: Lexical gate self-test
         # The gate is the only cover for compiled-code attributes, so what it refuses (every spelling that

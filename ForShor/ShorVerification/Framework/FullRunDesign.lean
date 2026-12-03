@@ -100,12 +100,16 @@ its rotation. Steps 1 and 5 are out of its scope (controlled, round-dependent an
 defaults, so `.selectiveKick` is `.selectiveKick {}`.
 
 `catalytic` carries the step's declared error ceiling, in the same exact form as a QFT family's
-ceiling; it is compared as a number, so `250e-6` equals `25e-5`.
+ceiling; it is compared as a number, so `250e-6` equals `25e-5`. Its optional `maxLeafBits` is the
+step's declared leaf-width cutoff: with it the step is priced by the per-shape rule (leaf shapes of
+at most `maxLeafBits` bits catalytic, each with its own guard; the wider ones keep their
+rotations), and without it by the single-shape rule. It is at least `1`.
 
 `rossSelinger`, `fallback`, `direct` and `mixedFallback` are synthesis methods for the step's own
 rotations (`PhaseBackend.method?`); `selectiveKick` and `catalytic` are constructions. -/
 inductive PhaseBackend where
-  | rossSelinger | fallback | selectiveKick (kick : SelectiveKick := {}) | catalytic (ceiling : ErrorCeiling)
+  | rossSelinger | fallback | selectiveKick (kick : SelectiveKick := {})
+  | catalytic (ceiling : ErrorCeiling) (maxLeafBits : Option Nat := none)
   | direct | mixedFallback
   deriving BEq
 
@@ -289,7 +293,8 @@ def FullRunDesign.qftOnly (d : FullRunDesign) : Bool :=
 /-- A step the body can carry: unset, the default route (omitted from the body, since an explicit
     default equals omission), or a catalytic step with its declared ceiling. -/
 def PhaseBackend.bodyAdmissible : Option PhaseBackend → Bool
-  | none | some .rossSelinger | some (.catalytic _) => true
+  | none | some .rossSelinger => true
+  | some (.catalytic _ cutoff) => cutoff.all (1 ≤ ·)
   | some .fallback | some (.selectiveKick _) | some .direct | some .mixedFallback => false
 
 /-- `qftOnly` with the four phase-product step conjuncts relaxed from "unset" to "unset, default
@@ -309,12 +314,12 @@ def FullRunDesign.phaseCatalysed (d : FullRunDesign) : Bool :=
   let steps := [d.step1, d.step2, d.step4, d.step5]
   steps.all PhaseBackend.bodyAdmissible
     && steps.any (fun
-      | some (.catalytic _) => true
+      | some (.catalytic _ _) => true
       | _ => false)
 
 /-- The step is a catalytic phase-product step. -/
 def PhaseBackend.isCatalytic : Option PhaseBackend → Bool
-  | some (.catalytic _) => true
+  | some (.catalytic _ _) => true
   | _ => false
 
 /-- Some phase-product step is catalytic (whatever the other steps are). -/
@@ -330,8 +335,9 @@ def FullRunDesign.bodyAdmissible (d : FullRunDesign) : Bool := d.qftOnlyExceptSt
 def FullRunDesign.phaseProductEntries (d : FullRunDesign) : List (String × Json) :=
   let steps := [("step1", d.step1), ("step2", d.step2), ("step4", d.step4), ("step5", d.step5)]
   let phase := steps.filterMap fun (name, b) => match b with
-    | some (.catalytic e) => some (name, Json.mkObj [("backend", Json.str "catalytic"),
-        ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")])
+    | some (.catalytic e cutoff) => some (name, Json.mkObj ([("backend", Json.str "catalytic"),
+        ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")]
+        ++ (cutoff.map fun k => [("max_leaf_bits", (k : Json))]).getD []))
     | _ => none
   if phase.isEmpty then [] else [("phase_product", Json.mkObj phase)]
 
@@ -436,6 +442,19 @@ def FullRunDesign.synthesisOnly (d : FullRunDesign) : Bool :=
     && PhaseBackend.synthesisAdmissible d.step1 && PhaseBackend.synthesisAdmissible d.step2
     && PhaseBackend.synthesisAdmissible d.step4 && PhaseBackend.synthesisAdmissible d.step5
     && d.anySynthesis
+
+/-- The design chooses synthesis methods and nothing else: the reference topology, no QFT-family
+choice (`data`, `work`, `scratch`, `comparator`, `exponent`), no catalytic or kick step, no `scratch`
+or exponent rotations, and no Step 4 method. What remains is the global method, the data, work and
+comparator rotations, and the Step 1, 2 and 5 methods. These are the sites a method prices beside the
+HRS-PP-hybrid on the coherent readout, where the exponent register's inverse QFT is priced from the
+global method. -/
+def FullRunDesign.methodsOnly (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference && d.data.isNone && d.work.isNone && d.scratch.isNone
+    && d.comparator.isNone && d.exponent.isNone && d.scratchRotations.isNone
+    && d.exponentRotations.isNone && PhaseBackend.synthesisAdmissible d.step1
+    && PhaseBackend.synthesisAdmissible d.step2 && d.step4.isNone
+    && PhaseBackend.synthesisAdmissible d.step5
 
 /-- The steps, in the consumer's key order. -/
 def FullRunDesign.steps (d : FullRunDesign) : List (String × Option PhaseBackend) :=

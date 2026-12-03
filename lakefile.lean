@@ -60,6 +60,18 @@ lean_exe forshor_policy_submission where
   -- drop-in: the IR is extracted at run time (MetaM over the imported environment)
   supportInterpreter := true
 
+-- The PhaseProduct board's exact ladder of a policy with a non-dyadic interpolation point, as a literal
+-- the kernel checks equal to `Shor.Board.ladder` (`Submission/PolicyBoardLadder.lean`). The submissions
+-- verifier writes that file for such a policy and builds this after `PolicySubmission`, whose
+-- `board_check` already kernel-checked the tables, the threshold rule and the widths; the shipped file is
+-- the shipped template's ladder.
+lean_lib «PolicyBoardLadder» where
+  roots := #[`ForShor.ShorVerification.Submission.PolicyBoardLadder]
+
+-- Worked instances of the board's check on non-dyadic points (not part of PolicySubmission).
+lean_lib «BoardCheckTests» where
+  roots := #[`ForShor.ShorVerification.Submission.BoardCheckTests]
+
 -- The PhaseTripleProduct counterpart of the policy submission above. `Submission/PTPPolicyTemplate.lean` is the
 -- submitter's file (a `Shor.PTP.PTPPolicy`), `Submission/PTPPolicyCheck.lean` is the repo-owned root and is the
 -- check (the table contract, the strict decrease of the thresholds and the exact-width threshold rule by
@@ -71,6 +83,28 @@ lean_lib «PTPPolicySubmission» where
 
 lean_exe forshor_ptp_policy_submission where
   root := `ForShor.ShorVerification.Submission.PTPPolicyMain
+
+-- The same thing for a *tree* submission: the bands of a policy plus a tree that chooses a band
+-- per call (`ShorTreeSubmission`, Framework/Policy.lean). `Submission/TreePolicyTemplate.lean` is
+-- the submitter's file, `Submission/TreePolicyCheck.lean` is the repo-owned root and is the check
+-- (C1-C4 per band, the thresholds, `wellFormed`, the axiom audit, and the correctness and
+-- order-finding certificates at the submission). `TreeQubitsFast` is built with it so that a
+-- checker can prove the submission's qubit count at a board width in a module of its own. The
+-- executable prints the submission as data and its Lean-model price at the widths it is given.
+--   lake build TreePolicySubmission forshor_tree_policy_submission && lake exe forshor_tree_policy_submission 2048
+lean_lib «TreePolicySubmission» where
+  roots := #[`ForShor.ShorVerification.Submission.TreePolicyCheck,
+    `ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast,
+    `ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeFullQubits]
+
+lean_exe forshor_tree_policy_submission where
+  root := `ForShor.ShorVerification.Submission.TreePolicyMain
+
+-- Worked examples on the shipped tree template (siblings of different arity, `wellFormed`
+-- refusals, policies as trees). Kept out of `TreePolicySubmission` for the reason `PolicyTests`
+-- is kept out of `PolicySubmission`.
+lean_lib «TreeTests» where
+  roots := #[`ForShor.ShorVerification.Submission.TreeTests]
 
 -- The unconditionally balanced IR (Emit/BalancedU/): the `--balanced` path of
 -- forshor_policy_submission for `Shor.Balanced.balanceU`, which splits every site.

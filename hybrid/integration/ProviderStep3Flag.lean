@@ -128,7 +128,7 @@ end Register
 /-! ## σ1: fits at the new register, transferred by width -/
 
 section Seam
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
 
 private theorem live_dataCarryF {q : ℕ} (h : q ∈ (dataCarry ctx).qubits) : q ∈ coreLive ctx := by
   rw [dataCarry_qubits] at h
@@ -167,15 +167,15 @@ private theorem approxSplits_liveF {t : ℕ} {r : Reg} (hr : ∀ q ∈ r.qubits,
 private theorem fit_transfer (hpl : CorePools ctx pl) {A B : Sites}
     (hA : ∀ p ∈ A, LiveSite ctx p) (hB : ∀ p ∈ B, LiveSite ctx p)
     (hwid : ∀ p ∈ B, siteWidth p ∈ A.map siteWidth)
-    (hfit : ∀ p ∈ A, PoolFit P pl p.1 p.2) : ∀ p ∈ B, PoolFit P pl p.1 p.2 := by
+    (hfit : ∀ p ∈ A, PoolFit L pl p.1 p.2) : ∀ p ∈ B, PoolFit L pl p.1 p.2 := by
   intro p hp
   obtain ⟨q, hq, e⟩ := List.mem_map.mp (hwid p hp)
   rw [poolFit_iff_of_live hpl (hB p hp), ← e]
   exact (poolFit_iff_of_live hpl (hA q hq)).mp (hfit q hq)
 
 /-- **The `flagWordOf` splits fit** wherever `wideOf`'s do (`CoreSitesFit`). -/
-theorem CoreSitesFit.ct_flagWord (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl)
-    (hw : 0 < ctx.work.width) : ∀ p ∈ ctSplits (flagWordOf ctx), PoolFit P pl p.1 p.2 :=
+theorem CoreSitesFit.ct_flagWord (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl)
+    (hw : 0 < ctx.work.width) : ∀ p ∈ ctSplits (flagWordOf ctx), PoolFit L pl p.1 p.2 :=
   fit_transfer hpl (ctSplits_liveF fun _ h => live_wideOfF h) (ctSplits_liveF fun _ h => live_flagWordOf h)
     (fun p hp => by
       rw [ctSplits_map_siteWidth, ← regSize_flagWordOf_eq hw, ← ctSplits_map_siteWidth]
@@ -185,8 +185,8 @@ theorem CoreSitesFit.ct_flagWord (hpl : CorePools ctx pl) (hfit : CoreSitesFit P
 /-- **The retained `flagWordOf` splits at cutoff `tW` fit** wherever `wideOf`'s do
 (`CmpApproxSitesFit`). -/
 theorem CmpApproxSitesFit.flagWord {tW tD tA tL : ℕ} (hpl : CorePools ctx pl)
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL) (hw : 0 < ctx.work.width) :
-    ∀ p ∈ approxSplits tW (flagWordOf ctx), PoolFit P pl p.1 p.2 :=
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL) (hw : 0 < ctx.work.width) :
+    ∀ p ∈ approxSplits tW (flagWordOf ctx), PoolFit L pl p.1 p.2 :=
   fit_transfer hpl (approxSplits_liveF fun _ h => live_wideOfF h)
     (approxSplits_liveF fun _ h => live_flagWordOf h)
     (fun p hp => by
@@ -241,44 +241,44 @@ end SiteProvider
 /-! ## σ1 for the policy and balanced providers (no new premise) -/
 
 section Instances
-variable {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
 
-theorem policyProvider_flagSlot (hP : P.Admissible) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases P ctx pl) :
-    (policyProvider P pl r).FlagSlot ctx pl :=
+theorem policyProvider_flagSlot (hP : L.policy.Admissible) (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases L ctx pl) :
+    (policyProvider L pl r).FlagSlot ctx pl :=
   ⟨policy_ct_law hP pl (by decide) (hfit.ct_flagWord hpl hw) hpl.flagWordOf_writeStable⟩
 
-theorem balancedProvider_flagSlot (R : Balanced.Rule) (hP : P.Admissible) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases P ctx pl) :
-    (balancedProvider P R pl r).FlagSlot ctx pl :=
+theorem balancedProvider_flagSlot (R : Balanced.Rule) (hP : L.policy.Admissible) (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases L ctx pl) :
+    (balancedProvider L R pl r).FlagSlot ctx pl :=
   ⟨policy_ct_law hP pl (by decide) (hfit.ct_flagWord hpl hw) hpl.flagWordOf_writeStable⟩
 
-/-- The policy transform at `flagWordOf` walks with the `cmpWide` term `Rec.qftPeak P (d+2)`. -/
-theorem policyCT_flagWalk (hP : P.Admissible) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (hw : 0 < ctx.work.width) :
-    WalkFact (scratchFor P.negation) (hybridBase ctx) (scaledCT (policyMiddle P pl) 1 (flagWordOf ctx))
-      (Rec.qftPeak P (regSize (wideOf ctx))) := by
-  have h := scaledCT_fact' hP pl (hybridBase_pools hpl) 1
+/-- The policy transform at `flagWordOf` walks with the `cmpWide` term `Rec.qftPeakOf F.peak.need (d+2)`. -/
+theorem policyCT_flagWalk (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (hw : 0 < ctx.work.width) :
+    WalkFact (scratchFor L.policy.negation) (hybridBase ctx) (scaledCT (policyMiddle L pl) 1 (flagWordOf ctx))
+      (Rec.qftPeakOf F.peak.need (regSize (wideOf ctx))) := by
+  have h := scaledCT_fact' hP F pl (hybridBase_pools hpl) 1
     (ctSplitsFit_of_forall _ _ (hfit.ct_flagWord hpl hw)) (flagWordOf_sub_hybridBase (ctx := ctx))
   rwa [regSize_flagWordOf_eq hw] at h
 
-theorem policyProvider_flagWalk (hP : P.Admissible) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases P ctx pl) :
-    (policyProvider P pl r).FlagWalk ctx P.negation (policyTerms P ctx) :=
-  ⟨policyCT_flagWalk hP hpl hfit hw⟩
+theorem policyProvider_flagWalk (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases L ctx pl) :
+    (policyProvider L pl r).FlagWalk ctx L.policy.negation (policyTermsOf F.peak.need ctx) :=
+  ⟨policyCT_flagWalk hP F hpl hfit hw⟩
 
-theorem balancedProvider_flagWalk (R : Balanced.Rule) (hP : P.Admissible) (hpl : CorePools ctx pl)
-    (hfit : CoreSitesFit P ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases P ctx pl) :
-    (balancedProvider P R pl r).FlagWalk ctx P.negation (balancedTerms P R ctx pl) :=
-  ⟨policyCT_flagWalk hP hpl hfit hw⟩
+theorem balancedProvider_flagWalk (R : Balanced.Rule) (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (hpl : CorePools ctx pl)
+    (hfit : CoreSitesFit L ctx pl) (hw : 0 < ctx.work.width) (r : PolicyPhases L ctx pl) :
+    (balancedProvider L R pl r).FlagWalk ctx L.policy.negation (balancedTermsOf L F R ctx pl) :=
+  ⟨policyCT_flagWalk hP F hpl hfit hw⟩
 
-theorem policyProvider_flagFoot (r : PolicyPhases P ctx pl) :
-    (policyProvider P pl r).FlagFoot ctx pl.wires :=
-  ⟨scaledCT_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) 1 _⟩
+theorem policyProvider_flagFoot (F : PhaseProductLowerer.Facts L) (r : PolicyPhases L ctx pl) :
+    (policyProvider L pl r).FlagFoot ctx pl.wires :=
+  ⟨scaledCT_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) 1 _⟩
 
-theorem balancedProvider_flagFoot (R : Balanced.Rule) (r : PolicyPhases P ctx pl) :
-    (balancedProvider P R pl r).FlagFoot ctx pl.wires :=
-  ⟨scaledCT_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) 1 _⟩
+theorem balancedProvider_flagFoot (F : PhaseProductLowerer.Facts L) (R : Balanced.Rule) (r : PolicyPhases L ctx pl) :
+    (balancedProvider L R pl r).FlagFoot ctx pl.wires :=
+  ⟨scaledCT_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) 1 _⟩
 
 end Instances
 
@@ -509,23 +509,23 @@ private theorem disjoint_of_offF {r : Reg}
 
 /-- **`ε3` of the flag Step 3 for leading-bit members** with the policy's products:
 `2 ctBound (d+2) tW + 2 ctBound (d+1) tD`. Premises: those of `stage3_leadingCmp_error` and `0 < w`. -/
-theorem stage3Flag_leadingCmp_error {P : ShorLoweringPolicy} (hP : P.Admissible) (hS : S.Exact ctx pl)
-    (hF : S.FlagSlot ctx pl) (hc : S.PolicyCmp P pl)
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) {tW tD tA tL : ℕ}
-    (hcfit : CmpApproxSitesFit P ctx pl tW tD tA tL) (hwp : 0 < ctx.work.width)
+theorem stage3Flag_leadingCmp_error {L : PhaseProductLowerer} (hP : L.policy.Admissible) (hS : S.Exact ctx pl)
+    (hF : S.FlagSlot ctx pl) (hc : S.PolicyCmp L pl)
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) {tW tD tA tL : ℕ}
+    (hcfit : CmpApproxSitesFit L ctx pl tW tD tA tL) (hwp : 0 < ctx.work.width)
     (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) :
     GateErrorOn (retainedCode pl.code)
-      ((S.withCmp (approxCTWith (policyMiddle P pl) tW) (approxCTWith (policyMiddle P pl) tD)
-        (approxCTWith (policyMiddle P pl) tA) (approxCTWith (policyMiddle P pl) tL)).stage3Flag ctx s)
+      ((S.withCmp (approxCTWith (policyMiddle L pl) tW) (approxCTWith (policyMiddle L pl) tD)
+        (approxCTWith (policyMiddle L pl) tA) (approxCTWith (policyMiddle L pl) tL)).stage3Flag ctx s)
       (S.stage3Flag ctx s)
       (2 * ctBound (regSize (flagWordOf ctx)) tW + 2 * ctBound (regSize (dataCarry ctx)) tD) := by
   obtain ⟨cW, cD, -, -⟩ := hc
   refine stage3Flag_withCmp_error hS hF hpl s _ _ ?_ ?_
   · rw [cW]
-    exact approxCTWith_error_on P hP pl tW _ (disjoint_of_offF hpl.not_flagWordOf)
+    exact approxCTWith_error_on L hP pl tW _ (disjoint_of_offF hpl.not_flagWordOf)
       (hcfit.flagWord hpl hwp) (hfit.ct_flagWord hpl hwp)
   · rw [cD]
-    exact approxCTWith_error_on P hP pl tD _ (disjoint_of_offF hpl.not_dataCarry) hcfit.carry
+    exact approxCTWith_error_on L hP pl tD _ (disjoint_of_offF hpl.not_dataCarry) hcfit.carry
       hfit.ct_carry
 
 end Error
@@ -673,17 +673,17 @@ end Footprint
 /-! ## The flag core as a `LowCore` -/
 
 section LowCoreInst
-variable (S : SiteProvider) (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+variable (S : SiteProvider) (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
   (hpl : CorePools (configContext cfg) pl) (t : CoreTerms)
-  (hW : S.Walks (configContext cfg) P.negation t) (hFW : S.FlagWalk (configContext cfg) P.negation t)
+  (hW : S.Walks (configContext cfg) L.policy.negation t) (hFW : S.FlagWalk (configContext cfg) L.policy.negation t)
   (hF : S.Foot (configContext cfg) pl.wires) (hFF : S.FlagFoot (configContext cfg) pl.wires)
   (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
 
 /-- **An exact provider's flag core as a `LowCore`** against ForShor's ideal multiplier (same error,
 base, term and footprint as `lowCore`). -/
 noncomputable def lowCoreFlag (hS : S.Exact (configContext cfg) pl)
-    (hFl : S.FlagSlot (configContext cfg) pl) {K : ℝ} (hK : ArithConst K) : LowCore P where
+    (hFl : S.FlagSlot (configContext cfg) pl) {K : ℝ} (hK : ArithConst K) : LowCore L.policy where
   gate := S.coreFlag cfg profile
   ideal := cfg.idealGate
   code := coreInputCode (configContext cfg)
@@ -701,7 +701,7 @@ noncomputable def lowCoreFlag (hS : S.Exact (configContext cfg) pl)
 
 /-- The same against `cfg.approxGate`, error `0`. -/
 noncomputable def lowCoreFlagExact (hS : S.Exact (configContext cfg) pl)
-    (hFl : S.FlagSlot (configContext cfg) pl) : LowCore P where
+    (hFl : S.FlagSlot (configContext cfg) pl) : LowCore L.policy where
   gate := S.coreFlag cfg profile
   ideal := cfg.approxGate
   code := coreInputCode (configContext cfg)
@@ -840,16 +840,16 @@ theorem siteListFlag_rows (S : SiteProvider) (lab : Slot → Template) (ctx : Ar
   rfl
 
 /-- The `flagWordOf` slot certificate: the `cmpWide` call at the flag word is ForShor's object. -/
-structure FlagForShor (S : SiteProvider) (lab : Slot → Template) (P : ShorLoweringPolicy)
+structure FlagForShor (S : SiteProvider) (lab : Slot → Template) (L : PhaseProductLowerer)
     (pl : PolicyPools) (ctx : ArithmeticContext) : Prop where
-  cmpWide : ForShorSlot P pl lab ctx .cmpWide (S.cmpWide (flagWordOf ctx))
+  cmpWide : ForShorSlot L pl lab ctx .cmpWide (S.cmpWide (flagWordOf ctx))
 
 /-- **Lemma 15a for the flag core (objects).** -/
-theorem siteListFlag_forShor {S : SiteProvider} {lab : Slot → Template} {P : ShorLoweringPolicy}
-    {pl : PolicyPools} {ctx : ArithmeticContext} (h : SlotsForShor S lab P pl ctx)
-    (hf : FlagForShor S lab P pl ctx) :
-    ∀ e ∈ siteListFlag S lab ctx, IsForShorAt P pl e.template e.xw e.zw e.gate := by
-  suffices H : ∀ c ∈ S.callsFlag ctx, ForShorSlot P pl lab ctx c.1 c.2.2 by
+theorem siteListFlag_forShor {S : SiteProvider} {lab : Slot → Template} {L : PhaseProductLowerer}
+    {pl : PolicyPools} {ctx : ArithmeticContext} (h : SlotsForShor S lab L pl ctx)
+    (hf : FlagForShor S lab L pl ctx) :
+    ∀ e ∈ siteListFlag S lab ctx, IsForShorAt L pl e.template e.xw e.zw e.gate := by
+  suffices H : ∀ c ∈ S.callsFlag ctx, ForShorSlot L pl lab ctx c.1 c.2.2 by
     intro e he
     obtain ⟨c, hc, rfl⟩ := List.mem_map.mp he
     exact H c hc
@@ -868,10 +868,10 @@ theorem siteListFlag_forShor {S : SiteProvider} {lab : Slot → Template} {P : S
       h.site4Low _, h.site4High h0 _, h.cmpAccum, h.qft5, h.unload⟩
 
 /-- The policy (and balanced) provider's `cmpWide` at the flag word is ForShor's `qft` (d+2). -/
-theorem policyCT_flagForShor {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) (hw : 0 < ctx.work.width)
-    {S : SiteProvider} {lab : Slot → Template} (hS : S.cmpWide = scaledCT (policyMiddle P pl) 1)
-    (hl : lab .cmpWide = .qft) : FlagForShor S lab P pl ctx := by
+theorem policyCT_flagForShor {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) (hw : 0 < ctx.work.width)
+    {S : SiteProvider} {lab : Slot → Template} (hS : S.cmpWide = scaledCT (policyMiddle L pl) 1)
+    (hl : lab .cmpWide = .qft) : FlagForShor S lab L pl ctx := by
   refine ⟨?_⟩
   unfold ForShorSlot
   rw [hS, hl]

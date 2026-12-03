@@ -1537,6 +1537,12 @@ partial def translatePlan (reg : Registry) (plan : Expr) : MetaM IR.Node := do
       translateNode reg (← mkAppM ``Shor.LowGate.Naive_CSignedPhaseProd #[ctrl, phi, x, z])
   | (``Shor.PhaseLoweringPlan.cSignedStep, #[_, _, _, _, _, _, _, _, child]) =>
       translatePlan reg child
+  -- Tree route: the child plan runs on registers that read the same values; its circuit is
+  -- the node's circuit (`lowerGateRec`). The width-keyed planner never builds these.
+  | (``Shor.PhaseLoweringPlan.signedVia, #[_, _, _, _, _, _, _, _, child]) =>
+      translatePlan reg child
+  | (``Shor.PhaseLoweringPlan.cSignedVia, #[_, _, _, _, _, _, _, _, _, child]) =>
+      translatePlan reg child
   | _ =>
       -- Not yet a recognised shape: `plan` is an application of a named
       -- plan-*builder* helper (`planCompiledSignedPhaseGate`,

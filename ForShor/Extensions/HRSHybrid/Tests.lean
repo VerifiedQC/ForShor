@@ -1,4 +1,5 @@
 import ForShor.Extensions.HRSHybrid.Block
+import ForShor.ShorVerification.Submission.TreePolicyTemplate
 import ForShor.ShorVerification.Framework.AqftDriver
 import ForShor.Emit.Reflect.Driver
 import ForShor.ShorVerification.Implementation.Reference.Standard.Main
@@ -58,6 +59,13 @@ def ctx15 (P : ShorLoweringPolicy) : ArithmeticContext :=
 #guard sampleShapes.all fun sh => okB (hybridRowsCheck testSubmission.policy sh 15 4 8 9 9)
 #guard sampleShapes.all fun sh => okB (hybridRowsCheck testSubmission.policy sh 143 8 12 9 9)
 #guard okB (hybridRowsCheck testSubmission.policy exactBalanced (2 ^ 2047 + 1) 2048 2347 3298 3297)
+-- the block's balanced split is the lowerer's own site: the policy version is the `ofPolicy` wrapper
+#guard [3, 5, 8].all fun xw => [2, 4, 7].all fun zw => [(4, 4), (9, 9), (40, 40)].all fun cap =>
+  [false, true].all fun ctl =>
+    splitTakenWith testSubmission.policy ctl xw zw cap.1 cap.2 ==
+      splitTakenWithL (PhaseProductLowerer.ofPolicy testSubmission.policy) ctl xw zw cap.1 cap.2
+#guard [3, 5, 8].any fun xw => [2, 4, 7].any fun zw =>
+  splitTakenWithL (PhaseProductLowerer.ofPolicy testSubmission.policy) false xw zw 40 40
 #guard [1, 2, 3, 4, 5, 7, 8].all fun w =>
   okB (checkTransformsAt testSubmission (withReference ref exactBalanced true) w [1, 15] [0, 1, 2, w])
 #guard [1, 2, 6].all fun n => okB (checkGradientAt testSubmission (withReference ref exactBalanced true) n 15)
@@ -175,10 +183,10 @@ def roomy : Except String ArithmeticContext := roomyContext 15 2 4 8 (1 + 16 + 1
 def m5 : Bool :=
   let P := testSubmission.policy
   let ctx := ctx15 P
-  match coreSetup P exactBalanced ctx with
+  match coreSetup (PhaseProductLowerer.ofPolicy P) exactBalanced ctx with
   | .error _ => false
   | .ok su =>
-    let real := (provider exactBalanced P su.pl su.roots).coreFor ctx su.layout
+    let real := (provider exactBalanced (PhaseProductLowerer.ofPolicy P) su.pl su.roots).coreFor ctx su.layout
     match instantiate (withReference ref exactBalanced true) coreName (coreEnv testSubmission ctx (su.pX - 1) su.pZ) fuel with
     | .ok g => lowGateAgrees g real
     | .error _ => false
@@ -319,9 +327,10 @@ def flagMembers : Shape := { membersBalanced with step3Flag := true }
 #guard okB (checkMeasuredAt testSubmission (withReference ref flagBalanced true) flagBalanced canaryInst 0)
 #guard okB (checkCoherentAt testSubmission (withReference ref flagBalanced true) flagBalanced canaryInst 0)
 -- non-vacuity: the flag core is a different circuit from the borrowed-helper core
-#guard match coreSetup testSubmission.policy flagBalanced (ctx15 testSubmission.policy) with
+#guard match coreSetup (PhaseProductLowerer.ofPolicy testSubmission.policy) flagBalanced
+    (ctx15 testSubmission.policy) with
   | .ok su =>
-    let S := provider flagBalanced testSubmission.policy su.pl su.roots
+    let S := provider flagBalanced (PhaseProductLowerer.ofPolicy testSubmission.policy) su.pl su.roots
     !lowGateAgrees (S.coreForFlag (ctx15 testSubmission.policy) su.layout)
       (S.coreFor (ctx15 testSubmission.policy) su.layout)
   | .error _ => false
@@ -420,5 +429,82 @@ def m12Doc : Doc :=
 #guard checkMutant classicShape (mutantDoc classicShape id) && censusMutant classicShape id
 #guard !checkMutant classicShape (mutantDoc classicShape m11) && !censusMutant classicShape m11
 #guard !okB (checkTransformsAt testSubmission m12Doc 5 [1] [1, 2])
+
+/-! ## The band's block is the one printed before the hybrid was read at a lowerer
+
+`bandBlock` is the printed `hybrid` block of the one-band policy at 2048 bits: its length and hash, for the
+shapes a declaration can select (exact and measured, flag-carry Step 3 and coherent, cut comparator members). The values were recorded from the block as `forshor_policy_submission` printed it
+before the census and pools were stated over a lowerer; a change of any byte of the band's block moves one. -/
+
+def bandBlock (ct : Option _root_.Shor.HybridApproxCT) (step3 : _root_.Shor.HybridStep3) (measured : Bool) :
+    Option (ℕ × UInt64) :=
+  match census2048 testSubmission.policy (shapeOf ct step3) with
+  | .ok c =>
+    let s := (blockJson ct measured [] c step3).compress
+    some (s.length, hash s)
+  | .error _ => none
+
+#guard bandBlock none .borrowedHelper true == some (26240, 7766707054896977342)
+#guard bandBlock none .flagCarry false == some (25751, 15494003714726694451)
+#guard bandBlock (some { wide := some 1, carry := some 1, accum := some 1, low := some 1 })
+  .borrowedHelper false == some (26793, 485401043775715644)
+
+/-- A band policy's census is its lowerer's at `ofPolicy`. -/
+example (P : ShorLoweringPolicy) (shape : Shape) :
+    census2048 P shape = census2048L (PhaseProductLowerer.ofPolicy P) shape := rfl
+
+/-! ## A tree whose palette mixes band tables and recursive nodes prints its hybrid block
+
+The shipped tree: a Toom-3 node at the root whose checkpoints defer to the thresholds, stop, or recurse
+into a Karatsuba or another Toom-3 node. Its reserve function is its own, so its pools are not the bands-only
+tree's, and the block says so. -/
+
+def mixedLowerer : PhaseProductLowerer :=
+  PhaseProductLowerer.ofTree TreePolicySubmission.policy.bands.policy TreePolicySubmission.tree
+
+def bandsLowerer : PhaseProductLowerer :=
+  PhaseProductLowerer.ofTree TreePolicySubmission.policy.bands.policy .bands
+
+def blockOf (L : PhaseProductLowerer) (ct : Option _root_.Shor.HybridApproxCT) (step3 : _root_.Shor.HybridStep3)
+    (measured driver : Bool) : Option Lean.Json :=
+  match lowererExtension ct step3 L measured driver with
+  | .ok j => some (j.getObjValD "hybrid")
+  | .error _ => none
+
+def poolsOf (j : Lean.Json) : Option (Lean.Json × Lean.Json) :=
+  let p := j.getObjValD "pools"
+  if p == Lean.Json.null then none else some (p.getObjValD "X", p.getObjValD "Z")
+
+/-- The pools of a tree's block are the 2048-bit pools of its own reserve function: `1 + max need` over the
+core's sites (`poolNeedL`). -/
+def poolsMatch (L : PhaseProductLowerer) (j : Lean.Json) : Bool :=
+  let (pX, pZ) := poolNeedL L exactBalanced 2048 2347
+  poolsOf j == some ((pX : Lean.Json), (pZ : Lean.Json))
+
+-- the mixed tree's pools are its own reserve function's, and are not the bands-only tree's
+#guard poolNeedL mixedLowerer exactBalanced 2048 2347 == (3796, 3795)
+#guard poolNeedL bandsLowerer exactBalanced 2048 2347 == (3298, 3297)
+
+/-- The block of the mixed tree with the approximate-QFT driver declared, measured readout (one census at 2048
+bits: the whole record is read from this one value). -/
+def mixedBlock : Option Lean.Json :=
+  blockOf mixedLowerer (_root_.Shor.AqftDriver.mergeInto
+    (some { work := .arithmeticCT 85, dataCarry := .directCT 85 }) none) .borrowedHelper true true
+
+#guard match mixedBlock with
+  | some j =>
+    let lw := j.getObjValD "lowerer"
+    j.getObjValD "schema" == Lean.Json.str "forshor.hybrid/v1" &&
+      (j.getObjValD "census").getObjValD "sites" != Lean.Json.null &&
+      poolsMatch mixedLowerer j &&
+      lw.getObjValD "kind" == Lean.Json.str "tree" &&
+      ((lw.getObjValD "theorems").getObjValD "driver").getArr?.toOption.map (·.size) == some 7 &&
+      -- the IR agreement tier says plainly that it runs only where an extracted document exists
+      (((j.getObjValD "checks").getObjValD "ir_agreement_scope").compress.startsWith
+        "\"not run: the IR agreement tier") &&
+      -- a tree's block does not describe itself by a band policy's constants
+      (j.compress.splitOn "Policy.reserveNeed").length == 1 &&
+      (j.compress.splitOn "Policy.lowerGate").length == 1
+  | none => false
 
 end Shor.IR.HRSHybrid.Tests

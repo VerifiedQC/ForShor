@@ -59,7 +59,7 @@ theorem emitted_zero_eval :
     LowerGateClass.evalL (qs := Model.qs) emitted (Model.ket zeroBasis) =
       Model.qs.eval cfg.approxGate (Model.ket zeroBasis) := by
   rw [emitted_eq]
-  exact largestSquareCore_eval cfg profile P hP iso capacity (coreInput_ket zeroBasis_ready)
+  exact largestSquareCore_eval cfg profile lowerer hP iso capacity (coreInput_ket zeroBasis_ready)
 
 #print axioms emitted_eq
 #print axioms kept_width
@@ -73,7 +73,7 @@ theorem emitted_zero_eval :
 
 
 /-- The same pinned configuration and empty-band baseline workspace witness. -/
-def baseline : LowGate := Policy.lowerGate P ctx.coreGate capacity
+def baseline : LowGate := lowerer.lowerGate ctx.coreGate capacity
 
 /-- All three legal residue labels and both control values use the same
 comparison theorem for these two actual compiled programs. -/
@@ -84,10 +84,10 @@ theorem emitted_matches_baseline (x : Nat) (hx : x < 3) (ctrl : Bool) :
   let ψ := Model.ket (initializedBasis (configContext cfg) x ctrl)
   have hψ : ψ ∈ coreInputCode (configContext cfg) := initialized_mem cfg iso hx ctrl
   dsimp only
-  rw [emitted_eq, largestSquareCore_eval cfg profile P hP iso capacity hψ]
-  have hready : Policy.GateWorkspaceCleanState Model.qs P ctx.coreGate capacity ψ :=
-    coreInput_compilerReady cfg P hP iso capacity hψ
-  exact (Policy.lowerGate_correctness Model.qs P hP ctx.coreGate capacity ψ hready).symm
+  rw [emitted_eq, largestSquareCore_eval cfg profile lowerer hP iso capacity hψ]
+  have hready : lowerer.GateWorkspaceCleanState Model.qs ctx.coreGate capacity ψ :=
+    coreInput_compilerReady cfg lowerer hP iso capacity hψ
+  exact (PhaseProductLowerer.lowerGate_correctness Model.qs lowerer hP ctx.coreGate capacity ψ hready).symm
 
 theorem emitted_wire_count : emitted.usedQubits.card = 12 := by
   decide +kernel

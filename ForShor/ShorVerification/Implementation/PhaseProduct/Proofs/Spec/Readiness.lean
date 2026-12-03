@@ -16,6 +16,12 @@ define its own `QFTLoweringReady`.
 
 `PhaseLoweringPlan.Valid` is the state-independent part: every recursive step's
 static facts hold. It is what readiness at the zero state amounts to.
+
+The tree route's `signedVia`/`cSignedVia` nodes (run the child on registers that read the
+same values) are never produced by the width-keyed planner, so they are never `Valid`; their
+readiness asks for the child's readiness and for the two register pairs to agree. A tree
+chooses its tables per call, not by width, so it is checked against the readiness of
+`Spec/OffersReadiness.lean`, which asks only that the table be one the policy offers.
 -/
 
 namespace Shor
@@ -64,6 +70,8 @@ def PhaseLoweringPlan.Valid
   | cSignedBase ctrl phi x z => exact P.Stops (phaseInputSize x z) (fun T => nextSignedWidthBy P.widthRule x z T.ops)
   | cSignedStep ctrl phi x z T layout child validChild =>
       exact CSignedStepOK P ctrl x z T layout ∧ validChild
+  | signedVia phi x z x' z' child validChild => exact False
+  | cSignedVia ctrl phi x z x' z' child validChild => exact False
 
 /-- Semantic precondition required to execute a phase-product lowering plan on a state. -/
 noncomputable def PhaseLoweringReady
@@ -104,5 +112,13 @@ noncomputable def PhaseLoweringReady
         CSignedStepOK P ctrl x z T layout ∧
         CleanWorkspaceState qs (initSignedLayoutState layout) (neededWidthsBy P.widthRule x z T.ops) ψ ∧
         readyChild ψ
+  | signedVia phi x z x' z' child readyChild =>
+      exact fun ψ =>
+        readyChild ψ ∧
+        CleanClosure (fun b : qs.Basis => extToInt x' b = extToInt x b ∧ extToInt z' b = extToInt z b) ψ
+  | cSignedVia ctrl phi x z x' z' child readyChild =>
+      exact fun ψ =>
+        readyChild ψ ∧
+        CleanClosure (fun b : qs.Basis => extToInt x' b = extToInt x b ∧ extToInt z' b = extToInt z b) ψ
 
 end Shor

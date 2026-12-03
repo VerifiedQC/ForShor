@@ -11,15 +11,15 @@ high-bit views `highReg (leftReg r') t × highReg (rightReg r') t`. This file is
 ForShor's qubit-count model (`QubitCount.after`, `QubitCount.peak`, `QubitCount.WellFormed`), in
 the `WalkFact` form of `Hybrid/PolicyPeak.lean`.
 
-* `approxQftPeak P t n`: ForShor's `Rec.qftPeakOf` (the recursion of `Rec.qftPeak`) with the split
+* `approxQftPeak F t n`: ForShor's `Rec.qftPeakOf` (the recursion of `Rec.qftPeak`) with the split
   product `pp(min (n/2) t + 1, min (n - n/2) t + 1)` in place of `pp(n/2 + 1, n - n/2 + 1)`
   (`approxQftPeak_split`, `approxQftPeak_lt_two`). With full retention (`n - n/2 ≤ t`) it is
-  `Rec.qftPeak P n` (`approxQftPeak_of_le`).
+  `qftPeakL F n` (`approxQftPeak_of_le`).
 * `leadingCTWith m t r`: the circuit of `approxCTWith` (equal to it by `rfl`), stated here so that
   the `Hybrid` library does not import the integration library.
 * `leadingCTWith_fact` (**equality**): with `r` live, the pools not live and the policy fitting at
-  every retained term (`CTSplitsFit (LeadingFit P pl t)`), the transform with the policy middle
-  returns to `L` and peaks at exactly `L.card + approxQftPeak P t (regSize r)`, in either direction
+  every retained term (`CTSplitsFit (LeadingFit Lw pl t)`), the transform with the policy middle
+  returns to `L` and peaks at exactly `L.card + approxQftPeak F t (regSize r)`, in either direction
   (hence also its adjoint, `leadingCTWith_adj_fact`), well formed.
 * `leadingCTWith_ownedFoot_in`: its `ownedFoot` (hence its walk reach) lies in `r` and the
   middle's fixed wires.
@@ -37,17 +37,17 @@ def truncPeak (pp : ℕ → ℕ → ℕ) (t a b : ℕ) : ℕ := pp (min a (t + 1
 
 /-- Peak extra qubits of the leading-bit transform with cutoff `t` on `n` qubits: the recursion of
 ForShor's `Rec.qftPeak`, with every split product on the high-bit views. -/
-def approxQftPeak (P : ShorLoweringPolicy) (t n : ℕ) : ℕ :=
-  Rec.qftPeakOf (truncPeak (Rec.peakReserve P) t) n
+def approxQftPeak {Lw : PhaseProductLowerer} (F : PhaseProductLowerer.Facts Lw) (t n : ℕ) : ℕ :=
+  Rec.qftPeakOf (truncPeak (F.peak.need) t) n
 
-theorem approxQftPeak_lt_two (P : ShorLoweringPolicy) (t : ℕ) {n : ℕ} (h : n < 2) :
-    approxQftPeak P t n = 0 := by
+theorem approxQftPeak_lt_two {Lw : PhaseProductLowerer} (F : PhaseProductLowerer.Facts Lw) (t : ℕ) {n : ℕ} (h : n < 2) :
+    approxQftPeak F t n = 0 := by
   interval_cases n <;> simp [approxQftPeak, Rec.qftPeakOf]
 
-theorem approxQftPeak_split (P : ShorLoweringPolicy) (t : ℕ) {n : ℕ} (h : 2 ≤ n) :
-    approxQftPeak P t n =
-      max (2 + Rec.peakReserve P (min (n / 2) t + 1) (min (n - n / 2) t + 1))
-        (max (approxQftPeak P t (n / 2)) (approxQftPeak P t (n - n / 2))) := by
+theorem approxQftPeak_split {Lw : PhaseProductLowerer} (F : PhaseProductLowerer.Facts Lw) (t : ℕ) {n : ℕ} (h : 2 ≤ n) :
+    approxQftPeak F t n =
+      max (2 + F.peak.need (min (n / 2) t + 1) (min (n - n / 2) t + 1))
+        (max (approxQftPeak F t (n / 2)) (approxQftPeak F t (n - n / 2))) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
   have e : ∀ a, min (a + 1) (t + 1) = min a t + 1 := fun a => by omega
   simp only [approxQftPeak]
@@ -56,17 +56,17 @@ theorem approxQftPeak_split (P : ShorLoweringPolicy) (t : ℕ) {n : ℕ} (h : 2 
 
 /-- **Full retention.** When the cutoff covers the larger half, the leading-bit budget is
 ForShor's QFT budget. -/
-theorem approxQftPeak_of_le (P : ShorLoweringPolicy) {t : ℕ} :
-    ∀ n, n - n / 2 ≤ t → approxQftPeak P t n = Rec.qftPeak P n := by
+theorem approxQftPeak_of_le {Lw : PhaseProductLowerer} (F : PhaseProductLowerer.Facts Lw) {t : ℕ} :
+    ∀ n, n - n / 2 ≤ t → approxQftPeak F t n = qftPeakL F n := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro ht
     by_cases h2 : 2 ≤ n
-    · rw [approxQftPeak_split P t h2, QubitCount.qftPeak_split P h2,
+    · rw [approxQftPeak_split F t h2, qftPeakL_split F h2,
         ih (n / 2) (by omega) (by omega), ih (n - n / 2) (by omega) (by omega)]
       rw [min_eq_left (show n / 2 ≤ t by omega), min_eq_left ht]
-    · rw [approxQftPeak_lt_two P t (by omega), QubitCount.qftPeak_lt_two P (by omega)]
+    · rw [approxQftPeak_lt_two F t (by omega), qftPeakL_lt_two F (by omega)]
 
 /-! ## The circuit -/
 
@@ -111,32 +111,32 @@ theorem regQubitSet_highReg (r : Reg) (t : ℕ) : regQubitSet (highReg r t) ⊆ 
 /-! ## The walk -/
 
 /-- The fit of the policy at the retained term of a split node `(x, z)`. -/
-def LeadingFit (P : ShorLoweringPolicy) (pl : PolicyPools) (t : ℕ) (x z : Reg) : Prop :=
-  PoolFit P pl (highReg x t) (highReg z t)
+def LeadingFit (Lw : PhaseProductLowerer) (pl : PolicyPools) (t : ℕ) (x z : Reg) : Prop :=
+  PoolFit Lw pl (highReg x t) (highReg z t)
 
 /-- **The leading-bit transform with the policy middle.** With `r` live, the pools not live and
-every retained term fitting, `leadingCTWith (policyMiddle P pl) t r` returns to `L` and peaks
-exactly `approxQftPeak P t (regSize r)` above it, in either direction. -/
-theorem leadingCTWith_fact {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyPools)
+every retained term fitting, `leadingCTWith (policyMiddle Lw pl) t r` returns to `L` and peaks
+exactly `approxQftPeak F t (regSize r)` above it, in either direction. -/
+theorem leadingCTWith_fact {Lw : PhaseProductLowerer} (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools)
     (t : ℕ) {L : Finset ℕ} (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    ∀ (n : ℕ) (r : Reg), regSize r ≤ n → CTSplitsFit (LeadingFit P pl t) n r →
+    ∀ (n : ℕ) (r : Reg), regSize r ≤ n → CTSplitsFit (LeadingFit Lw pl t) n r →
       regQubitSet r ⊆ L →
-      WalkFact (scratchFor P.negation) L (leadingCTWith (policyMiddle P pl) t r)
-        (approxQftPeak P t (regSize r)) := by
+      WalkFact (scratchFor Lw.policy.negation) L (leadingCTWith (policyMiddle Lw pl) t r)
+        (approxQftPeak F t (regSize r)) := by
   intro n
   induction n with
   | zero =>
     intro r hr _ _
     have h0 : regSize r = 0 := by omega
-    rw [leadingCTWith_of_zero _ _ h0, approxQftPeak_lt_two P t (by omega)]
+    rw [leadingCTWith_of_zero _ _ h0, approxQftPeak_lt_two F t (by omega)]
     exact WalkFact.id
   | succ n ih =>
     intro r hr hfit hL
     by_cases h0 : regSize r = 0
-    · rw [leadingCTWith_of_zero _ _ h0, approxQftPeak_lt_two P t (by omega)]
+    · rw [leadingCTWith_of_zero _ _ h0, approxQftPeak_lt_two F t (by omega)]
       exact WalkFact.id
     by_cases h1 : regSize r = 1
-    · rw [leadingCTWith_of_one _ _ h1, approxQftPeak_lt_two P t (by omega)]
+    · rw [leadingCTWith_of_one _ _ h1, approxQftPeak_lt_two F t (by omega)]
       apply WalkFact.H
       apply hL
       rw [QubitCount.mem_regQubitSet]
@@ -148,31 +148,31 @@ theorem leadingCTWith_fact {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : Po
       ((regQubitSet_rightReg r).trans hL)
     have fL := ih (leftReg r) (by rw [regSize_leftReg]; omega) hLf
       ((regQubitSet_leftReg r).trans hL)
-    have fM := policyMiddle_fact hP pl hm
+    have fM := policyMiddle_fact hP F pl hm
       (2 / (ASize (highReg (leftReg r) t) * ASize (highReg (rightReg r) t)))
       (((regQubitSet_highReg _ t).trans (regQubitSet_leftReg r)).trans hL)
       (((regQubitSet_highReg _ t).trans (regQubitSet_rightReg r)).trans hL) hpool
-    have fX := WalkFact.RadixReverse P.negation (regSize r / 2) hL
+    have fX := WalkFact.RadixReverse Lw.policy.negation (regSize r / 2) hL
     refine (fR.seq (fM.seq (fL.seq fX))).congr ?_
-    rw [approxQftPeak_split P t h2]
+    rw [approxQftPeak_split F t h2]
     simp only [regSize_leftReg, regSize_rightReg, regSize_highReg']
     apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega
 
 /-- `leadingCTWith_fact` at the natural fuel. -/
-theorem leadingCTWith_fact' {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyPools)
+theorem leadingCTWith_fact' {Lw : PhaseProductLowerer} (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools)
     (t : ℕ) {L : Finset ℕ} (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z))
-    {r : Reg} (hfit : CTSplitsFit (LeadingFit P pl t) (regSize r) r) (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (leadingCTWith (policyMiddle P pl) t r)
-      (approxQftPeak P t (regSize r)) :=
-  leadingCTWith_fact hP pl t hpool _ r le_rfl hfit hr
+    {r : Reg} (hfit : CTSplitsFit (LeadingFit Lw pl t) (regSize r) r) (hr : regQubitSet r ⊆ L) :
+    WalkFact (scratchFor Lw.policy.negation) L (leadingCTWith (policyMiddle Lw pl) t r)
+      (approxQftPeak F t (regSize r)) :=
+  leadingCTWith_fact hP F pl t hpool _ r le_rfl hfit hr
 
 /-- The adjoint: the same walk fact. -/
-theorem leadingCTWith_adj_fact {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyPools)
+theorem leadingCTWith_adj_fact {Lw : PhaseProductLowerer} (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools)
     (t : ℕ) {L : Finset ℕ} (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z))
-    {r : Reg} (hfit : CTSplitsFit (LeadingFit P pl t) (regSize r) r) (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (leadingCTWith (policyMiddle P pl) t r).adj
-      (approxQftPeak P t (regSize r)) :=
-  (leadingCTWith_fact' hP pl t hpool hfit hr).adj
+    {r : Reg} (hfit : CTSplitsFit (LeadingFit Lw pl t) (regSize r) r) (hr : regQubitSet r ⊆ L) :
+    WalkFact (scratchFor Lw.policy.negation) L (leadingCTWith (policyMiddle Lw pl) t r).adj
+      (approxQftPeak F t (regSize r)) :=
+  (leadingCTWith_fact' hP F pl t hpool hfit hr).adj
 
 /-! ## `ownedFoot` -/
 

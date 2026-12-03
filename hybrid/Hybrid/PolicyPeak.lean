@@ -23,11 +23,11 @@ single-qubit control and helper the skeleton touches is live, and the policy fit
 executed product (`PoolFit`, `CTSplitsFit`; under `CorePools` these are the core's `CoreSitesFit`).
 
 * policy products (`policyProduct_fact`, `policyMiddle_fact`): term `2 + pp(|x|+1, |z|+1)`, with
-  `pp = Rec.peakReserve P`, via ForShor's `wrap_walk` and `plan_walk`;
+  `pp = F.peak.need`, via ForShor's `wrap_walk` and `plan_walk`;
 * policy roots (`PolicyRoot.circuit_fact`, controlled and uncontrolled): the same term, via
   `wrap_walk` and `signedPhaseProductPeak` / `cSignedPhaseProductPeak`;
-* `scaledCT (policyMiddle P pl) a r` for **every** `a : ℤ` and its adjoint (`scaledCT_fact`): term
-  `Rec.qftPeak P (regSize r)`, the peak of ForShor's own lowered QFT (`qftPeak_claim`);
+* `scaledCT (policyMiddle Lw pl) a r` for **every** `a : ℤ` and its adjoint (`scaledCT_fact`): term
+  `qftPeakL F (regSize r)`, the peak of ForShor's own lowered QFT (`qftPeak_claim`);
 * the shapes `fourierTranslate_fact`, `computeCopyUncompute_fact`, `splitActions_fact`, and the
   Fourier skeletons (`fourierMul_fact`, `constantTranslation_fact`, `scaledTranslation_fact`,
   `splitTransfer_fact`, `splitTransferRegion_fact`, `streamBody_fact`, `streamedComparator_fact`,
@@ -170,7 +170,7 @@ end Skeleton
 
 section Products
 
-variable {P : ShorLoweringPolicy}
+variable {Lw : PhaseProductLowerer}
 
 /-- ForShor's unsigned wrapper (`QubitCount.wrap`: grow each operand by its first pool bit, run
 `S`, release) around an inner circuit whose forward walk from the grown live set is known. -/
@@ -203,66 +203,64 @@ theorem grow_width_z {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
 
 /-- **Policy product.** At a fitting pair whose operands are live and whose pools are not, the
 policy's lowered `PhaseProdUsing` returns to `L` and peaks `2 + pp(|x|+1, |z|+1)` above it. -/
-theorem policyProduct_fact (hP : P.Admissible) (pl : PolicyPools) {x z : Reg}
-    (h : PoolFit P pl x z) (θ : Angle) {L : Finset ℕ} (hx : regQubitSet x ⊆ L)
+theorem policyProduct_fact (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools) {x z : Reg}
+    (h : PoolFit Lw pl x z) (θ : Angle) {L : Finset ℕ} (hx : regQubitSet x ⊆ L)
     (hz : regQubitSet z ⊆ L) (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    WalkFact (scratchFor P.negation) L (policyProduct P pl h θ)
-      (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1)) := by
-  have hv : (Policy.phaseProdUsingPlan P θ h.workspace).Valid :=
-    ⟨trivial, trivial, Policy.signedPlan_valid P _ _ _ h.workspaceOK, trivial, trivial⟩
-  obtain ⟨c, hvc, hc⟩ := QubitCount.ppUsing_plan_shape _ hv
+    WalkFact (scratchFor Lw.policy.negation) L (policyProduct Lw pl h θ)
+      (2 + F.peak.need (regSize x + 1) (regSize z + 1)) := by
   unfold policyProduct
-  rw [hc]
+  change WalkFact _ L (QubitCount.wrap h.workspace.xExt h.workspace.zExt
+    (Lw.lowerSignedPhaseProd θ (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1))) _
   apply wrap_fact h.workspace hx hz hpool
   intro hl
-  obtain ⟨a, p, w⟩ := QubitCount.plan_walk hP c hvc _ ⟨rfl, hl.1, hl.2.1, hl.2.2⟩
-  simp only [QubitCount.gAfter, QubitCount.gPeak, QubitCount.ppEx] at a p
+  obtain ⟨a, p, w⟩ := F.peak.walk hP θ _ _ h.workspaceOK _ hl.1 hl.2.1 hl.2.2
   refine ⟨a, ?_, w⟩
+  change LowGate.peakQubitsFor Lw.policy.negation _ _ = _
   rw [p, grow_width_x, grow_width_z]
 
 /-- The policy middle at a fitting pair (the `.id` fallback is not taken). -/
-theorem policyMiddle_fact (hP : P.Admissible) (pl : PolicyPools) {x z : Reg}
-    (h : PoolFit P pl x z) (θ : Angle) {L : Finset ℕ} (hx : regQubitSet x ⊆ L)
+theorem policyMiddle_fact (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools) {x z : Reg}
+    (h : PoolFit Lw pl x z) (θ : Angle) {L : Finset ℕ} (hx : regQubitSet x ⊆ L)
     (hz : regQubitSet z ⊆ L) (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    WalkFact (scratchFor P.negation) L (policyMiddle P pl x z θ)
-      (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1)) := by
-  rw [policyMiddle_of_fit P pl h]
-  exact policyProduct_fact hP pl h θ hx hz hpool
+    WalkFact (scratchFor Lw.policy.negation) L (policyMiddle Lw pl x z θ)
+      (2 + F.peak.need (regSize x + 1) (regSize z + 1)) := by
+  rw [policyMiddle_of_fit Lw pl h]
+  exact policyProduct_fact hP F pl h θ hx hz hpool
 
-/-- **Policy root.** `PolicyRoot.circuit` (ForShor's `Policy.lowerGate P` of the controlled or
+/-- **Policy root.** `PolicyRoot.circuit` (ForShor's `Lw.lowerGate` of the controlled or
 uncontrolled macro on the pools) returns to `L` and peaks `2 + pp(|x|+1, |z|+1)` above it, when its
 operands (and control) are live and its pools are not. This is ForShor's step-fact term. -/
-theorem PolicyRoot.circuit_fact (hP : P.Admissible) {x z : Reg} {ctrl : Option ℕ} {φ : Angle}
-    {pl : PolicyPools} (r : PolicyRoot P x z ctrl φ pl) {L : Finset ℕ}
+theorem PolicyRoot.circuit_fact (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) {x z : Reg} {ctrl : Option ℕ} {φ : Angle}
+    {pl : PolicyPools} (r : PolicyRoot Lw x z ctrl φ pl) {L : Finset ℕ}
     (hc : ∀ c, ctrl = some c → c ∈ L) (hx : regQubitSet x ⊆ L) (hz : regQubitSet z ⊆ L)
     (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    WalkFact (scratchFor P.negation) L r.circuit
-      (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1)) := by
+    WalkFact (scratchFor Lw.policy.negation) L r.circuit
+      (2 + F.peak.need (regSize x + 1) (regSize z + 1)) := by
   have hres : _root_.Disjoint L (regQubitSet r.ws.xReserve ∪ regQubitSet r.ws.zReserve) := by
     rw [r.xReserve_eq, r.zReserve_eq]; exact hpool
   cases ctrl with
   | none =>
-    have hok : Policy.WorkspaceOK P (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) :=
-      (PolicyRoot.gateWorkspaceOK_uncontrolled_iff P φ r.ws).mp r.hws
+    have hok : Lw.WorkspaceOK (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) :=
+      (PolicyRoot.gateWorkspaceOK_uncontrolled_iff Lw φ r.ws).mp r.hws
     change WalkFact _ L (QubitCount.wrap r.ws.xExt r.ws.zExt
-      (Policy.lowerSignedPhaseProd P φ (r.ws.xExt.grow 1) (r.ws.zExt.grow 1))) _
+      (Lw.lowerSignedPhaseProd φ (r.ws.xExt.grow 1) (r.ws.zExt.grow 1))) _
     apply wrap_fact r.ws hx hz hres
     intro hl
-    obtain ⟨a, p, w⟩ := QubitCount.signedPhaseProductPeak P hP φ _ _ hok _ hl.1 hl.2.1 hl.2.2
+    obtain ⟨a, p, w⟩ := F.peak.walk hP φ _ _ hok _ hl.1 hl.2.1 hl.2.2
     refine ⟨a, ?_, w⟩
-    change LowGate.peakQubitsFor P.negation _ _ = _
+    change LowGate.peakQubitsFor Lw.policy.negation _ _ = _
     rw [p, grow_width_x, grow_width_z]
   | some c =>
-    have hok : Policy.CWorkspaceOK P c (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) :=
-      (PolicyRoot.gateWorkspaceOK_controlled_iff P c φ r.ws).mp r.hws
+    have hok : Lw.CWorkspaceOK c (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) :=
+      (PolicyRoot.gateWorkspaceOK_controlled_iff Lw c φ r.ws).mp r.hws
     change WalkFact _ L (QubitCount.wrap r.ws.xExt r.ws.zExt
-      (Policy.lowerCSignedPhaseProd P c φ (r.ws.xExt.grow 1) (r.ws.zExt.grow 1))) _
+      (Lw.lowerCSignedPhaseProd c φ (r.ws.xExt.grow 1) (r.ws.zExt.grow 1))) _
     apply wrap_fact r.ws hx hz hres
     intro hl
-    obtain ⟨a, p, w⟩ := QubitCount.cSignedPhaseProductPeak P hP c φ _ _ hok _
+    obtain ⟨a, p, w⟩ := F.peak.cwalk hP c φ _ _ hok _
       (Finset.mem_union_left _ (Finset.mem_union_left _ (hc c rfl))) hl.1 hl.2.1 hl.2.2
     refine ⟨a, ?_, w⟩
-    change LowGate.peakQubitsFor P.negation _ _ = _
+    change LowGate.peakQubitsFor Lw.policy.negation _ _ = _
     rw [p, grow_width_x, grow_width_z]
 
 end Products
@@ -305,28 +303,28 @@ theorem scaledCT_of_two {r : Reg} (h : 2 ≤ regSize r) :
 end CT
 
 /-- **The scaled CT with the policy middle, for every `a`.** With `r` live, the pools not live and
-every split fitting, `scaledCT (policyMiddle P pl) a r` returns to `L` and peaks exactly
-`Rec.qftPeak P (regSize r)` above it, in either direction (so also its adjoint). `a` only enters
+every split fitting, `scaledCT (policyMiddle Lw pl) a r` returns to `L` and peaks exactly
+`qftPeakL F (regSize r)` above it, in either direction (so also its adjoint). `a` only enters
 the angles, so `a = 1` (ForShor's QFT), `a = -M` (C4b) and every other value give the same walk. -/
-theorem scaledCT_fact {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyPools) (a : ℤ)
+theorem scaledCT_fact {Lw : PhaseProductLowerer} (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools) (a : ℤ)
     {L : Finset ℕ} (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    ∀ (n : ℕ) (r : Reg), regSize r ≤ n → CTSplitsFit (PoolFit P pl) n r → regQubitSet r ⊆ L →
-      WalkFact (scratchFor P.negation) L (scaledCT (policyMiddle P pl) a r)
-        (Rec.qftPeak P (regSize r)) := by
+    ∀ (n : ℕ) (r : Reg), regSize r ≤ n → CTSplitsFit (PoolFit Lw pl) n r → regQubitSet r ⊆ L →
+      WalkFact (scratchFor Lw.policy.negation) L (scaledCT (policyMiddle Lw pl) a r)
+        (qftPeakL F (regSize r)) := by
   intro n
   induction n with
   | zero =>
     intro r hr _ _
     have h0 : regSize r = 0 := by omega
-    rw [scaledCT_of_zero _ _ h0, QubitCount.qftPeak_lt_two P (by omega)]
+    rw [scaledCT_of_zero _ _ h0, qftPeakL_lt_two F (by omega)]
     exact WalkFact.id
   | succ n ih =>
     intro r hr hfit hL
     by_cases h0 : regSize r = 0
-    · rw [scaledCT_of_zero _ _ h0, QubitCount.qftPeak_lt_two P (by omega)]
+    · rw [scaledCT_of_zero _ _ h0, qftPeakL_lt_two F (by omega)]
       exact WalkFact.id
     by_cases h1 : regSize r = 1
-    · rw [scaledCT_of_one _ _ h1, QubitCount.qftPeak_lt_two P (by omega)]
+    · rw [scaledCT_of_one _ _ h1, qftPeakL_lt_two F (by omega)]
       apply WalkFact.H
       apply hL
       rw [QubitCount.mem_regQubitSet]
@@ -338,11 +336,11 @@ theorem scaledCT_fact {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyP
       ((regQubitSet_rightReg r).trans hL)
     have fL := ih (leftReg r) (by rw [regSize_leftReg]; omega) hLf
       ((regQubitSet_leftReg r).trans hL)
-    have fM := policyMiddle_fact hP pl hm (2 * (a : ℚ) / ASize r)
+    have fM := policyMiddle_fact hP F pl hm (2 * (a : ℚ) / ASize r)
       ((regQubitSet_leftReg r).trans hL) ((regQubitSet_rightReg r).trans hL) hpool
-    have fX := WalkFact.RadixReverse P.negation (regSize r / 2) hL
+    have fX := WalkFact.RadixReverse Lw.policy.negation (regSize r / 2) hL
     refine (fR.seq (fM.seq (fL.seq fX))).congr ?_
-    rw [QubitCount.qftPeak_split P h2]
+    rw [qftPeakL_split F h2]
     simp only [regSize_leftReg, regSize_rightReg]
     apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega
 
@@ -376,191 +374,191 @@ end Shapes
 
 section Fourier
 
-variable {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyPools) {L : Finset ℕ}
+variable {Lw : PhaseProductLowerer} (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools) {L : Finset ℕ}
   (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z))
-include hP hpool
+include hP F hpool
 
 /-- `scaledCT_fact` at the natural fuel. -/
-theorem scaledCT_fact' (a : ℤ) {r : Reg} (hfit : CTSplitsFit (PoolFit P pl) (regSize r) r)
+theorem scaledCT_fact' (a : ℤ) {r : Reg} (hfit : CTSplitsFit (PoolFit Lw pl) (regSize r) r)
     (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (scaledCT (policyMiddle P pl) a r)
-      (Rec.qftPeak P (regSize r)) :=
-  scaledCT_fact hP pl a hpool _ r le_rfl hfit hr
+    WalkFact (scratchFor Lw.policy.negation) L (scaledCT (policyMiddle Lw pl) a r)
+      (qftPeakL F (regSize r)) :=
+  scaledCT_fact hP F pl a hpool _ r le_rfl hfit hr
 
-theorem fourierMul_fact (a : ℤ) {r : Reg} (hfit : CTSplitsFit (PoolFit P pl) (regSize r) r)
+theorem fourierMul_fact (a : ℤ) {r : Reg} (hfit : CTSplitsFit (PoolFit Lw pl) (regSize r) r)
     (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (fourierMul (policyMiddle P pl) a r)
-      (Rec.qftPeak P (regSize r)) :=
-  ((scaledCT_fact' hP pl hpool a hfit hr).seq
-    (scaledCT_fact' hP pl hpool 1 hfit hr).adj).congr (max_self _)
+    WalkFact (scratchFor Lw.policy.negation) L (fourierMul (policyMiddle Lw pl) a r)
+      (qftPeakL F (regSize r)) :=
+  ((scaledCT_fact' hP F pl hpool a hfit hr).seq
+    (scaledCT_fact' hP F pl hpool 1 hfit hr).adj).congr (max_self _)
 
 theorem constantTranslation_fact (c : ℤ) {r : Reg}
-    (hfit : CTSplitsFit (PoolFit P pl) (regSize r) r) (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (constantTranslation (policyMiddle P pl) r c)
-      (Rec.qftPeak P (regSize r)) := by
-  have hF := scaledCT_fact' hP pl hpool 1 hfit hr
-  exact (hF.seq ((phaseGradient_fact P.negation c hr).seq hF.adj)).congr (by simp)
+    (hfit : CTSplitsFit (PoolFit Lw pl) (regSize r) r) (hr : regQubitSet r ⊆ L) :
+    WalkFact (scratchFor Lw.policy.negation) L (constantTranslation (policyMiddle Lw pl) r c)
+      (qftPeakL F (regSize r)) := by
+  have hF := scaledCT_fact' hP F pl hpool 1 hfit hr
+  exact (hF.seq ((phaseGradient_fact Lw.policy.negation c hr).seq hF.adj)).congr (by simp)
 
-theorem scaledTranslation_fact (a : ℤ) {source accum : Reg} (hfit : PoolFit P pl source accum)
-    (hct : CTSplitsFit (PoolFit P pl) (regSize accum) accum) (hs : regQubitSet source ⊆ L)
+theorem scaledTranslation_fact (a : ℤ) {source accum : Reg} (hfit : PoolFit Lw pl source accum)
+    (hct : CTSplitsFit (PoolFit Lw pl) (regSize accum) accum) (hs : regQubitSet source ⊆ L)
     (hacc : regQubitSet accum ⊆ L) :
-    WalkFact (scratchFor P.negation) L (scaledTranslation (policyMiddle P pl) a source accum)
-      (max (Rec.qftPeak P (regSize accum))
-        (2 + Rec.peakReserve P (regSize source + 1) (regSize accum + 1))) := by
-  have hF := scaledCT_fact' hP pl hpool 1 hct hacc
-  have hM := policyMiddle_fact hP pl hfit (2 * (a : ℚ) / ASize accum) hs hacc hpool
+    WalkFact (scratchFor Lw.policy.negation) L (scaledTranslation (policyMiddle Lw pl) a source accum)
+      (max (qftPeakL F (regSize accum))
+        (2 + F.peak.need (regSize source + 1) (regSize accum + 1))) := by
+  have hF := scaledCT_fact' hP F pl hpool 1 hct hacc
+  have hM := policyMiddle_fact hP F pl hfit (2 * (a : ℚ) / ASize accum) hs hacc hpool
   refine (hF.seq (hM.seq hF.adj)).congr ?_
   apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega
 
-theorem splitTransfer_fact (a : ℤ) {x z : Reg} (hfit : PoolFit P pl x z)
-    (hz : CTSplitsFit (PoolFit P pl) (regSize z) z) (hxct : CTSplitsFit (PoolFit P pl) (regSize x) x)
+theorem splitTransfer_fact (a : ℤ) {x z : Reg} (hfit : PoolFit Lw pl x z)
+    (hz : CTSplitsFit (PoolFit Lw pl) (regSize z) z) (hxct : CTSplitsFit (PoolFit Lw pl) (regSize x) x)
     (hxL : regQubitSet x ⊆ L) (hzL : regQubitSet z ⊆ L) :
-    WalkFact (scratchFor P.negation) L (splitTransfer (policyMiddle P pl) a x z)
-      (max (Rec.qftPeak P (regSize z))
-        (max (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1)) (Rec.qftPeak P (regSize x)))) := by
-  have hF := scaledCT_fact' hP pl hpool 1 hz hzL
-  have hM₁ := policyMiddle_fact hP pl hfit (2 * (a : ℚ) / (ASize x * ASize z)) hxL hzL hpool
-  have hM₂ := policyMiddle_fact hP pl hfit (-2 / (ASize x * ASize z)) hxL hzL hpool
-  have hX := fourierMul_fact hP pl hpool a hxct hxL
+    WalkFact (scratchFor Lw.policy.negation) L (splitTransfer (policyMiddle Lw pl) a x z)
+      (max (qftPeakL F (regSize z))
+        (max (2 + F.peak.need (regSize x + 1) (regSize z + 1)) (qftPeakL F (regSize x)))) := by
+  have hF := scaledCT_fact' hP F pl hpool 1 hz hzL
+  have hM₁ := policyMiddle_fact hP F pl hfit (2 * (a : ℚ) / (ASize x * ASize z)) hxL hzL hpool
+  have hM₂ := policyMiddle_fact hP F pl hfit (-2 / (ASize x * ASize z)) hxL hzL hpool
+  have hX := fourierMul_fact hP F pl hpool a hxct hxL
   refine (hF.seq (hM₁.seq (hX.seq (hM₂.seq hF.adj)))).congr ?_
   apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega
 
-theorem splitTransferRegion_fact (a : ℤ) {x high z : Reg} (hfit : PoolFit P pl x z)
-    (hhigh : PoolFit P pl high z)
-    (hz : CTSplitsFit (PoolFit P pl) (regSize z) z) (hxct : CTSplitsFit (PoolFit P pl) (regSize x) x)
+theorem splitTransferRegion_fact (a : ℤ) {x high z : Reg} (hfit : PoolFit Lw pl x z)
+    (hhigh : PoolFit Lw pl high z)
+    (hz : CTSplitsFit (PoolFit Lw pl) (regSize z) z) (hxct : CTSplitsFit (PoolFit Lw pl) (regSize x) x)
     (hxL : regQubitSet x ⊆ L) (hhL : regQubitSet high ⊆ L) (hzL : regQubitSet z ⊆ L) :
-    WalkFact (scratchFor P.negation) L (splitTransferRegion (policyMiddle P pl) a x high z)
-      (max (Rec.qftPeak P (regSize z))
-        (max (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1))
-          (max (Rec.qftPeak P (regSize x))
-            (2 + Rec.peakReserve P (regSize high + 1) (regSize z + 1))))) := by
-  have hF := scaledCT_fact' hP pl hpool 1 hz hzL
-  have hH := policyMiddle_fact hP pl hhigh (2 * (a : ℚ) / ASize z) hhL hzL hpool
-  have hM₁ := policyMiddle_fact hP pl hfit (2 * (a : ℚ) / (ASize x * ASize z)) hxL hzL hpool
-  have hM₂ := policyMiddle_fact hP pl hfit (-2 / (ASize x * ASize z)) hxL hzL hpool
-  have hX := fourierMul_fact hP pl hpool a hxct hxL
+    WalkFact (scratchFor Lw.policy.negation) L (splitTransferRegion (policyMiddle Lw pl) a x high z)
+      (max (qftPeakL F (regSize z))
+        (max (2 + F.peak.need (regSize x + 1) (regSize z + 1))
+          (max (qftPeakL F (regSize x))
+            (2 + F.peak.need (regSize high + 1) (regSize z + 1))))) := by
+  have hF := scaledCT_fact' hP F pl hpool 1 hz hzL
+  have hH := policyMiddle_fact hP F pl hhigh (2 * (a : ℚ) / ASize z) hhL hzL hpool
+  have hM₁ := policyMiddle_fact hP F pl hfit (2 * (a : ℚ) / (ASize x * ASize z)) hxL hzL hpool
+  have hM₂ := policyMiddle_fact hP F pl hfit (-2 / (ASize x * ASize z)) hxL hzL hpool
+  have hX := fourierMul_fact hP F pl hpool a hxct hxL
   refine (hF.seq ((hH.seq hM₁).seq (hX.seq (hM₂.seq hF.adj)))).congr ?_
   apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega
 
 /-- The Step-4 product term on `highWork × accum` (P4c): present iff `highWork` is nonempty. -/
-def highTerm (P : ShorLoweringPolicy) (l : Layout) : ℕ :=
+def highTerm {Lw : PhaseProductLowerer} (F : PhaseProductLowerer.Facts Lw) (l : Layout) : ℕ :=
   if regSize l.highWork = 0 then 0
-  else 2 + Rec.peakReserve P (regSize l.highWork + 1) (regSize l.accum + 1)
+  else 2 + F.peak.need (regSize l.highWork + 1) (regSize l.accum + 1)
 
 /-- The streamed comparator's body: accumulator CT (C4a), `lowWork × accum` (P4a/P4b),
 `lowWork` CTs (C4b with `a = -M`, C4c), and `highWork × accum` (P4c) iff `highWork ≠ ∅`. -/
-theorem streamBody_fact (l : Layout) (M : ℕ) (hfit : PoolFit P pl l.lowWork l.accum)
-    (hhigh : regSize l.highWork ≠ 0 → PoolFit P pl l.highWork l.accum)
-    (hacc : CTSplitsFit (PoolFit P pl) (regSize l.accum) l.accum)
-    (hlow : CTSplitsFit (PoolFit P pl) (regSize l.lowWork) l.lowWork)
+theorem streamBody_fact (l : Layout) (M : ℕ) (hfit : PoolFit Lw pl l.lowWork l.accum)
+    (hhigh : regSize l.highWork ≠ 0 → PoolFit Lw pl l.highWork l.accum)
+    (hacc : CTSplitsFit (PoolFit Lw pl) (regSize l.accum) l.accum)
+    (hlow : CTSplitsFit (PoolFit Lw pl) (regSize l.lowWork) l.lowWork)
     (hlowL : regQubitSet l.lowWork ⊆ L) (hhighL : regQubitSet l.highWork ⊆ L)
     (haccL : regQubitSet l.accum ⊆ L) :
-    WalkFact (scratchFor P.negation) L (streamBody (policyMiddle P pl) l M)
-      (max (Rec.qftPeak P (regSize l.accum))
-        (max (2 + Rec.peakReserve P (regSize l.lowWork + 1) (regSize l.accum + 1))
-          (max (Rec.qftPeak P (regSize l.lowWork)) (highTerm P l)))) := by
+    WalkFact (scratchFor Lw.policy.negation) L (streamBody (policyMiddle Lw pl) l M)
+      (max (qftPeakL F (regSize l.accum))
+        (max (2 + F.peak.need (regSize l.lowWork + 1) (regSize l.accum + 1))
+          (max (qftPeakL F (regSize l.lowWork)) (highTerm F l)))) := by
   unfold streamBody splitTransferWithHigh
   by_cases h : regSize l.highWork = 0
   · simp only [h, ↓reduceIte]
-    refine (splitTransfer_fact hP pl hpool _ hfit hacc hlow hlowL haccL).congr ?_
+    refine (splitTransfer_fact hP F pl hpool _ hfit hacc hlow hlowL haccL).congr ?_
     simp only [highTerm, h, ite_true]
     apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega
   · simp only [h, ↓reduceIte]
-    refine (splitTransferRegion_fact hP pl hpool _ hfit (hhigh h) hacc hlow hlowL hhighL
+    refine (splitTransferRegion_fact hP F pl hpool _ hfit (hhigh h) hacc hlow hlowL hhighL
       haccL).congr ?_
     simp only [highTerm, h, ite_false]
 
 /-- **The streamed comparator** (masked copy, body, masked copy, body†): the body's term. The
 Step-4 helper `l.helper` (top bit of `accum`) and the data top `l.top` must be live. -/
-theorem streamedComparator_fact (l : Layout) (M : ℕ) (hfit : PoolFit P pl l.lowWork l.accum)
-    (hhigh : regSize l.highWork ≠ 0 → PoolFit P pl l.highWork l.accum)
-    (hacc : CTSplitsFit (PoolFit P pl) (regSize l.accum) l.accum)
-    (hlow : CTSplitsFit (PoolFit P pl) (regSize l.lowWork) l.lowWork)
+theorem streamedComparator_fact (l : Layout) (M : ℕ) (hfit : PoolFit Lw pl l.lowWork l.accum)
+    (hhigh : regSize l.highWork ≠ 0 → PoolFit Lw pl l.highWork l.accum)
+    (hacc : CTSplitsFit (PoolFit Lw pl) (regSize l.accum) l.accum)
+    (hlow : CTSplitsFit (PoolFit Lw pl) (regSize l.lowWork) l.lowWork)
     (hlowL : regQubitSet l.lowWork ⊆ L) (hhighL : regQubitSet l.highWork ⊆ L)
     (haccL : regQubitSet l.accum ⊆ L) (ht : l.top ∈ L) (hh : l.helper ∈ L) (hf : l.flag ∈ L) :
-    WalkFact (scratchFor P.negation) L (streamedComparator (policyMiddle P pl) l M)
-      (max (Rec.qftPeak P (regSize l.accum))
-        (max (2 + Rec.peakReserve P (regSize l.lowWork + 1) (regSize l.accum + 1))
-          (max (Rec.qftPeak P (regSize l.lowWork)) (highTerm P l)))) := by
-  have hB := streamBody_fact hP pl hpool l M hfit hhigh hacc hlow hlowL hhighL haccL
-  have hC := maskedCopy_fact P.negation l ht hh hf
+    WalkFact (scratchFor Lw.policy.negation) L (streamedComparator (policyMiddle Lw pl) l M)
+      (max (qftPeakL F (regSize l.accum))
+        (max (2 + F.peak.need (regSize l.lowWork + 1) (regSize l.accum + 1))
+          (max (qftPeakL F (regSize l.lowWork)) (highTerm F l)))) := by
+  have hB := streamBody_fact hP F pl hpool l M hfit hhigh hacc hlow hlowL hhighL haccL
+  have hC := maskedCopy_fact Lw.policy.negation l ht hh hf
   unfold streamedComparator computeCopyUncompute
   exact (hC.seq (hB.seq (hC.seq hB.adj))).congr (by simp)
 
 /-- Step 3's comparison on `wide = data ++ [helper]` (C3a): `CNOT; A; CNOT; A†; X`. -/
 theorem Step3.comparison_fact {data : Reg} {helper flag : ℕ} (layout : Step3.Layout data helper flag)
-    (N : ℕ) (hw : CTSplitsFit (PoolFit P pl) (regSize (Step3.wide layout)) (Step3.wide layout))
+    (N : ℕ) (hw : CTSplitsFit (PoolFit Lw pl) (regSize (Step3.wide layout)) (Step3.wide layout))
     (hwL : regQubitSet (Step3.wide layout) ⊆ L) (hh : helper ∈ L) (hf : flag ∈ L) :
-    WalkFact (scratchFor P.negation) L (Step3.comparison (policyMiddle P pl) layout N)
-      (Rec.qftPeak P (regSize (Step3.wide layout))) := by
-  have hA := constantTranslation_fact hP pl hpool (-(N : ℤ)) hw hwL
-  have hC := WalkFact.CNOT P.negation hh hf
+    WalkFact (scratchFor Lw.policy.negation) L (Step3.comparison (policyMiddle Lw pl) layout N)
+      (qftPeakL F (regSize (Step3.wide layout))) := by
+  have hA := constantTranslation_fact hP F pl hpool (-(N : ℤ)) hw hwL
+  have hC := WalkFact.CNOT Lw.policy.negation hh hf
   unfold Step3.comparison computeCopyUncompute
-  exact ((hC.seq (hA.seq (hC.seq hA.adj))).seq (WalkFact.X P.negation hf)).congr (by simp)
+  exact ((hC.seq (hA.seq (hC.seq hA.adj))).seq (WalkFact.X Lw.policy.negation hf)).congr (by simp)
 
 /-- **Step 3** (C3a, C3b, P3): the comparison and the scaled translation by `flag × data`. -/
 theorem Step3.step3_fact {data : Reg} {helper flag : ℕ} (layout : Step3.Layout data helper flag)
-    (N : ℕ) (hw : CTSplitsFit (PoolFit P pl) (regSize (Step3.wide layout)) (Step3.wide layout))
-    (hd : CTSplitsFit (PoolFit P pl) (regSize data) data) (hp : PoolFit P pl (qubitReg flag) data)
+    (N : ℕ) (hw : CTSplitsFit (PoolFit Lw pl) (regSize (Step3.wide layout)) (Step3.wide layout))
+    (hd : CTSplitsFit (PoolFit Lw pl) (regSize data) data) (hp : PoolFit Lw pl (qubitReg flag) data)
     (hwL : regQubitSet (Step3.wide layout) ⊆ L) (hdL : regQubitSet data ⊆ L) (hh : helper ∈ L)
     (hf : flag ∈ L) :
-    WalkFact (scratchFor P.negation) L (Step3.step3 (policyMiddle P pl) layout N)
-      (max (Rec.qftPeak P (regSize (Step3.wide layout)))
-        (max (Rec.qftPeak P (regSize data)) (2 + Rec.peakReserve P 2 (regSize data + 1)))) := by
-  have hC := Step3.comparison_fact hP pl hpool layout N hw hwL hh hf
+    WalkFact (scratchFor Lw.policy.negation) L (Step3.step3 (policyMiddle Lw pl) layout N)
+      (max (qftPeakL F (regSize (Step3.wide layout)))
+        (max (qftPeakL F (regSize data)) (2 + F.peak.need 2 (regSize data + 1)))) := by
+  have hC := Step3.comparison_fact hP F pl hpool layout N hw hwL hh hf
   have hfL : regQubitSet (qubitReg flag) ⊆ L := by
     intro q hq
     rw [QubitCount.mem_regQubitSet] at hq
     simp only [qubitReg, Reg.singleton, List.mem_singleton] at hq
     exact hq ▸ hf
-  have hT := scaledTranslation_fact hP pl hpool (-(N : ℤ)) hp hd hfL hdL
+  have hT := scaledTranslation_fact hP F pl hpool (-(N : ℤ)) hp hd hfL hdL
   exact (hC.seq hT).congr rfl
 
 /-! ## Steps 1, 2 and 5 with policy roots -/
 
 /-- `policyLoad` (Step 1 shell): Hadamards on `z`, the controlled root, `CT†` on `z`. -/
-theorem policyLoad_fact {x z : Reg} {c : ℕ} {φ : Angle} (r : PolicyRoot P x z (some c) φ pl)
-    (hz : CTSplitsFit (PoolFit P pl) (regSize z) z) (hc : c ∈ L) (hxL : regQubitSet x ⊆ L)
+theorem policyLoad_fact {x z : Reg} {c : ℕ} {φ : Angle} (r : PolicyRoot Lw x z (some c) φ pl)
+    (hz : CTSplitsFit (PoolFit Lw pl) (regSize z) z) (hc : c ∈ L) (hxL : regQubitSet x ⊆ L)
     (hzL : regQubitSet z ⊆ L) :
-    WalkFact (scratchFor P.negation) L (policyLoad (policyMiddle P pl) r)
-      (max (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1)) (Rec.qftPeak P (regSize z))) := by
-  have hH := retainedHadamards_fact P.negation (l := z.qubits)
+    WalkFact (scratchFor Lw.policy.negation) L (policyLoad (policyMiddle Lw pl) r)
+      (max (2 + F.peak.need (regSize x + 1) (regSize z + 1)) (qftPeakL F (regSize z))) := by
+  have hH := retainedHadamards_fact Lw.policy.negation (l := z.qubits)
     (fun q hq => hzL (QubitCount.mem_regQubitSet.mpr hq))
-  have hR := PolicyRoot.circuit_fact hP r (fun _ h => Option.some.inj h ▸ hc) hxL hzL hpool
-  have hF := scaledCT_fact' hP pl hpool 1 hz hzL
+  have hR := PolicyRoot.circuit_fact hP F r (fun _ h => Option.some.inj h ▸ hc) hxL hzL hpool
+  have hF := scaledCT_fact' hP F pl hpool 1 hz hzL
   exact (hH.seq (hR.seq hF.adj)).congr (by simp)
 
 theorem policyStep1_fact {c N ctrl : ℕ} {data work : ExtReg} (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl)
-    (hz : CTSplitsFit (PoolFit P pl) (regSize work.active) work.active) (hc : ctrl ∈ L)
+    (r : PolicyRoot Lw data.active work.active (some ctrl) (step1Coefficient c N) pl)
+    (hz : CTSplitsFit (PoolFit Lw pl) (regSize work.active) work.active) (hc : ctrl ∈ L)
     (hdL : regQubitSet data.active ⊆ L) (hwL : regQubitSet work.active ⊆ L) :
-    WalkFact (scratchFor P.negation) L (policyStep1 (policyMiddle P pl) c N ctrl data work hw r)
-      (max (2 + Rec.peakReserve P (regSize data.active + 1) (regSize work.active + 1))
-        (Rec.qftPeak P (regSize work.active))) :=
-  policyLoad_fact hP pl hpool r hz hc hdL hwL
+    WalkFact (scratchFor Lw.policy.negation) L (policyStep1 (policyMiddle Lw pl) c N ctrl data work hw r)
+      (max (2 + F.peak.need (regSize data.active + 1) (regSize work.active + 1))
+        (qftPeakL F (regSize work.active))) :=
+  policyLoad_fact hP F pl hpool r hz hc hdL hwL
 
 /-- Step 2 shell: `CT` on `dataCarry`, the uncontrolled root, `CT†` on `dataCarry`. -/
 theorem policyStep2_fact {N : ℕ} {data work : ExtReg} (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl)
-    (hd : CTSplitsFit (PoolFit P pl) (regSize (data.grow 1).active) (data.grow 1).active)
+    (r : PolicyRoot Lw work.active (data.grow 1).active none (step2Coefficient N data work) pl)
+    (hd : CTSplitsFit (PoolFit Lw pl) (regSize (data.grow 1).active) (data.grow 1).active)
     (hdL : regQubitSet (data.grow 1).active ⊆ L) (hwL : regQubitSet work.active ⊆ L) :
-    WalkFact (scratchFor P.negation) L (policyStep2 (policyMiddle P pl) N data work hw r)
-      (max (Rec.qftPeak P (regSize (data.grow 1).active))
-        (2 + Rec.peakReserve P (regSize work.active + 1) (regSize (data.grow 1).active + 1))) := by
-  have hF := scaledCT_fact' hP pl hpool 1 hd hdL
-  have hR := PolicyRoot.circuit_fact hP r (fun _ h => absurd h (by simp)) hwL hdL hpool
+    WalkFact (scratchFor Lw.policy.negation) L (policyStep2 (policyMiddle Lw pl) N data work hw r)
+      (max (qftPeakL F (regSize (data.grow 1).active))
+        (2 + F.peak.need (regSize work.active + 1) (regSize (data.grow 1).active + 1))) := by
+  have hF := scaledCT_fact' hP F pl hpool 1 hd hdL
+  have hR := PolicyRoot.circuit_fact hP F r (fun _ h => absurd h (by simp)) hwL hdL hpool
   exact (hF.seq (hR.seq hF.adj)).congr (by
     apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega)
 
 /-- Step 5 shell: the adjoint of the load with the controlled root on `dataCarry × work`. -/
 theorem policyStep5_fact {k5 N ctrl : ℕ} {data work : ExtReg} (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
-    (hz : CTSplitsFit (PoolFit P pl) (regSize work.active) work.active) (hc : ctrl ∈ L)
+    (r : PolicyRoot Lw (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl)
+    (hz : CTSplitsFit (PoolFit Lw pl) (regSize work.active) work.active) (hc : ctrl ∈ L)
     (hdL : regQubitSet (data.grow 1).active ⊆ L) (hwL : regQubitSet work.active ⊆ L) :
-    WalkFact (scratchFor P.negation) L (policyStep5 (policyMiddle P pl) k5 N ctrl data work hw r)
-      (max (2 + Rec.peakReserve P (regSize (data.grow 1).active + 1) (regSize work.active + 1))
-        (Rec.qftPeak P (regSize work.active))) :=
-  (policyLoad_fact hP pl hpool r hz hc hdL hwL).adj
+    WalkFact (scratchFor Lw.policy.negation) L (policyStep5 (policyMiddle Lw pl) k5 N ctrl data work hw r)
+      (max (2 + F.peak.need (regSize (data.grow 1).active + 1) (regSize work.active + 1))
+        (qftPeakL F (regSize work.active))) :=
+  (policyLoad_fact hP F pl hpool r hz hc hdL hwL).adj
 
 end Fourier
 

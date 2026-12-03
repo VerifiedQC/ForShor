@@ -244,6 +244,84 @@ See
 for what the tiers of checking do and do not establish, and for the CI
 rules a submissions repo should enforce.
 
+### The third kind: a tree
+
+A policy chooses a table by operand width, so every call of the recursion at
+one width uses the same table. A **tree** submission chooses per call: the same
+bands, each with its own C1–C4, plus a `ShorLoweringTree` saying which band each
+call uses (`Framework/Policy.lean`).
+
+```lean
+def tree : ShorLoweringTree :=
+  .node 0 5 ![.bands, .node 1 3 ![.bands, .leaf, .bands], .bands, .leaf,
+              .node 0 5 ![.bands, .bands, .bands, .bands, .bands]]
+```
+
+A recursive step of a table of arity `k` makes `2k − 1` calls, one per
+phase-product checkpoint of the table, and a `node band arity children` has one
+child per checkpoint. `.leaf` stops with the schoolbook grid and `.bands` hands
+the call to the thresholds, so a policy submission is the tree `.bands`
+(`ShorTreeSubmission.ofPolicy`). **Siblings are independent**: each child is a
+tree of its own, and `wellFormed` checks each node only against its own band's
+`2k − 1`. In the shipped tree above, the Toom-3 root (band 0) sends its five calls
+four ways, one of them to a Karatsuba node (band 1, three children) and one to a
+Toom-3 node (five children). No width-keyed policy expresses this: the five calls
+have the same width.
+
+```sh
+lake build TreePolicySubmission forshor_tree_policy_submission
+lake exe forshor_tree_policy_submission 2048     # the submission as data, and its Lean-model price at 2048 bits
+```
+
+`Submission/TreePolicyTemplate.lean` is the submitter's file; the one obligation a
+tree adds to a policy's is `wellFormed` (every node names an existing band and has
+`2k − 1` children), closed by `decide +kernel`. `TreePolicyCheck.lean` instantiates:
+
+- `Shor.Tree.lowerSignedPhaseProduct_correct` and its controlled twin: for every
+  admissible policy, every tree, angle and pair of operand registers with enough
+  clean reserve, the lowered circuit is the signed phase product. No hypothesis on
+  the tree and no bound on the width. An explicit node calls the child at
+  checkpoint `l` on the low `checkpointWidth … l` bits of its slot, the exact signed
+  width of the row held there (`PhaseProduct/TreeWidths.lean`, `checkpoint_fits`);
+  the plan node `signedVia` records that change of operands.
+- `Shor.tree_submission_correct`: the reference order-finding program with every
+  phase product lowered through the tree meets the reference success bound. It is
+  proved once over an abstract `PhaseProductLowerer` (`Implementation/Lowerer/`),
+  whose instances are `ofPolicy` and `ofTree`; `ofTree P .bands = ofPolicy P` by `rfl`.
+- `Shor.Tree.signedPhaseProductQubitsF` (`QubitCount/Proofs/TreeQubitsFast.lean`):
+  the live peak of the lowered phase product is `x.width + z.width + peakNeed`, a
+  recurrence on the tree that the kernel evaluates at a board width.
+- `Shor.tree_submission_correct_balanced` and `…_semiclassical_balanced`
+  (`Submission/TreeCorrectBalanced.lean`): the circuits the full board prices, as for a
+  band policy: the reference program with every phase product balanced through the
+  tree by the default rule, at the reference layout over the tree, whose sites hold
+  the tree's own split need (`Lowerer/Reference/Statement.lean`). Their qubit count is
+  `QubitCount.TreeReferenceBalancedPeakIs` (`QubitCount/Proofs/TreeFullQubits.lean`),
+  from `treeReferencePeakBalanced` and a kernel-evaluated budget at 2048 bits.
+
+**How the tree route sits beside the policy route.** Nothing upstream is
+restated. A tree step uses the table its node names, which need not be the one
+`P.choose` picks at that width, so tree plans are checked against
+`PhaseLoweringOffersReady` (`Proofs/Spec/OffersReadiness.lean`): the same
+readiness with `P.Offers T` (the table is one of the policy's) in place of
+`P.choose … = some T`. `PhaseLoweringReady.offers` shows every plan ready in the
+width-keyed sense is ready in the per-call sense, so the policy's readiness
+proofs serve `bands` subtrees unchanged. `PhaseLoweringPlan.Valid`,
+`PhaseLoweringReady`, the planner and the `QubitCount` chain are untouched; the
+two new plan constructors (`signedVia`, `cSignedVia`) are never `Valid`, so every
+existing induction over valid plans gains two `False` cases and nothing else.
+A width-keyed policy's circuit, IR and printed documents are unchanged.
+
+`lean_lib TreeTests` pins the sibling property on the shipped tree: siblings of
+arity 2 and 3 are well formed, and a child given its parent's arity is refused.
+
+There is no gate-count theorem for a tree, and the printed T price is
+evaluation, not proof (`TreePolicyCheck.lean`). A tree's qubit counts are
+kernel-checked by modules the submission repository generates for each tree: the
+PhaseProduct-board peak (`TreePolicyQubits`, from `Shor.Tree.signedPhaseProductQubitsF`)
+and the order-finding peak of the plain balanced reference circuit
+(`TreePolicyFullQubits`, from `TreeReferenceBalancedPeakIs`).
+
 ### Exact widths, the balanced split, and run-time IR
 
 Three additions. None of them changes what a submitter writes, what

@@ -18,7 +18,7 @@ import Hybrid.PolicyQFT
   erasure are the same circuit **node for node** except for rotation angles; every angle-blind tally
   (`census`, the gate fields of `resources`) agrees on them (`lowTally_eraseAngles`).
 * **Angle independence of the policy products** (`eraseAngles_lowerSignedPhaseProd`): for every
-  policy `P`, `Policy.lowerSignedPhaseProd P φ x z` and `… φ' x z` have the same erasure. By
+  policy `Lw`, `Lw.lowerSignedPhaseProd φ x z` and `… φ' x z` have the same erasure. By
   strong induction on `phaseInputSize x z` through ForShor's dispatcher `Policy.signedPlanOf`: the
   policy's choice and the shrink test read the widths only, the allocation and deallocation plans do
   not mention the angle, the annotated body passes `φ · coeff` to its children, and the naive leaf
@@ -28,14 +28,14 @@ import Hybrid.PolicyQFT
 
 ## Lemma 10s
 
-* `scaledQFTLowering P a r X Z h`: ForShor's lowered QFT plan recursion (`lowerQFTPlan (Policy.qftPlan
-  P r X Z h)`) with the twiddle `lowerGateRec (Policy.phaseProdUsingPlan P (a · qftPhi n) ws)` in place
+* `scaledQFTLowering Lw a r X Z h`: ForShor's lowered QFT plan recursion (`lowerQFTPlan (Policy.qftPlan
+  Lw r X Z h)`) with the twiddle `lowerGateRec (Lw.phaseProdUsingPlan (a · qftPhi n) ws)` in place
   of `… (qftPhi n) …` (same workspace `h.phaseWorkspace`, same children, same radix reversal).
   At `a = 1` it **is** `lowerQFTPlan (Policy.qftPlan …)` (`scaledQFTLowering_one`).
 * **`scaledCT_policy_eq_scaledQFTLowering`**: the hybrid's scaled transform with the policy middle,
-  `scaledCT (policyMiddle P pl) a r`, equals `scaledQFTLowering P a r pl.X pl.Z h` as a `LowGate`, for
+  `scaledCT (policyMiddle Lw pl) a r`, equals `scaledQFTLowering Lw a r pl.X pl.Z h` as a `LowGate`, for
   every `a` (in particular `a = −M`), under ForShor's own static condition `Policy.QFTWorkspaceOK`.
-* **`eraseAngles_scaledCT_policy`**: its erasure is that of `lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)`,
+* **`eraseAngles_scaledCT_policy`**: its erasure is that of `lowerQFTPlan (Lw.qftPlan r pl.X pl.Z h)`,
   so (`census_scaledCT_policy`, `lowTally_scaledCT_policy`) every angle-blind count of the scaled
   transform is that of ForShor's `qft(|r|)` on the same pools: the `scaled_qft` template's census is
   `qft(w)`'s.
@@ -191,12 +191,8 @@ end Resources
 
 /-! ## Angle erasure -/
 
-/-- `g` with every rotation angle set to `0`. -/
-def eraseAngles : LowGate → LowGate
-  | .seq U V => .seq (eraseAngles U) (eraseAngles V)
-  | .adj U => .adj (eraseAngles U)
-  | .Phase q _ => .Phase q 0
-  | g => g
+/-- `g` with every rotation angle set to `0` (ForShor's `LowGate.eraseAngles`). -/
+abbrev eraseAngles : LowGate → LowGate := LowGate.eraseAngles
 
 /-- An atom function that does not read rotation angles. -/
 def AngleBlind {α : Type*} (f : LowGate → α) : Prop := ∀ q θ, f (.Phase q θ) = f (.Phase q 0)
@@ -227,8 +223,7 @@ theorem census_eq_of_eraseAngles {g g' : LowGate} (h : eraseAngles g = eraseAngl
 
 private theorem erase_seq {a a' b b' : LowGate} (ha : eraseAngles a = eraseAngles a')
     (hb : eraseAngles b = eraseAngles b') : eraseAngles (a ;; b) = eraseAngles (a' ;; b') := by
-  change LowGate.seq _ _ = LowGate.seq _ _
-  rw [ha, hb]
+  exact congrArg₂ LowGate.seq ha hb
 
 theorem eraseAngles_sequence (l : List LowGate) :
     eraseAngles (LowGate.sequence l) = LowGate.sequence (l.map eraseAngles) := by
@@ -261,129 +256,60 @@ theorem eraseAngles_naiveSigned (φ φ' : Angle) (x z : ExtReg) :
 /-! ## Angle independence of ForShor's policy products -/
 
 section PolicyAngle
-variable (P : ShorLoweringPolicy)
+variable (Lw : PhaseProductLowerer)
 
-/-- The annotated body: children called with `φ · coeff` and arbitrary other angles. -/
-theorem eraseAngles_annotatedBody {k : ℕ} {hk : 1 < k} (initSize : ℕ) (φ φ' : Angle)
-    (c : Fin (q k) → ℚ) (st : LayoutState k)
-    (rec rec' : ∀ (i : Fin k) (θ : Angle),
-      PhaseLoweringPlan P initSize (Gate.SignedPhaseProd θ (st.xslot i) (st.zslot i)))
-    (h : ∀ i θ θ', eraseAngles (lowerGateRec (rec i θ)) = eraseAngles (lowerGateRec (rec' i θ'))) :
-    ∀ ops : List (AnnotatedOp k),
-      eraseAngles (lowerGateRec
-          (planCompileAnnotatedOpsToSignedGateAux (hk := hk) initSize φ c st rec ops)) =
-        eraseAngles (lowerGateRec
-          (planCompileAnnotatedOpsToSignedGateAux (hk := hk) initSize φ' c st rec' ops))
-  | [] => rfl
-  | ⟨op, t⟩ :: rest => by
-    have ih := eraseAngles_annotatedBody (hk := hk) initSize φ φ' c st rec rec' h rest
-    cases op with
-    | shiftL i n => exact erase_seq rfl (erase_seq rfl ih)
-    | shiftR i n => exact erase_seq rfl (erase_seq rfl ih)
-    | negate i => exact erase_seq rfl (erase_seq rfl ih)
-    | addScaled d s b n => exact erase_seq rfl (erase_seq rfl ih)
-    | phaseProduct i =>
-      cases t with
-      | none => exact ih
-      | some l => exact erase_seq (h i _ _) ih
-
-/-- One recursive level: allocations, the annotated body, deallocations. -/
-theorem eraseAngles_stepPlan (T : ToomCookTable) (φ φ' : Angle) (x z : ExtReg)
-    (layout : Gate.PhaseProductLayout x z T.k)
-    (rec rec' : let src := initSignedLayoutState layout
-      let dst := targetSignedLayoutState src (neededWidthsBy P.widthRule x z T.ops)
-      ∀ (i : Fin T.k) (theta : Angle),
-        PhaseLoweringPlan P (nextSignedWidthBy P.widthRule x z T.ops)
-          (Gate.SignedPhaseProd theta (dst.xslot i) (dst.zslot i)))
-    (h : ∀ i θ θ', eraseAngles (lowerGateRec (rec i θ)) = eraseAngles (lowerGateRec (rec' i θ'))) :
-    eraseAngles (lowerGateRec (Policy.stepPlan P T φ x z layout rec)) =
-      eraseAngles (lowerGateRec (Policy.stepPlan P T φ' x z layout rec')) :=
-  erase_seq rfl (erase_seq (eraseAngles_annotatedBody P _ φ φ' _ _ rec rec' h _) rfl)
-
-/-- The dispatcher at one node, given the claim for every strictly smaller input size. -/
-theorem eraseAngles_lowerSignedPhaseProd_step (x z : ExtReg)
-    (ih : ∀ x' z' : ExtReg, phaseInputSize x' z' < phaseInputSize x z → ∀ θ θ' : Angle,
-      eraseAngles (Policy.lowerSignedPhaseProd P θ x' z') =
-        eraseAngles (Policy.lowerSignedPhaseProd P θ' x' z'))
-    (φ φ' : Angle) :
-    eraseAngles (Policy.lowerSignedPhaseProd P φ x z) =
-      eraseAngles (Policy.lowerSignedPhaseProd P φ' x z) := by
-  rcases ho : P.choose (phaseInputSize x z) with _ | T
-  · rw [Policy.lowerSignedPhaseProd_eq_of P φ x z (phaseInputSize x z) none ho,
-      Policy.lowerSignedPhaseProd_eq_of P φ' x z (phaseInputSize x z) none ho,
-      Policy.signedPlanOf, Policy.signedPlanOf]
-    exact eraseAngles_naiveSigned φ φ' x z
-  · rw [Policy.lowerSignedPhaseProd_eq_of P φ x z (phaseInputSize x z) (some T) ho,
-      Policy.lowerSignedPhaseProd_eq_of P φ' x z (phaseInputSize x z) (some T) ho,
-      Policy.signedPlanOf, Policy.signedPlanOf]
-    by_cases hrec : nextSignedWidthBy P.widthRule x z T.ops < phaseInputSize x z
-    · simp only [hrec, ↓reduceDIte]
-      refine eraseAngles_stepPlan P T φ φ' x z _ _ _ ?_
-      intro i θ θ'
-      rw [← Policy.lowerSignedPhaseProd_eq_of, ← Policy.lowerSignedPhaseProd_eq_of]
-      exact ih _ _ (lt_of_le_of_lt (phaseInputSize_target_le_by P.widthRule _ T.ops i) hrec) θ θ'
-    · simp only [hrec, ↓reduceDIte]
-      exact eraseAngles_naiveSigned φ φ' x z
-
-/-- **Angle independence of ForShor's policy-lowered signed phase product.** -/
-theorem eraseAngles_lowerSignedPhaseProd (φ φ' : Angle) (x z : ExtReg) :
-    eraseAngles (Policy.lowerSignedPhaseProd P φ x z) =
-      eraseAngles (Policy.lowerSignedPhaseProd P φ' x z) := by
-  suffices H : ∀ n (x z : ExtReg), phaseInputSize x z = n → ∀ θ θ' : Angle,
-      eraseAngles (Policy.lowerSignedPhaseProd P θ x z) =
-        eraseAngles (Policy.lowerSignedPhaseProd P θ' x z) from H _ x z rfl φ φ'
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ihn =>
-    intro x z hn
-    exact eraseAngles_lowerSignedPhaseProd_step P x z
-      (fun x' z' hlt => ihn _ (hn ▸ hlt) x' z' rfl)
+/-- **Angle independence of the lowerer's signed phase product**, from `AngleFree`. -/
+theorem eraseAngles_lowerSignedPhaseProd (AF : PhaseProductLowerer.AngleFree Lw) (φ φ' : Angle)
+    (x z : ExtReg) :
+    eraseAngles (Lw.lowerSignedPhaseProd φ x z) =
+      eraseAngles (Lw.lowerSignedPhaseProd φ' x z) :=
+  AF.signed φ φ' x z
 
 /-- The unsigned macro plan, lowered: the two zero extensions, the signed product on the grown
 operands, the two deallocations. -/
 theorem lowerGateRec_phaseProdUsingPlan (θ : Angle) {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
-    lowerGateRec (Policy.phaseProdUsingPlan P θ ws) =
+    lowerGateRec (Lw.phaseProdUsingPlan θ ws) =
       (LowGate.zeroExtend ws.xExt 1 ;; LowGate.zeroExtend ws.zExt 1 ;;
-        Policy.lowerSignedPhaseProd P θ (ws.xExt.grow 1) (ws.zExt.grow 1) ;;
+        Lw.lowerSignedPhaseProd θ (ws.xExt.grow 1) (ws.zExt.grow 1) ;;
         LowGate.zeroDealloc ws.zExt 1 ;; LowGate.zeroDealloc ws.xExt 1) := rfl
 
 /-- The policy's plan of the unsigned macro is ForShor's `Policy.lowerGate` of the macro. -/
 theorem lowerGateRec_phaseProdUsingPlan_eq_lowerGate (θ : Angle) {x z : Reg}
-    (ws : Gate.PhaseProdWorkspace x z) (hws : Policy.GateWorkspaceOK P (Gate.PhaseProdUsing θ x z ws)) :
-    lowerGateRec (Policy.phaseProdUsingPlan P θ ws) = Policy.lowerGate P (Gate.PhaseProdUsing θ x z ws) hws :=
+    (ws : Gate.PhaseProdWorkspace x z) (hws : Lw.GateWorkspaceOK (Gate.PhaseProdUsing θ x z ws)) :
+    lowerGateRec (Lw.phaseProdUsingPlan θ ws) = Lw.lowerGate (Gate.PhaseProdUsing θ x z ws) hws :=
   rfl
 
-theorem eraseAngles_phaseProdUsingPlan (θ θ' : Angle) {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
-    eraseAngles (lowerGateRec (Policy.phaseProdUsingPlan P θ ws)) =
-      eraseAngles (lowerGateRec (Policy.phaseProdUsingPlan P θ' ws)) := by
+theorem eraseAngles_phaseProdUsingPlan (AF : PhaseProductLowerer.AngleFree Lw) (θ θ' : Angle) {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
+    eraseAngles (lowerGateRec (Lw.phaseProdUsingPlan θ ws)) =
+      eraseAngles (lowerGateRec (Lw.phaseProdUsingPlan θ' ws)) := by
   rw [lowerGateRec_phaseProdUsingPlan, lowerGateRec_phaseProdUsingPlan]
   exact erase_seq rfl (erase_seq rfl
-    (erase_seq (eraseAngles_lowerSignedPhaseProd P θ θ' _ _) rfl))
+    (erase_seq (eraseAngles_lowerSignedPhaseProd Lw AF θ θ' _ _) rfl))
 
 /-- **Every policy product has an angle-independent shape.** -/
-theorem eraseAngles_policyProduct (pl : PolicyPools) {x z : Reg} (h : PoolFit P pl x z)
+theorem eraseAngles_policyProduct (AF : PhaseProductLowerer.AngleFree Lw) (pl : PolicyPools) {x z : Reg} (h : PoolFit Lw pl x z)
     (θ θ' : Angle) :
-    eraseAngles (policyProduct P pl h θ) = eraseAngles (policyProduct P pl h θ') :=
-  eraseAngles_phaseProdUsingPlan P θ θ' h.workspace
+    eraseAngles (policyProduct Lw pl h θ) = eraseAngles (policyProduct Lw pl h θ') :=
+  eraseAngles_phaseProdUsingPlan Lw AF θ θ' h.workspace
 
-theorem census_policyProduct (pl : PolicyPools) {x z : Reg} (h : PoolFit P pl x z) (θ θ' : Angle) :
-    census (policyProduct P pl h θ) = census (policyProduct P pl h θ') :=
-  census_eq_of_eraseAngles (eraseAngles_policyProduct P pl h θ θ')
+theorem census_policyProduct (AF : PhaseProductLowerer.AngleFree Lw) (pl : PolicyPools) {x z : Reg} (h : PoolFit Lw pl x z) (θ θ' : Angle) :
+    census (policyProduct Lw pl h θ) = census (policyProduct Lw pl h θ') :=
+  census_eq_of_eraseAngles (eraseAngles_policyProduct Lw AF pl h θ θ')
 
 end PolicyAngle
 
 /-! ## Lemma 10s -/
 
 /-- **ForShor's lowered QFT plan recursion with the twiddle angle scaled by `a`.** -/
-def scaledQFTLowering (P : ShorLoweringPolicy) (a : ℤ) (r X Z : Reg)
-    (h : Policy.QFTWorkspaceOK P r X Z) : LowGate :=
+def scaledQFTLowering (Lw : PhaseProductLowerer) (a : ℤ) (r X Z : Reg)
+    (h : Lw.QFTWorkspaceOK r X Z) : LowGate :=
   if h0 : regSize r = 0 then .id
   else if h1 : regSize r = 1 then .H (r.lowQubit (by omega))
   else
-    scaledQFTLowering P a (rightReg r) X Z (h.right (by omega)) ;;
-    lowerGateRec (Policy.phaseProdUsingPlan P ((a : ℚ) * qftPhi (regSize r))
+    scaledQFTLowering Lw a (rightReg r) X Z (h.right (by omega)) ;;
+    lowerGateRec (Lw.phaseProdUsingPlan ((a : ℚ) * qftPhi (regSize r))
       (h.phaseWorkspace (by omega))) ;;
-    scaledQFTLowering P a (leftReg r) X Z (h.left (by omega)) ;;
+    scaledQFTLowering Lw a (leftReg r) X Z (h.left (by omega)) ;;
     .RadixReverse r (regSize r / 2)
 termination_by regSize r
 decreasing_by
@@ -394,14 +320,14 @@ decreasing_by
     exact Nat.div_lt_self (by omega) (by decide)
 
 section Scaled
-variable (P : ShorLoweringPolicy)
+variable (Lw : PhaseProductLowerer)
 
-theorem scaledQFTLowering_of_two_le (a : ℤ) (r X Z : Reg) (h : Policy.QFTWorkspaceOK P r X Z)
+theorem scaledQFTLowering_of_two_le (a : ℤ) (r X Z : Reg) (h : Lw.QFTWorkspaceOK r X Z)
     (h2 : 2 ≤ regSize r) :
-    scaledQFTLowering P a r X Z h =
-      (scaledQFTLowering P a (rightReg r) X Z (h.right h2) ;;
-        lowerGateRec (Policy.phaseProdUsingPlan P ((a : ℚ) * qftPhi (regSize r)) (h.phaseWorkspace h2)) ;;
-        scaledQFTLowering P a (leftReg r) X Z (h.left h2) ;;
+    scaledQFTLowering Lw a r X Z h =
+      (scaledQFTLowering Lw a (rightReg r) X Z (h.right h2) ;;
+        lowerGateRec (Lw.phaseProdUsingPlan ((a : ℚ) * qftPhi (regSize r)) (h.phaseWorkspace h2)) ;;
+        scaledQFTLowering Lw a (leftReg r) X Z (h.left h2) ;;
         .RadixReverse r (regSize r / 2)) := by
   have h0 : regSize r ≠ 0 := by omega
   have h1 : regSize r ≠ 1 := by omega
@@ -418,8 +344,8 @@ theorem ctAngle_scaled (a : ℤ) (r : Reg) : 2 * (a : ℚ) / (ASize r : ℚ) = (
 hybrid's scaled transform at any `a` is, as a `LowGate`, ForShor's QFT plan recursion with the twiddle
 angle `a · qftPhi n`. -/
 theorem scaledCT_policy_eq_scaledQFTLowering (pl : PolicyPools) (a : ℤ) (r : Reg)
-    (h : Policy.QFTWorkspaceOK P r pl.X pl.Z) :
-    scaledCT (policyMiddle P pl) a r = scaledQFTLowering P a r pl.X pl.Z h := by
+    (h : Lw.QFTWorkspaceOK r pl.X pl.Z) :
+    scaledCT (policyMiddle Lw pl) a r = scaledQFTLowering Lw a r pl.X pl.Z h := by
   by_cases h0 : regSize r = 0
   · rw [scaledCT, scaledQFTLowering]
     simp only [h0, ↓reduceDIte]
@@ -428,8 +354,8 @@ theorem scaledCT_policy_eq_scaledQFTLowering (pl : PolicyPools) (a : ℤ) (r : R
     simp only [h1, ↓reduceDIte]
   have hlarge : 2 ≤ regSize r := by omega
   have hfit := PoolFit.of_qftWorkspaceOK h hlarge
-  rw [scaledQFTLowering_of_two_le P a r pl.X pl.Z h hlarge, scaledCT_of_two_le _ _ r hlarge,
-    ctAngle_scaled, policyMiddle_of_fit P pl hfit,
+  rw [scaledQFTLowering_of_two_le Lw a r pl.X pl.Z h hlarge, scaledCT_of_two_le _ _ r hlarge,
+    ctAngle_scaled, policyMiddle_of_fit Lw pl hfit,
     scaledCT_policy_eq_scaledQFTLowering pl a (rightReg r) (h.right hlarge),
     scaledCT_policy_eq_scaledQFTLowering pl a (leftReg r) (h.left hlarge)]
   rfl
@@ -442,14 +368,14 @@ decreasing_by
     exact Nat.div_lt_self (by omega) (by decide)
 
 /-- At `a = 1` the scaled recursion is ForShor's lowered QFT plan. -/
-theorem scaledQFTLowering_one (r X Z : Reg) (h : Policy.QFTWorkspaceOK P r X Z) :
-    scaledQFTLowering P 1 r X Z h = lowerQFTPlan (Policy.qftPlan P r X Z h) := by
-  rw [← scaledCT_policy_eq_scaledQFTLowering P ⟨X, Z, h.work_disjoint⟩ 1 r h,
-    scaledCT_policy_eq_lowerQFTPlan P ⟨X, Z, h.work_disjoint⟩ r h]
+theorem scaledQFTLowering_one (r X Z : Reg) (h : Lw.QFTWorkspaceOK r X Z) :
+    scaledQFTLowering Lw 1 r X Z h = lowerQFTPlan (Lw.qftPlan r X Z h) := by
+  rw [← scaledCT_policy_eq_scaledQFTLowering Lw ⟨X, Z, h.work_disjoint⟩ 1 r h,
+    scaledCT_policy_eq_lowerQFTPlan Lw ⟨X, Z, h.work_disjoint⟩ r h]
 
 /-- The scaled recursions at any two `a` agree node for node up to rotation angles. -/
-theorem eraseAngles_scaledQFTLowering (a a' : ℤ) (r X Z : Reg) (h : Policy.QFTWorkspaceOK P r X Z) :
-    eraseAngles (scaledQFTLowering P a r X Z h) = eraseAngles (scaledQFTLowering P a' r X Z h) := by
+theorem eraseAngles_scaledQFTLowering (AF : PhaseProductLowerer.AngleFree Lw) (a a' : ℤ) (r X Z : Reg) (h : Lw.QFTWorkspaceOK r X Z) :
+    eraseAngles (scaledQFTLowering Lw a r X Z h) = eraseAngles (scaledQFTLowering Lw a' r X Z h) := by
   by_cases h0 : regSize r = 0
   · rw [scaledQFTLowering, scaledQFTLowering]
     simp only [h0, ↓reduceDIte]
@@ -457,10 +383,10 @@ theorem eraseAngles_scaledQFTLowering (a a' : ℤ) (r X Z : Reg) (h : Policy.QFT
   · rw [scaledQFTLowering, scaledQFTLowering]
     simp only [h1, ↓reduceDIte]
   have hlarge : 2 ≤ regSize r := by omega
-  rw [scaledQFTLowering_of_two_le P a r X Z h hlarge, scaledQFTLowering_of_two_le P a' r X Z h hlarge]
-  exact erase_seq (eraseAngles_scaledQFTLowering a a' (rightReg r) X Z (h.right hlarge))
-    (erase_seq (eraseAngles_phaseProdUsingPlan P _ _ _)
-      (erase_seq (eraseAngles_scaledQFTLowering a a' (leftReg r) X Z (h.left hlarge)) rfl))
+  rw [scaledQFTLowering_of_two_le Lw a r X Z h hlarge, scaledQFTLowering_of_two_le Lw a' r X Z h hlarge]
+  exact erase_seq (eraseAngles_scaledQFTLowering AF a a' (rightReg r) X Z (h.right hlarge))
+    (erase_seq (eraseAngles_phaseProdUsingPlan Lw AF _ _ _)
+      (erase_seq (eraseAngles_scaledQFTLowering AF a a' (leftReg r) X Z (h.left hlarge)) rfl))
 termination_by regSize r
 decreasing_by
   · rw [regSize_rightReg]
@@ -470,40 +396,40 @@ decreasing_by
     exact Nat.div_lt_self (by omega) (by decide)
 
 /-- **The scaled transform has the shape of ForShor's QFT** (`a` arbitrary, e.g. `a = −M`): equal
-to `lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)` up to rotation angles. -/
-theorem eraseAngles_scaledCT_policy (pl : PolicyPools) (a : ℤ) (r : Reg)
-    (h : Policy.QFTWorkspaceOK P r pl.X pl.Z) :
-    eraseAngles (scaledCT (policyMiddle P pl) a r) =
-      eraseAngles (lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)) := by
-  rw [scaledCT_policy_eq_scaledQFTLowering P pl a r h, eraseAngles_scaledQFTLowering P a 1,
+to `lowerQFTPlan (Lw.qftPlan r pl.X pl.Z h)` up to rotation angles. -/
+theorem eraseAngles_scaledCT_policy (AF : PhaseProductLowerer.AngleFree Lw) (pl : PolicyPools) (a : ℤ) (r : Reg)
+    (h : Lw.QFTWorkspaceOK r pl.X pl.Z) :
+    eraseAngles (scaledCT (policyMiddle Lw pl) a r) =
+      eraseAngles (lowerQFTPlan (Lw.qftPlan r pl.X pl.Z h)) := by
+  rw [scaledCT_policy_eq_scaledQFTLowering Lw pl a r h, eraseAngles_scaledQFTLowering Lw AF a 1,
     scaledQFTLowering_one]
 
 /-- Every angle-blind tally of the scaled transform is that of ForShor's QFT plan. -/
-theorem lowTally_scaledCT_policy {α : Type*} [AddCommMonoid α] {f : LowGate → α} (hf : AngleBlind f)
-    (pl : PolicyPools) (a : ℤ) (r : Reg) (h : Policy.QFTWorkspaceOK P r pl.X pl.Z) :
-    lowTally f (scaledCT (policyMiddle P pl) a r) =
-      lowTally f (lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)) :=
-  lowTally_eq_of_eraseAngles hf (eraseAngles_scaledCT_policy P pl a r h)
+theorem lowTally_scaledCT_policy (AF : PhaseProductLowerer.AngleFree Lw) {α : Type*} [AddCommMonoid α] {f : LowGate → α} (hf : AngleBlind f)
+    (pl : PolicyPools) (a : ℤ) (r : Reg) (h : Lw.QFTWorkspaceOK r pl.X pl.Z) :
+    lowTally f (scaledCT (policyMiddle Lw pl) a r) =
+      lowTally f (lowerQFTPlan (Lw.qftPlan r pl.X pl.Z h)) :=
+  lowTally_eq_of_eraseAngles hf (eraseAngles_scaledCT_policy Lw AF pl a r h)
 
 /-- **The `scaled_qft` census is `qft`'s.** -/
-theorem census_scaledCT_policy (pl : PolicyPools) (a : ℤ) (r : Reg)
-    (h : Policy.QFTWorkspaceOK P r pl.X pl.Z) :
-    census (scaledCT (policyMiddle P pl) a r) = census (lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)) :=
-  lowTally_scaledCT_policy P censusAtom_angleBlind pl a r h
+theorem census_scaledCT_policy (AF : PhaseProductLowerer.AngleFree Lw) (pl : PolicyPools) (a : ℤ) (r : Reg)
+    (h : Lw.QFTWorkspaceOK r pl.X pl.Z) :
+    census (scaledCT (policyMiddle Lw pl) a r) = census (lowerQFTPlan (Lw.qftPlan r pl.X pl.Z h)) :=
+  lowTally_scaledCT_policy Lw AF censusAtom_angleBlind pl a r h
 
 /-- The same for ForShor's resource model: every gate field of `LowGate.resources M` (H, X, CNOT,
 Toffoli, Rz) of the scaled transform equals that of ForShor's QFT plan. -/
-theorem resources_scaledCT_policy (M : LowGateResourceModel) (pl : PolicyPools) (a : ℤ) (r : Reg)
-    (h : Policy.QFTWorkspaceOK P r pl.X pl.Z) :
-    let g := scaledCT (policyMiddle P pl) a r
-    let q := lowerQFTPlan (Policy.qftPlan P r pl.X pl.Z h)
+theorem resources_scaledCT_policy (AF : PhaseProductLowerer.AngleFree Lw) (M : LowGateResourceModel) (pl : PolicyPools) (a : ℤ) (r : Reg)
+    (h : Lw.QFTWorkspaceOK r pl.X pl.Z) :
+    let g := scaledCT (policyMiddle Lw pl) a r
+    let q := lowerQFTPlan (Lw.qftPlan r pl.X pl.Z h)
     (LowGate.resources M g).h = (LowGate.resources M q).h ∧
       (LowGate.resources M g).x = (LowGate.resources M q).x ∧
       (LowGate.resources M g).cnot = (LowGate.resources M q).cnot ∧
       (LowGate.resources M g).toffoli = (LowGate.resources M q).toffoli ∧
       (LowGate.resources M g).rz = (LowGate.resources M q).rz := by
   intro g q
-  have e := eraseAngles_scaledCT_policy P pl a r h
+  have e := eraseAngles_scaledCT_policy Lw AF pl a r h
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [resources_h_eq_lowTally, resources_h_eq_lowTally]
     exact lowTally_eq_of_eraseAngles (fun _ _ => rfl) e
@@ -522,8 +448,6 @@ end Scaled
 #print axioms resources_h_eq_lowTally
 #print axioms lowTally_eraseAngles
 #print axioms eraseAngles_naiveSigned
-#print axioms eraseAngles_annotatedBody
-#print axioms eraseAngles_stepPlan
 #print axioms eraseAngles_lowerSignedPhaseProd
 #print axioms lowerGateRec_phaseProdUsingPlan_eq_lowerGate
 #print axioms eraseAngles_policyProduct

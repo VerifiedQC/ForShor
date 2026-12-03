@@ -1,4 +1,5 @@
 import ApproxQFT.Construction.TablePhase
+import ForShor.ShorVerification.Implementation.Lowerer.Facts
 
 namespace ArithmeticAQFT
 
@@ -125,32 +126,32 @@ private theorem plan_scoped {P : ShorLoweringPolicy} {n : ℕ} {g : Gate}
   | zeroDealloc => exact Finset.empty_subset _
   | _ => first | exact h | exact False.elim h | exact False.elim hv
 
-/-- The complete policy recursion, including signed arithmetic and all extension gates,
+/-- The complete lowerer recursion, including signed arithmetic and all extension gates,
 stays within its two owned registers. -/
-theorem lowerSignedPhaseProd_owned (P : ShorLoweringPolicy) (phi : Angle) (x z : ExtReg)
-    (h : Policy.WorkspaceOK P x z) :
-    (Policy.lowerSignedPhaseProd P phi x z).usedQubits ⊆ x.ownedQubits.toFinset ∪ z.ownedQubits.toFinset :=
-  plan_scoped (Policy.signedPlan P phi x z) (Policy.signedPlan_valid P phi x z h) _
-    ⟨Finset.subset_union_left, Finset.subset_union_right⟩
+theorem lowerSignedPhaseProd_owned (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L)
+    (phi : Angle) (x z : ExtReg) (h : L.WorkspaceOK x z) :
+    (L.lowerSignedPhaseProd phi x z).usedQubits ⊆ x.ownedQubits.toFinset ∪ z.ownedQubits.toFinset := by
+  intro p hp
+  rcases F.footprint.used phi x z h p hp with h | h <;> simp [h]
 
-variable {P : ShorLoweringPolicy} {t : ℕ} {r X Z : Reg}
+variable {L : PhaseProductLowerer} {t : ℕ} {r X Z : Reg}
 
 /-- The retained macro omits discarded operand wires, even inside recursive signed calls. -/
-theorem tableMiddle_used (h : TableWorkspaceOK P t r X Z) (hn : 2 ≤ regSize r) :
+theorem tableMiddle_used (F : PhaseProductLowerer.Facts L) (h : TableWorkspaceOK L t r X Z) (hn : 2 ≤ regSize r) :
     (tableMiddle h hn).usedQubits ⊆
       ((highReg (leftReg r) t).qubits ++ X.qubits).toFinset ∪
       ((highReg (rightReg r) t).qubits ++ Z.qubits).toFinset := by
   let ws := tableWorkspace h hn
-  have signed := lowerSignedPhaseProd_owned P (tableAngle r t) _ _ (tableWorkspace_static h hn)
+  have signed := lowerSignedPhaseProd_owned L F (tableAngle r t) _ _ (tableWorkspace_static h hn)
   simp only [Gate.ExtReg.ownedQubits_grow] at signed
   exact Finset.union_subset ((grow_owned ws.xExt 1).trans Finset.subset_union_left)
     (Finset.union_subset ((grow_owned ws.zExt 1).trans Finset.subset_union_right)
       (Finset.union_subset signed (Finset.union_subset (Finset.empty_subset _) (Finset.empty_subset _))))
 
-theorem tableMiddle_owned (h : TableWorkspaceOK P t r X Z) (hn : 2 ≤ regSize r) :
+theorem tableMiddle_owned (F : PhaseProductLowerer.Facts L) (h : TableWorkspaceOK L t r X Z) (hn : 2 ≤ regSize r) :
     (tableMiddle h hn).usedQubits ⊆ r.qubits.toFinset ∪ (X.qubits ++ Z.qubits).toFinset := by
   intro q hq
-  have hm := tableMiddle_used h hn hq
+  have hm := tableMiddle_used F h hn hq
   simp only [List.toFinset_append, Finset.mem_union, List.mem_toFinset] at hm ⊢
   rcases hm with (ha | hx) | (ha | hz)
   · exact Or.inl (List.mem_of_mem_take (List.mem_of_mem_drop ha))
@@ -158,10 +159,10 @@ theorem tableMiddle_owned (h : TableWorkspaceOK P t r X Z) (hn : 2 ≤ regSize r
   · exact Or.inl (List.mem_of_mem_drop (List.mem_of_mem_drop ha))
   · exact Or.inr (Or.inr hz)
 
-def tablePhaseProvider (hP : P.Admissible) (h : TableWorkspaceOK P t r X Z) (hn : 2 ≤ regSize r) :
+def tablePhaseProvider (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (h : TableWorkspaceOK L t r X Z) (hn : 2 ≤ regSize r) :
     RetainedPhaseProvider r t (X.qubits ++ Z.qubits) where
   circuit := tableMiddle h hn
-  owned := tableMiddle_owned h hn
+  owned := tableMiddle_owned F h hn
   exact_on_clean := eval_tableMiddle_ket hP h hn
 
 end ArithmeticAQFT

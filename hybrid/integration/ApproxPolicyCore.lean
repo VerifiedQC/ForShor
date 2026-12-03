@@ -7,14 +7,14 @@ import ApproxQFT.Construction.TableCT
 # Approximate CT in the policy-taking hybrid core (adapter lemma 8)
 
 The approximate option of `hybridCoreWith`: the retained Step 1/2/5 transforms are the
-leading-bit transforms `approxCTWith (policyMiddle P pl) t`, whose retained terms are the
+leading-bit transforms `approxCTWith (policyMiddle L pl) t`, whose retained terms are the
 policy's own phase products on the pools. Steps 3/4 and the three roots are those of
 `hybridCoreWith`, so every phase product of the approximate core is the policy's.
 
 * `approxCTWith_agrees_on`: with a middle exact on the pool code, `approxCTWith` is the
   reference leading plan `lowerPlan (leadingPlan r t)` on `retainedCode pl.code`.
 * `approxCTWith_error_on`: the policy transform is within `ctBound (regSize r) t` of the exact
-  policy transform `scaledCT (policyMiddle P pl) 1 r` on `retainedCode pl.code`. Policy products
+  policy transform `scaledCT (policyMiddle L pl) 1 r` on `retainedCode pl.code`. Policy products
   are exact, so the allowance is exactly the existing `ctBound`, with no new error term.
 * `approxHybridCoreWith_error_exact`: the approximate policy core against the exact policy core,
   on `retainedCode pl.code`, with allowance `ctBound w t1 + 2·ctBound (d+1) t2 + ctBound w t5`.
@@ -184,54 +184,54 @@ end ApproxCT
 
 /-! ## The policy middle: substitution and the error of one transform -/
 
-theorem approxCTWith_policy_eq (P : ShorLoweringPolicy) (pl : PolicyPools) (t : ℕ) (r : Reg)
-    (hafit : ∀ p ∈ approxSplits t r, PoolFit P pl p.1 p.2) (fallback : Middle) :
-    approxCTWith (policyMiddle P pl) t r = approxCTWith (fitMiddle P pl fallback) t r :=
+theorem approxCTWith_policy_eq (L : PhaseProductLowerer) (pl : PolicyPools) (t : ℕ) (r : Reg)
+    (hafit : ∀ p ∈ approxSplits t r, PoolFit L pl p.1 p.2) (fallback : Middle) :
+    approxCTWith (policyMiddle L pl) t r = approxCTWith (fitMiddle L pl fallback) t r :=
   approxCTWith_callsOnly t r _ _ fun p hp θ => by
-    rw [policyMiddle_of_fit P pl (hafit p hp), fitMiddle_of_fit P pl fallback (hafit p hp)]
+    rw [policyMiddle_of_fit L pl (hafit p hp), fitMiddle_of_fit L pl fallback (hafit p hp)]
 
-theorem scaledCT_policy_eq (P : ShorLoweringPolicy) (pl : PolicyPools) (a : ℤ) (r : Reg)
-    (hfit : ∀ p ∈ ctSplits r, PoolFit P pl p.1 p.2) (fallback : Middle) :
-    scaledCT (policyMiddle P pl) a r = scaledCT (fitMiddle P pl fallback) a r :=
+theorem scaledCT_policy_eq (L : PhaseProductLowerer) (pl : PolicyPools) (a : ℤ) (r : Reg)
+    (hfit : ∀ p ∈ ctSplits r, PoolFit L pl p.1 p.2) (fallback : Middle) :
+    scaledCT (policyMiddle L pl) a r = scaledCT (fitMiddle L pl fallback) a r :=
   scaledCT_callsOnly a r _ _ fun p hp θ => by
-    rw [policyMiddle_of_fit P pl (hfit p hp), fitMiddle_of_fit P pl fallback (hfit p hp)]
+    rw [policyMiddle_of_fit L pl (hfit p hp), fitMiddle_of_fit L pl fallback (hfit p hp)]
 
 /-- **Approximate CT with the policy middle (lemma 8).** On the pool code, the leading-bit
 transform whose retained terms are the policy's products is within `ctBound (regSize r) t` of the
 exact policy transform. The premises: `r` off the pools, and `PoolFit` at the retained-term sites
 (`approxSplits`) and at the exact transform's splits (`ctSplits`). -/
-theorem approxCTWith_error_on (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
+theorem approxCTWith_error_on (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools)
     (t : ℕ) (r : Reg) (hd : r.qubits.Disjoint (pl.X.qubits ++ pl.Z.qubits))
-    (hafit : ∀ p ∈ approxSplits t r, PoolFit P pl p.1 p.2)
-    (hfit : ∀ p ∈ ctSplits r, PoolFit P pl p.1 p.2) :
-    GateErrorOn (retainedCode pl.code) (approxCTWith (policyMiddle P pl) t r)
-      (scaledCT (policyMiddle P pl) 1 r) (ctBound (regSize r) t) := by
-  rw [approxCTWith_policy_eq P pl t r hafit coreFallback,
-    scaledCT_policy_eq P pl 1 r hfit coreFallback]
+    (hafit : ∀ p ∈ approxSplits t r, PoolFit L pl p.1 p.2)
+    (hfit : ∀ p ∈ ctSplits r, PoolFit L pl p.1 p.2) :
+    GateErrorOn (retainedCode pl.code) (approxCTWith (policyMiddle L pl) t r)
+      (scaledCT (policyMiddle L pl) 1 r) (ctBound (regSize r) t) := by
+  rw [approxCTWith_policy_eq L pl t r hafit coreFallback,
+    scaledCT_policy_eq L pl 1 r hfit coreFallback]
   exact approxCTWith_error_on_of_exact _
-    (fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact) t r hd
+    (fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact) t r hd
 
 /-! ## The approximate policy core -/
 
 section Defs
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {pl : PolicyPools}
 
 /-- `policyLoad` with the leading-bit transform in place of the exact CT†. -/
 def approxPolicyLoad {x z : Reg} {c : Nat} {φ : Angle} (middle : Middle) (t : Nat)
-    (r : PolicyRoot P x z (some c) φ pl) : LowGate :=
+    (r : PolicyRoot L x z (some c) φ pl) : LowGate :=
   retainedHadamards z.qubits ;; r.circuit ;; (approxCTWith middle t z).adj
 
 /-- `policyStep2` with the leading-bit transform in place of the exact CT and CT†. -/
 def approxPolicyStep2 {x z : Reg} {φ : Angle} (middle : Middle) (t : Nat)
-    (r : PolicyRoot P x z none φ pl) : LowGate :=
+    (r : PolicyRoot L x z none φ pl) : LowGate :=
   approxCTWith middle t z ;; r.circuit ;; (approxCTWith middle t z).adj
 
 end Defs
 
 /-- The approximate core with its middle as a parameter. -/
-def approxHybridCoreWithMid {P : ShorLoweringPolicy} (ctx : ArithmeticContext)
+def approxHybridCoreWithMid {L : PhaseProductLowerer} (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    {pl : PolicyPools} (r : PolicyPhases P ctx pl) (m : Middle) (t1 t2 t5 : Nat) : LowGate :=
+    {pl : PolicyPools} (r : PolicyPhases L ctx pl) (m : Middle) (t1 t2 t5 : Nat) : LowGate :=
   approxPolicyLoad m t1 r.load ;;
   approxPolicyStep2 m t2 r.subtract ;;
   Step3.step3 m s ctx.N ;;
@@ -241,39 +241,39 @@ def approxHybridCoreWithMid {P : ShorLoweringPolicy} (ctx : ArithmeticContext)
 /-- **The approximate policy core**: `hybridCoreWithFor` with the retained Step 1/2/5 transforms
 replaced by leading-bit transforms with cutoffs `t1`, `t2`, `t5`. Every phase product (roots, every
 exact and approximate middle) is the policy's on the pools `pl`. -/
-def approxHybridCoreWithFor (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
+def approxHybridCoreWithFor (L : PhaseProductLowerer) (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    (pl : PolicyPools) (r : PolicyPhases P ctx pl) (t1 t2 t5 : Nat) : LowGate :=
-  approxPolicyLoad (policyMiddle P pl) t1 r.load ;;
-  approxPolicyStep2 (policyMiddle P pl) t2 r.subtract ;;
-  Step3.step3 (policyMiddle P pl) s ctx.N ;;
-  streamedComparator (policyMiddle P pl) (coreLayout ctx) (oddPart ctx) ;;
-  (approxPolicyLoad (policyMiddle P pl) t5 r.unload).adj
+    (pl : PolicyPools) (r : PolicyPhases L ctx pl) (t1 t2 t5 : Nat) : LowGate :=
+  approxPolicyLoad (policyMiddle L pl) t1 r.load ;;
+  approxPolicyStep2 (policyMiddle L pl) t2 r.subtract ;;
+  Step3.step3 (policyMiddle L pl) s ctx.N ;;
+  streamedComparator (policyMiddle L pl) (coreLayout ctx) (oddPart ctx) ;;
+  (approxPolicyLoad (policyMiddle L pl) t5 r.unload).adj
 
-def approxHybridCoreWith (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+def approxHybridCoreWith (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (t1 t2 t5 : Nat) : LowGate :=
-  approxHybridCoreWithFor P (configContext cfg) (coreStep3Layout cfg profile) pl r t1 t2 t5
+    (r : PolicyPhases L (configContext cfg) pl) (t1 t2 t5 : Nat) : LowGate :=
+  approxHybridCoreWithFor L (configContext cfg) (coreStep3Layout cfg profile) pl r t1 t2 t5
 
-theorem approxHybridCoreWithFor_eq_mid (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
+theorem approxHybridCoreWithFor_eq_mid (L : PhaseProductLowerer) (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag)
-    (pl : PolicyPools) (r : PolicyPhases P ctx pl) (t1 t2 t5 : Nat) :
-    approxHybridCoreWithFor P ctx s pl r t1 t2 t5 =
-      approxHybridCoreWithMid ctx s r (policyMiddle P pl) t1 t2 t5 := rfl
+    (pl : PolicyPools) (r : PolicyPhases L ctx pl) (t1 t2 t5 : Nat) :
+    approxHybridCoreWithFor L ctx s pl r t1 t2 t5 =
+      approxHybridCoreWithMid ctx s r (policyMiddle L pl) t1 t2 t5 := rfl
 
 /-! ## Middle calls of the approximate core -/
 
 section Calls
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {L : PhaseProductLowerer} {pl : PolicyPools}
 
 theorem approxPolicyLoad_callsOnly {x z : Reg} {c : Nat} {φ : Angle} (t : Nat)
-    (r : PolicyRoot P x z (some c) φ pl) :
+    (r : PolicyRoot L x z (some c) φ pl) :
     CallsOnly (approxSplits t z) fun m => approxPolicyLoad m t r :=
   (CallsOnly.const _ (retainedHadamards z.qubits)).seq'
     ((CallsOnly.const _ r.circuit).seq' (approxCTWith_callsOnly t z).adj)
 
 theorem approxPolicyStep2_callsOnly {x z : Reg} {φ : Angle} (t : Nat)
-    (r : PolicyRoot P x z none φ pl) :
+    (r : PolicyRoot L x z none φ pl) :
     CallsOnly (approxSplits t z) fun m => approxPolicyStep2 m t r :=
   (approxCTWith_callsOnly t z).seq'
     ((CallsOnly.const _ r.circuit).seq' (approxCTWith_callsOnly t z).adj)
@@ -286,7 +286,7 @@ def approxCoreCalls (ctx : ArithmeticContext) (t1 t2 t5 : ℕ) : Sites :=
     approxSplits t5 ctx.work.active
 
 theorem approxHybridCoreWithMid_callsOnly (ctx : ArithmeticContext)
-    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases P ctx pl)
+    (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (r : PolicyPhases L ctx pl)
     (t1 t2 t5 : ℕ) :
     CallsOnly (approxCoreCalls ctx t1 t2 t5) fun m => approxHybridCoreWithMid ctx s r m t1 t2 t5 := by
   have h3 := step3_callsOnly s ctx.N
@@ -299,8 +299,8 @@ theorem approxHybridCoreWithMid_callsOnly (ctx : ArithmeticContext)
 
 /-- `CoreSitesFit` and `ApproxSitesFit` cover every middle call of the approximate core. -/
 theorem approxCoreCalls_fit {ctx : ArithmeticContext} {t1 t2 t5 : ℕ}
-    (hfit : CoreSitesFit P ctx pl) (hafit : ApproxSitesFit P ctx pl t1 t2 t5) :
-    ∀ p ∈ approxCoreCalls ctx t1 t2 t5, PoolFit P pl p.1 p.2 := by
+    (hfit : CoreSitesFit L ctx pl) (hafit : ApproxSitesFit L ctx pl t1 t2 t5) :
+    ∀ p ∈ approxCoreCalls ctx t1 t2 t5, PoolFit L pl p.1 p.2 := by
   intro p hp
   simp only [approxCoreCalls, List.mem_append] at hp
   rcases hp with (((h | h) | h) | h) | h
@@ -313,31 +313,31 @@ theorem approxCoreCalls_fit {ctx : ArithmeticContext} {t1 t2 t5 : ℕ}
 end Calls
 
 /-- Under the fits, the approximate policy core is the same circuit with `fitMiddle`. -/
-theorem approxHybridCoreWith_eq_fitMiddle (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem approxHybridCoreWith_eq_fitMiddle (L : PhaseProductLowerer) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hfit : CoreSitesFit P (configContext cfg) pl) {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (r : PolicyPhases P (configContext cfg) pl) :
-    approxHybridCoreWith P cfg profile pl r t1 t2 t5 =
+    (hfit : CoreSitesFit L (configContext cfg) pl) {t1 t2 t5 : ℕ}
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (r : PolicyPhases L (configContext cfg) pl) :
+    approxHybridCoreWith L cfg profile pl r t1 t2 t5 =
       approxHybridCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r
-        (fitMiddle P pl coreFallback) t1 t2 t5 :=
+        (fitMiddle L pl coreFallback) t1 t2 t5 :=
   approxHybridCoreWithMid_callsOnly _ _ r t1 t2 t5 _ _ fun p hp θ => by
     have hf := approxCoreCalls_fit hfit hafit p hp
-    rw [policyMiddle_of_fit P pl hf, fitMiddle_of_fit P pl _ hf]
+    rw [policyMiddle_of_fit L pl hf, fitMiddle_of_fit L pl _ hf]
 
 /-! ## Errors of the approximate steps on the pool code -/
 
-private theorem root_z_disjoint {P : ShorLoweringPolicy} {pl : PolicyPools} {x z : Reg}
-    {c : Option Nat} {φ : Angle} (r : PolicyRoot P x z c φ pl) :
+private theorem root_z_disjoint {L : PhaseProductLowerer} {pl : PolicyPools} {x z : Reg}
+    {c : Option Nat} {φ : Angle} (r : PolicyRoot L x z c φ pl) :
     z.qubits.Disjoint (pl.X.qubits ++ pl.Z.qubits) :=
   fun _ hz hq => (List.mem_append.mp hq).elim (r.z_X_disjoint hz) (r.z_pool_disjoint hz)
 
 section StepErrors
-variable {P : ShorLoweringPolicy} {pl : PolicyPools} (hP : P.Admissible)
+variable {L : PhaseProductLowerer} {pl : PolicyPools} (hP : L.policy.Admissible)
   {m : Middle} (hm : MiddleExact Model.qs pl.code m)
 include hP hm
 
-theorem policyLoad_mem_on {x z : Reg} {c : Nat} {φ : Angle} (r : PolicyRoot P x z (some c) φ pl)
+theorem policyLoad_mem_on {x z : Reg} {c : Nat} {φ : Angle} (r : PolicyRoot L x z (some c) φ pl)
     (adj : Bool) (ψ : Model.State) (hψ : ψ ∈ retainedCode pl.code) :
     evalLowCLM (if adj then (policyLoad m r).adj else policyLoad m r) ψ ∈ retainedCode pl.code :=
   policyLoad_preserves_on hP m r (fun _ h => h) r.code_outside_z
@@ -345,7 +345,7 @@ theorem policyLoad_mem_on {x z : Reg} {c : Nat} {φ : Angle} (r : PolicyRoot P x
       (fun _ h => h) r.code_outside_z) adj hψ
 
 theorem approxPolicyLoad_error_on (t : Nat) {x z : Reg} {c : Nat} {φ : Angle}
-    (r : PolicyRoot P x z (some c) φ pl) :
+    (r : PolicyRoot L x z (some c) φ pl) :
     GateErrorOn (retainedCode pl.code) (approxPolicyLoad m t r) (policyLoad m r)
       (ctBound (regSize z) t) := by
   have hd := root_z_disjoint r
@@ -364,13 +364,13 @@ theorem approxPolicyLoad_error_on (t : Nat) {x z : Reg} {c : Nat} {φ : Angle}
   exact h
 
 theorem approxPolicyLoad_adj_error_on (t : Nat) {x z : Reg} {c : Nat} {φ : Angle}
-    (r : PolicyRoot P x z (some c) φ pl) :
+    (r : PolicyRoot L x z (some c) φ pl) :
     GateErrorOn (retainedCode pl.code) (approxPolicyLoad m t r).adj (policyLoad m r).adj
       (ctBound (regSize z) t) :=
   (approxPolicyLoad_error_on hP hm t r).adjoint_on fun ψ hψ => policyLoad_mem_on hP hm r true ψ hψ
 
 theorem approxPolicyStep2_error_on (t : Nat) {x z : Reg} {φ : Angle}
-    (r : PolicyRoot P x z none φ pl) :
+    (r : PolicyRoot L x z none φ pl) :
     GateErrorOn (retainedCode pl.code) (approxPolicyStep2 m t r)
       (scaledCT m 1 z ;; r.circuit ;; (scaledCT m 1 z).adj) (2 * ctBound (regSize z) t) := by
   have hd := root_z_disjoint r
@@ -434,9 +434,9 @@ private theorem CorePools.step3_pools {ctx : ArithmeticContext} {pl : PolicyPool
 
 /-- The approximate core with an exact-on-pools middle, against the exact core with the same
 middle. -/
-theorem approxHybridCoreWithMid_error_on (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ}
+theorem approxHybridCoreWithMid_error_on (L : PhaseProductLowerer) (hP : L.policy.Admissible) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (r : PolicyPhases P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (r : PolicyPhases L (configContext cfg) pl)
     {m : Middle} (hm : MiddleExact Model.qs pl.code m) (t1 t2 t5 : ℕ) :
     GateErrorOn (retainedCode pl.code)
       (approxHybridCoreWithMid (configContext cfg) (coreStep3Layout cfg profile) r m t1 t2 t5)
@@ -478,22 +478,22 @@ theorem approxHybridCoreWithMid_error_on (P : ShorLoweringPolicy) (hP : P.Admiss
 /-- **The approximate policy core against the exact policy core (lemma 8).** On the pool code, the
 discrepancy is the existing allowance `ctBound w t1 + 2·ctBound (d+1) t2 + ctBound w t5`: the
 policy's products are exact, so no further term appears. -/
-theorem approxHybridCoreWith_error_exact (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ}
+theorem approxHybridCoreWith_error_exact (L : PhaseProductLowerer) (hP : L.policy.Admissible) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (r : PolicyPhases P (configContext cfg) pl) :
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (r : PolicyPhases L (configContext cfg) pl) :
     GateErrorOn (retainedCode pl.code)
-      (approxHybridCoreWith P cfg profile pl r t1 t2 t5) (hybridCoreWith P cfg profile pl r)
+      (approxHybridCoreWith L cfg profile pl r t1 t2 t5) (hybridCoreWith L cfg profile pl r)
       (ctBound (regSize (configContext cfg).work.active) t1 +
        2 * ctBound (regSize ((configContext cfg).data.grow 1).active) t2 +
        ctBound (regSize (configContext cfg).work.active) t5) := by
-  rw [approxHybridCoreWith_eq_fitMiddle P cfg profile pl hfit hafit r,
-    hybridCoreWith_eq_fitMiddle P cfg profile pl hfit r]
-  exact approxHybridCoreWithMid_error_on P hP cfg profile pl hpl r
-    (fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact) t1 t2 t5
+  rw [approxHybridCoreWith_eq_fitMiddle L cfg profile pl hfit hafit r,
+    hybridCoreWith_eq_fitMiddle L cfg profile pl hfit r]
+  exact approxHybridCoreWithMid_error_on L hP cfg profile pl hpl r
+    (fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact) t1 t2 t5
 
-/-- **Error of the approximate policy core (adapter lemma 8).** For every admissible policy `P`,
+/-- **Error of the approximate policy core (adapter lemma 8).** For every admissible policy `L`,
 with the pools placed by `CorePools`, every exact site fitting (`CoreSitesFit`), every retained
 approximate-CT term fitting (`ApproxSitesFit`), and the empty-band readiness witness
 (`P₀Capacity`), the approximate policy core is within the inherited arithmetic error plus the four
@@ -501,25 +501,25 @@ leading-bit QFT allowances of `cfg.idealGate` on the core input code. -/
 theorem approxHybridCoreWith_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
-        (P : ShorLoweringPolicy) (_hP : P.Admissible) (pl : PolicyPools)
-        (_hpl : CorePools (configContext cfg) pl) (_hfit : CoreSitesFit P (configContext cfg) pl)
-        (t1 t2 t5 : ℕ) (_hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-        (r : PolicyPhases P (configContext cfg) pl)
+        (L : PhaseProductLowerer) (_hP : L.policy.Admissible) (pl : PolicyPools)
+        (_hpl : CorePools (configContext cfg) pl) (_hfit : CoreSitesFit L (configContext cfg) pl)
+        (t1 t2 t5 : ℕ) (_hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+        (r : PolicyPhases L (configContext cfg) pl)
         (_iso : FullControlIsolated (configContext cfg)) (_hcap : P₀Capacity (configContext cfg))
         (ψ : Model.State), ψ ∈ coreInputCode (configContext cfg) → cfg.ValidState Model.qs ψ →
-        ‖evalLowCLM (approxHybridCoreWith P cfg profile pl r t1 t2 t5) ψ -
+        ‖evalLowCLM (approxHybridCoreWith L cfg profile pl r t1 t2 t5) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤
           (stepErr K η + (ctBound (regSize (configContext cfg).work.active) t1 : ℝ) +
            2 * (ctBound (regSize ((configContext cfg).data.grow 1).active) t2 : ℝ) +
            (ctBound (regSize (configContext cfg).work.active) t5 : ℝ)) * ‖ψ‖ := by
   obtain ⟨K, hK, hmax, harith⟩ := arithmetic_error_homogeneous
   refine ⟨K, hK, hmax, ?_⟩
-  intro η cfg profile P hP pl hpl hfit t1 t2 t5 hafit r iso hcap ψ hcode hvalid
+  intro η cfg profile L hP pl hpl hfit t1 t2 t5 hafit r iso hcap ψ hcode hvalid
   have hS : ψ ∈ retainedCode pl.code :=
     (reached_pool_codes cfg iso (gateWorkspaceOK_P₀ cfg hcap) pl hpl.poolsInReserves hcode).1
-  have ha := approxHybridCoreWith_error_exact P hP cfg profile pl hpl hfit hafit r ψ hS
-  have he : evalLowCLM (hybridCoreWith P cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
-    hybridCoreWith_eval P hP cfg profile pl hpl hfit r iso hcap hcode
+  have ha := approxHybridCoreWith_error_exact L hP cfg profile pl hpl hfit hafit r ψ hS
+  have he : evalLowCLM (hybridCoreWith L cfg profile pl r) ψ = Model.qs.eval cfg.approxGate ψ :=
+    hybridCoreWith_eval L hP cfg profile pl hpl hfit r iso hcap hcode
   rw [he] at ha
   have hb := harith η cfg ψ hvalid
   change ‖Model.qs.eval cfg.approxGate ψ - Model.qs.eval cfg.idealGate ψ‖ ≤ _ at hb
@@ -530,12 +530,12 @@ theorem approxHybridCoreWith_error :
 /-! ## Clean pools -/
 
 section Pools
-variable {P : ShorLoweringPolicy} {pl : PolicyPools} (hP : P.Admissible)
+variable {L : PhaseProductLowerer} {pl : PolicyPools} (hP : L.policy.Admissible)
   {m : Middle} (hm : MiddleExact Model.qs pl.code m)
 include hP hm
 
 theorem approxPolicyLoad_mem_on (t : Nat) {x z : Reg} {c : Nat} {φ : Angle}
-    (r : PolicyRoot P x z (some c) φ pl) (adj : Bool) (ψ : Model.State)
+    (r : PolicyRoot L x z (some c) φ pl) (adj : Bool) (ψ : Model.State)
     (hψ : ψ ∈ retainedCode pl.code) :
     evalLowCLM (if adj then (approxPolicyLoad m t r).adj else approxPolicyLoad m t r) ψ ∈
       retainedCode pl.code := by
@@ -552,7 +552,7 @@ theorem approxPolicyLoad_mem_on (t : Nat) {x z : Reg} {c : Nat} {φ : Angle}
     exact hadamards_preserves z.qubits true hout hr
 
 theorem approxPolicyStep2_mem_on (t : Nat) {x z : Reg} {φ : Angle}
-    (r : PolicyRoot P x z none φ pl) (ψ : Model.State) (hψ : ψ ∈ retainedCode pl.code) :
+    (r : PolicyRoot L x z none φ pl) (ψ : Model.State) (hψ : ψ ∈ retainedCode pl.code) :
     evalLowCLM (approxPolicyStep2 m t r) ψ ∈ retainedCode pl.code := by
   have hd := root_z_disjoint r
   simp only [approxPolicyStep2, eval_seq']
@@ -563,17 +563,17 @@ end Pools
 
 /-- **Clean-out.** The approximate policy core maps every state with zero pools to a state with
 zero pools (no norm bound is used: every stage, approximate or exact, preserves the pool code). -/
-theorem approxHybridCoreWith_preserves_pools (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ}
+theorem approxHybridCoreWith_preserves_pools (L : PhaseProductLowerer) (hP : L.policy.Admissible) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (r : PolicyPhases P (configContext cfg) pl) :
-    Preserves (evalLowCLM (approxHybridCoreWith P cfg profile pl r t1 t2 t5)) pl.code := by
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (r : PolicyPhases L (configContext cfg) pl) :
+    Preserves (evalLowCLM (approxHybridCoreWith L cfg profile pl r t1 t2 t5)) pl.code := by
   let ctx := configContext cfg
-  let m := fitMiddle P pl coreFallback
+  let m := fitMiddle L pl coreFallback
   have hm : MiddleExact Model.qs pl.code m :=
-    fitMiddle_exact P hP pl (largestSquareResolver "Core/CT").middle_exact
-  rw [approxHybridCoreWith_eq_fitMiddle P cfg profile pl hfit hafit r]
+    fitMiddle_exact L hP pl (largestSquareResolver "Core/CT").middle_exact
+  rw [approxHybridCoreWith_eq_fitMiddle L cfg profile pl hfit hafit r]
   intro ψ hψ
   change evalLowCLM _ ψ ∈ retainedCode pl.code
   have a1 := approxPolicyLoad_mem_on hP hm t1 r.load false ψ hψ
@@ -586,16 +586,16 @@ theorem approxHybridCoreWith_preserves_pools (P : ShorLoweringPolicy) (hP : P.Ad
 
 /-- The pools are zero after the approximate policy core, on the core input code (the form of
 `hybridCoreWith_pools_clean`). -/
-theorem approxHybridCoreWith_pools_clean (P : ShorLoweringPolicy) (hP : P.Admissible) {η : ℝ}
+theorem approxHybridCoreWith_pools_clean (L : PhaseProductLowerer) (hP : L.policy.Admissible) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (r : PolicyPhases P (configContext cfg) pl)
+    (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (r : PolicyPhases L (configContext cfg) pl)
     (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    LowerGateClass.evalL (qs := Model.qs) (approxHybridCoreWith P cfg profile pl r t1 t2 t5) ψ ∈
+    LowerGateClass.evalL (qs := Model.qs) (approxHybridCoreWith L cfg profile pl r t1 t2 t5) ψ ∈
       retainedCode pl.code :=
-  approxHybridCoreWith_preserves_pools P hP cfg profile pl hpl hfit hafit r
+  approxHybridCoreWith_preserves_pools L hP cfg profile pl hpl hfit hafit r
     (reached_pool_codes cfg iso (gateWorkspaceOK_P₀ cfg hcap) pl hpl.poolsInReserves hψ).1
 
 /-! ## Support -/
@@ -630,31 +630,31 @@ termination_by regSize r
 decreasing_by all_goals first | exact (child_widths_lt r (by omega)).1 | exact (child_widths_lt r (by omega)).2
 
 /-- **Support.** The approximate policy core touches only `coreOwned` (as `hybridCoreWith_support`). -/
-theorem approxHybridCoreWith_support (P : ShorLoweringPolicy) {η : ℝ} (cfg : ModMulConfig η)
+theorem approxHybridCoreWith_support (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
     (t1 t2 t5 : ℕ) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).usedQubits ⊆
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).usedQubits ⊆
       (coreOwned (configContext cfg)).toFinset := by
   let ctx := configContext cfg
-  have exact := hybridCoreWith_support P cfg profile pl r hpl
+  have exact := hybridCoreWith_support L F cfg profile pl r hpl
   have hW := hpl.wires_subset
-  have hT (t : ℕ) (z : Reg) := approxCTWith_support_in _ (policyMiddle_footprintIn P pl) t z
+  have hT (t : ℕ) (z : Reg) := approxCTWith_support_in _ (policyMiddle_footprintIn L F pl) t z
   have dataCarry {q : Nat} (h : q ∈ (ctx.data.grow 1).active.qubits) : q ∈ coreOwned ctx := by
     have hh : q ∈ (ctx.data.grow 1).ownedQubits := List.mem_append_left _ h
     rw [Gate.ExtReg.ownedQubits_grow] at hh
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ hh))
   have work {q : Nat} (h : q ∈ ctx.work.active.qubits) : q ∈ coreOwned ctx :=
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_append_left _ h)))
-  have ctW : ∀ t, (approxCTWith (policyMiddle P pl) t ctx.work.active).usedQubits ⊆
+  have ctW : ∀ t, (approxCTWith (policyMiddle L pl) t ctx.work.active).usedQubits ⊆
       (coreOwned ctx).toFinset := fun t =>
     (hT t _).trans (Finset.union_subset
       (fun q h => List.mem_toFinset.mpr (work (List.mem_toFinset.mp h))) hW)
-  have ctD : ∀ t, (approxCTWith (policyMiddle P pl) t (ctx.data.grow 1).active).usedQubits ⊆
+  have ctD : ∀ t, (approxCTWith (policyMiddle L pl) t (ctx.data.grow 1).active).usedQubits ⊆
       (coreOwned ctx).toFinset := fun t =>
     (hT t _).trans (Finset.union_subset
       (fun q h => List.mem_toFinset.mpr (dataCarry (List.mem_toFinset.mp h))) hW)
-  have viaExact {q : ℕ} (h : q ∈ (hybridCoreWith P cfg profile pl r).usedQubits) :
+  have viaExact {q : ℕ} (h : q ∈ (hybridCoreWith L cfg profile pl r).usedQubits) :
       q ∈ (coreOwned ctx).toFinset := exact h
   simp only [approxHybridCoreWith, approxHybridCoreWithFor, approxPolicyLoad, approxPolicyStep2,
     LowGate.usedQubits, Finset.union_subset_iff]
@@ -664,18 +664,18 @@ theorem approxHybridCoreWith_support (P : ShorLoweringPolicy) {η : ℝ} (cfg : 
   simp [hybridCoreWith, hybridCoreWithFor, policyStep1, policyStep2, policyStep5, policyLoad,
     LowGate.usedQubits, hq]
 
-/-- **Scratch excluded.** For every submission policy `P`, no qubit of the scratch register (active
+/-- **Scratch excluded.** For every submission policy `L`, no qubit of the scratch register (active
 bits and reserve) is used by the approximate policy core. -/
-theorem approxHybridCoreWith_excludes_scratch (P : ShorLoweringPolicy) {η : ℝ}
+theorem approxHybridCoreWith_excludes_scratch (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L) {η : ℝ}
     (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-    (r : PolicyPhases P (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
+    (r : PolicyPhases L (configContext cfg) pl) (hpl : CorePools (configContext cfg) pl)
     (t1 t2 t5 : ℕ) (iso : FullControlIsolated (configContext cfg)) :
-    Disjoint (approxHybridCoreWith P cfg profile pl r t1 t2 t5).usedQubits
+    Disjoint (approxHybridCoreWith L cfg profile pl r t1 t2 t5).usedQubits
       (configContext cfg).scratch.ownedQubits.toFinset := by
   apply Finset.disjoint_left.mpr
   intro q hq hs
   exact coreOwned_disjoint_scratch _ iso
-    (List.mem_toFinset.mp (approxHybridCoreWith_support P cfg profile pl r hpl t1 t2 t5 hq))
+    (List.mem_toFinset.mp (approxHybridCoreWith_support L F cfg profile pl r hpl t1 t2 t5 hq))
     (List.mem_toFinset.mp hs)
 
 #print axioms approxCTWith_agrees_on
@@ -692,7 +692,7 @@ theorem approxHybridCoreWith_excludes_scratch (P : ShorLoweringPolicy) {η : ℝ
 
 /-! ## Smoke check at the N = 3 fixture
 
-Empty-band `P`, pools `X = [3]`, `Z = [12]`, roots `PolicyPhases.ofFit`, cutoffs `t1 = t2 = t5 = 1`
+Empty-band `lowerer`, pools `X = [3]`, `Z = [12]`, roots `PolicyPhases.ofFit`, cutoffs `t1 = t2 = t5 = 1`
 (`fixture_approxSitesFit` is decided by the kernel in `PolicyCore.lean`). -/
 
 namespace ApproxPolicyCoreFixture
@@ -704,9 +704,9 @@ set_option maxRecDepth 16384
 
 /-- The emitted approximate policy core at the fixture. -/
 def emitted : LowGate :=
-  approxHybridCoreWithFor P ctx (coreStep3Layout cfg profile) pools phases 1 1 1
+  approxHybridCoreWithFor lowerer ctx (coreStep3Layout cfg profile) pools phases 1 1 1
 
-theorem emitted_eq : emitted = approxHybridCoreWith P cfg profile pools phases 1 1 1 := rfl
+theorem emitted_eq : emitted = approxHybridCoreWith lowerer cfg profile pools phases 1 1 1 := rfl
 
 theorem fixture_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧ ∀ ψ : Model.State,
@@ -716,20 +716,20 @@ theorem fixture_error :
          2 * (ctBound (regSize ((configContext cfg).data.grow 1).active) 1 : ℝ) +
          (ctBound (regSize (configContext cfg).work.active) 1 : ℝ)) * ‖ψ‖ := by
   obtain ⟨K, hK, hmax, h⟩ := approxHybridCoreWith_error
-  exact ⟨K, hK, hmax, h _ cfg profile P hP pools fixture_corePools fixture_coreSitesFit 1 1 1
+  exact ⟨K, hK, hmax, h _ cfg profile lowerer hP pools fixture_corePools fixture_coreSitesFit 1 1 1
     fixture_approxSitesFit phases iso fixture_capacity⟩
 
 theorem fixture_error_exact :
-    GateErrorOn (retainedCode pools.code) emitted (hybridCoreWith P cfg profile pools phases)
+    GateErrorOn (retainedCode pools.code) emitted (hybridCoreWith lowerer cfg profile pools phases)
       (ctBound (regSize (configContext cfg).work.active) 1 +
        2 * ctBound (regSize ((configContext cfg).data.grow 1).active) 1 +
        ctBound (regSize (configContext cfg).work.active) 1) :=
-  approxHybridCoreWith_error_exact P hP cfg profile pools fixture_corePools fixture_coreSitesFit
+  approxHybridCoreWith_error_exact lowerer hP cfg profile pools fixture_corePools fixture_coreSitesFit
     fixture_approxSitesFit phases
 
 theorem emitted_excludes_scratch :
     Disjoint emitted.usedQubits (configContext cfg).scratch.ownedQubits.toFinset :=
-  approxHybridCoreWith_excludes_scratch P cfg profile pools phases fixture_corePools 1 1 1 iso
+  approxHybridCoreWith_excludes_scratch lowerer (PhaseProductLowerer.ofPolicyFacts P) cfg profile pools phases fixture_corePools 1 1 1 iso
 
 /-- At cutoff 1 the approximation engages: the retained-term operands of the Step 1 transform
 on `work.active` (width 6) are not the exact transform's split operands. -/

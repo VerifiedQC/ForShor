@@ -320,6 +320,8 @@ theorem lowerGateRec_lowFootprint {P : ShorLoweringPolicy} {n : ℕ} {U : Gate}
         (ih hv.2 p hp) with h | h
     · exact Or.inl h
     · exact Or.inr (support_compiledSignedPhaseGateBy hv.1.1.2.2.1 h)
+  | signedVia phi x z x' z' child ih => exact False.elim hv
+  | cSignedVia c phi x z x' z' child ih => exact False.elim hv
 
 /-! ## The QFT -/
 

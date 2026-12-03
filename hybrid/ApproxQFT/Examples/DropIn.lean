@@ -7,22 +7,22 @@ namespace ArithmeticAQFT.Examples
 open Shor Submission
 
 /-- Use the executable forward circuit and its adjoint on the choice's declared input code. -/
-theorem fourierChoice_onCode (P : ShorLoweringPolicy) (hP : P.Admissible) (r : ExtReg)
-    (hw : Policy.QFTReserveOK P r) (choice : FourierChoice) (fits : choice.Fits P r)
-    {ψ : Model.State} (hψ : ψ ∈ choice.code P r) :
+theorem fourierChoice_onCode (L : PhaseProductLowerer) (hP : L.policy.Admissible) (r : ExtReg)
+    (hw : L.QFTReserveOK r) (choice : FourierChoice) (fits : choice.Fits L r)
+    {ψ : Model.State} (hψ : ψ ∈ choice.code L r) :
     let eval := LowerGateClass.evalL (qs := Model.qs)
-    let forward := choice.circuit P r hw
+    let forward := choice.circuit L r hw
     let ε := (choice.bound r.width : ℝ)
     ‖eval forward ψ - Model.qs.eval (.QFT r) ψ‖ ≤ ε * ‖ψ‖ ∧
     ‖eval forward.adj ψ - Model.qs.eval (.adj (.QFT r)) ψ‖ ≤ ε * ‖ψ‖ ∧
-    eval forward ψ ∈ choice.code P r ∧
-    eval forward.adj ψ ∈ choice.code P r := by
-  let cert := choice.declared P hP r hw fits
+    eval forward ψ ∈ choice.code L r ∧
+    eval forward.adj ψ ∈ choice.code L r := by
+  let cert := choice.declared L hP r hw fits
   have ready : ψ ∈ cert.provider.ready := cert.ready_eq.symm ▸ hψ
-  have circuit : cert.provider.circuit = choice.circuit P r hw :=
-    choice.declared_circuit P hP r hw fits
+  have circuit : cert.provider.circuit = choice.circuit L r hw :=
+    choice.declared_circuit L hP r hw fits
   have bound : cert.provider.bound = choice.bound r.width :=
-    choice.declared_bound P hP r hw fits
+    choice.declared_bound L hP r hw fits
   simpa only [circuit, bound, cert.ready_eq] using
     And.intro (cert.provider.error ψ ready)
       (And.intro (cert.provider.inverse_error ψ ready)
@@ -32,11 +32,11 @@ theorem fourierChoice_onCode (P : ShorLoweringPolicy) (hP : P.Admissible) (r : E
 /-- Supply the proof obligations on the caller's actual configuration and role choices. -/
 def admitCore {η : ℚ} (cfg : ModMulConfig (η : ℝ)) (policy : ArithmeticPolicy)
     (qft arithmetic total : ℚ) (compilerId : String)
-    (admissible : policy.compiler.Admissible)
+    (admissible : policy.compiler.policy.Admissible)
     (controlOutsideScratch : cfg.ctrl ∉ cfg.env.scratch.ownedQubits)
     (fits : ∀ s, (policy.choice (siteRole s)).Fits policy.compiler
       (siteRegister (configContext cfg) s))
-    (capacity : Policy.GateWorkspaceOK policy.compiler (configContext cfg).coreGate)
+    (capacity : policy.compiler.GateWorkspaceOK (configContext cfg).coreGate)
     (budget : (Template.ofConfig cfg policy qft arithmetic total compilerId).budgetOK = true) :
     Admission (Template.ofConfig cfg policy qft arithmetic total compilerId) where
   cfg := cfg

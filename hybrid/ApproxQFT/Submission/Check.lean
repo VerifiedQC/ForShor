@@ -17,7 +17,7 @@ theorem negativeArithmeticBudget :
 norm bound 2 fits the Fourier allowance across all eight calls. -/
 private def boundaryTemplate (m t u : ℕ) : Template :=
   { exactTemplate with
-    policy := ⟨ValidCoreChecks.P, fun
+    policy := ⟨ValidCoreChecks.lowerer, fun
       | .work => .classic m
       | .dataCarry => .directCT t
       | .scratch => .arithmeticCT u⟩
@@ -37,7 +37,7 @@ theorem zeroParametersRejected :
     (boundaryTemplate 1 0 1).budgetOK = true ∧
     (boundaryTemplate 1 1 0).budgetOK = true ∧
     (∀ s, ((boundaryTemplate 1 1 0).policy.choice (siteRole s)).ReserveFits
-      ValidCoreChecks.P (siteRegister ValidCoreChecks.ctx s)) ∧
+      ValidCoreChecks.lowerer (siteRegister ValidCoreChecks.ctx s)) ∧
     (¬ ∃ r : Registered, r.template = boundaryTemplate 0 1 1) ∧
     (¬ ∃ r : Registered, r.template = boundaryTemplate 1 0 1) ∧
     (¬ ∃ r : Registered, r.template = boundaryTemplate 1 1 0) := by
@@ -50,7 +50,7 @@ theorem zeroParametersRejected :
 
 private theorem boundaryRegistered (m t u : ℕ)
     (fits : ∀ s, ((boundaryTemplate m t u).policy.choice (siteRole s)).Fits
-      ValidCoreChecks.P (siteRegister ValidCoreChecks.ctx s))
+      ValidCoreChecks.lowerer (siteRegister ValidCoreChecks.ctx s))
     (budget : (boundaryTemplate m t u).budgetOK = true) :
     ∃ r : Registered, r.template = boundaryTemplate m t u := by
   let a : Admission (boundaryTemplate m t u) :=

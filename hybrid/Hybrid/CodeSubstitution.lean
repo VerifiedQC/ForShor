@@ -150,23 +150,23 @@ end CT
 /-- The policy's product on the fixed pools at every `PoolFit` pair, `fallback` elsewhere.
 Under `CoreSitesFit` the core never reaches the fallback (`coreSites_fit`), so the emitted
 core is the same as with `policyMiddle`; the fallback only makes the exactness law total. -/
-def fitMiddle (P : ShorLoweringPolicy) (pl : PolicyPools) (fallback : Middle) : Middle :=
-  fun x z θ => if h : PoolFit P pl x z then policyProduct P pl h θ else fallback x z θ
+def fitMiddle (L : PhaseProductLowerer) (pl : PolicyPools) (fallback : Middle) : Middle :=
+  fun x z θ => if h : PoolFit L pl x z then policyProduct L pl h θ else fallback x z θ
 
-theorem fitMiddle_of_fit (P : ShorLoweringPolicy) (pl : PolicyPools) (fallback : Middle)
-    {x z : Reg} (h : PoolFit P pl x z) (θ : Angle) :
-    fitMiddle P pl fallback x z θ = policyProduct P pl h θ := by
+theorem fitMiddle_of_fit (L : PhaseProductLowerer) (pl : PolicyPools) (fallback : Middle)
+    {x z : Reg} (h : PoolFit L pl x z) (θ : Angle) :
+    fitMiddle L pl fallback x z θ = policyProduct L pl h θ := by
   simp only [fitMiddle, h, dite_true]
 
 /-- With an everywhere-exact fallback, `fitMiddle` is `MiddleExact` on the pool code at every
 disjoint pair (the policy branch by `policyMiddle_exact`). -/
-theorem fitMiddle_exact (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
+theorem fitMiddle_exact (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools)
     {fallback : Middle} (hf : MiddleExact Model.qs (fun _ => True) fallback) :
-    MiddleExact Model.qs pl.code (fitMiddle P pl fallback) := by
+    MiddleExact Model.qs pl.code (fitMiddle L pl fallback) := by
   intro x z hd θ b hb
-  by_cases h : PoolFit P pl x z
-  · rw [fitMiddle_of_fit P pl fallback h θ, ← policyMiddle_of_fit P pl h θ]
-    exact policyMiddle_exact P hP pl x z h θ b hb
+  by_cases h : PoolFit L pl x z
+  · rw [fitMiddle_of_fit L pl fallback h θ, ← policyMiddle_of_fit L pl h θ]
+    exact policyMiddle_exact L hP pl x z h θ b hb
   · simp only [fitMiddle, h, dite_false]
     exact hf x z hd θ b trivial
 

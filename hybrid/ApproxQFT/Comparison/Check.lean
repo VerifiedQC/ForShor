@@ -42,20 +42,20 @@ inductive Rejection where
   deriving DecidableEq, Repr
 
 /-- Use the selected policy's two pool sizes at the actual active width, before pool selection. -/
-def checkSite (P : ShorLoweringPolicy) (s : Site) (r : ExtReg) : FourierChoice → Option Rejection
+def checkSite (L : PhaseProductLowerer) (s : Site) (r : ExtReg) : FourierChoice → Option Rejection
   | .exact => none
   | .classic n | .directCT n => if 1 ≤ n then none else some (.zeroParameter s)
   | .arithmeticCT n =>
     if 1 ≤ n then
-      let need := tableWorkspaceNeed P n r.width
+      let need := tableWorkspaceNeed L n r.width
       if need.1 + need.2 ≤ r.capacity then none
       else some (.shortReserve s (need.1 + need.2) r.capacity)
     else some (.zeroParameter s)
 
-theorem checkSite_eq_none_iff (P : ShorLoweringPolicy) (s : Site) (r : ExtReg) (c : FourierChoice) :
-    checkSite P s r c = none ↔ c.Fits P r := by
-  have cap (n : ℕ) : TableReserveOK P n r ↔
-      (tableWorkspaceNeed P n r.width).1 + (tableWorkspaceNeed P n r.width).2 ≤ r.capacity :=
+theorem checkSite_eq_none_iff (L : PhaseProductLowerer) (s : Site) (r : ExtReg) (c : FourierChoice) :
+    checkSite L s r c = none ↔ c.Fits L r := by
+  have cap (n : ℕ) : TableReserveOK L n r ↔
+      (tableWorkspaceNeed L n r.width).1 + (tableWorkspaceNeed L n r.width).2 ≤ r.capacity :=
     ⟨fun h => h.reserve_large_enough, fun h => ⟨h⟩⟩
   cases c with
   | exact => simp [checkSite, FourierChoice.Fits, FourierChoice.ParameterOK, FourierChoice.ReserveFits]
@@ -65,7 +65,7 @@ theorem checkSite_eq_none_iff (P : ShorLoweringPolicy) (s : Site) (r : ExtReg) (
         FourierChoice.ReserveFits, PositiveParameter]
   | arithmeticCT n =>
     by_cases positive : 1 ≤ n
-    · by_cases enough : (tableWorkspaceNeed P n r.width).1 + (tableWorkspaceNeed P n r.width).2 ≤ r.capacity <;>
+    · by_cases enough : (tableWorkspaceNeed L n r.width).1 + (tableWorkspaceNeed L n r.width).2 ≤ r.capacity <;>
         simp only [checkSite, positive, ite_true, enough, ite_false, FourierChoice.Fits,
           FourierChoice.ParameterOK, FourierChoice.ReserveFits, PositiveParameter, cap,
           and_true, and_false, Option.some_ne_none, iff_self]
@@ -137,10 +137,11 @@ def check (f : Frame) (k : Candidate) : Except Rejection (Accepted f k) :=
   | some why => .error why
   | none => .ok ⟨⟨f.template k, f.base.capacity, admitted f k h⟩, rfl⟩
 
-theorem Accepted.summary_models {f k} (row : Accepted f k) :
+theorem Accepted.summary_models {f k} (row : Accepted f k) (P : ShorLoweringPolicy)
+    (hA : f.base.template.policy.compiler = PhaseProductLowerer.ofPolicy P) :
     SignedPhaseSummary.Models (CoreSummary.total (f.template k).policy f.base.template.ctx)
-      f.base.template.policy.compiler row.registered.circuit := by
-  have h := row.registered.summary_models
+      f.base.template.policy.compiler.policy row.registered.circuit := by
+  have h := row.registered.summary_models P (by rw [row.sameTemplate]; exact hA)
   rw [row.sameTemplate] at h
   exact h
 

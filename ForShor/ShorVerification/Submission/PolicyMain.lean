@@ -149,6 +149,33 @@ def negationFields (s : ShorPolicySubmission) : List (String × Json) :=
       [(_root_.Shor.negationMethodStr .oneQubit, _root_.Shor.negateChargeJson .oneQubit),
        (_root_.Shor.negationMethodStr .scratch, _root_.Shor.negateChargeJson .scratch)])]
 
+/-- For a policy with a point other than `0`, `∞`, `±2^e`, `±1/2^e`: what `board_check`
+(`PolicyCheck.lean`) kernel-checked, and the exact ladder it is about (`Shor.Board.ladder` at the
+board width). A dyadic policy gets no field, so its document is unchanged. -/
+def boardCheckFields (s : ShorPolicySubmission) : List (String × Json) :=
+  if _root_.Shor.Board.allDyadic s.policy then [] else
+    [("board_check", Json.mkObj [
+      ("point_rule", Json.str (_root_.Shor.Board.pointRuleLabel s.policy)),
+      ("theorem", Json.str "PolicySubmission.board_check"),
+      ("statement", Json.str "Shor.Board.obligation PolicySubmission.policy.policy = true"),
+      ("checks", Json.str
+        "Shor.Board.generalCheck at the board width, by decide +kernel: every band's table passes STO's \
+         per-table contract without validPoint? (Shor.Board.tableCheckGeneral_iff_framework), the \
+         exact-width threshold rule holds (Shor.Board.chainContractsTight_iff_reach) and the compiler's \
+         exact widths are the board's on the ladder (Shor.Board.widthsAgree)"),
+      ("width", (_root_.Shor.Board.boardWidth : Json)),
+      ("exact_ladder", Json.arr ((_root_.Shor.Board.ladder s.policy _root_.Shor.Board.boardWidth).map
+        fun r => Json.mkObj [("width", (r.1 : Json)),
+          ("k", match r.2 with
+            | some k => (k : Json)
+            | none => Json.null)]).toArray)])]
+
+/-- The document with `boardCheckFields` added; the document itself when there are none. -/
+def boardAttest (s : ShorPolicySubmission) (doc : Json) : Json :=
+  match boardCheckFields s with
+  | [] => doc
+  | fs => doc.mergeObj (Json.mkObj fs)
+
 def policySubmissionJson (s : ShorPolicySubmission) (doc : _root_.Shor.IR.Doc) : Json :=
   Json.mkObj <| negationFields s ++ [
     ("schema", Json.str "forshor.policy-submission/v1"),
@@ -544,10 +571,11 @@ unsafe def main (args : List String) : IO UInt32 := do
   let printOutput (out : Json) :=
     let doc := if request == .submitted then
       out.mergeObj (Json.mkObj [("submitted_readout", Json.str saved.label)]) else out
-    IO.println (_root_.Shor.AqftDriver.attest aqft (_root_.Shor.HybridStep3.attest step3
+    IO.println (_root_.PolicySubmission.boardAttest s (_root_.Shor.AqftDriver.attest aqft
+      (_root_.Shor.HybridStep3.attest step3
       (_root_.Shor.ScaledCatalyticRoute.attest route (_root_.Shor.HybridApproxCT.attest approxCT
       (_root_.Shor.ComparatorChoice.attest comparator
-        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc saved))))))).compress
+        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc saved)))))))).compress
   -- on the hybrid the driver's roles are realised in their slots: the census is emitted with the
   -- submission's cutoffs and the driver's (`AqftDriver.mergeInto`, disjoint by `aqft_not_stacked`)
   let hybrid := if comparator == .hrsPPHybrid then

@@ -86,9 +86,9 @@ theorem approxReducedCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
         (R : CTResolver) (t1 t2 t5 : Nat) (p : CorePhases (configContext cfg))
-        (P : ShorLoweringPolicy) (_hp : P.Admissible)
+        (L : PhaseProductLowerer) (_hp : L.policy.Admissible)
         (_iso : FullControlIsolated (configContext cfg))
-        (_hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+        (_hw : L.GateWorkspaceOK (configContext cfg).coreGate)
         (ψ : ScratchFreeState (configContext cfg).scratch.ownedQubits),
         let ctx := configContext cfg
         let removed := ctx.scratch.ownedQubits
@@ -101,11 +101,11 @@ theorem approxReducedCore_error :
             (ctBound (regSize ctx.work.active) t5 : ℝ)) * ‖input‖ := by
   obtain ⟨K,hK,hmax,h⟩ := approxHybridCore_error
   refine ⟨K,hK,hmax,?_⟩
-  intro η cfg profile R t1 t2 t5 p P hp iso hw ψ
+  intro η cfg profile R t1 t2 t5 p L hp iso hw ψ
   dsimp only
   intro hcode hvalid
   rw [(approxReducedCore_intertwines cfg profile R t1 t2 t5 p iso ψ).2]
-  exact h η cfg profile R t1 t2 t5 p P hp iso hw _ hcode hvalid
+  exact h η cfg profile R t1 t2 t5 p L hp iso hw _ hcode hvalid
 
 #print axioms approxHybridCore_preserves_scratch
 #print axioms approxReducedCore_intertwines

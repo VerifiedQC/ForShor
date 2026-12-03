@@ -5,21 +5,21 @@ import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Balanced
 # A balanced-aware policy middle and policy roots (components)
 
 ForShor's measured route runs `--balanced`: exact widths **and** the balanced-split pass
-`Balanced.balance P defaultRule` before `Policy.lowerGate P` (`Readout/Lowering.lean:108-110`,
+`PhaseProductLowerer.Balanced.balance Lw defaultRule` before `Lw.lowerGate` (`Readout/Lowering.lean:108-110`,
 `Policy.lowerMBalanced`). This file gives the hybrid the same pass at the component level.
 
 ## What the pass does to one phase-product site (ForShor `47835ca`)
 
 `Implementation/Reference/Balanced/Statement.lean`:
 
-* `balance P R` (`:196-201`) replaces every `SignedPhaseProd φ x z` by `siteGate P R .none φ x z`
-  and every `CSignedPhaseProd q φ x z` by `siteGate P R (.ctrl q) φ x z`; every other gate,
+* `PhaseProductLowerer.Balanced.balance Lw R` (`:196-201`) replaces every `SignedPhaseProd φ x z` by `siteGate Lw R .none φ x z`
+  and every `CSignedPhaseProd q φ x z` by `siteGate Lw R (.ctrl q) φ x z`; every other gate,
   in particular `QFT r`, `CmpGeConst`, `CSubConst`, is left as it is ("QFTs are left alone",
   `:193-195`: the QFT twiddles are lowered inside `Policy.lowerQFT`).
 * `siteGate` (`:182-191`): on unequal widths it asks the rule for a plan for the wider operand
   (`R.plan L s`) and runs `splitGate` iff the decidable guard `fitsB` (`:169-178`, the operands'
   **existing** spare capacities hold every block's extension bits plus
-  `Policy.reserveNeed P t t`) passes; otherwise, and on equal widths, the site is unchanged.
+  `Lw.need t t`) passes; otherwise, and on equal widths, the site is unchanged.
 * `splitGate` (`:133-136`): the low block of `w` bits is zero-extended to `t`, the narrow operand
   sign-extended to `t`, one product at `t × t`, both undone (`lowGate`, `:116-121`); the rest
   recursively at angle `φ · 2^w`; the last block is `topGate` (`:124-129`, sign-extend both to
@@ -31,15 +31,15 @@ ForShor's measured route runs `--balanced`: exact widths **and** the balanced-sp
 Facts used here (all prebuilt in this package's ForShor closure, via `QubitCount/Statement.lean`
 and `Readout/Proofs/LowerPeak.lean`):
 
-* correctness: `Balanced.Policy.lowerGate_balance_correctness` (`Proofs/Correctness.lean:409`):
-  `Policy.lowerGate P (balance P R G) (balance_ok …)` implements `G` under `G`'s own static
+* correctness: `Balanced.PhaseProductLowerer.lowerGate_balance_correctness` (`Proofs/Correctness.lean:409`):
+  `Lw.lowerGate (PhaseProductLowerer.Balanced.balance Lw R G) (balance_ok …)` implements `G` under `G`'s own static
   (`GateWorkspaceOK`) and dynamic (`GateWorkspaceCleanState`) preconditions, **no extra premise**;
   workspace: `balance_ok` (`:170`); one site: `siteGate_correct` (`:325`), `splitGate_ket`
   (`Proofs/Semantics.lean:378`);
 * split taken: `siteGateU_eq`, `balanceU_eq` (`Proofs/Fits.lean:21,33`),
   `defaultRuleFits`/`siteFits_of_siteNeed` (`Main.lean:40`, `Fits.lean:236`);
 * peak: `QubitCount.SFact.site` (`QubitCount/Proofs/Balanced.lean:228`, the site peaks
-  `Rec.sitePeak P R wx cx wz cz`, `Proofs/Budgets.lean:127`), `balance_walk` (`:258`), with
+  `sitePeakL F R wx cx wz cz`, `Proofs/Budgets.lean:127`), `balance_walk` (`:258`), with
   `lower_walk` (`QubitCount/Proofs/Lowering.lean:370`); the order-finding peak
   `orderFindingPeakFormulaBalancedRec` (`:304`).
 
@@ -55,7 +55,7 @@ phase-product site, left alone by `balance`. The QFTs are left alone.
 Hybrid counterparts:
 
 * Roots R1 / R2 / R5 (`PolicyPhases.load/subtract/unload`, `integration/PolicyHybridCore.lean:10-15`)
-  are literally ForShor's Step 1/2/5 macros lowered by `Policy.lowerGate` (`PolicyRoot.circuit`).
+  are literally ForShor's Step 1/2/5 macros lowered by `PhaseProductLowerer.lowerGate` (`PolicyRoot.circuit`).
   **Balanced**: `PolicyRoot.balancedCircuit R` below is ForShor's `lowerMBalanced` unitary on the
   same macro.
 * Step-4 products (`splitTransferWithHigh`: `middle lowWork accum` twice and `middle high accum`,
@@ -70,35 +70,35 @@ Hybrid counterparts:
   default rule would *pad* them (`defaultPlan_pad`), changing the transform lemma 10 identifies
   with `lowerQFTPlan` (`Hybrid/PolicyQFT.lean:104`).
 
-So the core needs two middles: `policyMiddle P pl` for CT nodes (and P3) and
-`balancedPolicyMiddle P R pl` for the Step-4 products; see the plan at the end.
+So the core needs two middles: `policyMiddle Lw pl` for CT nodes (and P3) and
+`balancedPolicyMiddle Lw R pl` for the Step-4 products; see the plan at the end.
 
 ## What is proved here
 
-* `PolicyRoot.balancedCircuit R r` and `balancedPolicyMiddle P R pl` (`.id` off `PoolFit`, as
+* `PolicyRoot.balancedCircuit R r` and `balancedPolicyMiddle Lw R pl` (`.id` off `PoolFit`, as
   `policyMiddle`).
 * Exactness on the pool code: `PolicyRoot.balancedCircuit_eval` (the macro),
   `balancedCircuit_codeEq` (**equal to the unbalanced root on every code inside the pool code**, so
   every eval theorem stated with `r.circuit` on such a code transfers), `balancedCircuit_ket`,
-  `balancedPolicyMiddle_exact` (`MiddleExactFit … (PoolFit P pl)`, the same law as
+  `balancedPolicyMiddle_exact` (`MiddleExactFit … (PoolFit Lw pl)`, the same law as
   `policyMiddle_exact`).
 * Pools preserved: `balancedCircuit_preserves`, `balancedCircuit_adj_preserves`,
   `balancedPolicyMiddle_preserves`.
 * Footprint: `balancedCircuit_ownedFoot`/`_footprint`, `balancedPolicyMiddle_ownedFootIn`
   (`MiddleOwnedFootIn pl.wires`, the frame-lemma input), `balancedPolicyMiddle_footprintIn`.
 * Fit: **no new fit condition**: the balanced site is built and correct under `PoolFit` alone
-  (width-only, lemma 14). `SplitFit P R pl x z` (width-only too: `Balanced.siteNeed` at the grown
+  (width-only, lemma 14). `SplitFit Lw R pl x z` (width-only too: `Balanced.siteNeed` at the grown
   widths against `|pool| - 1`) is the condition under which, for `defaultRule`, ForShor's guard
   passes and the site *is* split exactly as `balanceU` splits it (`balancedCircuit_eq_balanceU`).
   Without it the pass falls back to the unsplit product; with equal widths it is the unbalanced
   root (`balancedCircuit_eq_circuit_of_width`).
 * Peak: `PolicyRoot.balancedCircuit_fact`, `balancedPolicyMiddle_fact`: `WalkFact` term
-  `2 + Rec.sitePeak P R (|x|+1) (|pl.X|-1) (|z|+1) (|pl.Z|-1)`, ForShor's balanced site budget at
+  `2 + sitePeakL F R (|x|+1) (|pl.X|-1) (|z|+1) (|pl.Z|-1)`, ForShor's balanced site budget at
   the grown widths and the pool capacities (`modMulPhasePeaksWith`'s `2 + pp …` shape with
-  `pp = Rec.sitePeak P R`); it is `2 + Rec.peakReserve P …` when the widths agree
+  `pp = sitePeakL F R`); it is `2 + F.peak.need …` when the widths agree
   (`sitePeak_of_width_eq`).
 
-No premise is added beyond those of the unbalanced components (`P.Admissible`, `PoolFit`, the
+No premise is added beyond those of the unbalanced components (`Lw.policy.Admissible`, `PoolFit`, the
 pool code, live operands / dead pools for the walk).
 
 ## Plan for the core-level theorem (with the per-family QFT choice)
@@ -118,7 +118,7 @@ with the obligations every proof actually uses, stated once:
 and `MiddleFootprintIn pl.wires` for both slots, a `WalkFact` term function for each slot, and for
 roots the `codeEq`/`preserves`/`adj_preserves`/`WalkFact` quadruple. `policyMiddle` gives both slots
 (today's core is `⟨policyMiddle, policyMiddle, PolicyRoot.circuit⟩`); the balanced route is
-`⟨policyMiddle, balancedPolicyMiddle P defaultRule, PolicyRoot.balancedCircuit defaultRule⟩`; the
+`⟨policyMiddle, balancedPolicyMiddle Lw defaultRule, PolicyRoot.balancedCircuit defaultRule⟩`; the
 QFT choice only changes `ct` (e.g. the approximate CT of `Hybrid/ApproxPolicyCT.lean`).
 
 The Fourier constructions must take the two slots separately: `splitTransfer`,
@@ -176,18 +176,19 @@ theorem policyMacro_eq (ctrl : Option ℕ) (φ : Angle) {x z : Reg}
   cases ctrl <;> rfl
 
 /-- **The pass on one macro**: only the product site changes, into its `siteGate`. -/
-theorem balance_policyMacro (P : ShorLoweringPolicy) (R : Rule) (ctrl : Option ℕ) (φ : Angle)
+theorem balance_policyMacro (Lw : PhaseProductLowerer) (R : Rule) (ctrl : Option ℕ) (φ : Angle)
     {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
-    balance P R (policyMacro ctrl φ x z ws) = (Gate.zeroExtend ws.xExt 1 ;; Gate.zeroExtend ws.zExt 1 ;;
-      siteGate P R (macroCtl ctrl) φ (ws.xExt.grow 1) (ws.zExt.grow 1) ;;
+    PhaseProductLowerer.Balanced.balance Lw R (policyMacro ctrl φ x z ws) = (Gate.zeroExtend ws.xExt 1 ;; Gate.zeroExtend ws.zExt 1 ;;
+      PhaseProductLowerer.Balanced.siteGate Lw R (macroCtl ctrl) φ (ws.xExt.grow 1) (ws.zExt.grow 1) ;;
       Gate.zeroDealloc ws.zExt 1 ;; Gate.zeroDealloc ws.xExt 1) := by
   cases ctrl <;> rfl
 
 /-- On equal widths a site is never split. -/
-theorem siteGate_of_width_eq (P : ShorLoweringPolicy) (R : Rule) (c : Ctl) (φ : Angle)
-    {x z : ExtReg} (h : x.width = z.width) : siteGate P R c φ x z = c.gate φ x z := by
+theorem siteGate_of_width_eq (Lw : PhaseProductLowerer) (R : Rule) (c : Ctl) (φ : Angle)
+    {x z : ExtReg} (h : x.width = z.width) :
+    PhaseProductLowerer.Balanced.siteGate Lw R c φ x z = c.gate φ x z := by
   have h' : regSize x.active = regSize z.active := h
-  unfold siteGate
+  unfold PhaseProductLowerer.Balanced.siteGate
   simp [h']
 
 /-- The default rule pads (one `topGate` at `L × L`) when `s ≥ 2`, `s < L` and `2L ≤ 3s`. -/
@@ -251,9 +252,9 @@ theorem splitGate (c : Ctl) :
   | _ :: bs, _, t, _, z =>
       ⟨⟨trivial, trivial, ctlGate c _ _ _, trivial, trivial⟩, splitGate c bs _ t _ z⟩
 
-theorem siteGate (P : ShorLoweringPolicy) (R : Rule) (c : Ctl) (φ : Angle) (x z : ExtReg) :
-    PPFragment (Balanced.siteGate P R c φ x z) := by
-  unfold Balanced.siteGate
+theorem siteGate (Lw : PhaseProductLowerer) (R : Rule) (c : Ctl) (φ : Angle) (x z : ExtReg) :
+    PPFragment (PhaseProductLowerer.Balanced.siteGate Lw R c φ x z) := by
+  unfold PhaseProductLowerer.Balanced.siteGate
   split_ifs
   · split
     · split_ifs
@@ -272,23 +273,23 @@ theorem policyMacro (ctrl : Option ℕ) (φ : Angle) {x z : Reg} (ws : Gate.Phas
   rw [policyMacro_eq]
   exact ⟨trivial, trivial, ctlGate _ _ _ _, trivial, trivial⟩
 
-theorem balance_policyMacro (P : ShorLoweringPolicy) (R : Rule) (ctrl : Option ℕ) (φ : Angle)
+theorem balance_policyMacro (Lw : PhaseProductLowerer) (R : Rule) (ctrl : Option ℕ) (φ : Angle)
     {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
-    PPFragment (balance P R (Hybrid.policyMacro ctrl φ x z ws)) := by
+    PPFragment (PhaseProductLowerer.Balanced.balance Lw R (Hybrid.policyMacro ctrl φ x z ws)) := by
   rw [Hybrid.balance_policyMacro]
-  exact ⟨trivial, trivial, siteGate P R _ _ _ _, trivial, trivial⟩
+  exact ⟨trivial, trivial, siteGate Lw R _ _ _ _, trivial, trivial⟩
 
 end PPFragment
 
 section Fragment
 
-variable {P : ShorLoweringPolicy}
+variable {Lw : PhaseProductLowerer}
 
 /-- On the phase-product fragment, ForShor's lowering is well formed wherever the opaque-block
 walk is ready (`sGood`); ForShor's `lower_walk` gives the live set and the peak but not this. -/
-theorem lowerGate_wellFormed (hP : P.Admissible) :
-    ∀ (G : Gate), PPFragment G → ∀ (hws : Policy.GateWorkspaceOK P G) (d : Bool) (L : Finset ℕ),
-      sGood P G d L → WellFormed (Policy.lowerGate P G hws) d L := by
+theorem lowerGate_wellFormed (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) :
+    ∀ (G : Gate), PPFragment G → ∀ (hws : Lw.GateWorkspaceOK G) (d : Bool) (L : Finset ℕ),
+      sGoodL Lw G d L → WellFormed (Lw.lowerGate G hws) d L := by
   intro G
   induction G with
   | id => intro _ _ d L _; cases d <;> trivial
@@ -296,15 +297,15 @@ theorem lowerGate_wellFormed (hP : P.Admissible) :
     intro hf hws d L h
     cases d
     · obtain ⟨hV, hU⟩ := h
-      have ha := (lower_walk P hP V hws.2 false L hV).1
-      show WellFormed (Policy.lowerGate P V hws.2) false L ∧
-        WellFormed (Policy.lowerGate P U hws.1) false (after (Policy.lowerGate P V hws.2) false L)
+      have ha := (lower_walkL Lw F.peak.need F.peak.walk F.peak.cwalk hP V hws.2 false L hV).1
+      show WellFormed (Lw.lowerGate V hws.2) false L ∧
+        WellFormed (Lw.lowerGate U hws.1) false (after (Lw.lowerGate V hws.2) false L)
       rw [ha]
       exact ⟨ihV hf.2 hws.2 false L hV, ihU hf.1 hws.1 false _ hU⟩
     · obtain ⟨hU, hV⟩ := h
-      have ha := (lower_walk P hP U hws.1 true L hU).1
-      show WellFormed (Policy.lowerGate P U hws.1) true L ∧
-        WellFormed (Policy.lowerGate P V hws.2) true (after (Policy.lowerGate P U hws.1) true L)
+      have ha := (lower_walkL Lw F.peak.need F.peak.walk F.peak.cwalk hP U hws.1 true L hU).1
+      show WellFormed (Lw.lowerGate U hws.1) true L ∧
+        WellFormed (Lw.lowerGate V hws.2) true (after (Lw.lowerGate U hws.1) true L)
       rw [ha]
       exact ⟨ihU hf.1 hws.1 true L hU, ihV hf.2 hws.2 true _ hV⟩
   | adj U ih =>
@@ -312,12 +313,12 @@ theorem lowerGate_wellFormed (hP : P.Admissible) :
     exact ih hf hws (!d) L h
   | SignedPhaseProd φ x z =>
     intro _ hws d L h
-    obtain ⟨a, p, w⟩ := signedPhaseProductPeak P hP φ x z hws L h.1 h.2.1 h.2.2
-    exact (WalkFact.of_forward (anc := scratchFor P.negation) a p w d).2.2
+    obtain ⟨a, p, w⟩ := F.peak.walk hP φ x z hws L h.1 h.2.1 h.2.2
+    exact (WalkFact.of_forward (anc := scratchFor Lw.policy.negation) a p w d).2.2
   | CSignedPhaseProd c φ x z =>
     intro _ hws d L h
-    obtain ⟨a, p, w⟩ := cSignedPhaseProductPeak P hP c φ x z hws L h.1 h.2.1 h.2.2.1 h.2.2.2
-    exact (WalkFact.of_forward (anc := scratchFor P.negation) a p w d).2.2
+    obtain ⟨a, p, w⟩ := F.peak.cwalk hP c φ x z hws L h.1 h.2.1 h.2.2.1 h.2.2.2
+    exact (WalkFact.of_forward (anc := scratchFor Lw.policy.negation) a p w d).2.2
   | zeroExtend r n | signExtend r n | zeroDealloc r n | signDealloc r n =>
     intro _ _ _ _ h
     exact h
@@ -328,15 +329,15 @@ theorem lowerGate_wellFormed (hP : P.Admissible) :
     exact False.elim hf
 
 /-- On the phase-product fragment, the lowering's `ownedFoot` is inside the gate's named qubits. -/
-theorem lowerGate_ownedFoot :
-    ∀ (G : Gate), PPFragment G → ∀ (hws : Policy.GateWorkspaceOK P G),
-      ∀ p ∈ (Policy.lowerGate P G hws).ownedFoot, p ∈ G.qubitSupport := by
+theorem lowerGate_ownedFoot (F : PhaseProductLowerer.Facts Lw) :
+    ∀ (G : Gate), PPFragment G → ∀ (hws : Lw.GateWorkspaceOK G),
+      ∀ p ∈ (Lw.lowerGate G hws).ownedFoot, p ∈ G.qubitSupport := by
   intro G
   induction G with
-  | id => intro _ _ p hp; simp [Policy.lowerGate, LowGate.ownedFoot] at hp
+  | id => intro _ _ p hp; simp [PhaseProductLowerer.lowerGate, LowGate.ownedFoot] at hp
   | seq U V ihU ihV =>
     intro hf hws p hp
-    simp only [Policy.lowerGate, LowGate.ownedFoot, Finset.mem_union] at hp
+    simp only [PhaseProductLowerer.lowerGate, LowGate.ownedFoot, Finset.mem_union] at hp
     rcases hp with hp | hp
     · exact Or.inl (ihU hf.1 hws.1 p hp)
     · exact Or.inr (ihV hf.2 hws.2 p hp)
@@ -345,12 +346,10 @@ theorem lowerGate_ownedFoot :
     exact ih hf hws p hp
   | SignedPhaseProd φ x z =>
     intro _ hws p hp
-    exact Readout.lowerGateRec_ownedFoot (Policy.signedPlan P φ x z)
-      (Policy.signedPlan_valid P φ x z hws) p hp
+    exact F.footprint.owned φ x z hws p hp
   | CSignedPhaseProd c φ x z =>
     intro _ hws p hp
-    exact Readout.lowerGateRec_ownedFoot (Policy.cSignedPlan P c φ x z)
-      (Policy.cSignedPlan_valid P c φ x z hws) p hp
+    exact F.footprint.cowned c φ x z hws p hp
   | zeroExtend r n | signExtend r n | zeroDealloc r n | signDealloc r n =>
     intro _ _ p hp
     exact PolicyFootprint.mem_owned_of_grow hp
@@ -444,10 +443,10 @@ theorem qubitSupport_splitGate (c : Ctl) :
     · exact ctlFoot_mono c (highPart_owned_sub x b.w) (fun _ h => h)
         (qubitSupport_splitGate c bs _ t _ z h)
 
-theorem qubitSupport_siteGate (P : ShorLoweringPolicy) (R : Rule) (c : Ctl) (φ : Angle)
-    (x z : ExtReg) : (Balanced.siteGate P R c φ x z).qubitSupport ⊆ ctlFoot c x z := by
+theorem qubitSupport_siteGate (Lw : PhaseProductLowerer) (R : Rule) (c : Ctl) (φ : Angle)
+    (x z : ExtReg) : (PhaseProductLowerer.Balanced.siteGate Lw R c φ x z).qubitSupport ⊆ ctlFoot c x z := by
   have hg : (c.gate φ x z).qubitSupport ⊆ ctlFoot c x z := (qubitSupport_ctlGate c φ x z).le
-  unfold Balanced.siteGate
+  unfold PhaseProductLowerer.Balanced.siteGate
   split_ifs
   · split
     · split_ifs
@@ -462,14 +461,14 @@ theorem qubitSupport_siteGate (P : ShorLoweringPolicy) (R : Rule) (c : Ctl) (φ 
   · exact hg
 
 /-- `Balanced.balance` names no qubit its source does not name. -/
-theorem qubitSupport_balance (P : ShorLoweringPolicy) (R : Rule) :
-    ∀ G : Gate, (balance P R G).qubitSupport ⊆ G.qubitSupport := by
+theorem qubitSupport_balance (Lw : PhaseProductLowerer) (R : Rule) :
+    ∀ G : Gate, (PhaseProductLowerer.Balanced.balance Lw R G).qubitSupport ⊆ G.qubitSupport := by
   intro G
   induction G with
   | seq U V ihU ihV => exact Set.union_subset_union ihU ihV
   | adj U ih => exact ih
-  | SignedPhaseProd φ x z => exact qubitSupport_siteGate P R .none φ x z
-  | CSignedPhaseProd q φ x z => exact qubitSupport_siteGate P R (.ctrl q) φ x z
+  | SignedPhaseProd φ x z => exact qubitSupport_siteGate Lw R .none φ x z
+  | CSignedPhaseProd q φ x z => exact qubitSupport_siteGate Lw R (.ctrl q) φ x z
   | id | H _ | X _ | CNOT _ _ | Toffoli _ _ _ | QFT _ | RadixReverse _ _ | CmpGeConst _ _ _ _
   | CSubConst _ _ _ _ | ShiftL _ _ | ShiftR _ _ | Negate _ | AddScaled _ _ _ _ | zeroExtend _ _
   | signExtend _ _ | zeroDealloc _ _ | signDealloc _ _ | idealCtrlModMul _ _ _ _ =>
@@ -481,42 +480,42 @@ end Support
 
 namespace PolicyRoot
 
-variable {P : ShorLoweringPolicy} {x z : Reg} {ctrl : Option ℕ} {φ : Angle} {pl : PolicyPools}
+variable {Lw : PhaseProductLowerer} {x z : Reg} {ctrl : Option ℕ} {φ : Angle} {pl : PolicyPools}
 
 /-- **The balanced root**: ForShor's `--balanced` lowering (`Policy.lowerMBalanced`'s unitary
 case, `Readout/Lowering.lean:110`) of the root macro on the pools. -/
-def balancedCircuit (R : Balanced.Rule) (r : PolicyRoot P x z ctrl φ pl) : LowGate :=
-  Policy.lowerGate P (Balanced.balance P R (policyMacro ctrl φ x z r.ws))
-    (Balanced.balance_ok P R _ r.hws)
+def balancedCircuit (R : Balanced.Rule) (r : PolicyRoot Lw x z ctrl φ pl) : LowGate :=
+  Lw.lowerGate (PhaseProductLowerer.Balanced.balance Lw R (policyMacro ctrl φ x z r.ws))
+    (PhaseProductLowerer.Balanced.balance_ok Lw R _ r.hws)
 
 /-- Correctness on the pool code, from ForShor's `lowerGate_balance_correctness`. -/
-theorem balancedCircuit_eval (hP : P.Admissible) (R : Balanced.Rule) (r : PolicyRoot P x z ctrl φ pl)
+theorem balancedCircuit_eval (hP : Lw.policy.Admissible) (R : Balanced.Rule) (r : PolicyRoot Lw x z ctrl φ pl)
     {ψ : Model.State} (hψ : ψ ∈ retainedCode pl.code) :
     evalLowCLM (r.balancedCircuit R) ψ = evalHighCLM (policyMacro ctrl φ x z r.ws) ψ :=
-  Balanced.Policy.lowerGate_balance_correctness Model.qs P hP R _ r.hws ψ
+  PhaseProductLowerer.Balanced.lowerGate_balance_correctness Model.qs Lw hP R _ r.hws ψ
     (gateWorkspaceCleanState_policyMacro ctrl φ r.ws r.hws ψ (r.recursiveClean hψ))
 
 /-- On the pool code the balanced root is the unbalanced root. -/
-theorem balancedCircuit_eval_eq (hP : P.Admissible) (R : Balanced.Rule)
-    (r : PolicyRoot P x z ctrl φ pl) {ψ : Model.State} (hψ : ψ ∈ retainedCode pl.code) :
+theorem balancedCircuit_eval_eq (hP : Lw.policy.Admissible) (R : Balanced.Rule)
+    (r : PolicyRoot Lw x z ctrl φ pl) {ψ : Model.State} (hψ : ψ ∈ retainedCode pl.code) :
     evalLowCLM (r.balancedCircuit R) ψ = evalLowCLM r.circuit ψ := by
   rw [r.balancedCircuit_eval hP R hψ, r.eval hP hψ]
 
 /-- **Drop-in.** On every code inside the pool code the balanced root and the root agree, so any
 eval theorem that uses `r.circuit` only there transfers. -/
-theorem balancedCircuit_codeEq (hP : P.Admissible) (R : Balanced.Rule)
-    (r : PolicyRoot P x z ctrl φ pl) {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
+theorem balancedCircuit_codeEq (hP : Lw.policy.Admissible) (R : Balanced.Rule)
+    (r : PolicyRoot Lw x z ctrl φ pl) {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
     CodeEq (evalLowCLM (r.balancedCircuit R)) (evalLowCLM r.circuit) Q :=
   fun _ hψ => r.balancedCircuit_eval_eq hP R (PolicyRoot.retainedCode_mono hQ hψ)
 
 /-- The diagonal phase law on clean basis states. -/
-theorem balancedCircuit_ket (hP : P.Admissible) (R : Balanced.Rule)
-    (r : PolicyRoot P x z ctrl φ pl) {b : Model.ModelBasis} (hb : pl.code b) :
+theorem balancedCircuit_ket (hP : Lw.policy.Admissible) (R : Balanced.Rule)
+    (r : PolicyRoot Lw x z ctrl φ pl) {b : Model.ModelBasis} (hb : pl.code b) :
     evalLowCLM (r.balancedCircuit R) (Model.ket b) = rootPhase ctrl φ x z b • Model.ket b := by
   rw [r.balancedCircuit_eval_eq hP R (Submodule.subset_span ⟨b, hb, rfl⟩), r.ket hP hb]
 
-theorem balancedCircuit_preserves (hP : P.Admissible) (R : Balanced.Rule)
-    (r : PolicyRoot P x z ctrl φ pl) {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
+theorem balancedCircuit_preserves (hP : Lw.policy.Admissible) (R : Balanced.Rule)
+    (r : PolicyRoot Lw x z ctrl φ pl) {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
     Preserves (evalLowCLM (r.balancedCircuit R)) Q := by
   apply Submodule.span_le.mpr
   rintro _ ⟨b, hb, rfl⟩
@@ -524,8 +523,8 @@ theorem balancedCircuit_preserves (hP : P.Admissible) (R : Balanced.Rule)
   rw [r.balancedCircuit_ket hP R (hQ b hb)]
   exact (retainedCode Q).smul_mem _ (Submodule.subset_span ⟨b, hb, rfl⟩)
 
-theorem balancedCircuit_adj_preserves (hP : P.Admissible) (R : Balanced.Rule)
-    (r : PolicyRoot P x z ctrl φ pl) {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
+theorem balancedCircuit_adj_preserves (hP : Lw.policy.Admissible) (R : Balanced.Rule)
+    (r : PolicyRoot Lw x z ctrl φ pl) {Q : Model.ModelBasis → Prop} (hQ : ∀ b, Q b → pl.code b) :
     Preserves (evalLowCLM (r.balancedCircuit R).adj) Q := by
   apply Submodule.span_le.mpr
   rintro _ ⟨b, hb, rfl⟩
@@ -540,18 +539,18 @@ theorem balancedCircuit_adj_preserves (hP : P.Admissible) (R : Balanced.Rule)
   rw [h]
   exact (retainedCode Q).smul_mem _ (Submodule.subset_span ⟨b, hb, rfl⟩)
 
-private theorem xExt_owned' (r : PolicyRoot P x z ctrl φ pl) (p : ℕ)
+private theorem xExt_owned' (r : PolicyRoot Lw x z ctrl φ pl) (p : ℕ)
     (h : p ∈ r.ws.xExt.ownedQubits) : p ∈ x.qubits ∨ p ∈ pl.X.qubits := by
   rw [← r.xReserve_eq]
   simpa [Gate.PhaseProdWorkspace.xExt, ExtReg.ownedQubits] using h
 
-private theorem zExt_owned' (r : PolicyRoot P x z ctrl φ pl) (p : ℕ)
+private theorem zExt_owned' (r : PolicyRoot Lw x z ctrl φ pl) (p : ℕ)
     (h : p ∈ r.ws.zExt.ownedQubits) : p ∈ z.qubits ∨ p ∈ pl.Z.qubits := by
   rw [← r.zReserve_eq]
   simpa [Gate.PhaseProdWorkspace.zExt, ExtReg.ownedQubits] using h
 
 /-- The macro names only its operands, the pools and its control. -/
-theorem qubitSupport_policyMacro (r : PolicyRoot P x z ctrl φ pl) {p : ℕ}
+theorem qubitSupport_policyMacro (r : PolicyRoot Lw x z ctrl φ pl) {p : ℕ}
     (hp : p ∈ (policyMacro ctrl φ x z r.ws).qubitSupport) :
     p ∈ x.qubits.toFinset ∪ z.qubits.toFinset ∪ pl.X.qubits.toFinset ∪ pl.Z.qubits.toFinset ∪
       ctrl.toFinset := by
@@ -584,55 +583,56 @@ theorem qubitSupport_policyMacro (r : PolicyRoot P x z ctrl φ pl) {p : ℕ}
   · rcases hx h with h' | h' <;> tauto
 
 /-- **Owned footprint** of the balanced root (hence its walk reach): operands, pools, control. -/
-theorem balancedCircuit_ownedFoot (R : Balanced.Rule) (r : PolicyRoot P x z ctrl φ pl) :
+theorem balancedCircuit_ownedFoot (F : PhaseProductLowerer.Facts Lw) (R : Balanced.Rule) (r : PolicyRoot Lw x z ctrl φ pl) :
     (r.balancedCircuit R).ownedFoot ⊆ x.qubits.toFinset ∪ z.qubits.toFinset ∪
       pl.X.qubits.toFinset ∪ pl.Z.qubits.toFinset ∪ ctrl.toFinset := by
   intro p hp
-  have h1 := lowerGate_ownedFoot _ (PPFragment.balance_policyMacro P R ctrl φ r.ws) _ p hp
-  exact r.qubitSupport_policyMacro (qubitSupport_balance P R _ h1)
+  have h1 := lowerGate_ownedFoot F _ (PPFragment.balance_policyMacro Lw R ctrl φ r.ws) _ p hp
+  exact r.qubitSupport_policyMacro (qubitSupport_balance Lw R _ h1)
 
 /-- **Footprint** (`usedQubits`) of the balanced root. -/
-theorem balancedCircuit_footprint (R : Balanced.Rule) (r : PolicyRoot P x z ctrl φ pl) :
+theorem balancedCircuit_footprint (F : PhaseProductLowerer.Facts Lw) (R : Balanced.Rule) (r : PolicyRoot Lw x z ctrl φ pl) :
     (r.balancedCircuit R).usedQubits ⊆ x.qubits.toFinset ∪ z.qubits.toFinset ∪
       pl.X.qubits.toFinset ∪ pl.Z.qubits.toFinset ∪ ctrl.toFinset :=
   ((LowGate.usedQubits_subset_lowFootprint _).trans (LowGate.lowFootprint_subset_ownedFoot _)).trans
-    (r.balancedCircuit_ownedFoot R)
+    (r.balancedCircuit_ownedFoot F R)
 
 /-- **Peak.** With its operands (and control) live and its pools not, the balanced root returns to
-`L` and peaks `2 + Rec.sitePeak P R (|x|+1) (|pl.X|-1) (|z|+1) (|pl.Z|-1)` above it, in either
+`L` and peaks `2 + sitePeakL F R (|x|+1) (|pl.X|-1) (|z|+1) (|pl.Z|-1)` above it, in either
 direction: ForShor's balanced site budget at the macro's grown widths and the pools' capacities. -/
-theorem balancedCircuit_fact (hP : P.Admissible) (R : Balanced.Rule)
-    (r : PolicyRoot P x z ctrl φ pl) {L : Finset ℕ}
+theorem balancedCircuit_fact (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) (R : Balanced.Rule)
+    (r : PolicyRoot Lw x z ctrl φ pl) {L : Finset ℕ}
     (hc : ∀ c, ctrl = some c → c ∈ L) (hx : regQubitSet x ⊆ L) (hz : regQubitSet z ⊆ L)
     (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    WalkFact (scratchFor P.negation) L (r.balancedCircuit R)
-      (2 + Rec.sitePeak P R (regSize x + 1) (regSize pl.X - 1) (regSize z + 1)
+    WalkFact (scratchFor Lw.policy.negation) L (r.balancedCircuit R)
+      (2 + sitePeakL F R (regSize x + 1) (regSize pl.X - 1) (regSize z + 1)
         (regSize pl.Z - 1)) := by
   have hres : _root_.Disjoint L (regQubitSet r.ws.xReserve ∪ regQubitSet r.ws.zReserve) := by
     rw [r.xReserve_eq, r.zReserve_eq]; exact hpool
-  have hsf : ∀ d, SFact P (Rec.sitePeak P R) (policyMacro ctrl φ x z r.ws) d L L
-      (L.card + (2 + Rec.sitePeak P R (regSize x + 1) (regSize r.ws.xReserve - 1) (regSize z + 1)
+  have hsf : ∀ d, SFactL Lw F.peak.need (sitePeakL F R) (policyMacro ctrl φ x z r.ws) d L L
+      (L.card + (2 + sitePeakL F R (regSize x + 1) (regSize r.ws.xReserve - 1) (regSize z + 1)
         (regSize r.ws.zReserve - 1))) := by
     intro d
     cases ctrl with
-    | none => exact SFact.ppUsing (P := P) (pc := Rec.sitePeak P R) r.ws φ hx hz hres d
-    | some c => exact SFact.cppUsing (P := P) (pc := Rec.sitePeak P R) r.ws c φ (hc c rfl) hx hz hres d
+    | none => exact SFactL.ppUsing (Lw := Lw) (need := F.peak.need) (pc := sitePeakL F R) r.ws φ hx hz hres d
+    | some c => exact SFactL.cppUsing (Lw := Lw) (need := F.peak.need) (pc := sitePeakL F R) r.ws c φ (hc c rfl) hx hz hres d
   rw [r.xReserve_eq, r.zReserve_eq] at hsf
   intro d
   obtain ⟨g, a, p⟩ := hsf d
-  obtain ⟨gb, ab, pb⟩ := balance_walk (P := P) R _ r.hws d L g
-  obtain ⟨la, lp⟩ := lower_walk P hP _ (Balanced.balance_ok P R _ r.hws) d L gb
+  obtain ⟨gb, ab, pb⟩ := balance_walkL (Lw := Lw) (need := F.peak.need) R _ r.hws d L g
+  obtain ⟨la, lp⟩ := lower_walkL Lw F.peak.need F.peak.walk F.peak.cwalk hP _
+    (PhaseProductLowerer.Balanced.balance_ok Lw R _ r.hws) d L gb
   exact ⟨la.trans (ab.trans a), lp.trans (pb.trans p),
-    lowerGate_wellFormed hP _ (PPFragment.balance_policyMacro P R ctrl φ r.ws) _ d L gb⟩
+    lowerGate_wellFormed hP F _ (PPFragment.balance_policyMacro Lw R ctrl φ r.ws) _ d L gb⟩
 
 /-- On equal operand widths the pass is the identity: the balanced root is the root. -/
-theorem balancedCircuit_eq_circuit_of_width (R : Balanced.Rule) (r : PolicyRoot P x z ctrl φ pl)
+theorem balancedCircuit_eq_circuit_of_width (R : Balanced.Rule) (r : PolicyRoot Lw x z ctrl φ pl)
     (h : regSize x = regSize z) : r.balancedCircuit R = r.circuit := by
   have hw : (r.ws.xExt.grow 1).width = (r.ws.zExt.grow 1).width := by
     rw [grow_width_x r.ws, grow_width_z r.ws, h]
   unfold balancedCircuit circuit
-  apply Balanced.lowerGate_congr
-  rw [balance_policyMacro, siteGate_of_width_eq P R _ φ hw, ← policyMacro_eq]
+  apply PhaseProductLowerer.lowerGate_congr
+  rw [balance_policyMacro, siteGate_of_width_eq Lw R _ φ hw, ← policyMacro_eq]
 
 end PolicyRoot
 
@@ -641,25 +641,25 @@ end PolicyRoot
 /-- The pools hold the rule's whole split at the macro's grown widths (`Balanced.siteNeed`: the
 extension bits plus the block products' `reserveNeed`, on each side), on top of the one
 sign-extension bit each pool lends the macro. Width-only, decidable. -/
-def SplitFit (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools) (x z : Reg) : Prop :=
-  (Balanced.siteNeed P R (regSize x + 1) (regSize z + 1)).1 ≤ regSize pl.X - 1 ∧
-    (Balanced.siteNeed P R (regSize x + 1) (regSize z + 1)).2 ≤ regSize pl.Z - 1
+def SplitFit (Lw : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools) (x z : Reg) : Prop :=
+  (PhaseProductLowerer.Balanced.siteNeed Lw R (regSize x + 1) (regSize z + 1)).1 ≤ regSize pl.X - 1 ∧
+    (PhaseProductLowerer.Balanced.siteNeed Lw R (regSize x + 1) (regSize z + 1)).2 ≤ regSize pl.Z - 1
 
-instance SplitFit.decidable (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools)
-    (x z : Reg) : Decidable (SplitFit P R pl x z) := by
+instance SplitFit.decidable (Lw : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools)
+    (x z : Reg) : Decidable (SplitFit Lw R pl x z) := by
   unfold SplitFit
   infer_instance
 
 namespace PolicyRoot
 
-variable {P : ShorLoweringPolicy} {x z : Reg} {ctrl : Option ℕ} {φ : Angle} {pl : PolicyPools}
+variable {Lw : PhaseProductLowerer} {x z : Reg} {ctrl : Option ℕ} {φ : Angle} {pl : PolicyPools}
 
-theorem capacity_x (r : PolicyRoot P x z ctrl φ pl) :
+theorem capacity_x (r : PolicyRoot Lw x z ctrl φ pl) :
     (r.ws.xExt.grow 1).capacity = regSize pl.X - 1 := by
   rw [ExtReg.capacity_grow _ 1 r.ws.xExt_canGrow, ← r.xReserve_eq]
   rfl
 
-theorem capacity_z (r : PolicyRoot P x z ctrl φ pl) :
+theorem capacity_z (r : PolicyRoot Lw x z ctrl φ pl) :
     (r.ws.zExt.grow 1).capacity = regSize pl.Z - 1 := by
   rw [ExtReg.capacity_grow _ 1 r.ws.zExt_canGrow, ← r.zReserve_eq]
   rfl
@@ -668,59 +668,59 @@ theorem capacity_z (r : PolicyRoot P x z ctrl φ pl) :
 root's site: the balanced root is the unconditional pass `balanceU`, i.e. the site is split by the
 default plan, as in ForShor's `balanceU` route. (The peak identity with ForShor's width-only
 `sitePeakU` is not proved here.) -/
-theorem balancedCircuit_eq_balanceU (r : PolicyRoot P x z ctrl φ pl)
-    (h : SplitFit P Balanced.defaultRule pl x z) :
-    ∃ hU : Policy.GateWorkspaceOK P (Balanced.balanceU Balanced.defaultRule (policyMacro ctrl φ x z r.ws)),
+theorem balancedCircuit_eq_balanceU (r : PolicyRoot Lw x z ctrl φ pl)
+    (h : SplitFit Lw Balanced.defaultRule pl x z) :
+    ∃ hU : Lw.GateWorkspaceOK (Balanced.balanceU Balanced.defaultRule (policyMacro ctrl φ x z r.ws)),
       r.balancedCircuit Balanced.defaultRule =
-        Policy.lowerGate P (Balanced.balanceU Balanced.defaultRule (policyMacro ctrl φ x z r.ws)) hU := by
-  have hsite : Balanced.SiteFits P Balanced.defaultRule (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) := by
-    apply Balanced.defaultRuleFits P
+        Lw.lowerGate (Balanced.balanceU Balanced.defaultRule (policyMacro ctrl φ x z r.ws)) hU := by
+  have hsite : PhaseProductLowerer.Balanced.SiteFits Lw Balanced.defaultRule (r.ws.xExt.grow 1) (r.ws.zExt.grow 1) := by
+    apply PhaseProductLowerer.Balanced.siteFits_of_siteNeed Lw
     · rw [grow_width_x r.ws, grow_width_z r.ws, r.capacity_x]; exact h.1
     · rw [grow_width_x r.ws, grow_width_z r.ws, r.capacity_z]; exact h.2
-  have hfits : Balanced.Fits P Balanced.defaultRule (policyMacro ctrl φ x z r.ws) := by
+  have hfits : PhaseProductLowerer.Balanced.Fits Lw Balanced.defaultRule (policyMacro ctrl φ x z r.ws) := by
     cases ctrl <;> exact ⟨trivial, trivial, hsite, trivial, trivial⟩
-  have e := Balanced.balanceU_eq _ hfits
-  exact ⟨Balanced.balanceU_ok P _ _ r.hws hfits,
-    Balanced.lowerGate_congr P e.symm _ _⟩
+  have e := PhaseProductLowerer.Balanced.balanceU_eq _ hfits
+  exact ⟨PhaseProductLowerer.Balanced.balanceU_ok Lw _ _ r.hws hfits,
+    PhaseProductLowerer.lowerGate_congr Lw e.symm _ _⟩
 
 end PolicyRoot
 
 /-- The site budget is the product budget on equal widths. -/
-theorem sitePeak_of_width_eq (P : ShorLoweringPolicy) (R : Balanced.Rule) {w cx cz : ℕ} :
-    Rec.sitePeak P R w cx w cz = Rec.peakReserve P w w := by
-  simp [Rec.sitePeak]
+theorem sitePeak_of_width_eq (Lw : PhaseProductLowerer) (F : PhaseProductLowerer.Facts Lw) (R : Balanced.Rule) {w cx cz : ℕ} :
+    sitePeakL F R w cx w cz = F.peak.need w w := by
+  simp [sitePeakL, sitePeakOf]
 
 /-! ## The balanced middle -/
 
 /-- The balanced policy product on the fixed pools: the balanced uncontrolled root built from
 `PoolFit`. -/
-def balancedProduct (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools) {x z : Reg}
-    (h : PoolFit P pl x z) (θ : Angle) : LowGate :=
+def balancedProduct (Lw : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools) {x z : Reg}
+    (h : PoolFit Lw pl x z) (θ : Angle) : LowGate :=
   (PolicyRoot.ofFit (φ := θ) h none (fun _ hc => by simp at hc)).balancedCircuit R
 
 /-- **Balanced policy middle** with fixed pools: ForShor's `--balanced` lowering of the unsigned
 macro `x × z`; `.id` when the pair does not fit (as `policyMiddle`). -/
-def balancedPolicyMiddle (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools) : Middle :=
-  fun x z θ => if h : PoolFit P pl x z then balancedProduct P R pl h θ else .id
+def balancedPolicyMiddle (Lw : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools) : Middle :=
+  fun x z θ => if h : PoolFit Lw pl x z then balancedProduct Lw R pl h θ else .id
 
 section Middle
 
-variable (P : ShorLoweringPolicy) (R : Balanced.Rule) (pl : PolicyPools)
+variable (Lw : PhaseProductLowerer) (R : Balanced.Rule) (pl : PolicyPools)
 
-theorem balancedPolicyMiddle_of_fit {x z : Reg} (h : PoolFit P pl x z) (θ : Angle) :
-    balancedPolicyMiddle P R pl x z θ = balancedProduct P R pl h θ := by
+theorem balancedPolicyMiddle_of_fit {x z : Reg} (h : PoolFit Lw pl x z) (θ : Angle) :
+    balancedPolicyMiddle Lw R pl x z θ = balancedProduct Lw R pl h θ := by
   simp only [balancedPolicyMiddle, h, dite_true]
 
-theorem balancedPolicyMiddle_of_not_fit {x z : Reg} (h : ¬ PoolFit P pl x z) (θ : Angle) :
-    balancedPolicyMiddle P R pl x z θ = .id := by
+theorem balancedPolicyMiddle_of_not_fit {x z : Reg} (h : ¬ PoolFit Lw pl x z) (θ : Angle) :
+    balancedPolicyMiddle Lw R pl x z θ = .id := by
   simp only [balancedPolicyMiddle, h, dite_false]
 
 /-- **Exactness.** For an admissible policy, on basis states with both pools zero and on every
 fitting pair, the balanced middle is the hybrid's diagonal phase law (`policyMiddle_exact`'s law). -/
-theorem balancedPolicyMiddle_exact (hP : P.Admissible) :
-    MiddleExactFit Model.qs pl.code (PoolFit P pl) (balancedPolicyMiddle P R pl) := by
+theorem balancedPolicyMiddle_exact (hP : Lw.policy.Admissible) :
+    MiddleExactFit Model.qs pl.code (PoolFit Lw pl) (balancedPolicyMiddle Lw R pl) := by
   intro x z h θ b hb
-  rw [balancedPolicyMiddle_of_fit P R pl h]
+  rw [balancedPolicyMiddle_of_fit Lw R pl h]
   refine (PolicyRoot.balancedCircuit_ket hP R
     (PolicyRoot.ofFit (φ := θ) h none (fun _ hc => by simp at hc)) hb).trans ?_
   rw [← macroPhase_eq_turnPhase]
@@ -728,28 +728,28 @@ theorem balancedPolicyMiddle_exact (hP : P.Admissible) :
 
 /-- At a fitting pair, the balanced product agrees with the unbalanced policy root on the pool
 code. -/
-theorem balancedProduct_eval_eq (hP : P.Admissible) {x z : Reg} (h : PoolFit P pl x z) (θ : Angle)
+theorem balancedProduct_eval_eq (hP : Lw.policy.Admissible) {x z : Reg} (h : PoolFit Lw pl x z) (θ : Angle)
     {ψ : Model.State} (hψ : ψ ∈ retainedCode pl.code) :
-    evalLowCLM (balancedProduct P R pl h θ) ψ =
+    evalLowCLM (balancedProduct Lw R pl h θ) ψ =
       evalLowCLM (PolicyRoot.ofFit (φ := θ) h none (fun _ hc => by simp at hc)).circuit ψ :=
   PolicyRoot.balancedCircuit_eval_eq hP R _ hψ
 
-theorem balancedPolicyMiddle_ket (hP : P.Admissible) (x z : Reg) (θ : Angle) (b : Model.ModelBasis)
+theorem balancedPolicyMiddle_ket (hP : Lw.policy.Admissible) (x z : Reg) (θ : Angle) (b : Model.ModelBasis)
     (hb : pl.code b) :
-    ∃ c : ℂ, LowerGateClass.evalL (qs := Model.qs) (balancedPolicyMiddle P R pl x z θ)
+    ∃ c : ℂ, LowerGateClass.evalL (qs := Model.qs) (balancedPolicyMiddle Lw R pl x z θ)
       (Model.qs.ket b) = c • Model.qs.ket b := by
-  by_cases h : PoolFit P pl x z
-  · exact ⟨_, balancedPolicyMiddle_exact P R pl hP x z h θ b hb⟩
+  by_cases h : PoolFit Lw pl x z
+  · exact ⟨_, balancedPolicyMiddle_exact Lw R pl hP x z h θ b hb⟩
   · refine ⟨1, ?_⟩
-    rw [balancedPolicyMiddle_of_not_fit P R pl h, one_smul]
+    rw [balancedPolicyMiddle_of_not_fit Lw R pl h, one_smul]
     exact LowerGateClass.evalL_id (qs := Model.qs) _
 
 /-- **Clean-out on the code space.** The balanced middle preserves the pool code. -/
-theorem balancedPolicyMiddle_preserves (hP : P.Admissible) (x z : Reg) (θ : Angle) :
-    Preserves (evalLowCLM (balancedPolicyMiddle P R pl x z θ)) pl.code := by
+theorem balancedPolicyMiddle_preserves (hP : Lw.policy.Admissible) (x z : Reg) (θ : Angle) :
+    Preserves (evalLowCLM (balancedPolicyMiddle Lw R pl x z θ)) pl.code := by
   apply Submodule.span_le.mpr
   rintro _ ⟨b, hb, rfl⟩
-  obtain ⟨c, hc⟩ := balancedPolicyMiddle_ket P R pl hP x z θ b hb
+  obtain ⟨c, hc⟩ := balancedPolicyMiddle_ket Lw R pl hP x z θ b hb
   change evalLowCLM _ (Model.ket b) ∈ retainedCode pl.code
   rw [evalLowCLM_apply]
   change LowerGateClass.evalL (qs := Model.qs) _ (Model.qs.ket b) ∈ _
@@ -757,56 +757,56 @@ theorem balancedPolicyMiddle_preserves (hP : P.Admissible) (x z : Reg) (θ : Ang
   exact (retainedCode pl.code).smul_mem c (Submodule.subset_span ⟨b, hb, rfl⟩)
 
 /-- **Owned footprint** (frame-lemma input): operands and the two pools. -/
-theorem balancedPolicyMiddle_ownedFootIn :
-    MiddleOwnedFootIn pl.wires (balancedPolicyMiddle P R pl) := by
+theorem balancedPolicyMiddle_ownedFootIn (F : PhaseProductLowerer.Facts Lw) :
+    MiddleOwnedFootIn pl.wires (balancedPolicyMiddle Lw R pl) := by
   intro x z θ p hp
-  by_cases h : PoolFit P pl x z
-  · rw [balancedPolicyMiddle_of_fit P R pl h] at hp
-    have hm := PolicyRoot.balancedCircuit_ownedFoot R
+  by_cases h : PoolFit Lw pl x z
+  · rw [balancedPolicyMiddle_of_fit Lw R pl h] at hp
+    have hm := PolicyRoot.balancedCircuit_ownedFoot F R
       (PolicyRoot.ofFit (φ := θ) h none (fun _ hc => by simp at hc)) hp
     simp only [Finset.mem_union, List.mem_toFinset, Option.toFinset_none, Finset.notMem_empty,
       or_false] at hm
     simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires]
     tauto
-  · rw [balancedPolicyMiddle_of_not_fit P R pl h] at hp
+  · rw [balancedPolicyMiddle_of_not_fit Lw R pl h] at hp
     simp [LowGate.ownedFoot] at hp
 
 /-- **Footprint.** The balanced middle uses only its operands and the two pools. -/
-theorem balancedPolicyMiddle_footprint (x z : Reg) (θ : Angle) :
-    (balancedPolicyMiddle P R pl x z θ).usedQubits ⊆
+theorem balancedPolicyMiddle_footprint (F : PhaseProductLowerer.Facts Lw) (x z : Reg) (θ : Angle) :
+    (balancedPolicyMiddle Lw R pl x z θ).usedQubits ⊆
       x.qubits.toFinset ∪ z.qubits.toFinset ∪ pl.X.qubits.toFinset ∪ pl.Z.qubits.toFinset := by
   intro p hp
-  have hm := balancedPolicyMiddle_ownedFootIn P R pl x z θ
+  have hm := balancedPolicyMiddle_ownedFootIn Lw R pl F x z θ
     (LowGate.lowFootprint_subset_ownedFoot _ (LowGate.usedQubits_subset_lowFootprint _ hp))
   simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires] at hm ⊢
   tauto
 
-theorem balancedPolicyMiddle_footprintIn :
-    MiddleFootprintIn pl.wires (balancedPolicyMiddle P R pl) := by
+theorem balancedPolicyMiddle_footprintIn (F : PhaseProductLowerer.Facts Lw) :
+    MiddleFootprintIn pl.wires (balancedPolicyMiddle Lw R pl) := by
   intro x z θ q hq
-  have h := balancedPolicyMiddle_footprint P R pl x z θ hq
+  have h := balancedPolicyMiddle_footprint Lw R pl F x z θ hq
   simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires] at h ⊢
   tauto
 
 /-- **Peak.** At a fitting pair whose operands are live and whose pools are not, the balanced
-middle returns to `L` and peaks `2 + Rec.sitePeak P R (|x|+1) (|pl.X|-1) (|z|+1) (|pl.Z|-1)`. -/
-theorem balancedPolicyMiddle_fact (hP : P.Admissible) {x z : Reg} (h : PoolFit P pl x z)
+middle returns to `L` and peaks `2 + sitePeakL F R (|x|+1) (|pl.X|-1) (|z|+1) (|pl.Z|-1)`. -/
+theorem balancedPolicyMiddle_fact (hP : Lw.policy.Admissible) (F : PhaseProductLowerer.Facts Lw) {x z : Reg} (h : PoolFit Lw pl x z)
     (θ : Angle) {L : Finset ℕ} (hx : regQubitSet x ⊆ L) (hz : regQubitSet z ⊆ L)
     (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z)) :
-    WalkFact (scratchFor P.negation) L (balancedPolicyMiddle P R pl x z θ)
-      (2 + Rec.sitePeak P R (regSize x + 1) (regSize pl.X - 1) (regSize z + 1)
+    WalkFact (scratchFor Lw.policy.negation) L (balancedPolicyMiddle Lw R pl x z θ)
+      (2 + sitePeakL F R (regSize x + 1) (regSize pl.X - 1) (regSize z + 1)
         (regSize pl.Z - 1)) := by
-  rw [balancedPolicyMiddle_of_fit P R pl h]
-  exact PolicyRoot.balancedCircuit_fact hP R _ (fun _ hc => by simp at hc) hx hz hpool
+  rw [balancedPolicyMiddle_of_fit Lw R pl h]
+  exact PolicyRoot.balancedCircuit_fact hP F R _ (fun _ hc => by simp at hc) hx hz hpool
 
 /-- Under `SplitFit` with the default rule the middle's site is split exactly as `balanceU`
 splits it (ForShor's guard passes). -/
-theorem balancedProduct_eq_balanceU {x z : Reg} (h : PoolFit P pl x z) (θ : Angle)
-    (hs : SplitFit P Balanced.defaultRule pl x z) :
-    ∃ hU : Policy.GateWorkspaceOK P (Balanced.balanceU Balanced.defaultRule
+theorem balancedProduct_eq_balanceU {x z : Reg} (h : PoolFit Lw pl x z) (θ : Angle)
+    (hs : SplitFit Lw Balanced.defaultRule pl x z) :
+    ∃ hU : Lw.GateWorkspaceOK (Balanced.balanceU Balanced.defaultRule
         (Gate.PhaseProdUsing θ x z h.workspace)),
-      balancedProduct P Balanced.defaultRule pl h θ =
-        Policy.lowerGate P (Balanced.balanceU Balanced.defaultRule
+      balancedProduct Lw Balanced.defaultRule pl h θ =
+        Lw.lowerGate (Balanced.balanceU Balanced.defaultRule
           (Gate.PhaseProdUsing θ x z h.workspace)) hU :=
   PolicyRoot.balancedCircuit_eq_balanceU
     (PolicyRoot.ofFit (φ := θ) h none (fun _ hc => by simp at hc)) hs

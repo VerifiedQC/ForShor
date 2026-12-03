@@ -1,3 +1,6 @@
+import ForShor.ShorVerification.Implementation.Lowerer.Compiler
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Readiness.Step2
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Readiness.Primitives
 import Hybrid.Admission
 import Hybrid.StreamProof
 import Hybrid.Retained
@@ -96,9 +99,9 @@ private theorem clean_ws5 (ctx : ArithmeticContext) (x : ExtReg)
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem reached_core_codes {η : ℝ}
-    (cfg : ModMulConfig η) (P : ShorLoweringPolicy) (hp : P.Admissible)
+    (cfg : ModMulConfig η) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     let ctx := configContext cfg
     let ψ₁ := Model.qs.eval (coreU1 ctx) ψ
@@ -128,26 +131,26 @@ theorem reached_core_codes {η : ℝ}
   have hbase := coreInput_compilerClean iso hψ
   have hcleanCarrier : ShorLoweringCleanState Model.qs carrier ctx.data ctx.work ψ := by
     simpa [carrier, shorConcreteCarrier] using! hbase
-  let ψ₁ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU1 ctx) hw.1) ψ
-  let ψ₂ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU2 ctx) hw.2.1) ψ₁
-  let ψ₃ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU3 ctx) hw.2.2.1) ψ₂
-  let ψ₄ := LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (coreU4 ctx) hw.2.2.2.1) ψ₃
-  have h1 := lowered_step1_ready_and_full_clean Model.qs P hp carrier ctx.data ctx.work
+  let ψ₁ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU1 ctx) hw.1) ψ
+  let ψ₂ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU2 ctx) hw.2.1) ψ₁
+  let ψ₃ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU3 ctx) hw.2.2.1) ψ₂
+  let ψ₄ := LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (coreU4 ctx) hw.2.2.2.1) ψ₃
+  have h1 := PhaseProductLowerer.lowered_step1_ready_and_full_clean Model.qs L hp carrier ctx.data ctx.work
     ctx.c ctx.N ctx.ctrl hcarrierWork ctx.hworkspace hw.1 ψ hcleanCarrier
-  have h2 := lowered_step2_ready_and_carry_clean Model.qs P hp carrier ctx.data ctx.work
+  have h2 := PhaseProductLowerer.lowered_step2_ready_and_carry_clean Model.qs L hp carrier ctx.data ctx.work
     ctx.N hcarrierData ctx.hworkspace hw.2.1 ψ₁ h1.2
   have h1' : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₁ := by
     simpa [carrier, shorConcreteCarrier] using! h1.2
   have h2' : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₂ := by
     simpa [carrier, shorConcreteCarrier] using! h2.2
-  have h3 := lowered_step3_ready_and_clean P hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
+  have h3 := PhaseProductLowerer.lowered_step3_ready_and_clean L hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
     hxData hxScratch ctx.hworkspace hflagX ctx.hstep4 hw.2.2.1 ψ₂ h2'
-  have h4 := lowered_step4_ready_and_clean P hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
+  have h4 := PhaseProductLowerer.lowered_step4_ready_and_clean L hp x ctx.data ctx.work ctx.scratch ctx.N ctx.flag
     hxData hxWork hxScratch ctx.hworkspace hflagX ctx.hstep4 hw.2.2.2.1 ψ₃ h3.2
-  have he1 : ψ₁ = Model.qs.eval (coreU1 ctx) ψ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h1.1
-  have he2 : ψ₂ = Model.qs.eval (coreU2 ctx) ψ₁ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h2.1
-  have he3 : ψ₃ = Model.qs.eval (coreU3 ctx) ψ₂ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h3.1
-  have he4 : ψ₄ = Model.qs.eval (coreU4 ctx) ψ₃ := Policy.lowerGate_correctness Model.qs P hp _ _ _ h4.1
+  have he1 : ψ₁ = Model.qs.eval (coreU1 ctx) ψ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h1.1
+  have he2 : ψ₂ = Model.qs.eval (coreU2 ctx) ψ₁ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h2.1
+  have he3 : ψ₃ = Model.qs.eval (coreU3 ctx) ψ₂ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h3.1
+  have he4 : ψ₄ = Model.qs.eval (coreU4 ctx) ψ₃ := PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ h4.1
   have final4 : ShorConcreteCleanState Model.qs x ctx.data ctx.work ctx.scratch hxScratch ψ₄ := h4.2
   have h₄ := clean_ws5 ctx x hxScratch final4
   have h₃ := clean_step4_code x ctx.data ctx.work ctx.scratch hxScratch h3.2
@@ -236,14 +239,14 @@ set_option maxHeartbeats 2000000 in
 theorem hybridCore_eval {η : ℝ} (cfg : ModMulConfig η)
     (profile : FactoringProfile (configContext cfg))
     (middle : Middle) (hm : MiddleExact Model.qs (fun _ => True) middle)
-    (p : CorePhases (configContext cfg)) (P : ShorLoweringPolicy) (hp : P.Admissible)
+    (p : CorePhases (configContext cfg)) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     LowerGateClass.evalL (qs := Model.qs) (hybridCore cfg profile middle p) ψ =
       Model.qs.eval cfg.approxGate ψ := by
   let ctx := configContext cfg
-  obtain ⟨hc1,hc2,hc4,hc5⟩ := reached_core_codes cfg P hp iso hw hψ
+  obtain ⟨hc1,hc2,hc4,hc5⟩ := reached_core_codes cfg L hp iso hw hψ
   have h1 := retainedStep1_eval middle hm ctx.c ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace p.load ψ hc1
   have h2 := retainedStep2_eval middle hm ctx.N ctx.data ctx.work ctx.hworkspace p.subtract _ hc2
   rw [retainedCode_image] at hc4
@@ -276,16 +279,16 @@ theorem hybridCore_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (cfg : ModMulConfig η) (profile : FactoringProfile (configContext cfg))
         (middle : Middle) (_hm : MiddleExact Model.qs (fun _ => True) middle)
-        (p : CorePhases (configContext cfg)) (P : ShorLoweringPolicy) (_hp : P.Admissible)
+        (p : CorePhases (configContext cfg)) (L : PhaseProductLowerer) (_hp : L.policy.Admissible)
         (_iso : FullControlIsolated (configContext cfg))
-        (_hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) (ψ : Model.State),
+        (_hw : L.GateWorkspaceOK (configContext cfg).coreGate) (ψ : Model.State),
         ψ ∈ coreInputCode (configContext cfg) → cfg.ValidState Model.qs ψ →
         ‖LowerGateClass.evalL (qs := Model.qs) (hybridCore cfg profile middle p) ψ -
           Model.qs.eval cfg.idealGate ψ‖ ≤ stepErr K η * ‖ψ‖ := by
   obtain ⟨K,hK,hmax,h⟩ := arithmetic_error_homogeneous
   refine ⟨K,hK,hmax,?_⟩
-  intro η cfg profile middle hm p P hp iso hw ψ hcode hvalid
-  rw [hybridCore_eval cfg profile middle hm p P hp iso hw hcode]
+  intro η cfg profile middle hm p L hp iso hw ψ hcode hvalid
+  rw [hybridCore_eval cfg profile middle hm p L hp iso hw hcode]
   exact h η cfg ψ hvalid
 
 #print axioms reached_core_codes
@@ -338,12 +341,12 @@ def largestSquareCore {η : ℝ} (cfg : ModMulConfig η)
   hybridCore cfg profile (largestSquareResolver "Core/CT").middle (CorePhases.largestSquare _ iso)
 
 theorem largestSquareCore_eval {η : ℝ} (cfg : ModMulConfig η)
-    (profile : FactoringProfile (configContext cfg)) (P : ShorLoweringPolicy) (hp : P.Admissible)
+    (profile : FactoringProfile (configContext cfg)) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     {ψ : Model.State} (hψ : ψ ∈ coreInputCode (configContext cfg)) :
     LowerGateClass.evalL (qs := Model.qs) (largestSquareCore cfg profile iso) ψ = Model.qs.eval cfg.approxGate ψ :=
-  hybridCore_eval cfg profile _ (largestSquareResolver "Core/CT").middle_exact _ P hp iso hw hψ
+  hybridCore_eval cfg profile _ (largestSquareResolver "Core/CT").middle_exact _ L hp iso hw hψ
 
 #print axioms CorePhases.largestSquare
 #print axioms largestSquareCore_eval

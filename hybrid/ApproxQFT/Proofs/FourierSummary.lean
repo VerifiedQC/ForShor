@@ -148,8 +148,8 @@ termination_by regSize r
 decreasing_by all_goals first | exact (child_widths_lt r hn).1 | exact (child_widths_lt r hn).2
 
 theorem arithmeticCT_models (P : ShorLoweringPolicy) (t : ℕ) {r X Z : Reg}
-    (h : TableWorkspaceOK P t r X Z) :
-    Models (arithmeticCTSummary P t (regSize r)) P (tableCT P t r X Z) := by
+    (h : TableWorkspaceOK (PhaseProductLowerer.ofPolicy P) t r X Z) :
+    Models (arithmeticCTSummary P t (regSize r)) P (tableCT (PhaseProductLowerer.ofPolicy P) t r X Z) := by
   by_cases h0 : regSize r = 0
   · simpa [arithmeticCTSummary, fourierWidthFold, h0, tableCT, leadingPlan, QFTPlan.lowerWith] using
       Models.id P
@@ -157,7 +157,10 @@ theorem arithmeticCT_models (P : ShorLoweringPolicy) (t : ℕ) {r X Z : Reg}
   · simpa [arithmeticCTSummary, fourierWidthFold, h0, h1, tableCT, leadingPlan, QFTPlan.lowerWith] using
       Models.hadamard P (r.lowQubit (by omega))
   have hn : 2 ≤ regSize r := by omega
-  have hm := unsignedProductSummary_models P (tableAngle r t) (tableWorkspace h hn) (tableWorkspace_static h hn)
+  have hm : Models (unsignedProductSummary P false (tableAngle r t) (highReg (leftReg r) t).width
+      (highReg (rightReg r) t).width) P (tableMiddle h hn) :=
+    unsignedProductSummary_models P (tableAngle r t) (tableWorkspace h hn)
+      (workspaceOKOf_policy_iff.mp (tableWorkspace_static h hn))
   have mid : Models (exactMiddleSummary P (min (leftReg r).width t) (min (rightReg r).width t)) P
       (tableMiddle h hn) := by
     simpa only [tableMiddle, tableAngle, exactMiddleSummary, qftPhi, highReg_width] using hm

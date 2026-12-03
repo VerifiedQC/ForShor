@@ -7,10 +7,10 @@ import ApproxPolicyPeakCore
 ForShor's coherent order-finding circuit `orderFindingApprox` (`Shor/Statement.lean`) is
 `H_reg x ;; initY1 y ;; modExpApproxValid … ;; IQFT x`, the exponentiation being one
 `CmodMulInPlaceCore` per exponent qubit `x_i` (multiplier `a^(2^i) mod N`, control `x_i`), and its
-lowered form is `Policy.lowerGate P` of it. Here the same circuit is a `LowGate` with the
+lowered form is `L.lowerGate` of it. Here the same circuit is a `LowGate` with the
 policy-taking hybrid core substituted for every controlled multiplier, at
 `Model.qs`, on the scratch-free configuration, the exponent QFT being ForShor's
-policy-lowered inverse QFT `Policy.lowerGate P (IQFT x)`.
+policy-lowered inverse QFT `L.lowerGate (IQFT x)`.
 
 ## The circuit
 
@@ -22,9 +22,9 @@ policy-lowered inverse QFT `Policy.lowerGate P (IQFT x)`.
   the template's control and multiplier are irrelevant. `Pools.step`: one pool choice serves
   every step (the pools avoid every `x_i`); profile, site fit, approximate fit, leaf capacity,
   input code and peak terms are width-only (definitionally the template's).
-* `coherentHybrid P … a ha hq` (exact core) and `approxCoherentHybrid … t1 t2 t5 a ha hq`
+* `coherentHybrid L … a ha hq` (exact core) and `approxCoherentHybrid … t1 t2 t5 a ha hq`
   (approximate-CT core): `coherentCircuit x.active data.active (step cores)
-  (Policy.lowerGate P (IQFT x) hq)`.
+  (L.lowerGate (IQFT x) hq)`.
 
 ## Correctness (the controlled-power chain with the code preservation)
 
@@ -50,8 +50,8 @@ policy-lowered inverse QFT `Policy.lowerGate P (IQFT x)`.
 
 * Live set `coherentLive x = x.active ∪ baseNoCtrl` (the hybrid base without its single control:
   flag, data, carry bit, work, Step-4 helper); `|coherentLive x| = |x| + d + w + 3`.
-* `coherentHybrid_fact` / `coherentHybrid_peak` (**equality**, ForShor's `peakQubitsFor P.negation`):
-  `|x| + d + w + 3 + max (if 0 < |x| then max hybridPhasePeaks else 0) (Rec.qftPeak P |x|)`, the
+* `coherentHybrid_fact` / `coherentHybrid_peak` (**equality**, ForShor's `peakQubitsFor L.policy.negation`):
+  `|x| + d + w + 3 + max (if 0 < |x| then max hybridPhasePeaks else 0) (Rec.qftPeakOf F.peak.need |x|)`, the
   exponent QFT's own term in the max; approximate core: `approxCoherentHybrid_peak` with
   `approxPhasePeaks`.
 * 2048 (the reference layout, every odd 2048-bit `N`, both levels): `coherentHybrid2048_peak` (any policy),
@@ -61,7 +61,7 @@ policy-lowered inverse QFT `Policy.lowerGate P (IQFT x)`.
   at `w = 2347`, ForShor's `reference2048Peak`; `18933 / 18932` at `w = 2153`), and
   `coherent_side_by_side_2048`.
 * Static layout: `StaticLayout.coherentTotal_eq` / `static_side_by_side_2048`
-  (`135469` vs `270338` for `standardPolicy2`).
+  (`135469` vs `270338` for `standardLowerer`).
 -/
 
 namespace Hybrid
@@ -196,41 +196,41 @@ theorem sup_range_const (n T : ℕ) :
   · rw [ite_eq_left h, Finset.sup_const (Finset.nonempty_range_iff.mpr (by omega))]
 
 /-- ForShor's lowered inverse exponent QFT: from a live set holding `x.active` and none of its
-reserve, it returns to the set and peaks `Rec.qftPeak P |x|` above it (`qftPeak_claim`, reversed). -/
-theorem lowerIQFT_walk {P : ShorLoweringPolicy} (hP : P.Admissible) {x : ExtReg}
-    (hq : Policy.GateWorkspaceOK P (IQFT x)) {L : Finset ℕ} (hxL : regQubitSet x.active ⊆ L)
-    (hres : _root_.Disjoint L (regQubitSet x.reserve)) :
-    WalkFact (scratchFor P.negation) L (Policy.lowerGate P (IQFT x) hq) (Rec.qftPeak P x.width) := by
-  obtain ⟨a, p, w⟩ := qftPeak_claim P hP x hq L hxL hres
+reserve, it returns to the set and peaks `Rec.qftPeakOf F.peak.need |x|` above it (`qftPeak_claim`, reversed). -/
+theorem lowerIQFT_walk {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) {x : ExtReg}
+    (hq : L.GateWorkspaceOK (IQFT x)) {Ls : Finset ℕ} (hxL : regQubitSet x.active ⊆ Ls)
+    (hres : _root_.Disjoint Ls (regQubitSet x.reserve)) :
+    WalkFact (scratchFor L.policy.negation) Ls (L.lowerGate (IQFT x) hq) (Rec.qftPeakOf F.peak.need x.width) := by
+  obtain ⟨a, p, w⟩ := qftPeak_claimL L F.peak.need F.peak.walk hP x hq Ls hxL hres
   exact (WalkFact.of_forward a p w).adj
 
-/-- **The whole coherent circuit's walk.** From a live set `L` holding the exponent
+/-- **The whole coherent circuit's walk.** From a live set `Ls` holding the exponent
 register and the data register's low qubit, and none of the exponent reserve, if every step
-returns to `L` with term `T`, the circuit returns to `L` and peaks at
-`|L| + max (if 0 < |x| then T else 0) (Rec.qftPeak P |x|)`: the exponent QFT's own term is in the
+returns to `Ls` with term `T`, the circuit returns to `Ls` and peaks at
+`|Ls| + max (if 0 < |x| then T else 0) (Rec.qftPeakOf F.peak.need |x|)`: the exponent QFT's own term is in the
 max (ForShor's `Rec.orderFindingPeakWith` shape). -/
-theorem coherentCircuit_walk {P : ShorLoweringPolicy} (hP : P.Admissible) {x : ExtReg} {y : Reg}
-    (A : ℕ → ℕ → LowGate) (hq : Policy.GateWorkspaceOK P (IQFT x)) {L : Finset ℕ} {T : ℕ}
-    (hxL : regQubitSet x.active ⊆ L) (hyL : ∀ q ∈ y.qubits, q ∈ L)
-    (hres : _root_.Disjoint L (regQubitSet x.reserve))
+theorem coherentCircuit_walk {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) {x : ExtReg} {y : Reg}
+    (A : ℕ → ℕ → LowGate) (hq : L.GateWorkspaceOK (IQFT x)) {Ls : Finset ℕ} {T : ℕ}
+    (hxL : regQubitSet x.active ⊆ Ls) (hyL : ∀ q ∈ y.qubits, q ∈ Ls)
+    (hres : _root_.Disjoint Ls (regQubitSet x.reserve))
     (hA : ∀ i : Fin x.active.qubits.length,
-      WalkFact (scratchFor P.negation) L (A i.1 (x.active.qubits.get i)) T) :
-    WalkFact (scratchFor P.negation) L
-      (coherentCircuit x.active y A (Policy.lowerGate P (IQFT x) hq))
-      (max (if 0 < x.width then T else 0) (Rec.qftPeak P x.width)) := by
-  have fH : WalkFact (scratchFor P.negation) L (hRegLow x.active) 0 :=
-    retainedHadamards_fact P.negation fun q hq => hxL (mem_regQubitSet.mpr hq)
-  have fI : WalkFact (scratchFor P.negation) L (initY1Low y) 0 := by
+      WalkFact (scratchFor L.policy.negation) Ls (A i.1 (x.active.qubits.get i)) T) :
+    WalkFact (scratchFor L.policy.negation) Ls
+      (coherentCircuit x.active y A (L.lowerGate (IQFT x) hq))
+      (max (if 0 < x.width then T else 0) (Rec.qftPeakOf F.peak.need x.width)) := by
+  have fH : WalkFact (scratchFor L.policy.negation) Ls (hRegLow x.active) 0 :=
+    retainedHadamards_fact L.policy.negation fun q hq => hxL (mem_regQubitSet.mpr hq)
+  have fI : WalkFact (scratchFor L.policy.negation) Ls (initY1Low y) 0 := by
     obtain ⟨l, hl⟩ := y
     cases l with
     | nil => exact WalkFact.id
-    | cons q rest => exact WalkFact.X P.negation (hyL q (by simp))
-  have fM : WalkFact (scratchFor P.negation) L (lowSteps A 0 x.active.qubits)
+    | cons q rest => exact WalkFact.X L.policy.negation (hyL q (by simp))
+  have fM : WalkFact (scratchFor L.policy.negation) Ls (lowSteps A 0 x.active.qubits)
       (if 0 < x.width then T else 0) :=
-    (lowSteps_walk (anc := scratchFor P.negation) A (fun _ => T) x.active.qubits 0
+    (lowSteps_walk (anc := scratchFor L.policy.negation) A (fun _ => T) x.active.qubits 0
       fun i => by simpa only [Nat.zero_add] using hA i).congr
       (sup_range_const x.active.qubits.length T)
-  have fQ := lowerIQFT_walk hP hq hxL hres
+  have fQ := lowerIQFT_walk hP F hq hxL hres
   refine (fH.seq (fI.seq (fM.seq fQ))).congr ?_
   rw [max_eq_right (Nat.zero_le _), max_eq_right (Nat.zero_le _)]
 
@@ -325,42 +325,42 @@ theorem leafCapacity_step (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) {a
 variable (sf)
 
 /-- The exact policy core of step `(e, q)` (`.id` off the exponent register, never used). -/
-def coherentStep (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (hx : sf.CoherentLayout x) (a : ℕ)
+def coherentStep (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (hx : sf.CoherentLayout x) (a : ℕ)
     (ha : Nat.Coprime a sf.N) (e q : ℕ) : LowGate :=
   if hq : q ∈ x.active.qubits then
-    (sf.stepCfg hx a ha e q hq).core P profile pl
+    (sf.stepCfg hx a ha e q hq).core L profile pl
       (Phases.ofFit (sf := sf.stepCfg hx a ha e q hq) (hpl.step hx hq) hfit)
   else .id
 
 /-- The approximate-CT policy core of step `(e, q)` (lemma 8). -/
-def approxCoherentStep (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (t1 t2 t5 : ℕ) (hx : sf.CoherentLayout x)
+def approxCoherentStep (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (t1 t2 t5 : ℕ) (hx : sf.CoherentLayout x)
     (a : ℕ) (ha : Nat.Coprime a sf.N) (e q : ℕ) : LowGate :=
   if hq : q ∈ x.active.qubits then
-    (sf.stepCfg hx a ha e q hq).approxCore P profile pl
+    (sf.stepCfg hx a ha e q hq).approxCore L profile pl
       (Phases.ofFit (sf := sf.stepCfg hx a ha e q hq) (hpl.step hx hq) hfit) t1 t2 t5
   else .id
 
 /-- **The whole coherent-readout circuit with the exact policy core**: exponent Hadamards,
 `initY1`, one controlled policy core per exponent qubit, ForShor's policy-lowered inverse
 exponent QFT. -/
-def coherentHybrid (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (hx : sf.CoherentLayout x) (a : ℕ)
-    (ha : Nat.Coprime a sf.N) (hq : Policy.GateWorkspaceOK P (IQFT x)) : LowGate :=
-  coherentCircuit x.active sf.data.active (sf.coherentStep P profile pl hpl hfit hx a ha)
-    (Policy.lowerGate P (IQFT x) hq)
+def coherentHybrid (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (hx : sf.CoherentLayout x) (a : ℕ)
+    (ha : Nat.Coprime a sf.N) (hq : L.GateWorkspaceOK (IQFT x)) : LowGate :=
+  coherentCircuit x.active sf.data.active (sf.coherentStep L profile pl hpl hfit hx a ha)
+    (L.lowerGate (IQFT x) hq)
 
 /-- **The whole coherent-readout circuit with the approximate-CT policy core.** -/
-def approxCoherentHybrid (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (t1 t2 t5 : ℕ) (hx : sf.CoherentLayout x)
-    (a : ℕ) (ha : Nat.Coprime a sf.N) (hq : Policy.GateWorkspaceOK P (IQFT x)) : LowGate :=
+def approxCoherentHybrid (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (t1 t2 t5 : ℕ) (hx : sf.CoherentLayout x)
+    (a : ℕ) (ha : Nat.Coprime a sf.N) (hq : L.GateWorkspaceOK (IQFT x)) : LowGate :=
   coherentCircuit x.active sf.data.active
-    (sf.approxCoherentStep P profile pl hpl hfit t1 t2 t5 hx a ha) (Policy.lowerGate P (IQFT x) hq)
+    (sf.approxCoherentStep L profile pl hpl hfit t1 t2 t5 hx a ha) (L.lowerGate (IQFT x) hq)
 
 /-- The exponent QFT's workspace condition is ForShor's QFT reserve condition on `x`. -/
-theorem iqftWorkspaceOK_iff (P : ShorLoweringPolicy) (x : ExtReg) :
-    Policy.GateWorkspaceOK P (IQFT x) ↔ Policy.QFTReserveOK P x := Iff.rfl
+theorem iqftWorkspaceOK_iff (L : PhaseProductLowerer) (x : ExtReg) :
+    L.GateWorkspaceOK (IQFT x) ↔ L.QFTReserveOK x := Iff.rfl
 
 /-! ### The code -/
 
@@ -475,17 +475,17 @@ theorem clean_of_coherentCode {φ : Model.State} (hφ : φ ∈ sf.coherentCode x
 
 /-- **ForShor's lowered inverse exponent QFT is `IQFT x` on the coherent code** (its pools are
 slices of the exponent reserve, clean there; `Policy.lowerGate_correct`). -/
-theorem lowerIQFT_eval_of_mem (P : ShorLoweringPolicy) (hP : P.Admissible)
-    (hq : Policy.GateWorkspaceOK P (IQFT x)) {φ : Model.State} (hφ : φ ∈ sf.coherentCode x) :
-    LowerGateClass.evalL (qs := Model.qs) (Policy.lowerGate P (IQFT x) hq) φ =
+theorem lowerIQFT_eval_of_mem (L : PhaseProductLowerer) (hP : L.policy.Admissible)
+    (hq : L.GateWorkspaceOK (IQFT x)) {φ : Model.State} (hφ : φ ∈ sf.coherentCode x) :
+    LowerGateClass.evalL (qs := Model.qs) (L.lowerGate (IQFT x) hq) φ =
       Model.qs.eval (IQFT x) φ := by
   have hd : Shor.Disjoint x.reserve x.active := fun q h1 h2 => x.active_reserve_disjoint h2 h1
   have hHigh := eval_IQFT_preserves_threeRegsCleanState x x.reserve x.reserve x.reserve hd hd hd
     (sf.clean_of_coherentCode hφ)
-  have hQ := Policy.threeRegsCleanState_to_QFTWorkspaceCleanState P x rfl hHigh
-  have hclean : Policy.GateWorkspaceCleanState Model.qs P (IQFT x) hq φ := by
-    simpa [IQFT, Policy.GateWorkspaceCleanState] using hQ
-  exact Policy.lowerGate_correct Model.qs P hP (IQFT x) hq φ hclean
+  have hQ := PhaseProductLowerer.threeRegsCleanState_to_QFTWorkspaceCleanState L x rfl hHigh
+  have hclean : L.GateWorkspaceCleanState Model.qs (IQFT x) hq φ := by
+    simpa [IQFT, PhaseProductLowerer.GateWorkspaceCleanState] using hQ
+  exact PhaseProductLowerer.lowerGate_correct Model.qs L hP (IQFT x) hq φ hclean
 
 /-! ### The distance to ForShor's ideal coherent circuit -/
 
@@ -494,8 +494,8 @@ variable (sf)
 /-- **The coherent circuit, any multipliers.** If step `i` (control `x_i`) is `ε i`-close to the
 ideal controlled multiplier by `a^(2^i) mod N` on the coherent code, the whole circuit run from a
 clean start is within `∑_i ε i` of ForShor's ideal coherent circuit `orderFindingIdeal`. -/
-theorem coherentCircuit_dist (hx : sf.CoherentLayout x) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (hq : Policy.GateWorkspaceOK P (IQFT x)) (A : ℕ → ℕ → LowGate)
+theorem coherentCircuit_dist (hx : sf.CoherentLayout x) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (hq : L.GateWorkspaceOK (IQFT x)) (A : ℕ → ℕ → LowGate)
     (ε : ℕ → ℝ) (a : ℕ) (ha : Nat.Coprime a sf.N)
     (hA : ∀ i : Fin x.active.qubits.length, ∀ φ ∈ sf.coherentCode x,
       ‖evalLowCLM (A i.1 (x.active.qubits.get i)) φ -
@@ -503,7 +503,7 @@ theorem coherentCircuit_dist (hx : sf.CoherentLayout x) (P : ShorLoweringPolicy)
             (x.active.qubits.get i)) φ‖ ≤ ε i.1 * ‖φ‖)
     {b0 : Model.qs.Basis} (hb0 : sf.CoherentStart x b0) :
     ‖LowerGateClass.evalL (qs := Model.qs)
-          (coherentCircuit x.active sf.data.active A (Policy.lowerGate P (IQFT x) hq))
+          (coherentCircuit x.active sf.data.active A (L.lowerGate (IQFT x) hq))
           (Model.qs.ket b0) -
         Model.qs.eval (orderFindingIdeal Model.qs a sf.N x sf.data) (Model.qs.ket b0)‖ ≤
       ∑ i ∈ Finset.range x.active.qubits.length, ε i := by
@@ -526,10 +526,10 @@ theorem coherentCircuit_dist (hx : sf.CoherentLayout x) (P : ShorLoweringPolicy)
   have hmod : modExpIdeal' Model.qs a sf.N x.active sf.data.active = highSteps I 0 x.active.qubits :=
     highSteps_ideal Model.qs a sf.N sf.data.active 0 x.active.qubits
   rw [coherentCircuit_eval, orderFindingIdeal_eval, ← hψdef, hmod,
-    ← evalHighCLM_apply (highSteps _ _ _), ← lowerIQFT_eval_of_mem P hP hq hmem,
+    ← evalHighCLM_apply (highSteps _ _ _), ← lowerIQFT_eval_of_mem L hP hq hmem,
     ← evalLowCLM_apply (lowSteps A 0 x.active.qubits) ψ]
-  rw [← evalLowCLM_apply (Policy.lowerGate P (IQFT x) hq),
-    ← evalLowCLM_apply (Policy.lowerGate P (IQFT x) hq), ← map_sub, evalLow_norm]
+  rw [← evalLowCLM_apply (L.lowerGate (IQFT x) hq),
+    ← evalLowCLM_apply (L.lowerGate (IQFT x) hq), ← map_sub, evalLow_norm]
   rw [hψn, mul_one] at hd
   simpa only [Nat.zero_add] using hd
 
@@ -538,40 +538,40 @@ theorem coherentCircuit_dist (hx : sf.CoherentLayout x) (P : ShorLoweringPolicy)
 set_option maxRecDepth 8192 in
 /-- **Step `(e, q)`, exact core**: within `stepErr K η` of the ideal controlled multiplier by
 `a^(2^e) mod N` (control `q`) on the coherent code. -/
-theorem coherentStep_error {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) (a : ℕ)
+theorem coherentStep_error {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) (a : ℕ)
     (ha : Nat.Coprime a sf.N) (e q : ℕ) (hq : q ∈ x.active.qubits) :
     ∀ φ ∈ sf.coherentCode x,
-      ‖evalLowCLM (sf.coherentStep P profile pl hpl hfit hx a ha e q) φ -
+      ‖evalLowCLM (sf.coherentStep L profile pl hpl hfit hx a ha e q) φ -
           evalHighCLM (Gate.idealCtrlModMul ((a ^ (2 ^ e)) % sf.N) sf.N sf.data.active q) φ‖ ≤
         stepErr K η * ‖φ‖ := by
   intro φ hφ
   have hin : φ ∈ (sf.stepCfg hx a ha e q hq).inputCode := sf.coherentCode_le_inputCode hφ
   have hcap' := leafCapacity_step hcap hx (a := a) (ha := ha) (e := e) hq
-  have he : evalLowCLM (sf.coherentStep P profile pl hpl hfit hx a ha e q) φ =
+  have he : evalLowCLM (sf.coherentStep L profile pl hpl hfit hx a ha e q) φ =
       (sf.stepCfg hx a ha e q hq).approxSpec φ := by
     rw [coherentStep, dite_eq_left hq]
-    exact (sf.stepCfg hx a ha e q hq).core_eval P hP profile pl (hpl.step hx hq) hfit _ hcap' hin
+    exact (sf.stepCfg hx a ha e q hq).core_eval L hP profile pl (hpl.step hx hq) hfit _ hcap' hin
   rw [he]
   exact (sf.stepCfg hx a ha e q hq).approxSpec_error_of hK hcap' hin
 
 set_option maxRecDepth 8192 in
 /-- **Step `(e, q)`, approximate-CT core**: within `stepErr K η + ctAllowance`. -/
-theorem approxCoherentStep_error {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit P pl t1 t2 t5)
+theorem approxCoherentStep_error {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit L pl t1 t2 t5)
     (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) (a : ℕ) (ha : Nat.Coprime a sf.N)
     (e q : ℕ) (hq : q ∈ x.active.qubits) :
     ∀ φ ∈ sf.coherentCode x,
-      ‖evalLowCLM (sf.approxCoherentStep P profile pl hpl hfit t1 t2 t5 hx a ha e q) φ -
+      ‖evalLowCLM (sf.approxCoherentStep L profile pl hpl hfit t1 t2 t5 hx a ha e q) φ -
           evalHighCLM (Gate.idealCtrlModMul ((a ^ (2 ^ e)) % sf.N) sf.N sf.data.active q) φ‖ ≤
         (stepErr K η + sf.ctAllowance t1 t2 t5) * ‖φ‖ := by
   intro φ hφ
   have hin : φ ∈ (sf.stepCfg hx a ha e q hq).inputCode := sf.coherentCode_le_inputCode hφ
   have hcap' := leafCapacity_step hcap hx (a := a) (ha := ha) (e := e) hq
   rw [approxCoherentStep, dite_eq_left hq]
-  exact (sf.stepCfg hx a ha e q hq).approxCore_error_of hK profile P hP pl (hpl.step hx hq) hfit
+  exact (sf.stepCfg hx a ha e q hq).approxCore_error_of hK profile L hP pl (hpl.step hx hq) hfit
     hafit _ hcap' hin
 
 /-! ### Distance -/
@@ -580,38 +580,38 @@ theorem regSize_eq_length (r : Reg) : (regSize r : ℝ) = (r.qubits.length : ℝ
 
 /-- **Distance, exact core**: the whole coherent circuit with the policy cores is within
 `|x| · stepErr K η` of ForShor's ideal coherent circuit. -/
-theorem coherentHybrid_dist {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) (a : ℕ)
-    (ha : Nat.Coprime a sf.N) (hq : Policy.GateWorkspaceOK P (IQFT x)) {b0 : Model.qs.Basis}
+theorem coherentHybrid_dist {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) (a : ℕ)
+    (ha : Nat.Coprime a sf.N) (hq : L.GateWorkspaceOK (IQFT x)) {b0 : Model.qs.Basis}
     (hb0 : sf.CoherentStart x b0) :
-    ‖LowerGateClass.evalL (qs := Model.qs) (sf.coherentHybrid P profile pl hpl hfit hx a ha hq)
+    ‖LowerGateClass.evalL (qs := Model.qs) (sf.coherentHybrid L profile pl hpl hfit hx a ha hq)
           (Model.qs.ket b0) -
         Model.qs.eval (orderFindingIdeal Model.qs a sf.N x sf.data) (Model.qs.ket b0)‖ ≤
       (regSize x.active : ℝ) * stepErr K η := by
-  have h := sf.coherentCircuit_dist hx P hP hq (sf.coherentStep P profile pl hpl hfit hx a ha)
+  have h := sf.coherentCircuit_dist hx L hP hq (sf.coherentStep L profile pl hpl hfit hx a ha)
     (fun _ => stepErr K η) a ha
-    (fun i => sf.coherentStep_error hK P hP profile pl hpl hfit hcap hx a ha i.1 _
+    (fun i => sf.coherentStep_error hK L hP profile pl hpl hfit hcap hx a ha i.1 _
       (List.get_mem _ _)) hb0
   refine h.trans_eq ?_
   rw [regSize_eq_length]
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
 /-- **Distance, approximate-CT core**: within `|x| · (stepErr K η + ctAllowance)`. -/
-theorem approxCoherentHybrid_dist {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit P pl t1 t2 t5)
+theorem approxCoherentHybrid_dist {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit L pl t1 t2 t5)
     (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x) (a : ℕ) (ha : Nat.Coprime a sf.N)
-    (hq : Policy.GateWorkspaceOK P (IQFT x)) {b0 : Model.qs.Basis}
+    (hq : L.GateWorkspaceOK (IQFT x)) {b0 : Model.qs.Basis}
     (hb0 : sf.CoherentStart x b0) :
     ‖LowerGateClass.evalL (qs := Model.qs)
-          (sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx a ha hq) (Model.qs.ket b0) -
+          (sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx a ha hq) (Model.qs.ket b0) -
         Model.qs.eval (orderFindingIdeal Model.qs a sf.N x sf.data) (Model.qs.ket b0)‖ ≤
       (regSize x.active : ℝ) * (stepErr K η + sf.ctAllowance t1 t2 t5) := by
-  have h := sf.coherentCircuit_dist hx P hP hq
-    (sf.approxCoherentStep P profile pl hpl hfit t1 t2 t5 hx a ha)
+  have h := sf.coherentCircuit_dist hx L hP hq
+    (sf.approxCoherentStep L profile pl hpl hfit t1 t2 t5 hx a ha)
     (fun _ => stepErr K η + sf.ctAllowance t1 t2 t5) a ha
-    (fun i => sf.approxCoherentStep_error hK P hP profile pl hpl hfit hafit hcap hx a ha i.1 _
+    (fun i => sf.approxCoherentStep_error hK L hP profile pl hpl hfit hafit hcap hx a ha i.1 _
       (List.get_mem _ _)) hb0
   refine h.trans_eq ?_
   rw [regSize_eq_length]
@@ -625,7 +625,7 @@ ForShor's `r_found`) is at least `κ / log(log₂ N + 1) - 2 ∑_i ε_i` (ForSho
 the ideal circuit, and the distance). -/
 theorem coherentCircuit_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T)
     (inst : ShorOrderFindingInstance) (hNsf : sf.N = inst.N) (hx : sf.CoherentLayout x)
-    (P : ShorLoweringPolicy) (hP : P.Admissible) (hq : Policy.GateWorkspaceOK P (IQFT x))
+    (L : PhaseProductLowerer) (hP : L.policy.Admissible) (hq : L.GateWorkspaceOK (IQFT x))
     (A : ℕ → ℕ → LowGate) (ε : ℕ → ℝ) (ha : Nat.Coprime inst.a sf.N)
     (hA : ∀ i : Fin x.active.qubits.length, ∀ φ ∈ sf.coherentCode x,
       ‖evalLowCLM (A i.1 (x.active.qubits.get i)) φ -
@@ -638,11 +638,11 @@ theorem coherentCircuit_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchC
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := coherentCircuit x.active sf.data.active A (Policy.lowerGate P (IQFT x) hq))
+        (C := coherentCircuit x.active sf.data.active A (L.lowerGate (IQFT x) hq))
         (ψ := Model.qs.ket b0)
       ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1) -
         2 * ∑ i ∈ Finset.range x.active.qubits.length, ε i := by
-  have hd := sf.coherentCircuit_dist hx P hP hq A ε inst.a ha hA hb0
+  have hd := sf.coherentCircuit_dist hx L hP hq A ε inst.a ha hA hb0
   rw [hNsf] at hd
   have hinput : IdealOrderFindingInput Model.qs x sf.data b0 :=
     ⟨hb0.x_zero, hb0.data_zero, hx.x_data⟩
@@ -654,10 +654,10 @@ theorem coherentCircuit_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchC
 
 section Success
 variable (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T) (inst : ShorOrderFindingInstance)
-  (hNsf : sf.N = inst.N) (ha : Nat.Coprime inst.a sf.N) (P : ShorLoweringPolicy)
-  (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-  (hfit : sf.SitesFit P pl) (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x)
-  (hq : Policy.GateWorkspaceOK P (IQFT x)) (hm : regSize x.active = Nat.log2 (2 * inst.N ^ 2))
+  (hNsf : sf.N = inst.N) (ha : Nat.Coprime inst.a sf.N) (L : PhaseProductLowerer)
+  (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+  (hfit : sf.SitesFit L pl) (hcap : sf.LeafCapacity) (hx : sf.CoherentLayout x)
+  (hq : L.GateWorkspaceOK (IQFT x)) (hm : regSize x.active = Nat.log2 (2 * inst.N ^ 2))
   (hn : regSize sf.data.active = Nat.log2 (2 * inst.N)) {b0 : Model.qs.Basis}
   (hb0 : sf.CoherentStart x b0)
 include hT hNsf hP hcap hm hn hb0
@@ -670,12 +670,12 @@ theorem coherentHybrid_success_of {K : ℝ} (hK : ArithConst K) :
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := sf.coherentHybrid P profile pl hpl hfit hx inst.a ha hq) (ψ := Model.qs.ket b0)
+        (C := sf.coherentHybrid L profile pl hpl hfit hx inst.a ha hq) (ψ := Model.qs.ket b0)
       ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1) -
         2 * (regSize x.active : ℝ) * Real.sqrt (2 * (K * η)) := by
-  have h := sf.coherentCircuit_success T hT inst hNsf hx P hP hq
-    (sf.coherentStep P profile pl hpl hfit hx inst.a ha) (fun _ => stepErr K η) ha
-    (fun i => sf.coherentStep_error hK P hP profile pl hpl hfit hcap hx inst.a ha i.1 _
+  have h := sf.coherentCircuit_success T hT inst hNsf hx L hP hq
+    (sf.coherentStep L profile pl hpl hfit hx inst.a ha) (fun _ => stepErr K η) ha
+    (fun i => sf.coherentStep_error hK L hP profile pl hpl hfit hcap hx inst.a ha i.1 _
       (List.get_mem _ _)) hm hn hb0
   have hsum : ∑ i ∈ Finset.range x.active.qubits.length, (fun _ => stepErr K η) i =
       (regSize x.active : ℝ) * Real.sqrt (2 * (K * η)) := by
@@ -690,19 +690,19 @@ theorem coherentHybrid_success_of {K : ℝ} (hK : ArithConst K) :
 /-- **Order finding, approximate-CT core, at a constant `K`**: the loss gains
 `2 |x| · ctAllowance`. -/
 theorem approxCoherentHybrid_success_of {K : ℝ} (hK : ArithConst K) {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5) :
+    (hafit : sf.ApproxFit L pl t1 t2 t5) :
     probability_of_success (qs := Model.qs) (T := T)
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx inst.a ha hq)
+        (C := sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx inst.a ha hq)
         (ψ := Model.qs.ket b0)
       ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1) -
         2 * (regSize x.active : ℝ) * (Real.sqrt (2 * (K * η)) + sf.ctAllowance t1 t2 t5) := by
-  have h := sf.coherentCircuit_success T hT inst hNsf hx P hP hq
-    (sf.approxCoherentStep P profile pl hpl hfit t1 t2 t5 hx inst.a ha)
+  have h := sf.coherentCircuit_success T hT inst hNsf hx L hP hq
+    (sf.approxCoherentStep L profile pl hpl hfit t1 t2 t5 hx inst.a ha)
     (fun _ => stepErr K η + sf.ctAllowance t1 t2 t5) ha
-    (fun i => sf.approxCoherentStep_error hK P hP profile pl hpl hfit hafit hcap hx inst.a ha i.1 _
+    (fun i => sf.approxCoherentStep_error hK L hP profile pl hpl hfit hafit hcap hx inst.a ha i.1 _
       (List.get_mem _ _)) hm hn hb0
   have hsum : ∑ i ∈ Finset.range x.active.qubits.length,
       (fun _ => stepErr K η + sf.ctAllowance t1 t2 t5) i =
@@ -721,9 +721,9 @@ theorem coherentHybrid_success_at_shorPrecision (hη : η ≤ shorPrecision inst
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := sf.coherentHybrid P profile pl hpl hfit hx inst.a ha hq) (ψ := Model.qs.ket b0)
+        (C := sf.coherentHybrid L profile pl hpl hfit hx inst.a ha hq) (ψ := Model.qs.ket b0)
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) := by
-  have h := sf.coherentHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hx hq hm
+  have h := sf.coherentHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hx hq hm
     hn hb0 arithConst_1600
   have hl := coherent_half_loss inst hm hη
   linarith
@@ -731,16 +731,16 @@ theorem coherentHybrid_success_at_shorPrecision (hη : η ≤ shorPrecision inst
 /-- **Order finding, approximate-CT core, at `shorPrecision`**: `≥ κ / (2 log(log₂ N + 1)) -
 2 |x| ctAllowance`. -/
 theorem approxCoherentHybrid_success_at_shorPrecision {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5) (hη : η ≤ shorPrecision inst.N x.active) :
+    (hafit : sf.ApproxFit L pl t1 t2 t5) (hη : η ≤ shorPrecision inst.N x.active) :
     probability_of_success (qs := Model.qs) (T := T)
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx inst.a ha hq)
+        (C := sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx inst.a ha hq)
         (ψ := Model.qs.ket b0)
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) -
         2 * (regSize x.active : ℝ) * sf.ctAllowance t1 t2 t5 := by
-  have h := sf.approxCoherentHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hx
+  have h := sf.approxCoherentHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hx
     hq hm hn hb0 arithConst_1600 hafit
   have hl := coherent_half_loss inst hm hη
   have e : 2 * (regSize x.active : ℝ) * (Real.sqrt (2 * (1600 * η)) + sf.ctAllowance t1 t2 t5) =
@@ -855,102 +855,102 @@ theorem stepCfg_owned_live (hx : sf.CoherentLayout x) {a : ℕ} {ha : Nat.Coprim
   · exact Finset.mem_insert_of_mem h
 
 /-- The scratch-free approximate core's walk fact from `base` (via the ghost). -/
-theorem approxCore_walk' {P : ShorLoweringPolicy} (hP : P.Admissible) (profile : sf.Profile)
-    (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5) (r : sf.Phases P pl) :
-    WalkFact (scratchFor P.negation) sf.base (sf.approxCore P profile pl r t1 t2 t5)
-      ((approxPhasePeaks P sf.data.width sf.work.width sf.valuation t1 t2 t5).foldr max 0) :=
-  approxHybridCoreWith_walk hP (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit hafit
+theorem approxCore_walk' {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile)
+    (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ}
+    (hafit : sf.ApproxFit L pl t1 t2 t5) (r : sf.Phases L pl) :
+    WalkFact (scratchFor L.policy.negation) sf.base (sf.approxCore L profile pl r t1 t2 t5)
+      ((approxPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation t1 t2 t5).foldr max 0) :=
+  approxHybridCoreWith_walk hP F (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit hafit
     (r.toPolicy (sf.ghostAbove ∅))
 
-theorem approxCore_reach' {P : ShorLoweringPolicy} (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (r : sf.Phases P pl) (t1 t2 t5 : ℕ) :
-    reach (sf.approxCore P profile pl r t1 t2 t5) ⊆ sf.owned :=
-  approxHybridCoreWith_reach (sf.withGhost (sf.ghostAbove ∅)) profile pl
+theorem approxCore_reach' {L : PhaseProductLowerer} (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (r : sf.Phases L pl) (t1 t2 t5 : ℕ) :
+    reach (sf.approxCore L profile pl r t1 t2 t5) ⊆ sf.owned :=
+  approxHybridCoreWith_reach F (sf.withGhost (sf.ghostAbove ∅)) profile pl
     (r.toPolicy (sf.ghostAbove ∅)) hpl t1 t2 t5
 
-variable {P : ShorLoweringPolicy}
+variable {L : PhaseProductLowerer}
 
 /-- Every exact step returns to the coherent live set with the core's term (the term is
 width-only, the same for every step). -/
-theorem coherentStep_walk (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (hx : sf.CoherentLayout x) (a : ℕ)
+theorem coherentStep_walk (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (hx : sf.CoherentLayout x) (a : ℕ)
     (ha : Nat.Coprime a sf.N) {e q : ℕ} (hq : q ∈ x.active.qubits) :
-    WalkFact (scratchFor P.negation) (sf.coherentLive x)
-      (sf.coherentStep P profile pl hpl hfit hx a ha e q)
-      ((hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0) := by
+    WalkFact (scratchFor L.policy.negation) (sf.coherentLive x)
+      (sf.coherentStep L profile pl hpl hfit hx a ha e q)
+      ((hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0) := by
   rw [coherentStep, dite_eq_left hq]
-  exact ((sf.stepCfg hx a ha e q hq).core_walk hP profile pl (hpl.step hx hq) hfit _).of_superset_of_reach
-    (stepCfg_base_sub hx hq) ((sf.stepCfg hx a ha e q hq).core_reach profile pl (hpl.step hx hq) _)
+  exact ((sf.stepCfg hx a ha e q hq).core_walk hP F profile pl (hpl.step hx hq) hfit _).of_superset_of_reach
+    (stepCfg_base_sub hx hq) ((sf.stepCfg hx a ha e q hq).core_reach F profile pl (hpl.step hx hq) _)
     (stepCfg_owned_live hx hq)
 
 /-- The same for the approximate-CT steps. -/
-theorem approxCoherentStep_walk (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5) (hx : sf.CoherentLayout x) (a : ℕ)
+theorem approxCoherentStep_walk (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ}
+    (hafit : sf.ApproxFit L pl t1 t2 t5) (hx : sf.CoherentLayout x) (a : ℕ)
     (ha : Nat.Coprime a sf.N) {e q : ℕ} (hq : q ∈ x.active.qubits) :
-    WalkFact (scratchFor P.negation) (sf.coherentLive x)
-      (sf.approxCoherentStep P profile pl hpl hfit t1 t2 t5 hx a ha e q)
-      ((approxPhasePeaks P sf.data.width sf.work.width sf.valuation t1 t2 t5).foldr max 0) := by
+    WalkFact (scratchFor L.policy.negation) (sf.coherentLive x)
+      (sf.approxCoherentStep L profile pl hpl hfit t1 t2 t5 hx a ha e q)
+      ((approxPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation t1 t2 t5).foldr max 0) := by
   rw [approxCoherentStep, dite_eq_left hq]
-  exact (approxCore_walk' (sf := sf.stepCfg hx a ha e q hq) hP profile pl (hpl.step hx hq) hfit
+  exact (approxCore_walk' (sf := sf.stepCfg hx a ha e q hq) hP F profile pl (hpl.step hx hq) hfit
     hafit _).of_superset_of_reach (stepCfg_base_sub hx hq)
-    (approxCore_reach' (sf := sf.stepCfg hx a ha e q hq) profile pl (hpl.step hx hq) _ t1 t2 t5)
+    (approxCore_reach' (sf := sf.stepCfg hx a ha e q hq) F profile pl (hpl.step hx hq) _ t1 t2 t5)
     (stepCfg_owned_live hx hq)
 
 /-- **Peak, walk form, exact core.** From `coherentLive x` the whole coherent circuit returns
 to `coherentLive x`, peaks at `|coherentLive x| + max (if 0 < |x| then max hybridPhasePeaks else 0)
-(Rec.qftPeak P |x|)` and is well formed, in both directions. -/
-theorem coherentHybrid_fact (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (hx : sf.CoherentLayout x) (a : ℕ)
-    (ha : Nat.Coprime a sf.N) (hq : Policy.GateWorkspaceOK P (IQFT x)) :
-    WalkFact (scratchFor P.negation) (sf.coherentLive x)
-      (sf.coherentHybrid P profile pl hpl hfit hx a ha hq)
+(Rec.qftPeakOf F.peak.need |x|)` and is well formed, in both directions. -/
+theorem coherentHybrid_fact (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (hx : sf.CoherentLayout x) (a : ℕ)
+    (ha : Nat.Coprime a sf.N) (hq : L.GateWorkspaceOK (IQFT x)) :
+    WalkFact (scratchFor L.policy.negation) (sf.coherentLive x)
+      (sf.coherentHybrid L profile pl hpl hfit hx a ha hq)
       (max (if 0 < x.width then
-          (hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0 else 0)
-        (Rec.qftPeak P x.width)) :=
-  coherentCircuit_walk hP _ hq active_sub_coherentLive (fun _ hq => data_mem_coherentLive hq)
-    (coherentLive_reserve hx) fun _ => coherentStep_walk hP profile pl hpl hfit hx a ha
+          (hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0 else 0)
+        (Rec.qftPeakOf F.peak.need x.width)) :=
+  coherentCircuit_walk hP F _ hq active_sub_coherentLive (fun _ hq => data_mem_coherentLive hq)
+    (coherentLive_reserve hx) fun _ => coherentStep_walk hP F profile pl hpl hfit hx a ha
       (List.get_mem _ _)
 
-/-- **Peak, exact core** (an equality in ForShor's `peakQubitsFor P.negation`): from
+/-- **Peak, exact core** (an equality in ForShor's `peakQubitsFor L.policy.negation`): from
 `coherentLive x` (exponent register, flag, data, carry bit, work, Step-4 helper) the whole
 coherent circuit returns to it and peaks at
-`|x| + (d + w + 3) + max (if 0 < |x| then max hybridPhasePeaks else 0) (Rec.qftPeak P |x|)`. -/
-theorem coherentHybrid_peak (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (hx : sf.CoherentLayout x) (a : ℕ)
-    (ha : Nat.Coprime a sf.N) (hq : Policy.GateWorkspaceOK P (IQFT x)) :
-    after (sf.coherentHybrid P profile pl hpl hfit hx a ha hq) true (sf.coherentLive x) =
+`|x| + (d + w + 3) + max (if 0 < |x| then max hybridPhasePeaks else 0) (Rec.qftPeakOf F.peak.need |x|)`. -/
+theorem coherentHybrid_peak (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (hx : sf.CoherentLayout x) (a : ℕ)
+    (ha : Nat.Coprime a sf.N) (hq : L.GateWorkspaceOK (IQFT x)) :
+    after (sf.coherentHybrid L profile pl hpl hfit hx a ha hq) true (sf.coherentLive x) =
         sf.coherentLive x ∧
-      (sf.coherentHybrid P profile pl hpl hfit hx a ha hq).peakQubitsFor P.negation
+      (sf.coherentHybrid L profile pl hpl hfit hx a ha hq).peakQubitsFor L.policy.negation
           (sf.coherentLive x) =
         x.width + (sf.data.width + sf.work.width + 3) +
           max (if 0 < x.width then
-              (hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0 else 0)
-            (Rec.qftPeak P x.width) ∧
-      WellFormed (sf.coherentHybrid P profile pl hpl hfit hx a ha hq) true (sf.coherentLive x) := by
-  obtain ⟨h1, h2, h3⟩ := coherentHybrid_fact hP profile pl hpl hfit hx a ha hq true
+              (hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0 else 0)
+            (Rec.qftPeakOf F.peak.need x.width) ∧
+      WellFormed (sf.coherentHybrid L profile pl hpl hfit hx a ha hq) true (sf.coherentLive x) := by
+  obtain ⟨h1, h2, h3⟩ := coherentHybrid_fact hP F profile pl hpl hfit hx a ha hq true
   exact ⟨h1, h2.trans (by rw [coherentLive_card hx]), h3⟩
 
 /-- **Peak, approximate-CT core**: the same with `approxPhasePeaks`. -/
-theorem approxCoherentHybrid_peak (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5) (hx : sf.CoherentLayout x) (a : ℕ)
-    (ha : Nat.Coprime a sf.N) (hq : Policy.GateWorkspaceOK P (IQFT x)) :
-    after (sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx a ha hq) true
+theorem approxCoherentHybrid_peak (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ}
+    (hafit : sf.ApproxFit L pl t1 t2 t5) (hx : sf.CoherentLayout x) (a : ℕ)
+    (ha : Nat.Coprime a sf.N) (hq : L.GateWorkspaceOK (IQFT x)) :
+    after (sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx a ha hq) true
         (sf.coherentLive x) = sf.coherentLive x ∧
-      (sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx a ha hq).peakQubitsFor P.negation
+      (sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx a ha hq).peakQubitsFor L.policy.negation
           (sf.coherentLive x) =
         x.width + (sf.data.width + sf.work.width + 3) +
           max (if 0 < x.width then
-              (approxPhasePeaks P sf.data.width sf.work.width sf.valuation t1 t2 t5).foldr max 0
+              (approxPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation t1 t2 t5).foldr max 0
             else 0)
-            (Rec.qftPeak P x.width) ∧
-      WellFormed (sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx a ha hq) true
+            (Rec.qftPeakOf F.peak.need x.width) ∧
+      WellFormed (sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx a ha hq) true
         (sf.coherentLive x) := by
-  obtain ⟨h1, h2, h3⟩ := coherentCircuit_walk hP _ hq active_sub_coherentLive
+  obtain ⟨h1, h2, h3⟩ := coherentCircuit_walk hP F _ hq active_sub_coherentLive
     (fun _ hq => data_mem_coherentLive hq) (coherentLive_reserve hx)
-    (fun _ => approxCoherentStep_walk hP profile pl hpl hfit hafit hx a ha (List.get_mem _ _)) true
+    (fun _ => approxCoherentStep_walk hP F profile pl hpl hfit hafit hx a ha (List.get_mem _ _)) true
   exact ⟨h1, h2.trans (by rw [coherentLive_card hx]), h3⟩
 
 end ScratchFreeConfig
@@ -962,9 +962,9 @@ instance. -/
 theorem coherentHybrid_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T) :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (sf : ScratchFreeConfig η) (x : ExtReg) (inst : ShorOrderFindingInstance)
-        (_ : sf.N = inst.N) (ha : Nat.Coprime inst.a sf.N) (P : ShorLoweringPolicy), P.Admissible →
-        ∀ (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl),
-        sf.LeafCapacity → ∀ (hx : sf.CoherentLayout x) (hq : Policy.GateWorkspaceOK P (IQFT x)),
+        (_ : sf.N = inst.N) (ha : Nat.Coprime inst.a sf.N) (L : PhaseProductLowerer), L.policy.Admissible →
+        ∀ (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl),
+        sf.LeafCapacity → ∀ (hx : sf.CoherentLayout x) (hq : L.GateWorkspaceOK (IQFT x)),
         regSize x.active = Nat.log2 (2 * inst.N ^ 2) →
         regSize sf.data.active = Nat.log2 (2 * inst.N) →
         ∀ (b0 : Model.qs.Basis), sf.CoherentStart x b0 →
@@ -972,24 +972,24 @@ theorem coherentHybrid_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchCo
             (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
             (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
             (evalC := LowerGateClass.evalL (qs := Model.qs))
-            (C := sf.coherentHybrid P profile pl hpl hfit hx inst.a ha hq) (ψ := Model.qs.ket b0)
+            (C := sf.coherentHybrid L profile pl hpl hfit hx inst.a ha hq) (ψ := Model.qs.ket b0)
           ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1) -
             2 * (regSize x.active : ℝ) * Real.sqrt (2 * (K * η))) ∧
-        ∀ (t1 t2 t5 : ℕ), sf.ApproxFit P pl t1 t2 t5 →
+        ∀ (t1 t2 t5 : ℕ), sf.ApproxFit L pl t1 t2 t5 →
         probability_of_success (qs := Model.qs) (T := T)
             (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := x.active)
             (r := ord inst.a inst.N inst.coprime) (Q := ASize x.active)
             (evalC := LowerGateClass.evalL (qs := Model.qs))
-            (C := sf.approxCoherentHybrid P profile pl hpl hfit t1 t2 t5 hx inst.a ha hq)
+            (C := sf.approxCoherentHybrid L profile pl hpl hfit t1 t2 t5 hx inst.a ha hq)
             (ψ := Model.qs.ket b0)
           ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1) -
             2 * (regSize x.active : ℝ) * (Real.sqrt (2 * (K * η)) + sf.ctAllowance t1 t2 t5) := by
   obtain ⟨K, hK0, hK, harith⟩ := arithConst_exists
-  refine ⟨K, hK0, hK, fun η sf x inst hNsf ha P hP profile pl hpl hfit hcap hx hq hm hn b0 hb0 =>
+  refine ⟨K, hK0, hK, fun η sf x inst hNsf ha L hP profile pl hpl hfit hcap hx hq hm hn b0 hb0 =>
     ⟨?_, fun t1 t2 t5 hafit => ?_⟩⟩
-  · exact sf.coherentHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hx hq hm hn
+  · exact sf.coherentHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hx hq hm hn
       hb0 harith
-  · exact sf.approxCoherentHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hx hq
+  · exact sf.approxCoherentHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hx hq
       hm hn hb0 harith hafit
 
 /-! ## The 2048-bit instances (the reference layout, every odd 2048-bit modulus) -/
@@ -1045,20 +1045,20 @@ theorem xWidth_2048 : xWidth N = 4095 ∨ xWidth N = 4096 := by
 
 /-- **At 2048**: the whole coherent circuit with the exact policy core on the reference layout, every
 pool pair with `CorePools ∧ CoreSitesFit` on the template context (one pool choice for every step). -/
-noncomputable abbrev coherentHybrid2048 (P : ShorLoweringPolicy) {nx nz : ℕ}
+noncomputable abbrev coherentHybrid2048 (L : PhaseProductLowerer) {nx nz : ℕ}
     (hfit : CorePools (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) ∧
-      CoreSitesFit P (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
-    (a : ℕ) (ha : Nat.Coprime a N) (hq : Policy.GateWorkspaceOK P (IQFT (x N R))) : LowGate :=
-  (coherent2048 ℓ hN hR).coherentHybrid P (profile2048 hN hR _ _)
+      CoreSitesFit L (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
+    (a : ℕ) (ha : Nat.Coprime a N) (hq : L.GateWorkspaceOK (IQFT (x N R))) : LowGate :=
+  (coherent2048 ℓ hN hR).coherentHybrid L (profile2048 hN hR _ _)
     (canonicalPools (ctx2048c ℓ hN hR) nx nz) hfit.1 hfit.2 (coherentLayout2048 ℓ hN hR) a ha hq
 
 /-- **At 2048, approximate-CT core.** -/
-noncomputable abbrev approxCoherentHybrid2048 (P : ShorLoweringPolicy) {nx nz : ℕ}
+noncomputable abbrev approxCoherentHybrid2048 (L : PhaseProductLowerer) {nx nz : ℕ}
     (hfit : CorePools (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) ∧
-      CoreSitesFit P (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
-    (t1 t2 t5 : ℕ) (a : ℕ) (ha : Nat.Coprime a N) (hq : Policy.GateWorkspaceOK P (IQFT (x N R))) :
+      CoreSitesFit L (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
+    (t1 t2 t5 : ℕ) (a : ℕ) (ha : Nat.Coprime a N) (hq : L.GateWorkspaceOK (IQFT (x N R))) :
     LowGate :=
-  (coherent2048 ℓ hN hR).approxCoherentHybrid P (profile2048 hN hR _ _)
+  (coherent2048 ℓ hN hR).approxCoherentHybrid L (profile2048 hN hR _ _)
     (canonicalPools (ctx2048c ℓ hN hR) nx nz) hfit.1 hfit.2 t1 t2 t5 (coherentLayout2048 ℓ hN hR)
     a ha hq
 
@@ -1076,19 +1076,19 @@ variable {ℓ}
 
 /-- **Peak at 2048, any admissible policy** (an equality): with any pools on which the policy
 fits, the whole coherent circuit returns to its live set and peaks at
-`xW + (2048 + w + 3) + max (max hybridPhasePeaks) (Rec.qftPeak P xW)`. -/
-theorem coherentHybrid2048_peak (hodd : N % 2 = 1) (P : ShorLoweringPolicy) (hP : P.Admissible)
+`xW + (2048 + w + 3) + max (max hybridPhasePeaks) (Rec.qftPeakOf F.peak.need xW)`. -/
+theorem coherentHybrid2048_peak (hodd : N % 2 = 1) (L : PhaseProductLowerer) (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L)
     {nx nz : ℕ}
     (hfit : CorePools (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) ∧
-      CoreSitesFit P (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
-    (a : ℕ) (ha : Nat.Coprime a N) (hq : Policy.GateWorkspaceOK P (IQFT (x N R))) :
-    after (coherentHybrid2048 ℓ hN hR P hfit a ha hq) true (coherentLive2048 ℓ hN hR) =
+      CoreSitesFit L (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
+    (a : ℕ) (ha : Nat.Coprime a N) (hq : L.GateWorkspaceOK (IQFT (x N R))) :
+    after (coherentHybrid2048 ℓ hN hR L hfit a ha hq) true (coherentLive2048 ℓ hN hR) =
         coherentLive2048 ℓ hN hR ∧
-      (coherentHybrid2048 ℓ hN hR P hfit a ha hq).peakQubitsFor P.negation
+      (coherentHybrid2048 ℓ hN hR L hfit a ha hq).peakQubitsFor L.policy.negation
           (coherentLive2048 ℓ hN hR) =
         xWidth N + (2048 + workWidth N ℓ + 3) +
-          max ((hybridPhasePeaks P 2048 (workWidth N ℓ) 0).foldr max 0) (Rec.qftPeak P (xWidth N)) := by
-  have h := (coherent2048 ℓ hN hR).coherentHybrid_peak hP (profile2048 hN hR _ _)
+          max ((hybridPhasePeaksOf F.peak.need 2048 (workWidth N ℓ) 0).foldr max 0) (Rec.qftPeakOf F.peak.need (xWidth N)) := by
+  have h := (coherent2048 ℓ hN hR).coherentHybrid_peak hP F (profile2048 hN hR _ _)
     (canonicalPools (ctx2048c ℓ hN hR) nx nz) hfit.1 hfit.2 (coherentLayout2048 ℓ hN hR) a ha hq
   obtain ⟨hd, hw, hv⟩ := coherent2048_widths ℓ hN hR
   have hx0 := xWidth_pos hN (R := R)
@@ -1097,20 +1097,20 @@ theorem coherentHybrid2048_peak (hodd : N % 2 = 1) (P : ShorLoweringPolicy) (hP 
   simp only [hx0, ↓reduceIte] at h
   exact ⟨h.1, h.2.1⟩
 
-/-- The approximate-CT version: `max (max approxPhasePeaks) (Rec.qftPeak P xW)`. -/
-theorem approxCoherentHybrid2048_peak (hodd : N % 2 = 1) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) {nx nz : ℕ}
+/-- The approximate-CT version: `max (max approxPhasePeaks) (Rec.qftPeakOf F.peak.need xW)`. -/
+theorem approxCoherentHybrid2048_peak (hodd : N % 2 = 1) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) {nx nz : ℕ}
     (hfit : CorePools (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) ∧
-      CoreSitesFit P (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
+      CoreSitesFit L (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
     {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) t1 t2 t5)
-    (a : ℕ) (ha : Nat.Coprime a N) (hq : Policy.GateWorkspaceOK P (IQFT (x N R))) :
-    (approxCoherentHybrid2048 ℓ hN hR P hfit t1 t2 t5 a ha hq).peakQubitsFor P.negation
+    (hafit : ApproxSitesFit L (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) t1 t2 t5)
+    (a : ℕ) (ha : Nat.Coprime a N) (hq : L.GateWorkspaceOK (IQFT (x N R))) :
+    (approxCoherentHybrid2048 ℓ hN hR L hfit t1 t2 t5 a ha hq).peakQubitsFor L.policy.negation
         (coherentLive2048 ℓ hN hR) =
       xWidth N + (2048 + workWidth N ℓ + 3) +
-        max ((approxPhasePeaks P 2048 (workWidth N ℓ) 0 t1 t2 t5).foldr max 0)
-          (Rec.qftPeak P (xWidth N)) := by
-  have h := (coherent2048 ℓ hN hR).approxCoherentHybrid_peak hP (profile2048 hN hR _ _)
+        max ((approxPhasePeaksOf F.peak.need 2048 (workWidth N ℓ) 0 t1 t2 t5).foldr max 0)
+          (Rec.qftPeakOf F.peak.need (xWidth N)) := by
+  have h := (coherent2048 ℓ hN hR).approxCoherentHybrid_peak hP F (profile2048 hN hR _ _)
     (canonicalPools (ctx2048c ℓ hN hR) nx nz) hfit.1 hfit.2 hafit (coherentLayout2048 ℓ hN hR) a ha
     hq
   obtain ⟨hd, hw, hv⟩ := coherent2048_widths ℓ hN hR
@@ -1128,6 +1128,11 @@ theorem qftPeak_standard_x : Rec.qftPeak standardPolicy2 4096 = 227 ∧
   rw [← qftPeakD_eq]
   decide +kernel
 
+theorem qftPeak_standard_x_facts :
+    Rec.qftPeakOf (PhaseProductLowerer.ofPolicyFacts standardPolicy2).peak.need 4096 = 227 ∧
+      Rec.qftPeakOf (PhaseProductLowerer.ofPolicyFacts standardPolicy2).peak.need 4095 = 228 :=
+  qftPeak_standard_x
+
 theorem qftPeak_P₀_x : Rec.qftPeak P₀ 4096 = 2 ∧ Rec.qftPeak P₀ 4095 = 2 := by
   rw [← qftPeakD_eq]
   decide +kernel
@@ -1138,44 +1143,44 @@ any reserve meeting them and the exponent QFT reserve: `8494 + 1154` / `8493 + 1
 (`227` / `228`) is below the core's (root R1 = `1154` / `574`). -/
 theorem coherentHybrid2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 ℓ)
     (hx : 43009 ≤ R.data) (hz : 43008 ≤ R.work) (a : ℕ) (ha : Nat.Coprime a N)
-    (hq : Policy.GateWorkspaceOK standardPolicy2 (IQFT (x N R))) :
+    (hq : standardLowerer.GateWorkspaceOK (IQFT (x N R))) :
     (ℓ = Reference.m2048 →
       (xWidth N = 4096 →
-        (coherentHybrid2048 ℓ hN hR standardPolicy2
+        (coherentHybrid2048 ℓ hN hR standardLowerer
           (fit2048_standard hN hR _ _ hodd hℓ hx hz) a ha hq).peakQubitsFor
-          standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8494 + 1154) ∧
+          standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8494 + 1154) ∧
       (xWidth N = 4095 →
-        (coherentHybrid2048 ℓ hN hR standardPolicy2
+        (coherentHybrid2048 ℓ hN hR standardLowerer
           (fit2048_standard hN hR _ _ hodd hℓ hx hz) a ha hq).peakQubitsFor
-          standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8493 + 1154)) ∧
+          standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8493 + 1154)) ∧
     (ℓ = m53 →
       (xWidth N = 4096 →
-        (coherentHybrid2048 ℓ hN hR standardPolicy2
+        (coherentHybrid2048 ℓ hN hR standardLowerer
           (fit2048_standard hN hR _ _ hodd hℓ hx hz) a ha hq).peakQubitsFor
-          standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8300 + 574) ∧
+          standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8300 + 574) ∧
       (xWidth N = 4095 →
-        (coherentHybrid2048 ℓ hN hR standardPolicy2
+        (coherentHybrid2048 ℓ hN hR standardLowerer
           (fit2048_standard hN hR _ _ hodd hℓ hx hz) a ha hq).peakQubitsFor
-          standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8299 + 574)) := by
-  have h := (coherentHybrid2048_peak hN hR hodd standardPolicy2
-    (standardPolicy_admissible 2 (by decide)) (fit2048_standard hN hR _ _ hodd hℓ hx hz) a ha hq).2
-  obtain ⟨q6, q5⟩ := qftPeak_standard_x
+          standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8299 + 574)) := by
+  have h := (coherentHybrid2048_peak hN hR hodd standardLowerer
+    (standardPolicy_admissible 2 (by decide)) (PhaseProductLowerer.ofPolicyFacts standardPolicy2) (fit2048_standard hN hR _ _ hodd hℓ hx hz) a ha hq).2
+  obtain ⟨q6, q5⟩ := qftPeak_standard_x_facts
   refine ⟨fun e => ⟨fun hx4 => ?_, fun hx3 => ?_⟩, fun e => ⟨fun hx4 => ?_, fun hx3 => ?_⟩⟩
   · subst e
-    rw [workWidth_m2048 hN, foldr_max_standard_2347, hx4, q6] at h
+    rw [workWidth_m2048 hN, foldr_max_standard_2347_facts, hx4, q6] at h
     exact h.trans rfl
   · subst e
-    rw [workWidth_m2048 hN, foldr_max_standard_2347, hx3, q5] at h
+    rw [workWidth_m2048 hN, foldr_max_standard_2347_facts, hx3, q5] at h
     exact h.trans rfl
   · subst e
-    rw [workWidth_m53 hN, foldr_max_standard_2153, hx4, q6] at h
+    rw [workWidth_m53 hN, foldr_max_standard_2153_facts, hx4, q6] at h
     exact h.trans rfl
   · subst e
-    rw [workWidth_m53 hN, foldr_max_standard_2153, hx3, q5] at h
+    rw [workWidth_m53 hN, foldr_max_standard_2153_facts, hx3, q5] at h
     exact h.trans rfl
 
 /-- The exponent QFT workspace under `P₀`: two reserve qubits suffice. -/
-theorem iqftOK_P₀ (hrx : 2 ≤ R.x) : Policy.GateWorkspaceOK P₀ (IQFT (x N R)) :=
+theorem iqftOK_P₀ (hrx : 2 ≤ R.x) : P₀Lowerer.GateWorkspaceOK (IQFT (x N R)) :=
   (qftReserveOK_P₀_iff _).mpr fun _ => by rw [x_capacity]; exact hrx
 
 /-- **Peak at 2048, `P₀`** (the empty-band witness as the submission), on the `(1, 1)` pools
@@ -1184,52 +1189,54 @@ theorem iqftOK_P₀ (hrx : 2 ≤ R.x) : Policy.GateWorkspaceOK P₀ (IQFT (x N R
 theorem coherentHybrid2048_peak_P₀ (hodd : N % 2 = 1) (hℓ : Level2048 ℓ) (hrx : 2 ≤ R.x)
     (a : ℕ) (ha : Nat.Coprime a N) :
     (ℓ = Reference.m2048 →
-      (coherentHybrid2048 ℓ hN hR P₀ (fit2048_P₀ hN hR _ _ hodd hℓ) a ha
-        (iqftOK_P₀ hrx)).peakQubitsFor P₀.negation (coherentLive2048 ℓ hN hR) = xWidth N + 4398 + 2) ∧
+      (coherentHybrid2048 ℓ hN hR P₀Lowerer (fit2048_P₀ hN hR _ _ hodd hℓ) a ha
+        (iqftOK_P₀ hrx)).peakQubitsFor P₀Lowerer.policy.negation (coherentLive2048 ℓ hN hR) = xWidth N + 4398 + 2) ∧
     (ℓ = m53 →
-      (coherentHybrid2048 ℓ hN hR P₀ (fit2048_P₀ hN hR _ _ hodd hℓ) a ha
-        (iqftOK_P₀ hrx)).peakQubitsFor P₀.negation (coherentLive2048 ℓ hN hR) = xWidth N + 4204 + 2) := by
-  have h := (coherentHybrid2048_peak hN hR hodd P₀ P₀_admissible (fit2048_P₀ hN hR _ _ hodd hℓ) a ha
+      (coherentHybrid2048 ℓ hN hR P₀Lowerer (fit2048_P₀ hN hR _ _ hodd hℓ) a ha
+        (iqftOK_P₀ hrx)).peakQubitsFor P₀Lowerer.policy.negation (coherentLive2048 ℓ hN hR) = xWidth N + 4204 + 2) := by
+  have h := (coherentHybrid2048_peak hN hR hodd P₀Lowerer P₀_admissible (PhaseProductLowerer.ofPolicyFacts P₀) (fit2048_P₀ hN hR _ _ hodd hℓ) a ha
     (iqftOK_P₀ hrx)).2
-  have hq2 : Rec.qftPeak P₀ (xWidth N) = 2 := by
+  have hq2 : Rec.qftPeakOf (PhaseProductLowerer.ofPolicyFacts P₀).peak.need (xWidth N) = 2 := by
     rcases xWidth_2048 hN with e | e <;> rw [e]
     · exact qftPeak_P₀_x.2
     · exact qftPeak_P₀_x.1
   rw [hq2] at h
   refine ⟨fun e => ?_, fun e => ?_⟩
   · subst e
-    rw [workWidth_m2048 hN, foldr_max_P₀_2048 (Or.inl rfl)] at h
+    rw [workWidth_m2048 hN, foldr_max_P₀_2048_facts (Or.inl rfl)] at h
     rw [h, max_self]
   · subst e
-    rw [workWidth_m53 hN, foldr_max_P₀_2048 (Or.inr rfl)] at h
+    rw [workWidth_m53 hN, foldr_max_P₀_2048_facts (Or.inr rfl)] at h
     rw [h, max_self]
 
 /-- **Approximate-CT peak at 2048, `standardPolicy2`** at the measured cutoffs (`t = 85` at
 `w = 2347`, `t = 38` at `w = 2153`): the same numbers as the exact core. -/
 theorem approxCoherentHybrid2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 ℓ)
     (hx : 43009 ≤ R.data) (hz : 43008 ≤ R.work) (a : ℕ) (ha : Nat.Coprime a N)
-    (hq : Policy.GateWorkspaceOK standardPolicy2 (IQFT (x N R))) :
+    (hq : standardLowerer.GateWorkspaceOK (IQFT (x N R))) :
     (ℓ = Reference.m2048 → xWidth N = 4096 →
-      (approxCoherentHybrid2048 ℓ hN hR standardPolicy2
+      (approxCoherentHybrid2048 ℓ hN hR standardLowerer
         (fit2048_standard hN hR _ _ hodd hℓ hx hz) 85 85 85 a ha hq).peakQubitsFor
-        standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8494 + 1154) ∧
+        standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8494 + 1154) ∧
     (ℓ = m53 → xWidth N = 4096 →
-      (approxCoherentHybrid2048 ℓ hN hR standardPolicy2
+      (approxCoherentHybrid2048 ℓ hN hR standardLowerer
         (fit2048_standard hN hR _ _ hodd hℓ hx hz) 38 38 38 a ha hq).peakQubitsFor
-        standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8300 + 574) := by
-  obtain ⟨q6, -⟩ := qftPeak_standard_x
+        standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8300 + 574) := by
+  obtain ⟨q6, -⟩ := qftPeak_standard_x_facts
   refine ⟨fun e hx4 => ?_, fun e hx4 => ?_⟩
-  · have h := approxCoherentHybrid2048_peak hN hR hodd standardPolicy2
-      (standardPolicy_admissible 2 (by decide)) (fit2048_standard hN hR _ _ hodd hℓ hx hz)
+  · have h := approxCoherentHybrid2048_peak hN hR hodd standardLowerer
+      (standardPolicy_admissible 2 (by decide)) (PhaseProductLowerer.ofPolicyFacts standardPolicy2)
+      (fit2048_standard hN hR _ _ hodd hℓ hx hz)
       ((approxFit2048_standard hN hR _ _ hodd hℓ hx hz).1 e) a ha hq
     subst e
-    rw [workWidth_m2048 hN, foldr_approx_standard_2347, hx4, q6] at h
+    rw [workWidth_m2048 hN, foldr_approx_standard_2347_facts, hx4, q6] at h
     exact h.trans rfl
-  · have h := approxCoherentHybrid2048_peak hN hR hodd standardPolicy2
-      (standardPolicy_admissible 2 (by decide)) (fit2048_standard hN hR _ _ hodd hℓ hx hz)
+  · have h := approxCoherentHybrid2048_peak hN hR hodd standardLowerer
+      (standardPolicy_admissible 2 (by decide)) (PhaseProductLowerer.ofPolicyFacts standardPolicy2)
+      (fit2048_standard hN hR _ _ hodd hℓ hx hz)
       ((approxFit2048_standard hN hR _ _ hodd hℓ hx hz).2 e) a ha hq
     subst e
-    rw [workWidth_m53 hN, foldr_approx_standard_2153, hx4, q6] at h
+    rw [workWidth_m53 hN, foldr_approx_standard_2153_facts, hx4, q6] at h
     exact h.trans rfl
 
 /-! ### Success at 2048 -/
@@ -1239,16 +1246,16 @@ instance, every admissible policy with pools it fits and the exponent QFT reserv
 success `≥ κ / (2 log(log₂ N + 1))`. -/
 theorem coherentHybrid2048_success_level (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T)
     (inst : ShorOrderFindingInstance) (hN : Is2048Bit inst.N) (hℓ : Level2048 ℓ) {R : ReserveSizes}
-    (hR : R.Ready) (P : ShorLoweringPolicy) (hP : P.Admissible) {nx nz : ℕ}
+    (hR : R.Ready) (L : PhaseProductLowerer) (hP : L.policy.Admissible) {nx nz : ℕ}
     (hfit : CorePools (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz) ∧
-      CoreSitesFit P (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
-    (hq : Policy.GateWorkspaceOK P (IQFT (x inst.N R))) {b0 : Model.qs.Basis}
+      CoreSitesFit L (ctx2048c ℓ hN hR) (canonicalPools (ctx2048c ℓ hN hR) nx nz))
+    (hq : L.GateWorkspaceOK (IQFT (x inst.N R))) {b0 : Model.qs.Basis}
     (hb0 : (coherent2048 ℓ hN hR).CoherentStart (x inst.N R) b0) :
     probability_of_success (qs := Model.qs) (T := T)
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := (x inst.N R).active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize (x inst.N R).active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := coherentHybrid2048 ℓ hN hR P hfit inst.a (instCoprime inst) hq)
+        (C := coherentHybrid2048 ℓ hN hR L hfit inst.a (instCoprime inst) hq)
         (ψ := Model.qs.ket b0)
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) := by
   have hm : regSize (x inst.N R).active = Nat.log2 (2 * inst.N ^ 2) := x_width inst.N R
@@ -1258,7 +1265,7 @@ theorem coherentHybrid2048_success_level (T : ℕ → ℕ) (hT : ContinuedFracti
     rw [shorPrecision_eq_rounds, hm]
     exact referencePrecision_le_shorPrecisionRounds hN hℓ
   exact (coherent2048 ℓ hN hR).coherentHybrid_success_at_shorPrecision T hT inst rfl
-    (instCoprime inst) P hP (profile2048 hN hR _ _) _ hfit.1 hfit.2
+    (instCoprime inst) L hP (profile2048 hN hR _ _) _ hfit.1 hfit.2
     (coherent2048_leafCapacity ℓ hN hR)
     (coherentLayout2048 ℓ hN hR) hq hm hn hb0 hη
 
@@ -1273,13 +1280,13 @@ theorem approxCoherentHybrid2048_success_standard (T : ℕ → ℕ)
     (hT : ContinuedFractionSearchComplete T) (inst : ShorOrderFindingInstance)
     (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1) {R : ReserveSizes} (hR : R.Ready)
     (hx : 43009 ≤ R.data) (hz : 43008 ≤ R.work)
-    (hq : Policy.GateWorkspaceOK standardPolicy2 (IQFT (x inst.N R))) {b0 : Model.qs.Basis}
+    (hq : standardLowerer.GateWorkspaceOK (IQFT (x inst.N R))) {b0 : Model.qs.Basis}
     (hb0 : (coherent2048 Reference.m2048 hN hR).CoherentStart (x inst.N R) b0) :
     probability_of_success (qs := Model.qs) (T := T)
         (verify := fun d => decide ((inst.a ^ d) % inst.N = 1)) (x := (x inst.N R).active)
         (r := ord inst.a inst.N inst.coprime) (Q := ASize (x inst.N R).active)
         (evalC := LowerGateClass.evalL (qs := Model.qs))
-        (C := approxCoherentHybrid2048 Reference.m2048 hN hR standardPolicy2
+        (C := approxCoherentHybrid2048 Reference.m2048 hN hR standardLowerer
           (fit2048_standard hN hR _ _ hodd (Or.inl rfl) hx hz) 85 85 85 inst.a (instCoprime inst) hq)
         (ψ := Model.qs.ket b0)
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) -
@@ -1298,7 +1305,7 @@ theorem approxCoherentHybrid2048_success_standard (T : ℕ → ℕ)
     (firstControl_outside (ℓ := Reference.m2048) (one_lt_of_is2048Bit hN)) hodd (Or.inl rfl)
     hx hz).1 rfl
   have h := (coherent2048 Reference.m2048 hN hR).approxCoherentHybrid_success_at_shorPrecision T hT
-    inst rfl (instCoprime inst) standardPolicy2 (standardPolicy_admissible 2 (by decide))
+    inst rfl (instCoprime inst) standardLowerer (standardPolicy_admissible 2 (by decide))
     (profile2048 hN hR _ _) _ hfit.1 hfit.2 (coherent2048_leafCapacity Reference.m2048 hN hR)
     (coherentLayout2048 Reference.m2048 hN hR) hq hm hn hb0 hafit hη
   rw [coherent2048_ctAllowance hN hR rfl] at h
@@ -1328,7 +1335,7 @@ theorem referenceCoherent_peak_2048 (inst : ShorOrderFindingInstance) (hN : Is20
     (ℓ = Reference.m2048 →
       (xWidth inst.N = 4096 →
         (Reference.referenceShorCircuit standardPolicy2 inst ℓ).peakQubitsFor
-          standardPolicy2.negation (orderFindingBaseSet
+          standardLowerer.policy.negation (orderFindingBaseSet
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).x
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).data
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).work
@@ -1336,7 +1343,7 @@ theorem referenceCoherent_peak_2048 (inst : ShorOrderFindingInstance) (hN : Is20
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).flag) = 19319) ∧
       (xWidth inst.N = 4095 →
         (Reference.referenceShorCircuit standardPolicy2 inst ℓ).peakQubitsFor
-          standardPolicy2.negation (orderFindingBaseSet
+          standardLowerer.policy.negation (orderFindingBaseSet
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).x
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).data
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).work
@@ -1345,7 +1352,7 @@ theorem referenceCoherent_peak_2048 (inst : ShorOrderFindingInstance) (hN : Is20
     (ℓ = m53 →
       (xWidth inst.N = 4096 →
         (Reference.referenceShorCircuit standardPolicy2 inst ℓ).peakQubitsFor
-          standardPolicy2.negation (orderFindingBaseSet
+          standardLowerer.policy.negation (orderFindingBaseSet
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).x
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).data
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).work
@@ -1353,7 +1360,7 @@ theorem referenceCoherent_peak_2048 (inst : ShorOrderFindingInstance) (hN : Is20
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).flag) = 18933) ∧
       (xWidth inst.N = 4095 →
         (Reference.referenceShorCircuit standardPolicy2 inst ℓ).peakQubitsFor
-          standardPolicy2.negation (orderFindingBaseSet
+          standardLowerer.policy.negation (orderFindingBaseSet
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).x
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).data
             (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).work
@@ -1384,18 +1391,18 @@ theorem referenceCoherent_peak_2048 (inst : ShorOrderFindingInstance) (hN : Is20
 
 /-- **Side by side on ForShor's reference layout** (built for `standardPolicy2`), every odd
 2048-bit instance, the same registers (the hybrid ignores the scratch), the same exponent controls,
-both in ForShor's `LowGate.peakQubitsFor standardPolicy2.negation`: the coherent circuit with the
+both in ForShor's `LowGate.peakQubitsFor standardLowerer.policy.negation`: the coherent circuit with the
 policy hybrid core from its live set (`8494 + 1154` / `8493 + 1154` at `w = 2347`, `8300 + 574` /
 `8299 + 574` at `w = 2153`, for `xW = 4096 / 4095`) and ForShor's own coherent reference from
 `orderFindingBaseSet` (`19319` / `19318`, `18933` / `18932`). -/
 theorem coherent_side_by_side_2048 (inst : ShorOrderFindingInstance) (hN : Is2048Bit inst.N)
     (hodd : inst.N % 2 = 1) {ℓ : ℕ} (hℓ : Level2048 ℓ) :
-    let R := referenceReserves standardPolicy2 inst ℓ
-    let hR := referenceReserves_ready standardPolicy2 inst ℓ
+    let R := referenceReserves standardLowerer inst ℓ
+    let hR := referenceReserves_ready standardLowerer inst ℓ
     let hs := referenceReserves_standard inst hN hℓ
-    let hq : Policy.GateWorkspaceOK standardPolicy2 (IQFT (x inst.N R)) :=
+    let hq : standardLowerer.GateWorkspaceOK (IQFT (x inst.N R)) :=
       (Reference.reference_gateWorkspaceOK standardPolicy2 inst ℓ).2.2.2
-    let hyb := coherentHybrid2048 ℓ hN hR standardPolicy2
+    let hyb := coherentHybrid2048 ℓ hN hR standardLowerer
       (fit2048_standard hN hR _ _ hodd hℓ hs.1 hs.2) inst.a (instCoprime inst) hq
     let ref := Reference.referenceShorCircuit standardPolicy2 inst ℓ
     let refBase := orderFindingBaseSet (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).x
@@ -1405,18 +1412,18 @@ theorem coherent_side_by_side_2048 (inst : ShorOrderFindingInstance) (hN : Is204
       (Reference.allocateReferenceLayout standardPolicy2 inst ℓ).flag
     (ℓ = Reference.m2048 →
       (xWidth inst.N = 4096 →
-        hyb.peakQubitsFor standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8494 + 1154 ∧
-        ref.peakQubitsFor standardPolicy2.negation refBase = 19319) ∧
+        hyb.peakQubitsFor standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8494 + 1154 ∧
+        ref.peakQubitsFor standardLowerer.policy.negation refBase = 19319) ∧
       (xWidth inst.N = 4095 →
-        hyb.peakQubitsFor standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8493 + 1154 ∧
-        ref.peakQubitsFor standardPolicy2.negation refBase = 19318)) ∧
+        hyb.peakQubitsFor standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8493 + 1154 ∧
+        ref.peakQubitsFor standardLowerer.policy.negation refBase = 19318)) ∧
     (ℓ = m53 →
       (xWidth inst.N = 4096 →
-        hyb.peakQubitsFor standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8300 + 574 ∧
-        ref.peakQubitsFor standardPolicy2.negation refBase = 18933) ∧
+        hyb.peakQubitsFor standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8300 + 574 ∧
+        ref.peakQubitsFor standardLowerer.policy.negation refBase = 18933) ∧
       (xWidth inst.N = 4095 →
-        hyb.peakQubitsFor standardPolicy2.negation (coherentLive2048 ℓ hN hR) = 8299 + 574 ∧
-        ref.peakQubitsFor standardPolicy2.negation refBase = 18932)) := by
+        hyb.peakQubitsFor standardLowerer.policy.negation (coherentLive2048 ℓ hN hR) = 8299 + 574 ∧
+        ref.peakQubitsFor standardLowerer.policy.negation refBase = 18932)) := by
   intro R hR hs hq hyb ref refBase
   have h1 := coherentHybrid2048_peak_standard hN hR hodd hℓ hs.1 hs.2 inst.a (instCoprime inst) hq
   have h2 := referenceCoherent_peak_2048 inst hN ℓ

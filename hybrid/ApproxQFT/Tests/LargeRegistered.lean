@@ -62,15 +62,15 @@ private def cfg : ModMulConfig (eta : ℝ) where
     flag_not_scratch := by decide +kernel
     scratch_width := by decide +kernel }
 
-private def template := Template.ofConfig cfg (.baseline P) 0 29 29 "ValidCoreChecks.P.emptyBands"
+private def template := Template.ofConfig cfg (.baseline lowerer) 0 29 29 "ValidCoreChecks.P.emptyBands"
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
-private theorem capacity : Policy.GateWorkspaceOK P (configContext cfg).coreGate := by
+private theorem capacity : lowerer.GateWorkspaceOK (configContext cfg).coreGate := by
   dsimp only [ArithmeticContext.coreGate, CmodMulInPlaceCore, step1, step2, step3, step4, step5,
     cmpLtNW, cmpLtNWDifference, fastConstMulInto, IQFT, Gate.PhaseProdUsing, Gate.CPhaseProdUsing,
     H_reg, regQubits, configContext, cfg, work, block, span, ExtReg.withReserve, List.foldl,
-    Policy.GateWorkspaceOK]
+    PhaseProductLowerer.GateWorkspaceOK]
   all_goals repeat' first | decide +kernel | constructor
 
 private def registration : Registered := ⟨template, capacity, ⟨{

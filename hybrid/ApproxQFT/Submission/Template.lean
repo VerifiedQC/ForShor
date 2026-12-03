@@ -27,10 +27,10 @@ def Template.budgetOK (t : Template) : Bool :=
 structure Admission (t : Template) where
   cfg : ModMulConfig (t.eta : ℝ)
   sameContext : configContext cfg = t.ctx
-  admissible : t.policy.compiler.Admissible
+  admissible : t.policy.compiler.policy.Admissible
   isolated : FullControlIsolated t.ctx
   fits : ∀ s, (t.policy.choice (siteRole s)).Fits t.policy.compiler (siteRegister t.ctx s)
-  capacity : Policy.GateWorkspaceOK t.policy.compiler t.ctx.coreGate
+  capacity : t.policy.compiler.GateWorkspaceOK t.ctx.coreGate
   budget : t.budgetOK = true
 
 theorem Admission.sound {t : Template} (a : Admission t) {ψ}
@@ -50,7 +50,7 @@ theorem Admission.sound {t : Template} (a : Admission t) {ψ}
 /-- A runtime registration carries proofs but its data contain only executable fields. -/
 structure Registered where
   template : Template
-  capacity : Policy.GateWorkspaceOK template.policy.compiler template.ctx.coreGate
+  capacity : template.policy.compiler.GateWorkspaceOK template.ctx.coreGate
   certificate : Nonempty (Admission template)
 
 /-- A submitted site list can claim a separate inverse choice; check every tagged occurrence. -/

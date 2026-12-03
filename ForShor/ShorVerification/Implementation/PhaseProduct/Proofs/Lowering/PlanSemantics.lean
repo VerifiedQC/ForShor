@@ -237,5 +237,35 @@ lemma evalL_lowerGateRec_correct
         _ = qs.eval (Gate.CSignedPhaseProd ctrl phi x z) ψ :=
           eval_compiledCSignedPhaseGate_correct_by (R := P.widthRule) qs T.k T.hk T.pts T.hpts hInterp T.ops hC hRun
             ctrl phi x z layout hlayout hctrl ψ hclean
+  | signedVia phi x z x' z' child ihChild =>
+      intro ψ hready
+      obtain ⟨hchild, hsame⟩ := hready
+      change
+        LowerGateClass.evalL (qs := qs) (lowerGateRec child) ψ
+          = qs.eval (Gate.SignedPhaseProd phi x z) ψ
+      rw [ihChild ψ hchild]
+      clear hchild
+      induction hsame with
+      | zero => rw [qs.eval_zero, qs.eval_zero]
+      | ket b h =>
+          rw [PhaseSemantics.eval_SignedPhaseProd_ket, PhaseSemantics.eval_SignedPhaseProd_ket,
+            h.1, h.2]
+      | add _ _ ih1 ih2 => rw [qs.eval_add, qs.eval_add, ih1, ih2]
+      | smul a _ ih => rw [qs.eval_smul, qs.eval_smul, ih]
+  | cSignedVia ctrl phi x z x' z' child ihChild =>
+      intro ψ hready
+      obtain ⟨hchild, hsame⟩ := hready
+      change
+        LowerGateClass.evalL (qs := qs) (lowerGateRec child) ψ
+          = qs.eval (Gate.CSignedPhaseProd ctrl phi x z) ψ
+      rw [ihChild ψ hchild]
+      clear hchild
+      induction hsame with
+      | zero => rw [qs.eval_zero, qs.eval_zero]
+      | ket b h =>
+          rw [PhaseSemantics.eval_CSignedPhaseProd_ket, PhaseSemantics.eval_CSignedPhaseProd_ket,
+            h.1, h.2]
+      | add _ _ ih1 ih2 => rw [qs.eval_add, qs.eval_add, ih1, ih2]
+      | smul a _ ih => rw [qs.eval_smul, qs.eval_smul, ih]
 
 end Shor

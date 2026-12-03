@@ -12,7 +12,7 @@ counterpart is `referenceFlag + 1`. Here:
 
 * `allocation regs singles`: the qubits a layout allocates (every owned qubit, active and reserve, of
   the listed registers, and the listed single qubits); the static total is its `card`.
-* `referenceAllocation P inst m` (coherent readout: the whole exponent register with its reserve) and
+* `referenceAllocation L inst m` (coherent readout: the whole exponent register with its reserve) and
   `referenceMeasuredAllocation` (measured readout: the exponent register replaced by the single
   recycled control, qubit `0` = `x.active[0]`). `card_referenceAllocation`: the card is
   `referenceFlag + 1 = xW + Rx + yW + Ry + workW + Rwork + scratchW + Rscratch + 1`, the Python
@@ -20,8 +20,8 @@ counterpart is `referenceFlag + 1`. Here:
 * The scratch-free layout family `sfX | sfData | sfWork | flag` (no scratch register at all),
   with reserve sizes `SFReserves` and the hybrid's `ScratchFreeConfig` on it (`sfConfig`), for
   every modulus, multiplier, level and control in the exponent region.
-* `exists_pools_fit_iff`: pools with `Pools ∧ SitesFit P` exist iff
-  `poolNeed P (coreWidths N ℓ) + (1, 1) ≤ (Rdata, Rwork)` (the `+1`s are the carry bit and the
+* `exists_pools_fit_iff`: pools with `Pools ∧ SitesFit L` exist iff
+  `poolNeed L (coreWidths N ℓ) + (1, 1) ≤ (Rdata, Rwork)` (the `+1`s are the carry bit and the
   Step-4 helper, `data.reserve[0]` / `work.reserve[0]`; `poolNeed` already holds the sign bit).
   `leafCapacity_iff`: `LeafCapacity ↔ 3 ≤ Rdata ∧ 2 ≤ Rwork`. `premises_iff`: all of them iff
   `Rdata ≥ max 3 (nx + 1)`, `Rwork ≥ max 2 (nz + 1)`. `approx_premises_iff`: the same with the
@@ -30,7 +30,7 @@ counterpart is `referenceFlag + 1`. Here:
   `static_minimal`: at the least reserves every premise holds and the total is
   `hybridStaticTotal`; every layout of the family on which the premises hold allocates at least that.
 * The exponent register's reserve on the coherent readout is ForShor's QFT requirement
-  (`xReserve_iff`: `Policy.QFTReserveOK P (sfX xw R) ↔ qres_P(xw) ≤ Rx`); on the measured readout
+  (`xReserve_iff`: `L.QFTReserveOK (sfX xw R) ↔ qres_P(xw) ≤ Rx`); on the measured readout
   the exponent region is the single control with no reserve.
 -/
 
@@ -107,28 +107,28 @@ theorem card_familyAllocation (N ℓ : ℕ) (R : ReserveSizes) :
     (familyAllocation N ℓ R).card = flag N ℓ R + 1 :=
   card_eq_of_mem_iff fun _ => mem_familyAllocation
 
-/-- **ForShor's static allocation** of the reference layout `allocateReferenceLayout P inst m`
+/-- **ForShor's static allocation** of the reference layout `allocateReferenceLayout L inst m`
 (the coherent readout): the exponent, data, work and scratch registers with their reserves, and
 the flag. -/
-def referenceAllocation (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance) (m : ℕ) :
+def referenceAllocation (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance) (m : ℕ) :
     Finset ℕ :=
-  let L := Reference.allocateReferenceLayout P inst m
-  allocation [L.x, L.data, L.work, L.scratch] [L.flag]
+  let Lay := PhaseProductLowerer.Reference.allocateReferenceLayout L inst m
+  allocation [Lay.x, Lay.data, Lay.work, Lay.scratch] [Lay.flag]
 
-theorem referenceAllocation_eq (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance)
-    (m : ℕ) : referenceAllocation P inst m = familyAllocation inst.N m (referenceReserves P inst m) :=
+theorem referenceAllocation_eq (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance)
+    (m : ℕ) : referenceAllocation L inst m = familyAllocation inst.N m (referenceReserves L inst m) :=
   rfl
 
 /-- **ForShor's static total** (the board's `qubits_layout` shape): `referenceFlag + 1`, i.e. the
 four active widths, the four reserve sizes, and the flag. -/
-theorem card_referenceAllocation (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance)
+theorem card_referenceAllocation (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance)
     (m : ℕ) :
-    (referenceAllocation P inst m).card = Reference.referenceFlag P inst m + 1 ∧
-      (referenceAllocation P inst m).card =
-        Reference.referenceXWidth inst + Reference.referenceXReserveSize P inst m +
-          Reference.referenceDataWidth inst + Reference.referenceDataReserveSize P inst m +
-          Reference.referenceWorkWidth inst m + Reference.referenceWorkReserveSize P inst m +
-          Reference.referenceScratchWidth inst m + Reference.referenceScratchReserveSize P inst m + 1 := by
+    (referenceAllocation L inst m).card = PhaseProductLowerer.Reference.referenceFlag L inst m + 1 ∧
+      (referenceAllocation L inst m).card =
+        Reference.referenceXWidth inst + PhaseProductLowerer.Reference.referenceXReserveSize L inst m +
+          Reference.referenceDataWidth inst + PhaseProductLowerer.Reference.referenceDataReserveSize L inst m +
+          Reference.referenceWorkWidth inst m + PhaseProductLowerer.Reference.referenceWorkReserveSize L inst m +
+          Reference.referenceScratchWidth inst m + PhaseProductLowerer.Reference.referenceScratchReserveSize L inst m + 1 := by
   rw [referenceAllocation_eq, card_familyAllocation]
   exact ⟨rfl, flag_succ_eq _ _ _⟩
 
@@ -218,9 +218,9 @@ theorem card_familyCoreMeasuredAllocation {N : ℕ} (hN : 1 < N) (ℓ : ℕ) (R 
   omega
 
 /-- ForShor's reference layout under the measured readout. -/
-def referenceMeasuredAllocation (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance)
+def referenceMeasuredAllocation (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance)
     (m : ℕ) : Finset ℕ :=
-  familyMeasuredAllocation inst.N m (referenceReserves P inst m)
+  familyMeasuredAllocation inst.N m (referenceReserves L inst m)
 
 /-! ## The scratch-free layout family -/
 
@@ -360,8 +360,8 @@ def approxWidths (N ℓ t1 t2 t5 : ℕ) : List (ℕ × ℕ) :=
 
 /-! ## `poolNeed` over concatenated width lists -/
 
-theorem widthFit_append {P : ShorLoweringPolicy} {S T : List (ℕ × ℕ)} {nx nz : ℕ} :
-    WidthFit P (S ++ T) nx nz ↔ WidthFit P S nx nz ∧ WidthFit P T nx nz := by
+theorem widthFit_append {L : PhaseProductLowerer} {S T : List (ℕ × ℕ)} {nx nz : ℕ} :
+    WidthFit L (S ++ T) nx nz ↔ WidthFit L S nx nz ∧ WidthFit L T nx nz := by
   unfold WidthFit
   rw [List.forall_mem_append]
 
@@ -374,9 +374,9 @@ theorem poolNeedOf_append (res : ℕ → ℕ → ℕ × ℕ) (S T : List (ℕ ×
     rw [List.cons_append, poolNeedOf_cons, poolNeedOf_cons, ih]
     simp only [max_assoc]
 
-theorem poolNeed_append (P : ShorLoweringPolicy) (S T : List (ℕ × ℕ)) :
-    poolNeed P (S ++ T) =
-      (max (poolNeed P S).1 (poolNeed P T).1, max (poolNeed P S).2 (poolNeed P T).2) :=
+theorem poolNeed_append (L : PhaseProductLowerer) (S T : List (ℕ × ℕ)) :
+    poolNeed L (S ++ T) =
+      (max (poolNeed L S).1 (poolNeed L T).1, max (poolNeed L S).2 (poolNeed L T).2) :=
   poolNeedOf_append _ S T
 
 /-! ## The premises on the scratch-free family, and the least reserves -/
@@ -458,14 +458,14 @@ private theorem ghost_facts :
   · change (sfWork N ℓ xw R).capacity = _
     rw [sfWork, block_capacity]
 
-/-- **Least reserves for a policy's pools (scratch-free)**: pools with `Pools ∧ SitesFit P` exist
+/-- **Least reserves for a policy's pools (scratch-free)**: pools with `Pools ∧ SitesFit L` exist
 iff the data reserve holds the carry bit plus `poolNeed.1` and the work reserve holds the Step-4
 helper plus `poolNeed.2`. -/
-theorem exists_pools_fit_iff (P : ShorLoweringPolicy) :
+theorem exists_pools_fit_iff (L : PhaseProductLowerer) :
     (∃ pl, (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).Pools pl ∧
-        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit P pl) ↔
-      (poolNeed P (coreWidths N ℓ)).1 + 1 ≤ R.data ∧
-        (poolNeed P (coreWidths N ℓ)).2 + 1 ≤ R.work := by
+        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit L pl) ↔
+      (poolNeed L (coreWidths N ℓ)).1 + 1 ≤ R.data ∧
+        (poolNeed L (coreWidths N ℓ)).2 + 1 ≤ R.work := by
   set sf := sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl
   set g := sf.ghostAbove ∅
   obtain ⟨hwp, hv, hS, -, -, hdc, hwc⟩ := ghost_facts (hN := hN) (hd := hd) (hw := hw) (c := c)
@@ -480,18 +480,18 @@ theorem exists_pools_fit_iff (P : ShorLoweringPolicy) :
     omega
   · rintro ⟨hx, hz⟩
     obtain ⟨h1, h2⟩ := canonicalPools_coreSitesFit (sf.ghostCtx g) (sf.ghostAbove_iso ∅) hwp hv
-      (P := P) (by rw [hdc]; exact hx) (by rw [hwc]; exact hz)
+      (L := L) (by rw [hdc]; exact hx) (by rw [hwc]; exact hz)
       (by rw [hS, widthFit_iff_poolNeed]; exact ⟨le_rfl, le_rfl⟩)
     exact ⟨_, (sf.pools_iff g).mpr h1, (sf.sitesFit_iff g).mpr h2⟩
 
 /-- **The same with the approximate core's retained terms** (cutoffs `t1`, `t2`, `t5`): the exact
 core's sites still apply, so the need is over both width lists. -/
-theorem exists_pools_approxFit_iff (P : ShorLoweringPolicy) (t1 t2 t5 : ℕ) :
+theorem exists_pools_approxFit_iff (L : PhaseProductLowerer) (t1 t2 t5 : ℕ) :
     (∃ pl, (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).Pools pl ∧
-        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit P pl ∧
-        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).ApproxFit P pl t1 t2 t5) ↔
-      (poolNeed P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).1 + 1 ≤ R.data ∧
-        (poolNeed P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).2 + 1 ≤ R.work := by
+        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit L pl ∧
+        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).ApproxFit L pl t1 t2 t5) ↔
+      (poolNeed L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).1 + 1 ≤ R.data ∧
+        (poolNeed L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).2 + 1 ≤ R.work := by
   set sf := sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl
   set g := sf.ghostAbove ∅
   obtain ⟨hwp, hv, hS, hdw, hww, hdc, hwc⟩ := ghost_facts (hN := hN) (hd := hd) (hw := hw)
@@ -501,8 +501,8 @@ theorem exists_pools_approxFit_iff (P : ShorLoweringPolicy) (t1 t2 t5 : ℕ) :
     rw [hdw, hww]
     rfl
   have key : ∀ pl, CorePools (sf.ghostCtx g) pl →
-      (sf.SitesFit P pl ∧ sf.ApproxFit P pl t1 t2 t5 ↔
-        WidthFit P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5) (regSize pl.X) (regSize pl.Z)) := by
+      (sf.SitesFit L pl ∧ sf.ApproxFit L pl t1 t2 t5 ↔
+        WidthFit L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5) (regSize pl.X) (regSize pl.Z)) := by
     intro pl hpl
     rw [sf.sitesFit_iff g, sf.approxFit_iff g, coreSitesFit_iff_widthFit hpl hwp hv,
       approxSitesFit_iff_widthFit hpl, hS, hA, widthFit_append]
@@ -516,8 +516,8 @@ theorem exists_pools_approxFit_iff (P : ShorLoweringPolicy) (t1 t2 t5 : ℕ) :
     omega
   · rintro ⟨hx, hz⟩
     have hpl := canonicalPools_corePools (sf.ghostCtx g) (sf.ghostAbove_iso ∅) hwp
-      (poolNeed P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).1
-      (poolNeed P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).2
+      (poolNeed L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).1
+      (poolNeed L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).2
     have h := (key _ hpl).mpr (by
       rw [widthFit_iff_poolNeed, regSize_canonicalPools_X _ (by rw [hdc]; exact hx),
         regSize_canonicalPools_Z _ (by rw [hwc]; exact hz)]
@@ -526,25 +526,25 @@ theorem exists_pools_approxFit_iff (P : ShorLoweringPolicy) (t1 t2 t5 : ℕ) :
 
 /-- **Every reserve premise of the scratch-free core theorems** (`core_eval`, `core_peak`,
 `core_reduced`: `Pools`, `SitesFit`, `LeafCapacity`) holds iff `Rdata ≥ max 3 (nx + 1)` and
-`Rwork ≥ max 2 (nz + 1)`, `(nx, nz) = poolNeed P (coreWidths N ℓ)`. -/
-theorem premises_iff (P : ShorLoweringPolicy) :
+`Rwork ≥ max 2 (nz + 1)`, `(nx, nz) = poolNeed L (coreWidths N ℓ)`. -/
+theorem premises_iff (L : PhaseProductLowerer) :
     ((∃ pl, (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).Pools pl ∧
-        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit P pl) ∧
+        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit L pl) ∧
       (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).LeafCapacity) ↔
-      max 3 ((poolNeed P (coreWidths N ℓ)).1 + 1) ≤ R.data ∧
-        max 2 ((poolNeed P (coreWidths N ℓ)).2 + 1) ≤ R.work := by
+      max 3 ((poolNeed L (coreWidths N ℓ)).1 + 1) ≤ R.data ∧
+        max 2 ((poolNeed L (coreWidths N ℓ)).2 + 1) ≤ R.work := by
   rw [exists_pools_fit_iff, leafCapacity_iff, max_le_iff, max_le_iff]
   tauto
 
 /-- **The approximate core's reserve premises** (`approxCore_error`: `Pools`, `SitesFit`,
 `ApproxFit`, `LeafCapacity`). -/
-theorem approx_premises_iff (P : ShorLoweringPolicy) (t1 t2 t5 : ℕ) :
+theorem approx_premises_iff (L : PhaseProductLowerer) (t1 t2 t5 : ℕ) :
     ((∃ pl, (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).Pools pl ∧
-        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit P pl ∧
-        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).ApproxFit P pl t1 t2 t5) ∧
+        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).SitesFit L pl ∧
+        (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).ApproxFit L pl t1 t2 t5) ∧
       (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl).LeafCapacity) ↔
-      max 3 ((poolNeed P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).1 + 1) ≤ R.data ∧
-        max 2 ((poolNeed P (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).2 + 1) ≤ R.work := by
+      max 3 ((poolNeed L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).1 + 1) ≤ R.data ∧
+        max 2 ((poolNeed L (coreWidths N ℓ ++ approxWidths N ℓ t1 t2 t5)).2 + 1) ≤ R.work := by
   rw [exists_pools_approxFit_iff, leafCapacity_iff, max_le_iff, max_le_iff]
   tauto
 
@@ -552,11 +552,11 @@ end Premises
 
 /-! ## The exponent register's reserve (coherent readout) -/
 
-/-- On the coherent readout the exponent register carries ForShor's QFT, lowered under `P`:
+/-- On the coherent readout the exponent register carries ForShor's QFT, lowered under `L`:
 ForShor's reserve requirement on it is `qres_P(xw)`. -/
-theorem xReserve_iff (P : ShorLoweringPolicy) (xw : ℕ) (R : SFReserves) :
-    Policy.QFTReserveOK P (sfX xw R) ↔
-      qftReserveNeedOf (Policy.qftWorkspaceNeed P) xw ≤ R.x := by
+theorem xReserve_iff (L : PhaseProductLowerer) (xw : ℕ) (R : SFReserves) :
+    L.QFTReserveOK (sfX xw R) ↔
+      qftReserveNeedOf (L.qftWorkspaceNeed) xw ≤ R.x := by
   constructor
   · intro h
     have := h.reserve_large_enough
@@ -568,71 +568,71 @@ theorem xReserve_iff (P : ShorLoweringPolicy) (xw : ℕ) (R : SFReserves) :
 /-! ## The least static layout -/
 
 /-- The least reserves: data `max 3 (nx + 1)`, work `max 2 (nz + 1)`, exponent region `rx`. -/
-def minReserves (P : ShorLoweringPolicy) (N ℓ rx : ℕ) : SFReserves :=
-  ⟨rx, max 3 ((poolNeed P (coreWidths N ℓ)).1 + 1), max 2 ((poolNeed P (coreWidths N ℓ)).2 + 1)⟩
+def minReserves (L : PhaseProductLowerer) (N ℓ rx : ℕ) : SFReserves :=
+  ⟨rx, max 3 ((poolNeed L (coreWidths N ℓ)).1 + 1), max 2 ((poolNeed L (coreWidths N ℓ)).2 + 1)⟩
 
-/-- **The hybrid's least static total**, as a function of `poolNeed P`. -/
-def hybridStaticTotal (P : ShorLoweringPolicy) (N ℓ xw rx : ℕ) : ℕ :=
-  xw + rx + dataWidth N + max 3 ((poolNeed P (coreWidths N ℓ)).1 + 1) + workWidth N ℓ +
-    max 2 ((poolNeed P (coreWidths N ℓ)).2 + 1) + 1
+/-- **The hybrid's least static total**, as a function of `poolNeed L`. -/
+def hybridStaticTotal (L : PhaseProductLowerer) (N ℓ xw rx : ℕ) : ℕ :=
+  xw + rx + dataWidth N + max 3 ((poolNeed L (coreWidths N ℓ)).1 + 1) + workWidth N ℓ +
+    max 2 ((poolNeed L (coreWidths N ℓ)).2 + 1) + 1
 
-theorem minReserves_data (P : ShorLoweringPolicy) (N ℓ rx : ℕ) : 2 ≤ (minReserves P N ℓ rx).data :=
+theorem minReserves_data (L : PhaseProductLowerer) (N ℓ rx : ℕ) : 2 ≤ (minReserves L N ℓ rx).data :=
   le_trans (by decide) (le_max_left _ _)
 
-theorem minReserves_work (P : ShorLoweringPolicy) (N ℓ rx : ℕ) : 1 ≤ (minReserves P N ℓ rx).work :=
+theorem minReserves_work (L : PhaseProductLowerer) (N ℓ rx : ℕ) : 1 ≤ (minReserves L N ℓ rx).work :=
   le_trans (by decide) (le_max_left _ _)
 
 /-- **Minimality of the static layout.** At the least reserves every reserve premise holds and
 the scratch-free allocation has `hybridStaticTotal` qubits; on any reserves of the family where the
 premises hold, the allocation is at least that. -/
-theorem static_minimal (P : ShorLoweringPolicy) {N : ℕ} (hN : 1 < N) (ℓ xw rx : ℕ) {c : ℕ}
+theorem static_minimal (L : PhaseProductLowerer) {N : ℕ} (hN : 1 < N) (ℓ xw rx : ℕ) {c : ℕ}
     (hc : Nat.Coprime c N) {ctrl : ℕ} (hctrl : ctrl < xw + rx) :
-    ((∃ pl, (sfConfig N ℓ xw (minReserves P N ℓ rx) hN (minReserves_data P N ℓ rx)
-          (minReserves_work P N ℓ rx) c hc ctrl hctrl).Pools pl ∧
-        (sfConfig N ℓ xw (minReserves P N ℓ rx) hN (minReserves_data P N ℓ rx)
-          (minReserves_work P N ℓ rx) c hc ctrl hctrl).SitesFit P pl) ∧
-      (sfConfig N ℓ xw (minReserves P N ℓ rx) hN (minReserves_data P N ℓ rx)
-        (minReserves_work P N ℓ rx) c hc ctrl hctrl).LeafCapacity) ∧
-    (sfAllocation N ℓ xw (minReserves P N ℓ rx)).card = hybridStaticTotal P N ℓ xw rx ∧
+    ((∃ pl, (sfConfig N ℓ xw (minReserves L N ℓ rx) hN (minReserves_data L N ℓ rx)
+          (minReserves_work L N ℓ rx) c hc ctrl hctrl).Pools pl ∧
+        (sfConfig N ℓ xw (minReserves L N ℓ rx) hN (minReserves_data L N ℓ rx)
+          (minReserves_work L N ℓ rx) c hc ctrl hctrl).SitesFit L pl) ∧
+      (sfConfig N ℓ xw (minReserves L N ℓ rx) hN (minReserves_data L N ℓ rx)
+        (minReserves_work L N ℓ rx) c hc ctrl hctrl).LeafCapacity) ∧
+    (sfAllocation N ℓ xw (minReserves L N ℓ rx)).card = hybridStaticTotal L N ℓ xw rx ∧
     ∀ (R : SFReserves) (hd : 2 ≤ R.data) (hw : 1 ≤ R.work) (hctrl' : ctrl < xw + R.x),
       R.x = rx →
       ((∃ pl, (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl').Pools pl ∧
-          (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl').SitesFit P pl) ∧
+          (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl').SitesFit L pl) ∧
         (sfConfig N ℓ xw R hN hd hw c hc ctrl hctrl').LeafCapacity) →
-      hybridStaticTotal P N ℓ xw rx ≤ (sfAllocation N ℓ xw R).card := by
-  refine ⟨(premises_iff P).mpr ⟨le_rfl, le_rfl⟩, ?_, ?_⟩
+      hybridStaticTotal L N ℓ xw rx ≤ (sfAllocation N ℓ xw R).card := by
+  refine ⟨(premises_iff L).mpr ⟨le_rfl, le_rfl⟩, ?_, ?_⟩
   · rw [card_sfAllocation]
     rfl
   · intro R hd hw hctrl' hx h
-    have h' := (premises_iff P).mp h
+    have h' := (premises_iff L).mp h
     rw [card_sfAllocation, hybridStaticTotal, hx]
     omega
 
 /-- The measured readout's exponent region: the single recycled control, qubit `0`, no reserve. -/
-def measuredReserves (P : ShorLoweringPolicy) (N ℓ : ℕ) : SFReserves := minReserves P N ℓ 0
+def measuredReserves (L : PhaseProductLowerer) (N ℓ : ℕ) : SFReserves := minReserves L N ℓ 0
 
-/-- The coherent readout's exponent region: `xWidth N` qubits with ForShor's QFT reserve under `P`. -/
-def coherentXReserve (P : ShorLoweringPolicy) (N : ℕ) : ℕ :=
-  qftReserveNeedOf (Policy.qftWorkspaceNeed P) (xWidth N)
+/-- The coherent readout's exponent region: `xWidth N` qubits with ForShor's QFT reserve under `L`. -/
+def coherentXReserve (L : PhaseProductLowerer) (N : ℕ) : ℕ :=
+  qftReserveNeedOf (L.qftWorkspaceNeed) (xWidth N)
 
 /-- **Measured readout**: the hybrid's least static total is `1 + d + max 3 (nx+1) + w +
 max 2 (nz+1) + 1`. -/
-theorem measuredTotal_eq (P : ShorLoweringPolicy) (N ℓ : ℕ) :
-    (sfAllocation N ℓ 1 (measuredReserves P N ℓ)).card = hybridStaticTotal P N ℓ 1 0 := by
+theorem measuredTotal_eq (L : PhaseProductLowerer) (N ℓ : ℕ) :
+    (sfAllocation N ℓ 1 (measuredReserves L N ℓ)).card = hybridStaticTotal L N ℓ 1 0 := by
   rw [card_sfAllocation]
   rfl
 
 /-- **Coherent readout**: the same with the exponent register and its ForShor QFT reserve. -/
-theorem coherentTotal_eq (P : ShorLoweringPolicy) (N ℓ : ℕ) :
-    (sfAllocation N ℓ (xWidth N) (minReserves P N ℓ (coherentXReserve P N))).card =
-      hybridStaticTotal P N ℓ (xWidth N) (coherentXReserve P N) := by
+theorem coherentTotal_eq (L : PhaseProductLowerer) (N ℓ : ℕ) :
+    (sfAllocation N ℓ (xWidth N) (minReserves L N ℓ (coherentXReserve L N))).card =
+      hybridStaticTotal L N ℓ (xWidth N) (coherentXReserve L N) := by
   rw [card_sfAllocation]
   rfl
 
 /-- The coherent exponent register of the least layout meets ForShor's QFT reserve requirement. -/
-theorem coherent_xReserveOK (P : ShorLoweringPolicy) (N ℓ : ℕ) :
-    Policy.QFTReserveOK P (sfX (xWidth N) (minReserves P N ℓ (coherentXReserve P N))) :=
-  (xReserve_iff P _ _).mpr le_rfl
+theorem coherent_xReserveOK (L : PhaseProductLowerer) (N ℓ : ℕ) :
+    L.QFTReserveOK (sfX (xWidth N) (minReserves L N ℓ (coherentXReserve L N))) :=
+  (xReserve_iff L _ _).mpr le_rfl
 
 /-- Every coherent control `x_i` lies in the exponent region. -/
 theorem coherentControl_lt (xw : ℕ) (R : SFReserves) (i : Fin (regSize (sfX xw R).active)) :

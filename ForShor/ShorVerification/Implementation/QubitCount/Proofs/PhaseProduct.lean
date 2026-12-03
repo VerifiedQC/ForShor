@@ -406,6 +406,8 @@ theorem plan_walk {P : ShorLoweringPolicy} (hP : P.Admissible) {n : ℕ} {U : Ga
       refine ⟨a'.trans a, ?_, w'⟩
       rw [p', compiledCSignedPhaseGateBy, compileOpsToCSignedGateBy, pk, hasLeaf_of_admissible (hP.of_choose hT), ite_eq_left rfl,
         ppEx, peakReserve_of_step hn (hn ▸ hT) (hn ▸ hrec), Nat.add_assoc]
+  | signedVia phi x z x' z' child ih => exact False.elim hv
+  | cSignedVia ctrl phi x z x' z' child ih => exact False.elim hv
 
 /-! ## The phase-product facts -/
 

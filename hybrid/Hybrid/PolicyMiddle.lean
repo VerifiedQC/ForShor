@@ -1,4 +1,5 @@
 import Hybrid.PolicyPools
+import Hybrid.LowererFacts
 import Hybrid.ScaledFourier
 import ForShor.ShorVerification.Implementation.QFT.Proofs.Lowering.Readiness
 import ForShor.ShorVerification.Implementation.PhaseProduct.Proofs.Lowering.PlanReadiness.PlanValid
@@ -6,10 +7,10 @@ import ForShor.ShorVerification.Implementation.PhaseProduct.Proofs.Lowering.Plan
 /-!
 # A policy middle on two fixed clean pools
 
-`policyMiddle P pl` lowers every bilinear middle call `x × z` to ForShor's
+`policyMiddle L pl` lowers every bilinear middle call `x × z` to ForShor's
 `Gate.PhaseProdUsing θ x z ws` with `ws.xReserve := pl.X`, `ws.zReserve := pl.Z`,
-through the submission policy's own plan `Policy.phaseProdUsingPlan P θ ws`, whenever
-`PoolFit P pl x z` holds, and to `.id` otherwise.
+through the submission policy's own plan `L.phaseProdUsingPlan θ ws`, whenever
+`PoolFit L pl x z` holds, and to `.id` otherwise.
 
 Angle convention. Both sides use pi units: `θ : Angle = ℚ` is the coefficient of `π`.
 ForShor's macro contributes `exp(i · Angle.toReal θ · x · z) = exp(i π θ x z)`
@@ -33,26 +34,26 @@ attribute [local instance] decDisjoint
 /-- The policy may place `x × z` on the fixed pools: operands pairwise disjoint from each
 other and from both pools, and the pools large enough for `P` at the grown widths
 `(|x|+1, |z|+1)`. The first pool qubit of each side is the sign-extension bit, the rest
-must hold `Policy.reserveNeed P (|x|+1) (|z|+1)`. -/
-def PoolFit (P : ShorLoweringPolicy) (pl : PolicyPools) (x z : Reg) : Prop :=
+must hold `L.need (|x|+1) (|z|+1)`. -/
+def PoolFit (L : PhaseProductLowerer) (pl : PolicyPools) (x z : Reg) : Prop :=
   Shor.Disjoint x z ∧ Shor.Disjoint x pl.X ∧ Shor.Disjoint x pl.Z ∧
     Shor.Disjoint z pl.X ∧ Shor.Disjoint z pl.Z ∧
-    1 + (Policy.reserveNeed P (regSize x + 1) (regSize z + 1)).1 ≤ regSize pl.X ∧
-    1 + (Policy.reserveNeed P (regSize x + 1) (regSize z + 1)).2 ≤ regSize pl.Z
+    1 + (L.need (regSize x + 1) (regSize z + 1)).1 ≤ regSize pl.X ∧
+    1 + (L.need (regSize x + 1) (regSize z + 1)).2 ≤ regSize pl.Z
 
-instance PoolFit.decidable (P : ShorLoweringPolicy) (pl : PolicyPools) (x z : Reg) :
-    Decidable (PoolFit P pl x z) := by
+instance PoolFit.decidable (L : PhaseProductLowerer) (pl : PolicyPools) (x z : Reg) :
+    Decidable (PoolFit L pl x z) := by
   unfold PoolFit
   infer_instance
 
 namespace PoolFit
 
-variable {P : ShorLoweringPolicy} {pl : PolicyPools} {x z : Reg}
+variable {L : PhaseProductLowerer} {pl : PolicyPools} {x z : Reg}
 
-theorem apart (h : PoolFit P pl x z) : Shor.Disjoint x z := h.1
+theorem apart (h : PoolFit L pl x z) : Shor.Disjoint x z := h.1
 
 /-- The unsigned phase-product workspace on the fixed pools. -/
-def workspace (h : PoolFit P pl x z) : Gate.PhaseProdWorkspace x z where
+def workspace (h : PoolFit L pl x z) : Gate.PhaseProdWorkspace x z where
   xReserve := pl.X
   zReserve := pl.Z
   x_can_grow := by have := h.2.2.2.2.2.1; omega
@@ -64,29 +65,29 @@ def workspace (h : PoolFit P pl x z) : Gate.PhaseProdWorkspace x z where
   zReserve_not_x := List.Disjoint.symm h.2.2.1
   reserve_disjoint := pl.disjoint
 
-@[simp] theorem workspace_xReserve (h : PoolFit P pl x z) : h.workspace.xReserve = pl.X := rfl
-@[simp] theorem workspace_zReserve (h : PoolFit P pl x z) : h.workspace.zReserve = pl.Z := rfl
+@[simp] theorem workspace_xReserve (h : PoolFit L pl x z) : h.workspace.xReserve = pl.X := rfl
+@[simp] theorem workspace_zReserve (h : PoolFit L pl x z) : h.workspace.zReserve = pl.Z := rfl
 
 /-- `PoolFit` is exactly ForShor's static condition for the policy lowering of the macro. -/
-theorem workspaceOK (h : PoolFit P pl x z) :
-    Policy.WorkspaceOK P (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1) := by
+theorem workspaceOK (h : PoolFit L pl x z) :
+    L.WorkspaceOK (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1) := by
   let ws := h.workspace
-  change Policy.WorkspaceOK P (ws.xExt.grow 1) (ws.zExt.grow 1)
+  change L.WorkspaceOK (ws.xExt.grow 1) (ws.zExt.grow 1)
   refine ⟨ws.ownedDisjoint_grow, ?_, ?_⟩
   all_goals
     simp only [ExtReg.width_grow _ _ ws.xExt_canGrow, ExtReg.width_grow _ _ ws.zExt_canGrow,
       ExtReg.capacity_grow _ _ ws.xExt_canGrow, ExtReg.capacity_grow _ _ ws.zExt_canGrow]
-  · change (Policy.reserveNeed P (regSize x + 1) (regSize z + 1)).1 ≤ regSize pl.X - 1
+  · change (L.need (regSize x + 1) (regSize z + 1)).1 ≤ regSize pl.X - 1
     have := h.2.2.2.2.2.1; omega
-  · change (Policy.reserveNeed P (regSize x + 1) (regSize z + 1)).2 ≤ regSize pl.Z - 1
+  · change (L.need (regSize x + 1) (regSize z + 1)).2 ≤ regSize pl.Z - 1
     have := h.2.2.2.2.2.2; omega
 
 /-- The controlled form of `workspaceOK` (roots R1/R5), for a control outside both operands
 and both pools. -/
-theorem cworkspaceOK (h : PoolFit P pl x z) {ctrl : ℕ}
+theorem cworkspaceOK (h : PoolFit L pl x z) {ctrl : ℕ}
     (hx : ctrl ∉ x.qubits ++ pl.X.qubits) (hz : ctrl ∉ z.qubits ++ pl.Z.qubits) :
-    Policy.CWorkspaceOK P ctrl (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1) where
-  toWorkspaceOK := h.workspaceOK
+    L.CWorkspaceOK ctrl (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1) where
+  toWorkspaceOKOf := h.workspaceOK
   control_disjoint := by
     refine ⟨?_, ?_⟩
     · rw [Gate.ExtReg.ownedQubits_grow]; exact hx
@@ -97,21 +98,21 @@ end PoolFit
 /-! ## The middle -/
 
 /-- The policy's own lowering of the unsigned macro on the fixed pools. -/
-def policyProduct (P : ShorLoweringPolicy) (pl : PolicyPools) {x z : Reg}
-    (h : PoolFit P pl x z) (θ : Angle) : LowGate :=
-  lowerGateRec (Policy.phaseProdUsingPlan P θ h.workspace)
+def policyProduct (L : PhaseProductLowerer) (pl : PolicyPools) {x z : Reg}
+    (h : PoolFit L pl x z) (θ : Angle) : LowGate :=
+  lowerGateRec (L.phaseProdUsingPlan θ h.workspace)
 
 /-- Policy middle with fixed pools; `.id` when the pair does not fit (never taken at a
 site where `PoolFit` is proved, see `policyMiddle_of_fit`). -/
-def policyMiddle (P : ShorLoweringPolicy) (pl : PolicyPools) : Middle := fun x z θ =>
-  if h : PoolFit P pl x z then policyProduct P pl h θ else .id
+def policyMiddle (L : PhaseProductLowerer) (pl : PolicyPools) : Middle := fun x z θ =>
+  if h : PoolFit L pl x z then policyProduct L pl h θ else .id
 
-theorem policyMiddle_of_fit (P : ShorLoweringPolicy) (pl : PolicyPools) {x z : Reg}
-    (h : PoolFit P pl x z) (θ : Angle) : policyMiddle P pl x z θ = policyProduct P pl h θ := by
+theorem policyMiddle_of_fit (L : PhaseProductLowerer) (pl : PolicyPools) {x z : Reg}
+    (h : PoolFit L pl x z) (θ : Angle) : policyMiddle L pl x z θ = policyProduct L pl h θ := by
   simp only [policyMiddle, h, dite_true]
 
-theorem policyMiddle_of_not_fit (P : ShorLoweringPolicy) (pl : PolicyPools) {x z : Reg}
-    (h : ¬ PoolFit P pl x z) (θ : Angle) : policyMiddle P pl x z θ = .id := by
+theorem policyMiddle_of_not_fit (L : PhaseProductLowerer) (pl : PolicyPools) {x z : Reg}
+    (h : ¬ PoolFit L pl x z) (θ : Angle) : policyMiddle L pl x z θ = .id := by
   simp only [policyMiddle, h, dite_false]
 
 /-- `MiddleExact` restricted to the operand pairs admitted by `fit`. -/
@@ -143,47 +144,47 @@ private theorem pools_fresh (pl : PolicyPools) {b : Model.ModelBasis} (hb : pl.c
     (read_zero_iff pl.Z.qubits b).mpr fun q hq => hb q (List.mem_append_right _ hq)⟩
 
 /-- On a basis state with both pools zero, the lowered product is ForShor's macro. -/
-theorem policyProduct_ket (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
-    {x z : Reg} (h : PoolFit P pl x z) (θ : Angle) (b : Model.ModelBasis) (hb : pl.code b) :
-    LowerGateClass.evalL (qs := Model.qs) (policyProduct P pl h θ) (Model.qs.ket b) =
+theorem policyProduct_ket (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools)
+    {x z : Reg} (h : PoolFit L pl x z) (θ : Angle) (b : Model.ModelBasis) (hb : pl.code b) :
+    LowerGateClass.evalL (qs := Model.qs) (policyProduct L pl h θ) (Model.qs.ket b) =
       Model.qs.eval (Gate.PhaseProdUsing θ x z h.workspace) (Model.qs.ket b) := by
   obtain ⟨hx, hz⟩ := pools_fresh pl hb
-  have hready := (Policy.phaseProdUsingPlan_ready_and_clean Model.qs P hP θ h.workspace
+  have hready := (PhaseProductLowerer.phaseProdUsingPlan_ready_and_clean Model.qs L hP θ h.workspace
     (xWork := pl.X) (zWork := pl.Z) rfl rfl (Model.qs.ket b) h.workspaceOK
     (QFTWorkspaceCleanState.ket (qs := Model.qs) b hx hz)).1
-  exact evalL_lowerGateRec_correct (qs := Model.qs) hP _ _ hready
+  exact evalL_lowerGateRec_correct_offers (qs := Model.qs) hP _ _ hready
 
 /-- **Exactness.** For an admissible policy, on basis states with both pools zero and on
 every fitting operand pair, the policy middle is the hybrid's diagonal phase law. -/
-theorem policyMiddle_exact (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools) :
-    MiddleExactFit Model.qs pl.code (PoolFit P pl) (policyMiddle P pl) := by
+theorem policyMiddle_exact (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools) :
+    MiddleExactFit Model.qs pl.code (PoolFit L pl) (policyMiddle L pl) := by
   intro x z h θ b hb
   obtain ⟨hx, hz⟩ := pools_fresh pl hb
   have hc : h.workspace.Clean b :=
     ⟨freshFor_of_freshZero_reserve _ _ _ hx, freshFor_of_freshZero_reserve _ _ _ hz⟩
-  rw [policyMiddle_of_fit P pl h, policyProduct_ket P hP pl h θ b hb,
+  rw [policyMiddle_of_fit L pl h, policyProduct_ket L hP pl h θ b hb,
     GateSemanticsFacts.eval_PhaseProdUsing_ket Model.qs θ x z h.workspace b hc,
     macroPhase_eq_turnPhase]
 
 /-- Basis-level clean-out: every basis state with clean pools is mapped to a multiple of
 itself (so the pools stay zero); the `.id` branch is trivially of this form. -/
-theorem policyMiddle_ket (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
+theorem policyMiddle_ket (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools)
     (x z : Reg) (θ : Angle) (b : Model.ModelBasis) (hb : pl.code b) :
-    ∃ c : ℂ, LowerGateClass.evalL (qs := Model.qs) (policyMiddle P pl x z θ) (Model.qs.ket b) =
+    ∃ c : ℂ, LowerGateClass.evalL (qs := Model.qs) (policyMiddle L pl x z θ) (Model.qs.ket b) =
       c • Model.qs.ket b := by
-  by_cases h : PoolFit P pl x z
-  · exact ⟨_, policyMiddle_exact P hP pl x z h θ b hb⟩
+  by_cases h : PoolFit L pl x z
+  · exact ⟨_, policyMiddle_exact L hP pl x z h θ b hb⟩
   · refine ⟨1, ?_⟩
-    rw [policyMiddle_of_not_fit P pl h, one_smul]
+    rw [policyMiddle_of_not_fit L pl h, one_smul]
     exact LowerGateClass.evalL_id (qs := Model.qs) _
 
 /-- **Clean-out on the code space.** The policy middle preserves the span of basis states
 whose pools are zero (`Preserves`/`retainedCode` of `Hybrid/Retained.lean`). -/
-theorem policyMiddle_preserves (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
-    (x z : Reg) (θ : Angle) : Preserves (evalLowCLM (policyMiddle P pl x z θ)) pl.code := by
+theorem policyMiddle_preserves (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools)
+    (x z : Reg) (θ : Angle) : Preserves (evalLowCLM (policyMiddle L pl x z θ)) pl.code := by
   apply Submodule.span_le.mpr
   rintro _ ⟨b, hb, rfl⟩
-  obtain ⟨c, hc⟩ := policyMiddle_ket P hP pl x z θ b hb
+  obtain ⟨c, hc⟩ := policyMiddle_ket L hP pl x z θ b hb
   change evalLowCLM _ (Model.ket b) ∈ retainedCode pl.code
   rw [evalLowCLM_apply]
   change LowerGateClass.evalL (qs := Model.qs) _ (Model.qs.ket b) ∈ _
@@ -514,6 +515,8 @@ theorem lowerGateRec_used {P : ShorLoweringPolicy} {n : ℕ} {U : Gate}
         (ih hv.2 p hp) with h | h
     · exact Or.inl h
     · exact Or.inr (foot_compiledSignedPhaseGateBy hv.1.1.2.2.1 h)
+  | signedVia phi x z x' z' child ih => exact False.elim hv
+  | cSignedVia c phi x z x' z' child ih => exact False.elim hv
 
 theorem foot_PhaseProdUsing (phi : Angle) {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) :
     ∀ p ∈ gateFoot (Gate.PhaseProdUsing phi x z ws),
@@ -536,21 +539,36 @@ theorem foot_PhaseProdUsing (phi : Angle) {x z : Reg} (ws : Gate.PhaseProdWorksp
 end PolicyFootprint
 
 /-- **Footprint.** The policy middle uses only its operands and the two pools. -/
-theorem policyMiddle_footprint (P : ShorLoweringPolicy) (pl : PolicyPools) (x z : Reg)
-    (θ : Angle) :
-    (policyMiddle P pl x z θ).usedQubits ⊆
+theorem policyMiddle_footprint (L : PhaseProductLowerer) (F : PhaseProductLowerer.Facts L)
+    (pl : PolicyPools) (x z : Reg) (θ : Angle) :
+    (policyMiddle L pl x z θ).usedQubits ⊆
       x.qubits.toFinset ∪ z.qubits.toFinset ∪ pl.X.qubits.toFinset ∪ pl.Z.qubits.toFinset := by
-  by_cases h : PoolFit P pl x z
-  · rw [policyMiddle_of_fit P pl h]
+  by_cases h : PoolFit L pl x z
+  · rw [policyMiddle_of_fit L pl h]
     intro p hp
-    have hvalid : (Policy.phaseProdUsingPlan P θ h.workspace).Valid :=
-      ⟨trivial, trivial, Policy.signedPlan_valid P _ _ _ h.workspaceOK, trivial, trivial⟩
-    have hmem := PolicyFootprint.foot_PhaseProdUsing θ h.workspace p
-      (PolicyFootprint.lowerGateRec_used _ hvalid p hp)
-    simp only [PoolFit.workspace_xReserve, PoolFit.workspace_zReserve] at hmem
+    have hx : ∀ p, p ∈ h.workspace.xExt.ownedQubits → p ∈ x.qubits ∨ p ∈ pl.X.qubits := fun p hp => by
+      simpa [Gate.PhaseProdWorkspace.xExt, ExtReg.ownedQubits] using hp
+    have hz : ∀ p, p ∈ h.workspace.zExt.ownedQubits → p ∈ z.qubits ∨ p ∈ pl.Z.qubits := fun p hp => by
+      simpa [Gate.PhaseProdWorkspace.zExt, ExtReg.ownedQubits] using hp
+    have hgx : p ∈ extRegGrowQubits h.workspace.xExt 1 → p ∈ x.qubits ∨ p ∈ pl.X.qubits :=
+      fun hh => hx p (PolicyFootprint.mem_owned_of_grow hh)
+    have hgz : p ∈ extRegGrowQubits h.workspace.zExt 1 → p ∈ z.qubits ∨ p ∈ pl.Z.qubits :=
+      fun hh => hz p (PolicyFootprint.mem_owned_of_grow hh)
+    unfold policyProduct at hp
+    change p ∈ (LowGate.zeroExtend h.workspace.xExt 1 ;; LowGate.zeroExtend h.workspace.zExt 1 ;;
+      L.lowerSignedPhaseProd θ (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1) ;;
+      LowGate.zeroDealloc h.workspace.zExt 1 ;; LowGate.zeroDealloc h.workspace.xExt 1).usedQubits at hp
+    simp only [LowGate.usedQubits, Finset.mem_union, Finset.notMem_empty, or_false] at hp
     simp only [Finset.mem_union, List.mem_toFinset]
-    tauto
-  · rw [policyMiddle_of_not_fit P pl h]
+    rcases hp with h1 | h1 | h1
+    · have := hgx h1; tauto
+    · have := hgz h1; tauto
+    · have h' := F.footprint.used θ _ _ h.workspaceOK p h1
+      simp only [Gate.ExtReg.ownedQubits_grow] at h'
+      rcases h' with h' | h'
+      · have := hx p h'; tauto
+      · have := hz p h'; tauto
+  · rw [policyMiddle_of_not_fit L pl h]
     simp [LowGate.usedQubits]
 
 #print axioms PoolFit.workspaceOK

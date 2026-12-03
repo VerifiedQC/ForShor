@@ -13,7 +13,7 @@ three roots are the exact core's.
 
 * `approxCTWith_fact` / `approxCTWith_adj_fact` (**equality**): from a live set holding `r` and
   not the pools, with `PoolFit` at the retained terms (`approxSplits t r`), the transform returns
-  to `L` and peaks at `L.card + approxQftPeak P t (regSize r)` (`Hybrid/ApproxPolicyPeak.lean`).
+  to `L` and peaks at `L.card + approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t (regSize r)` (`Hybrid/ApproxPolicyPeak.lean`).
 * `approxPhasePeaks P d w v t1 t2 t5`: the term list (rows of `hybridPhasePeaks` with the C1, C2
   and C5 entries `qp(w)`, `qp(d+1)`, `qp(w)` replaced by `aqp t1 w`, `aqp t2 (d+1)`, `aqp t5 w`,
   and the C3b/C4a entry `qp(d+1)` kept).
@@ -46,52 +46,52 @@ theorem approxCTWith_eq_leading (m : Middle) (t : ℕ) (r : Reg) :
     approxCTWith m t r = leadingCTWith m t r := rfl
 
 /-- `PoolFit` on the retained-term list is the recursive fit predicate of the walk. -/
-theorem leadingFit_of_approxSplits {P : ShorLoweringPolicy} {pl : PolicyPools} {t : ℕ} {r : Reg}
-    (h : ∀ p ∈ approxSplits t r, PoolFit P pl p.1 p.2) :
-    CTSplitsFit (LeadingFit P pl t) (regSize r) r :=
+theorem leadingFit_of_approxSplits {L : PhaseProductLowerer} {pl : PolicyPools} {t : ℕ} {r : Reg}
+    (h : ∀ p ∈ approxSplits t r, PoolFit L pl p.1 p.2) :
+    CTSplitsFit (LeadingFit L pl t) (regSize r) r :=
   ctSplitsFit_of_forall _ _ fun p hp =>
     h (highReg p.1 t, highReg p.2 t) (List.mem_map_of_mem (f := fun p => (highReg p.1 t, highReg p.2 t)) hp)
 
 section Steps
 
-variable {P : ShorLoweringPolicy} (hP : P.Admissible) (pl : PolicyPools) {L : Finset ℕ}
-  (hpool : _root_.Disjoint L (regQubitSet pl.X ∪ regQubitSet pl.Z))
-include hP hpool
+variable {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (pl : PolicyPools) {Ls : Finset ℕ}
+  (hpool : _root_.Disjoint Ls (regQubitSet pl.X ∪ regQubitSet pl.Z))
+include hP F hpool
 
 /-- **The approximate transform with the policy middle** (equality). -/
-theorem approxCTWith_fact (t : ℕ) {r : Reg} (hfit : ∀ p ∈ approxSplits t r, PoolFit P pl p.1 p.2)
-    (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (approxCTWith (policyMiddle P pl) t r)
-      (approxQftPeak P t (regSize r)) :=
-  leadingCTWith_fact' hP pl t hpool (leadingFit_of_approxSplits hfit) hr
+theorem approxCTWith_fact (t : ℕ) {r : Reg} (hfit : ∀ p ∈ approxSplits t r, PoolFit L pl p.1 p.2)
+    (hr : regQubitSet r ⊆ Ls) :
+    WalkFact (scratchFor L.policy.negation) Ls (approxCTWith (policyMiddle L pl) t r)
+      (Rec.qftPeakOf (truncPeak F.peak.need t) (regSize r)) :=
+  leadingCTWith_fact' hP F pl t hpool (leadingFit_of_approxSplits hfit) hr
 
 /-- Its adjoint: the same walk fact. -/
 theorem approxCTWith_adj_fact (t : ℕ) {r : Reg}
-    (hfit : ∀ p ∈ approxSplits t r, PoolFit P pl p.1 p.2) (hr : regQubitSet r ⊆ L) :
-    WalkFact (scratchFor P.negation) L (approxCTWith (policyMiddle P pl) t r).adj
-      (approxQftPeak P t (regSize r)) :=
-  (approxCTWith_fact hP pl hpool t hfit hr).adj
+    (hfit : ∀ p ∈ approxSplits t r, PoolFit L pl p.1 p.2) (hr : regQubitSet r ⊆ Ls) :
+    WalkFact (scratchFor L.policy.negation) Ls (approxCTWith (policyMiddle L pl) t r).adj
+      (Rec.qftPeakOf (truncPeak F.peak.need t) (regSize r)) :=
+  (approxCTWith_fact hP F pl hpool t hfit hr).adj
 
 /-- `approxPolicyLoad` (Steps 1 and 5): Hadamards, the controlled root, the approximate `CT†`. -/
 theorem approxPolicyLoad_fact (t : ℕ) {x z : Reg} {c : ℕ} {φ : Angle}
-    (r : PolicyRoot P x z (some c) φ pl) (hz : ∀ p ∈ approxSplits t z, PoolFit P pl p.1 p.2)
-    (hc : c ∈ L) (hxL : regQubitSet x ⊆ L) (hzL : regQubitSet z ⊆ L) :
-    WalkFact (scratchFor P.negation) L (approxPolicyLoad (policyMiddle P pl) t r)
-      (max (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1)) (approxQftPeak P t (regSize z))) := by
-  have hH := retainedHadamards_fact P.negation (l := z.qubits)
+    (r : PolicyRoot L x z (some c) φ pl) (hz : ∀ p ∈ approxSplits t z, PoolFit L pl p.1 p.2)
+    (hc : c ∈ Ls) (hxL : regQubitSet x ⊆ Ls) (hzL : regQubitSet z ⊆ Ls) :
+    WalkFact (scratchFor L.policy.negation) Ls (approxPolicyLoad (policyMiddle L pl) t r)
+      (max (2 + F.peak.need (regSize x + 1) (regSize z + 1)) (Rec.qftPeakOf (truncPeak F.peak.need t) (regSize z))) := by
+  have hH := retainedHadamards_fact L.policy.negation (l := z.qubits)
     (fun q hq => hzL (QubitCount.mem_regQubitSet.mpr hq))
-  have hR := PolicyRoot.circuit_fact hP r (fun _ h => Option.some.inj h ▸ hc) hxL hzL hpool
-  have hF := approxCTWith_adj_fact hP pl hpool t hz hzL
+  have hR := PolicyRoot.circuit_fact hP F r (fun _ h => Option.some.inj h ▸ hc) hxL hzL hpool
+  have hF := approxCTWith_adj_fact hP F pl hpool t hz hzL
   exact (hH.seq (hR.seq hF)).congr (by simp)
 
 /-- `approxPolicyStep2`: the approximate `CT`, the uncontrolled root, the approximate `CT†`. -/
-theorem approxPolicyStep2_fact (t : ℕ) {x z : Reg} {φ : Angle} (r : PolicyRoot P x z none φ pl)
-    (hz : ∀ p ∈ approxSplits t z, PoolFit P pl p.1 p.2) (hxL : regQubitSet x ⊆ L)
-    (hzL : regQubitSet z ⊆ L) :
-    WalkFact (scratchFor P.negation) L (approxPolicyStep2 (policyMiddle P pl) t r)
-      (max (approxQftPeak P t (regSize z)) (2 + Rec.peakReserve P (regSize x + 1) (regSize z + 1))) := by
-  have hF := approxCTWith_fact hP pl hpool t hz hzL
-  have hR := PolicyRoot.circuit_fact hP r (fun _ h => absurd h (by simp)) hxL hzL hpool
+theorem approxPolicyStep2_fact (t : ℕ) {x z : Reg} {φ : Angle} (r : PolicyRoot L x z none φ pl)
+    (hz : ∀ p ∈ approxSplits t z, PoolFit L pl p.1 p.2) (hxL : regQubitSet x ⊆ Ls)
+    (hzL : regQubitSet z ⊆ Ls) :
+    WalkFact (scratchFor L.policy.negation) Ls (approxPolicyStep2 (policyMiddle L pl) t r)
+      (max (Rec.qftPeakOf (truncPeak F.peak.need t) (regSize z)) (2 + F.peak.need (regSize x + 1) (regSize z + 1))) := by
+  have hF := approxCTWith_fact hP F pl hpool t hz hzL
+  have hR := PolicyRoot.circuit_fact hP F r (fun _ h => absurd h (by simp)) hxL hzL hpool
   exact (hF.seq (hR.seq hF.adj)).congr (by
     apply le_antisymm <;> simp only [max_le_iff, le_max_iff] <;> omega)
 
@@ -101,38 +101,38 @@ end Steps
 
 /-- The approximate core's per-site peak terms: R1, C1 `aqp t1 w`, C2 `aqp t2 (d+1)`, R2, C3a,
 C3b/C4a `qp(d+1)`, P3, P4a/b, P4c, R5, C5 `aqp t5 w`, C4b/C4c `qp(w - v)`, with
-`pp = Rec.peakReserve P`, `qp = Rec.qftPeak P`, `aqp = approxQftPeak P`. -/
-def approxPhasePeaks (P : ShorLoweringPolicy) (d w v t1 t2 t5 : ℕ) : List ℕ :=
-  [ 2 + Rec.peakReserve P (d + 1) (w + 1), approxQftPeak P t1 w, approxQftPeak P t2 (d + 1),
-    2 + Rec.peakReserve P (w + 1) (d + 2), Rec.qftPeak P (d + 2), Rec.qftPeak P (d + 1),
-    2 + Rec.peakReserve P 2 (d + 2), 2 + Rec.peakReserve P (w - v + 1) (d + 2),
-    if 0 < v then 2 + Rec.peakReserve P (v + 1) (d + 2) else 0,
-    2 + Rec.peakReserve P (d + 2) (w + 1), approxQftPeak P t5 w, Rec.qftPeak P (w - v) ]
+`pp = need`, `qp = Rec.qftPeakOf need`, `aqp = approxQftPeak (PhaseProductLowerer.ofPolicyFacts P)`. -/
+def approxPhasePeaksOf (need : ℕ → ℕ → ℕ) (d w v t1 t2 t5 : ℕ) : List ℕ :=
+  [ 2 + need (d + 1) (w + 1), Rec.qftPeakOf (truncPeak need t1) w, Rec.qftPeakOf (truncPeak need t2) (d + 1),
+    2 + need (w + 1) (d + 2), Rec.qftPeakOf need (d + 2), Rec.qftPeakOf need (d + 1),
+    2 + need 2 (d + 2), 2 + need (w - v + 1) (d + 2),
+    if 0 < v then 2 + need (v + 1) (d + 2) else 0,
+    2 + need (d + 2) (w + 1), Rec.qftPeakOf (truncPeak need t5) w, Rec.qftPeakOf need (w - v) ]
 
 /-- **Relation to the exact core's terms** (odd `N`): the approximate term is the exact term and
 the three leading-bit transform terms. -/
-theorem approxPhasePeaks_foldr_zero (P : ShorLoweringPolicy) (d w t1 t2 t5 : ℕ) :
-    (approxPhasePeaks P d w 0 t1 t2 t5).foldr max 0 =
-      max ((hybridPhasePeaks P d w 0).foldr max 0)
-        (max (approxQftPeak P t1 w) (max (approxQftPeak P t2 (d + 1)) (approxQftPeak P t5 w))) := by
-  simp only [approxPhasePeaks, hybridPhasePeaks, siteTerms, List.cons_append, List.nil_append,
+theorem approxPhasePeaksOf_foldr_zero (need : ℕ → ℕ → ℕ) (d w t1 t2 t5 : ℕ) :
+    (approxPhasePeaksOf need d w 0 t1 t2 t5).foldr max 0 =
+      max ((hybridPhasePeaksOf need d w 0).foldr max 0)
+        (max (Rec.qftPeakOf (truncPeak need t1) w) (max (Rec.qftPeakOf (truncPeak need t2) (d + 1)) (Rec.qftPeakOf (truncPeak need t5) w))) := by
+  simp only [approxPhasePeaksOf, hybridPhasePeaksOf, siteTermsOf, List.cons_append, List.nil_append,
     List.foldr, Nat.sub_zero, Nat.lt_irrefl, ↓reduceIte]
   apply le_antisymm <;> simp only [max_le_iff] <;>
     simp only [le_max_iff, le_refl, true_or, or_true, and_self, Nat.zero_le]
 
 /-- The core's term as the five steps produce it, in the widths of the context. -/
-private theorem approx_term_eq (P : ShorLoweringPolicy) (d w v t1 t2 t5 : ℕ) (hlo hhigh : ℕ)
-    (hh : hhigh = if v = 0 then 0 else 2 + Rec.peakReserve P (v + 1) (d + 2)) (hl : hlo = w - v) :
-    max (max (2 + Rec.peakReserve P (d + 1) (w + 1)) (approxQftPeak P t1 w))
-      (max (max (approxQftPeak P t2 (d + 1)) (2 + Rec.peakReserve P (w + 1) (d + 2)))
-        (max (max (Rec.qftPeak P (d + 2))
-            (max (Rec.qftPeak P (d + 1)) (2 + Rec.peakReserve P 2 (d + 2))))
-          (max (max (Rec.qftPeak P (d + 1))
-              (max (2 + Rec.peakReserve P (hlo + 1) (d + 2)) (max (Rec.qftPeak P hlo) hhigh)))
-            (max (2 + Rec.peakReserve P (d + 2) (w + 1)) (approxQftPeak P t5 w)))))
-      = (approxPhasePeaks P d w v t1 t2 t5).foldr max 0 := by
+private theorem approx_term_eq (need : ℕ → ℕ → ℕ) (d w v t1 t2 t5 : ℕ) (hlo hhigh : ℕ)
+    (hh : hhigh = if v = 0 then 0 else 2 + need (v + 1) (d + 2)) (hl : hlo = w - v) :
+    max (max (2 + need (d + 1) (w + 1)) (Rec.qftPeakOf (truncPeak need t1) w))
+      (max (max (Rec.qftPeakOf (truncPeak need t2) (d + 1)) (2 + need (w + 1) (d + 2)))
+        (max (max (Rec.qftPeakOf need (d + 2))
+            (max (Rec.qftPeakOf need (d + 1)) (2 + need 2 (d + 2))))
+          (max (max (Rec.qftPeakOf need (d + 1))
+              (max (2 + need (hlo + 1) (d + 2)) (max (Rec.qftPeakOf need hlo) hhigh)))
+            (max (2 + need (d + 2) (w + 1)) (Rec.qftPeakOf (truncPeak need t5) w)))))
+      = (approxPhasePeaksOf need d w v t1 t2 t5).foldr max 0 := by
   subst hh hl
-  simp only [approxPhasePeaks, List.foldr]
+  simp only [approxPhasePeaksOf, List.foldr]
   by_cases hv : v = 0
   · subst hv
     simp only [Nat.lt_irrefl, ↓reduceIte, Nat.sub_zero]
@@ -143,39 +143,65 @@ private theorem approx_term_eq (P : ShorLoweringPolicy) (d w v t1 t2 t5 : ℕ) (
     apply le_antisymm <;> simp only [max_le_iff] <;>
     simp only [le_max_iff, le_refl, true_or, or_true, and_self, Nat.zero_le]
 
+
+/-- The approximate core's per-site peak terms: R1, C1 `aqp t1 w`, C2 `aqp t2 (d+1)`, R2, C3a,
+C3b/C4a `qp(d+1)`, P3, P4a/b, P4c, R5, C5 `aqp t5 w`, C4b/C4c `qp(w - v)`, with
+`pp = Rec.peakReserve P`, `qp = Rec.qftPeak P`, `aqp = approxQftPeak (PhaseProductLowerer.ofPolicyFacts P)`. -/
+def approxPhasePeaks (P : ShorLoweringPolicy) (d w v t1 t2 t5 : ℕ) : List ℕ :=
+  [ 2 + Rec.peakReserve P (d + 1) (w + 1), approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t1 w, approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t2 (d + 1),
+    2 + Rec.peakReserve P (w + 1) (d + 2), Rec.qftPeak P (d + 2), Rec.qftPeak P (d + 1),
+    2 + Rec.peakReserve P 2 (d + 2), 2 + Rec.peakReserve P (w - v + 1) (d + 2),
+    if 0 < v then 2 + Rec.peakReserve P (v + 1) (d + 2) else 0,
+    2 + Rec.peakReserve P (d + 2) (w + 1), approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t5 w, Rec.qftPeak P (w - v) ]
+
+
+theorem approxPhasePeaks_eq_approxPhasePeaksOf (P : ShorLoweringPolicy) (d w v t1 t2 t5 : ℕ) :
+    approxPhasePeaks P d w v t1 t2 t5 = approxPhasePeaksOf (Rec.peakReserve P) d w v t1 t2 t5 := rfl
+
+/-- **Relation to the exact core's terms** (odd `N`): the approximate term is the exact term and
+the three leading-bit transform terms. -/
+theorem approxPhasePeaks_foldr_zero (P : ShorLoweringPolicy) (d w t1 t2 t5 : ℕ) :
+    (approxPhasePeaks P d w 0 t1 t2 t5).foldr max 0 =
+      max ((hybridPhasePeaks P d w 0).foldr max 0)
+        (max (approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t1 w) (max (approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t2 (d + 1)) (approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t5 w))) := by
+  simp only [approxPhasePeaks, hybridPhasePeaks, siteTerms, List.cons_append, List.nil_append,
+    List.foldr, Nat.sub_zero, Nat.lt_irrefl, ↓reduceIte]
+  apply le_antisymm <;> simp only [max_le_iff] <;>
+    simp only [le_max_iff, le_refl, true_or, or_true, and_self, Nat.zero_le]
+
 /-! ## The core walk -/
 
 section Core
 
-variable {P : ShorLoweringPolicy}
+variable {L : PhaseProductLowerer}
 
 /-- **The approximate core walk.** From `hybridBase ctx`, in either direction, the approximate
 policy core returns to `hybridBase ctx`, peaks at exactly
-`|hybridBase ctx| + max (approxPhasePeaks P d w v t1 t2 t5)` and is well formed. -/
-theorem approxHybridCoreWithFor_walk (hP : P.Admissible) (ctx : ArithmeticContext)
+`|hybridBase ctx| + max (approxPhasePeaksOf F.peak.need d w v t1 t2 t5)` and is well formed. -/
+theorem approxHybridCoreWithFor_walk (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (ctx : ArithmeticContext)
     (s : Step3.Layout (ctx.data.grow 1).active (step3Helper ctx) ctx.flag) (pl : PolicyPools)
-    (hpl : CorePools ctx pl) (hfit : CoreSitesFit P ctx pl) {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P ctx pl t1 t2 t5) (r : PolicyPhases P ctx pl)
+    (hpl : CorePools ctx pl) (hfit : CoreSitesFit L ctx pl) {t1 t2 t5 : ℕ}
+    (hafit : ApproxSitesFit L ctx pl t1 t2 t5) (r : PolicyPhases L ctx pl)
     (hw : 0 < ctx.work.width) (hv : valuation ctx ≤ ctx.work.width) :
-    WalkFact (scratchFor P.negation) (hybridBase ctx) (approxHybridCoreWithFor P ctx s pl r t1 t2 t5)
-      ((approxPhasePeaks P ctx.data.width ctx.work.width (valuation ctx) t1 t2 t5).foldr max 0) := by
+    WalkFact (scratchFor L.policy.negation) (hybridBase ctx) (approxHybridCoreWithFor L ctx s pl r t1 t2 t5)
+      ((approxPhasePeaksOf F.peak.need ctx.data.width ctx.work.width (valuation ctx) t1 t2 t5).foldr max 0) := by
   have hpool := hybridBase_pools hpl
   have hct : ∀ r' : Reg, (∀ p ∈ ctSplits r', p ∈ coreSites ctx) →
-      CTSplitsFit (PoolFit P pl) (regSize r') r' := fun r' h =>
+      CTSplitsFit (PoolFit L pl) (regSize r') r' := fun r' h =>
     ctSplitsFit_of_forall _ _ fun p hp => hfit p (h p hp)
   have hcall : ∀ p, p ∈ coreCalls ctx → p ∈ coreSites ctx := fun p hp => List.mem_append_right _ hp
   have hstream : ∀ p, p ∈ streamSites (coreLayout ctx) → p ∈ coreSites ctx := fun p hp =>
     hcall p (List.mem_append_left _ (List.mem_append_right _ hp))
-  have a1 : ∀ p ∈ approxSplits t1 ctx.work.active, PoolFit P pl p.1 p.2 := fun p hp =>
+  have a1 : ∀ p ∈ approxSplits t1 ctx.work.active, PoolFit L pl p.1 p.2 := fun p hp =>
     hafit p (by simp only [approxRetainedSites, List.mem_append]; tauto)
-  have a2 : ∀ p ∈ approxSplits t2 (dataCarry ctx), PoolFit P pl p.1 p.2 := fun p hp =>
+  have a2 : ∀ p ∈ approxSplits t2 (dataCarry ctx), PoolFit L pl p.1 p.2 := fun p hp =>
     hafit p (by simp only [approxRetainedSites, List.mem_append]; tauto)
-  have a5 : ∀ p ∈ approxSplits t5 ctx.work.active, PoolFit P pl p.1 p.2 := fun p hp =>
+  have a5 : ∀ p ∈ approxSplits t5 ctx.work.active, PoolFit L pl p.1 p.2 := fun p hp =>
     hafit p (by simp only [approxRetainedSites, List.mem_append]; tauto)
   have fD := hct (dataCarry ctx) fun p hp => hcall p
     (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
       (List.mem_append_right _ hp))))
-  have fWide : CTSplitsFit (PoolFit P pl) (regSize (Step3.wide s)) (Step3.wide s) := by
+  have fWide : CTSplitsFit (PoolFit L pl) (regSize (Step3.wide s)) (Step3.wide s) := by
     rw [wide_eq_wideOf ctx s]
     exact hct _ fun p hp => hcall p (List.mem_append_left _ (List.mem_append_left _
       (List.mem_append_right _ (List.mem_append_left _ hp))))
@@ -183,29 +209,29 @@ theorem approxHybridCoreWithFor_walk (hP : P.Admissible) (ctx : ArithmeticContex
     (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ hp)))
   have fLow := hct (coreLayout ctx).lowWork fun p hp => hstream p
     (List.mem_append_left _ (List.mem_append_right _ hp))
-  have pP3 : PoolFit P pl (qubitReg ctx.flag) (dataCarry ctx) :=
+  have pP3 : PoolFit L pl (qubitReg ctx.flag) (dataCarry ctx) :=
     hfit (qubitReg ctx.flag, dataCarry ctx) (hcall _ (List.mem_append_left _
       (List.mem_append_left _ (List.mem_append_right _ (List.mem_append_right _
         (List.mem_append_right _ (List.mem_singleton_self _)))))))
-  have pLow : PoolFit P pl (coreLayout ctx).lowWork (coreLayout ctx).accum :=
+  have pLow : PoolFit L pl (coreLayout ctx).lowWork (coreLayout ctx).accum :=
     hfit ((coreLayout ctx).lowWork, (coreLayout ctx).accum) (hstream _
       (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
         (List.mem_singleton_self _)))))
   have pHigh : regSize (coreLayout ctx).highWork ≠ 0 →
-      PoolFit P pl (coreLayout ctx).highWork (coreLayout ctx).accum := fun h =>
+      PoolFit L pl (coreLayout ctx).highWork (coreLayout ctx).accum := fun h =>
     hfit ((coreLayout ctx).highWork, (coreLayout ctx).accum) (hstream _
       (List.mem_append_right _ (by simp only [h, ↓reduceIte]; exact List.mem_singleton_self _)))
-  have f1 := approxPolicyLoad_fact hP pl hpool t1 r.load a1 ctrl_mem_hybridBase
+  have f1 := approxPolicyLoad_fact hP F pl hpool t1 r.load a1 ctrl_mem_hybridBase
     data_sub_hybridBase work_sub_hybridBase
-  have f2 := approxPolicyStep2_fact hP pl hpool t2 r.subtract a2 work_sub_hybridBase
+  have f2 := approxPolicyStep2_fact hP F pl hpool t2 r.subtract a2 work_sub_hybridBase
     dataCarry_sub_hybridBase
-  have f3 := Step3.step3_fact hP pl hpool s ctx.N fWide fD pP3 (wide_sub_hybridBase hw s)
+  have f3 := Step3.step3_fact hP F pl hpool s ctx.N fWide fD pP3 (wide_sub_hybridBase hw s)
     dataCarry_sub_hybridBase (work_mem_hybridBase (step3Helper_mem_work ctx hw))
     flag_mem_hybridBase
-  have f4 := streamedComparator_fact hP pl hpool (coreLayout ctx) (oddPart ctx) pLow pHigh fAcc
+  have f4 := streamedComparator_fact hP F pl hpool (coreLayout ctx) (oddPart ctx) pLow pHigh fAcc
     fLow lowWork_sub_hybridBase highWork_sub_hybridBase accum_sub_hybridBase
     dataTop_mem_hybridBase step4Helper_mem_hybridBase flag_mem_hybridBase
-  have f5 := (approxPolicyLoad_fact hP pl hpool t5 r.unload a5 ctrl_mem_hybridBase
+  have f5 := (approxPolicyLoad_fact hP F pl hpool t5 r.unload a5 ctrl_mem_hybridBase
     dataCarry_sub_hybridBase work_sub_hybridBase).adj
   refine (f1.seq (f2.seq (f3.seq (f4.seq f5)))).congr ?_
   have e1 : regSize ctx.data.active = ctx.data.width := rfl
@@ -217,89 +243,89 @@ theorem approxHybridCoreWithFor_walk (hP : P.Admissible) (ctx : ArithmeticContex
   have e6 := regSize_lowWork ctx
   have e7 := regSize_highWork ctx hv
   simp only [highTerm, e1, e2, e3, e4, e5, e6, e7, Nat.add_assoc, Nat.reduceAdd]
-  exact approx_term_eq P _ _ _ _ _ _ _ _ rfl rfl
+  exact approx_term_eq F.peak.need _ _ _ _ _ _ _ _ rfl rfl
 
-variable {η : ℝ} (hP : P.Admissible) (cfg : ModMulConfig η)
+variable {η : ℝ} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-  {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-  (r : PolicyPhases P (configContext cfg) pl)
-include hP hpl hfit hafit
+  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+  {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+  (r : PolicyPhases L (configContext cfg) pl)
+include hP F hpl hfit hafit
 
 theorem approxHybridCoreWith_walk :
-    WalkFact (scratchFor P.negation) (hybridBase (configContext cfg))
-      (approxHybridCoreWith P cfg profile pl r t1 t2 t5)
-      ((approxPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+    WalkFact (scratchFor L.policy.negation) (hybridBase (configContext cfg))
+      (approxHybridCoreWith L cfg profile pl r t1 t2 t5)
+      ((approxPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
         (valuation (configContext cfg)) t1 t2 t5).foldr max 0) :=
-  approxHybridCoreWithFor_walk hP _ _ pl hpl hfit hafit r (configContext_work_pos cfg profile)
+  approxHybridCoreWithFor_walk hP F _ _ pl hpl hfit hafit r (configContext_work_pos cfg profile)
     (configContext_valuation_le cfg)
 
 /-- **The peak of the approximate policy core**, an equality, from `hybridBase`. -/
 theorem approxHybridCoreWith_peak :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) =
       (hybridBase (configContext cfg)).card +
-        (approxPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+        (approxPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
           (valuation (configContext cfg)) t1 t2 t5).foldr max 0 :=
-  ((approxHybridCoreWith_walk hP cfg profile pl hpl hfit hafit r) true).2.1
+  ((approxHybridCoreWith_walk hP F cfg profile pl hpl hfit hafit r) true).2.1
 
 /-- The walk ends where it started. -/
 theorem approxHybridCoreWith_after :
-    after (approxHybridCoreWith P cfg profile pl r t1 t2 t5) true (hybridBase (configContext cfg)) =
+    after (approxHybridCoreWith L cfg profile pl r t1 t2 t5) true (hybridBase (configContext cfg)) =
       hybridBase (configContext cfg) :=
-  ((approxHybridCoreWith_walk hP cfg profile pl hpl hfit hafit r) true).1
+  ((approxHybridCoreWith_walk hP F cfg profile pl hpl hfit hafit r) true).1
 
 /-- The walk never misuses a qubit. -/
 theorem approxHybridCoreWith_wellFormed :
-    WellFormed (approxHybridCoreWith P cfg profile pl r t1 t2 t5) true
+    WellFormed (approxHybridCoreWith L cfg profile pl r t1 t2 t5) true
       (hybridBase (configContext cfg)) :=
-  ((approxHybridCoreWith_walk hP cfg profile pl hpl hfit hafit r) true).2.2
+  ((approxHybridCoreWith_walk hP F cfg profile pl hpl hfit hafit r) true).2.2
 
 /-- The same with the base counted: `d + w + 4` plus the largest term. -/
 theorem approxHybridCoreWith_peak_card (iso : FullControlIsolated (configContext cfg)) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) =
       (configContext cfg).data.width + (configContext cfg).work.width + 4 +
-        (approxPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+        (approxPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
           (valuation (configContext cfg)) t1 t2 t5).foldr max 0 := by
-  rw [approxHybridCoreWith_peak hP cfg profile pl hpl hfit hafit r, hybridBase_card iso]
+  rw [approxHybridCoreWith_peak hP F cfg profile pl hpl hfit hafit r, hybridBase_card iso]
 
 /-- **Relation to the exact core** (odd `N`, valuation `0`): the approximate peak is the exact
 peak or the base plus the largest leading-bit transform term, whichever is larger. -/
 theorem approxHybridCoreWith_peak_eq_max (hv : valuation (configContext cfg) = 0) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) =
-      max ((hybridCoreWith P cfg profile pl r).peakQubitsFor P.negation
+      max ((hybridCoreWith L cfg profile pl r).peakQubitsFor L.policy.negation
           (hybridBase (configContext cfg)))
         ((hybridBase (configContext cfg)).card +
-          max (approxQftPeak P t1 (configContext cfg).work.width)
-            (max (approxQftPeak P t2 ((configContext cfg).data.width + 1))
-              (approxQftPeak P t5 (configContext cfg).work.width))) := by
-  rw [approxHybridCoreWith_peak hP cfg profile pl hpl hfit hafit r,
-    hybridCoreWith_peak hP cfg profile pl hpl hfit r, hv, approxPhasePeaks_foldr_zero,
+          max (Rec.qftPeakOf (truncPeak F.peak.need t1) (configContext cfg).work.width)
+            (max (Rec.qftPeakOf (truncPeak F.peak.need t2) ((configContext cfg).data.width + 1))
+              (Rec.qftPeakOf (truncPeak F.peak.need t5) (configContext cfg).work.width))) := by
+  rw [approxHybridCoreWith_peak hP F cfg profile pl hpl hfit hafit r,
+    hybridCoreWith_peak hP F cfg profile pl hpl hfit r, hv, approxPhasePeaksOf_foldr_zero,
     max_add_add_left]
 
 /-- **The approximate core never peaks below the exact one** (odd `N`). -/
 theorem hybridCoreWith_peak_le_approx (hv : valuation (configContext cfg) = 0) :
-    (hybridCoreWith P cfg profile pl r).peakQubitsFor P.negation (hybridBase (configContext cfg)) ≤
-      (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation
+    (hybridCoreWith L cfg profile pl r).peakQubitsFor L.policy.negation (hybridBase (configContext cfg)) ≤
+      (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) := by
-  rw [approxHybridCoreWith_peak_eq_max hP cfg profile pl hpl hfit hafit r hv]
+  rw [approxHybridCoreWith_peak_eq_max hP F cfg profile pl hpl hfit hafit r hv]
   exact le_max_left _ _
 
 /-- **Equality with the exact core** when the three leading-bit terms are at most the exact term. -/
 theorem approxHybridCoreWith_peak_eq_exact (hv : valuation (configContext cfg) = 0)
-    (hle : max (approxQftPeak P t1 (configContext cfg).work.width)
-        (max (approxQftPeak P t2 ((configContext cfg).data.width + 1))
-          (approxQftPeak P t5 (configContext cfg).work.width)) ≤
-      (hybridPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width 0).foldr
+    (hle : max (Rec.qftPeakOf (truncPeak F.peak.need t1) (configContext cfg).work.width)
+        (max (Rec.qftPeakOf (truncPeak F.peak.need t2) ((configContext cfg).data.width + 1))
+          (Rec.qftPeakOf (truncPeak F.peak.need t5) (configContext cfg).work.width)) ≤
+      (hybridPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width 0).foldr
         max 0) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) =
-      (hybridCoreWith P cfg profile pl r).peakQubitsFor P.negation
+      (hybridCoreWith L cfg profile pl r).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) := by
-  rw [approxHybridCoreWith_peak hP cfg profile pl hpl hfit hafit r,
-    hybridCoreWith_peak hP cfg profile pl hpl hfit r, hv, approxPhasePeaks_foldr_zero,
+  rw [approxHybridCoreWith_peak hP F cfg profile pl hpl hfit hafit r,
+    hybridCoreWith_peak hP F cfg profile pl hpl hfit r, hv, approxPhasePeaksOf_foldr_zero,
     max_eq_left hle]
 
 end Core
@@ -307,23 +333,24 @@ end Core
 /-! ## `ownedFoot`, reach and the frame -/
 
 section Foot
-variable {P : ShorLoweringPolicy} {η : ℝ} (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} (F : PhaseProductLowerer.Facts L) {η : ℝ} (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (r : PolicyPhases P (configContext cfg) pl)
+  (r : PolicyPhases L (configContext cfg) pl)
+include F
 
 /-- The approximate core's `ownedFoot` lies in `coreOwned`: its Hadamards, roots and Steps 3/4
 are the exact core's components (`hybridCoreWith_ownedFoot`), and the leading-bit transforms stay
 in their register and the pools. -/
 theorem approxHybridCoreWith_ownedFoot (hpl : CorePools (configContext cfg) pl) (t1 t2 t5 : ℕ) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).ownedFoot ⊆
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).ownedFoot ⊆
       (coreOwned (configContext cfg)).toFinset := by
   let ctx := configContext cfg
-  have hex := hybridCoreWith_ownedFoot cfg profile pl r hpl
+  have hex := hybridCoreWith_ownedFoot F cfg profile pl r hpl
   simp only [hybridCoreWith, hybridCoreWithFor, policyStep1, policyStep2, policyStep5, policyLoad,
     LowGate.ownedFoot, Finset.union_subset_iff] at hex
   obtain ⟨⟨h1H, h1R, -⟩, ⟨-, h2R, -⟩, h3, h4, h5H, h5R, -⟩ := hex
   have hW := hpl.wires_subset
-  have hT (t : ℕ) (z : Reg) := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) t _ z
+  have hT (t : ℕ) (z : Reg) := leadingCTWith_ownedFoot_in _ (policyMiddle_ownedFootIn L F pl) t _ z
     le_rfl
   have work {q : ℕ} (h : q ∈ ctx.work.active.qubits) : q ∈ coreOwned ctx :=
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _
@@ -332,11 +359,11 @@ theorem approxHybridCoreWith_ownedFoot (hpl : CorePools (configContext cfg) pl) 
     have hh : q ∈ (ctx.data.grow 1).ownedQubits := List.mem_append_left _ h
     rw [Gate.ExtReg.ownedQubits_grow] at hh
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ hh))
-  have ctW : ∀ t, (leadingCTWith (policyMiddle P pl) t ctx.work.active).ownedFoot ⊆
+  have ctW : ∀ t, (leadingCTWith (policyMiddle L pl) t ctx.work.active).ownedFoot ⊆
       (coreOwned ctx).toFinset := fun t =>
     (hT t _).trans (Finset.union_subset
       (fun q h => List.mem_toFinset.mpr (work (List.mem_toFinset.mp h))) hW)
-  have ctD : ∀ t, (leadingCTWith (policyMiddle P pl) t (ctx.data.grow 1).active).ownedFoot ⊆
+  have ctD : ∀ t, (leadingCTWith (policyMiddle L pl) t (ctx.data.grow 1).active).ownedFoot ⊆
       (coreOwned ctx).toFinset := fun t =>
     (hT t _).trans (Finset.union_subset
       (fun q h => List.mem_toFinset.mpr (dataCarry (List.mem_toFinset.mp h))) hW)
@@ -346,72 +373,72 @@ theorem approxHybridCoreWith_ownedFoot (hpl : CorePools (configContext cfg) pl) 
 
 /-- **Reach of the approximate core**: every qubit its walk can make live is in `coreOwned`. -/
 theorem approxHybridCoreWith_reach (hpl : CorePools (configContext cfg) pl) (t1 t2 t5 : ℕ) :
-    reach (approxHybridCoreWith P cfg profile pl r t1 t2 t5) ⊆
+    reach (approxHybridCoreWith L cfg profile pl r t1 t2 t5) ⊆
       (coreOwned (configContext cfg)).toFinset :=
   (LowGate.reach_subset_ownedFoot _).trans
-    (approxHybridCoreWith_ownedFoot cfg profile pl r hpl t1 t2 t5)
+    (approxHybridCoreWith_ownedFoot F cfg profile pl r hpl t1 t2 t5)
 
 end Foot
 
 section Frame
-variable {P : ShorLoweringPolicy} {η : ℝ} (hP : P.Admissible) (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} {η : ℝ} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-  {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-  (r : PolicyPhases P (configContext cfg) pl)
-include hP hpl hfit hafit
+  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+  {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+  (r : PolicyPhases L (configContext cfg) pl)
+include hP F hpl hfit hafit
 
 /-- **The frame lemma for the approximate core.** From every `HybridSpace` live set `L`, in either direction,
 the approximate core returns to `L`, peaks at `|L| + max (approxPhasePeaks …)`, well formed. -/
-theorem approxHybridCoreWith_walk_frame {L : Finset ℕ} (hL : HybridSpace (configContext cfg) L) :
-    WalkFact (scratchFor P.negation) L (approxHybridCoreWith P cfg profile pl r t1 t2 t5)
-      ((approxPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+theorem approxHybridCoreWith_walk_frame {Ls : Finset ℕ} (hL : HybridSpace (configContext cfg) Ls) :
+    WalkFact (scratchFor L.policy.negation) Ls (approxHybridCoreWith L cfg profile pl r t1 t2 t5)
+      ((approxPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
         (valuation (configContext cfg)) t1 t2 t5).foldr max 0) :=
-  (approxHybridCoreWith_walk hP cfg profile pl hpl hfit hafit r).of_superset_of_reach hL.base_sub
-    (approxHybridCoreWith_reach cfg profile pl r hpl t1 t2 t5) fun q hq ho =>
+  (approxHybridCoreWith_walk hP F cfg profile pl hpl hfit hafit r).of_superset_of_reach hL.base_sub
+    (approxHybridCoreWith_reach F cfg profile pl r hpl t1 t2 t5) fun q hq ho =>
       hL.owned_live q hq (List.mem_toFinset.mp ho)
 
 /-- The peak from a `HybridSpace` live set. -/
-theorem approxHybridCoreWith_peak_frame {L : Finset ℕ} (hL : HybridSpace (configContext cfg) L) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation L =
-      L.card + (approxPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+theorem approxHybridCoreWith_peak_frame {Ls : Finset ℕ} (hL : HybridSpace (configContext cfg) Ls) :
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation Ls =
+      Ls.card + (approxPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
         (valuation (configContext cfg)) t1 t2 t5).foldr max 0 :=
-  ((approxHybridCoreWith_walk_frame hP cfg profile pl hpl hfit hafit r hL) true).2.1
+  ((approxHybridCoreWith_walk_frame hP F cfg profile pl hpl hfit hafit r hL) true).2.1
 
 end Frame
 
 /-! ## The approximate core as a `LowCore` -/
 
 section Instance
-variable {P : ShorLoweringPolicy} {η : ℝ} (hP : P.Admissible) (cfg : ModMulConfig η)
+variable {L : PhaseProductLowerer} {η : ℝ} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (cfg : ModMulConfig η)
   (profile : FactoringProfile (configContext cfg)) (pl : PolicyPools)
-  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit P (configContext cfg) pl)
-  (r : PolicyPhases P (configContext cfg) pl)
+  (hpl : CorePools (configContext cfg) pl) (hfit : CoreSitesFit L (configContext cfg) pl)
+  (r : PolicyPhases L (configContext cfg) pl)
   (iso : FullControlIsolated (configContext cfg)) (hcap : P₀Capacity (configContext cfg))
-include hP hpl hfit iso hcap
+include hP F hpl hfit iso hcap
 
 /-- **The approximate policy core as a `LowCore`**: `approxHybridLowSpec` (error
 `stepErr K η + ctBound w t1 + 2·ctBound (d+1) t2 + ctBound w t5` against `cfg.idealGate` on the
 core input code) with base `hybridBase`, term `max (approxPhasePeaks …)` and foot `coreOwned`. -/
 noncomputable def approxHybridLowCore {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
-    LowCore P where
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
+    LowCore L.policy where
   toLowCoreSpec := approxHybridLowSpec hP cfg profile pl hpl hfit r iso hcap hafit hK
   base := hybridBase (configContext cfg)
-  term := (approxPhasePeaks P (configContext cfg).data.width (configContext cfg).work.width
+  term := (approxPhasePeaksOf F.peak.need (configContext cfg).data.width (configContext cfg).work.width
     (valuation (configContext cfg)) t1 t2 t5).foldr max 0
-  walk := approxHybridCoreWith_walk hP cfg profile pl hpl hfit hafit r
+  walk := approxHybridCoreWith_walk hP F cfg profile pl hpl hfit hafit r
   foot := (coreOwned (configContext cfg)).toFinset
-  reach_sub := approxHybridCoreWith_reach cfg profile pl r hpl t1 t2 t5
+  reach_sub := approxHybridCoreWith_reach F cfg profile pl r hpl t1 t2 t5
 
 @[simp] theorem approxHybridLowCore_gate {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
-    (approxHybridLowCore hP cfg profile pl hpl hfit r iso hcap hafit hK).gate =
-      approxHybridCoreWith P cfg profile pl r t1 t2 t5 := rfl
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
+    (approxHybridLowCore hP F cfg profile pl hpl hfit r iso hcap hafit hK).gate =
+      approxHybridCoreWith L cfg profile pl r t1 t2 t5 := rfl
 
 @[simp] theorem approxHybridLowCore_toLowCoreSpec {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
-    (approxHybridLowCore hP cfg profile pl hpl hfit r iso hcap hafit hK).toLowCoreSpec =
+    (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5) {K : ℝ} (hK : ArithConst K) :
+    (approxHybridLowCore hP F cfg profile pl hpl hfit r iso hcap hafit hK).toLowCoreSpec =
       approxHybridLowSpec hP cfg profile pl hpl hfit r iso hcap hafit hK := rfl
 
 end Instance
@@ -421,18 +448,18 @@ end Instance
 /-- `approxQftPeak` by ForShor's fuel recursions (`qftPeakF`, `peakReserveD`), which the kernel
 evaluates. -/
 theorem approxQftPeak_eq_fuel (P : ShorLoweringPolicy) (t n : ℕ) :
-    approxQftPeak P t n =
+    approxQftPeak (PhaseProductLowerer.ofPolicyFacts P) t n =
       qftPeakF (truncPeak (peakReserveD P.negation P.widthRule (Policy.compile P)) t) (n + 1) n n := by
   rw [peakReserveD_eq, qftPeakF_eq _ _ _ _ (Nat.lt_succ_self n) le_rfl (Nat.le_succ n), max_self]
   rfl
 
 theorem approxQftPeak_standard_85 :
-    approxQftPeak standardPolicy2 85 2347 = 156 ∧ approxQftPeak standardPolicy2 85 2049 = 149 := by
+    approxQftPeak (PhaseProductLowerer.ofPolicyFacts standardPolicy2) 85 2347 = 156 ∧ approxQftPeak (PhaseProductLowerer.ofPolicyFacts standardPolicy2) 85 2049 = 149 := by
   simp only [approxQftPeak_eq_fuel]
   decide +kernel
 
 theorem approxQftPeak_standard_38 :
-    approxQftPeak standardPolicy2 38 2153 = 110 ∧ approxQftPeak standardPolicy2 38 2049 = 112 := by
+    approxQftPeak (PhaseProductLowerer.ofPolicyFacts standardPolicy2) 38 2153 = 110 ∧ approxQftPeak (PhaseProductLowerer.ofPolicyFacts standardPolicy2) 38 2049 = 112 := by
   simp only [approxQftPeak_eq_fuel]
   decide +kernel
 
@@ -459,23 +486,36 @@ theorem foldr_approx_standard_2153 :
     approxQftPeak_standard_38.2]
   rfl
 
+theorem foldr_approx_standard_2347_facts :
+    (approxPhasePeaksOf (PhaseProductLowerer.ofPolicyFacts standardPolicy2).peak.need 2048 2347 0 85 85
+      85).foldr max 0 = 1154 :=
+  foldr_approx_standard_2347
+
+theorem foldr_approx_standard_2153_facts :
+    (approxPhasePeaksOf (PhaseProductLowerer.ofPolicyFacts standardPolicy2).peak.need 2048 2153 0 38 38
+      38).foldr max 0 = 574 :=
+  foldr_approx_standard_2153
+
 /-! ### `P₀` at every cutoff -/
 
 theorem peakReserve_P₀ (wx wz : ℕ) : Rec.peakReserve P₀ wx wz = 0 := by
   rw [Rec.peakReserve]
   rfl
 
+theorem peakReserve_P₀_facts (wx wz : ℕ) :
+    (PhaseProductLowerer.ofPolicyFacts P₀).peak.need wx wz = 0 := peakReserve_P₀ wx wz
+
 /-- Under `P₀` every split costs the two sign bits: `aqp = 2` on two or more qubits. -/
-theorem approxQftPeak_P₀ (t : ℕ) : ∀ n, approxQftPeak P₀ t n = if 2 ≤ n then 2 else 0 := by
+theorem approxQftPeak_P₀ (t : ℕ) : ∀ n, approxQftPeak (PhaseProductLowerer.ofPolicyFacts P₀) t n = if 2 ≤ n then 2 else 0 := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases h2 : 2 ≤ n
-    · rw [approxQftPeak_split P₀ t h2, peakReserve_P₀, ih (n / 2) (by omega),
+    · rw [approxQftPeak_split (PhaseProductLowerer.ofPolicyFacts P₀) t h2, peakReserve_P₀_facts, ih (n / 2) (by omega),
         ih (n - n / 2) (by omega)]
       simp only [h2, ↓reduceIte]
       split_ifs <;> omega
-    · rw [approxQftPeak_lt_two P₀ t (by omega)]
+    · rw [approxQftPeak_lt_two (PhaseProductLowerer.ofPolicyFacts P₀) t (by omega)]
       simp [h2]
 
 theorem foldr_approx_P₀_2048 {w : ℕ} (hw : w = 2347 ∨ w = 2153) (t1 t2 t5 : ℕ) :
@@ -483,6 +523,11 @@ theorem foldr_approx_P₀_2048 {w : ℕ} (hw : w = 2347 ∨ w = 2153) (t1 t2 t5 
   rw [approxPhasePeaks_foldr_zero, foldr_max_P₀_2048 hw, approxQftPeak_P₀, approxQftPeak_P₀,
     approxQftPeak_P₀]
   rcases hw with rfl | rfl <;> rfl
+
+theorem foldr_approx_P₀_2048_facts {w : ℕ} (hw : w = 2347 ∨ w = 2153) (t1 t2 t5 : ℕ) :
+    (approxPhasePeaksOf (PhaseProductLowerer.ofPolicyFacts P₀).peak.need 2048 w 0 t1 t2 t5).foldr max 0
+      = 2 :=
+  foldr_approx_P₀_2048 hw t1 t2 t5
 
 /-! ## The 2048-bit instances -/
 
@@ -494,70 +539,73 @@ include profile iso hb
 
 /-- The approximate peak on a 2048-bit context: `(2048 + w + 4) + max`. -/
 theorem approxHybridCoreWith_peak_bench (pl : PolicyPools) (hpl : CorePools (configContext cfg) pl)
-    {P : ShorLoweringPolicy} (hP : P.Admissible) (hfit : CoreSitesFit P (configContext cfg) pl)
-    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit P (configContext cfg) pl t1 t2 t5)
-    (r : PolicyPhases P (configContext cfg) pl) :
-    (approxHybridCoreWith P cfg profile pl r t1 t2 t5).peakQubitsFor P.negation
+    {L : PhaseProductLowerer} (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L)
+    (hfit : CoreSitesFit L (configContext cfg) pl)
+    {t1 t2 t5 : ℕ} (hafit : ApproxSitesFit L (configContext cfg) pl t1 t2 t5)
+    (r : PolicyPhases L (configContext cfg) pl) :
+    (approxHybridCoreWith L cfg profile pl r t1 t2 t5).peakQubitsFor L.policy.negation
         (hybridBase (configContext cfg)) =
       2048 + (configContext cfg).work.width + 4 +
-        (approxPhasePeaks P 2048 (configContext cfg).work.width 0 t1 t2 t5).foldr max 0 := by
-  rw [approxHybridCoreWith_peak_card hP cfg profile pl hpl hfit hafit r iso, hb.data,
+        (approxPhasePeaksOf F.peak.need 2048 (configContext cfg).work.width 0 t1 t2 t5).foldr max 0 := by
+  rw [approxHybridCoreWith_peak_card hP F cfg profile pl hpl hfit hafit r iso, hb.data,
     valuation_eq_zero_of_odd _ hb.odd]
 
 /-- **`standardPolicy2`, `w = 2347`, `t = 85`: `4399 + 1154 = 5553`**, the exact core's value. -/
 theorem approxHybridCoreWith_peak_standard_2347 (pl : PolicyPools)
     (hpl : CorePools (configContext cfg) pl) (hw : (configContext cfg).work.width = 2347)
-    (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-    (hafit : ApproxSitesFit standardPolicy2 (configContext cfg) pl 85 85 85)
-    (r : PolicyPhases standardPolicy2 (configContext cfg) pl) :
-    (approxHybridCoreWith standardPolicy2 cfg profile pl r 85 85 85).peakQubitsFor
-        standardPolicy2.negation (hybridBase (configContext cfg)) = 4399 + 1154 := by
+    (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+    (hafit : ApproxSitesFit standardLowerer (configContext cfg) pl 85 85 85)
+    (r : PolicyPhases standardLowerer (configContext cfg) pl) :
+    (approxHybridCoreWith standardLowerer cfg profile pl r 85 85 85).peakQubitsFor
+        standardLowerer.policy.negation (hybridBase (configContext cfg)) = 4399 + 1154 := by
   rw [approxHybridCoreWith_peak_bench cfg profile iso hb pl hpl
-    (standardPolicy_admissible 2 (by decide)) hfit hafit r, hw, foldr_approx_standard_2347]
+    (standardPolicy_admissible 2 (by decide)) (PhaseProductLowerer.ofPolicyFacts standardPolicy2)
+    hfit hafit r, hw, foldr_approx_standard_2347_facts]
 
 /-- **`standardPolicy2`, `w = 2153`, `t = 38`: `4205 + 574 = 4779`**, the exact core's value. -/
 theorem approxHybridCoreWith_peak_standard_2153 (pl : PolicyPools)
     (hpl : CorePools (configContext cfg) pl) (hw : (configContext cfg).work.width = 2153)
-    (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-    (hafit : ApproxSitesFit standardPolicy2 (configContext cfg) pl 38 38 38)
-    (r : PolicyPhases standardPolicy2 (configContext cfg) pl) :
-    (approxHybridCoreWith standardPolicy2 cfg profile pl r 38 38 38).peakQubitsFor
-        standardPolicy2.negation (hybridBase (configContext cfg)) = 4205 + 574 := by
+    (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+    (hafit : ApproxSitesFit standardLowerer (configContext cfg) pl 38 38 38)
+    (r : PolicyPhases standardLowerer (configContext cfg) pl) :
+    (approxHybridCoreWith standardLowerer cfg profile pl r 38 38 38).peakQubitsFor
+        standardLowerer.policy.negation (hybridBase (configContext cfg)) = 4205 + 574 := by
   rw [approxHybridCoreWith_peak_bench cfg profile iso hb pl hpl
-    (standardPolicy_admissible 2 (by decide)) hfit hafit r, hw, foldr_approx_standard_2153]
+    (standardPolicy_admissible 2 (by decide)) (PhaseProductLowerer.ofPolicyFacts standardPolicy2)
+    hfit hafit r, hw, foldr_approx_standard_2153_facts]
 
 /-- **`P₀`, every cutoff: `4399 + 2` (`w = 2347`) and `4205 + 2` (`w = 2153`).** -/
 theorem approxHybridCoreWith_peak_P₀ (pl : PolicyPools) (hpl : CorePools (configContext cfg) pl)
-    (hfit : CoreSitesFit P₀ (configContext cfg) pl) {t1 t2 t5 : ℕ}
-    (hafit : ApproxSitesFit P₀ (configContext cfg) pl t1 t2 t5)
-    (r : PolicyPhases P₀ (configContext cfg) pl) :
+    (hfit : CoreSitesFit P₀Lowerer (configContext cfg) pl) {t1 t2 t5 : ℕ}
+    (hafit : ApproxSitesFit P₀Lowerer (configContext cfg) pl t1 t2 t5)
+    (r : PolicyPhases P₀Lowerer (configContext cfg) pl) :
     ((configContext cfg).work.width = 2347 →
-      (approxHybridCoreWith P₀ cfg profile pl r t1 t2 t5).peakQubitsFor P₀.negation
+      (approxHybridCoreWith P₀Lowerer cfg profile pl r t1 t2 t5).peakQubitsFor P₀Lowerer.policy.negation
         (hybridBase (configContext cfg)) = 4399 + 2) ∧
     ((configContext cfg).work.width = 2153 →
-      (approxHybridCoreWith P₀ cfg profile pl r t1 t2 t5).peakQubitsFor P₀.negation
+      (approxHybridCoreWith P₀Lowerer cfg profile pl r t1 t2 t5).peakQubitsFor P₀Lowerer.policy.negation
         (hybridBase (configContext cfg)) = 4205 + 2) := by
   refine ⟨fun hw => ?_, fun hw => ?_⟩ <;>
-    rw [approxHybridCoreWith_peak_bench cfg profile iso hb pl hpl P₀_admissible hfit hafit r, hw,
-      foldr_approx_P₀_2048 (by omega)]
+    rw [approxHybridCoreWith_peak_bench cfg profile iso hb pl hpl P₀_admissible
+      (PhaseProductLowerer.ofPolicyFacts P₀) hfit hafit r, hw, foldr_approx_P₀_2048_facts (by omega)]
 
 /-- **Side by side** (`standardPolicy2`, both levels): the approximate core at the measured cutoff
 and the exact core have the same peak. -/
 theorem approx_exact_peak_standard (pl : PolicyPools) (hpl : CorePools (configContext cfg) pl)
-    (hfit : CoreSitesFit standardPolicy2 (configContext cfg) pl)
-    (r : PolicyPhases standardPolicy2 (configContext cfg) pl) :
+    (hfit : CoreSitesFit standardLowerer (configContext cfg) pl)
+    (r : PolicyPhases standardLowerer (configContext cfg) pl) :
     ((configContext cfg).work.width = 2347 →
-      ApproxSitesFit standardPolicy2 (configContext cfg) pl 85 85 85 →
-      (approxHybridCoreWith standardPolicy2 cfg profile pl r 85 85 85).peakQubitsFor
-          standardPolicy2.negation (hybridBase (configContext cfg)) = 4399 + 1154 ∧
-        (hybridCoreWith standardPolicy2 cfg profile pl r).peakQubitsFor
-          standardPolicy2.negation (hybridBase (configContext cfg)) = 4399 + 1154) ∧
+      ApproxSitesFit standardLowerer (configContext cfg) pl 85 85 85 →
+      (approxHybridCoreWith standardLowerer cfg profile pl r 85 85 85).peakQubitsFor
+          standardLowerer.policy.negation (hybridBase (configContext cfg)) = 4399 + 1154 ∧
+        (hybridCoreWith standardLowerer cfg profile pl r).peakQubitsFor
+          standardLowerer.policy.negation (hybridBase (configContext cfg)) = 4399 + 1154) ∧
     ((configContext cfg).work.width = 2153 →
-      ApproxSitesFit standardPolicy2 (configContext cfg) pl 38 38 38 →
-      (approxHybridCoreWith standardPolicy2 cfg profile pl r 38 38 38).peakQubitsFor
-          standardPolicy2.negation (hybridBase (configContext cfg)) = 4205 + 574 ∧
-        (hybridCoreWith standardPolicy2 cfg profile pl r).peakQubitsFor
-          standardPolicy2.negation (hybridBase (configContext cfg)) = 4205 + 574) :=
+      ApproxSitesFit standardLowerer (configContext cfg) pl 38 38 38 →
+      (approxHybridCoreWith standardLowerer cfg profile pl r 38 38 38).peakQubitsFor
+          standardLowerer.policy.negation (hybridBase (configContext cfg)) = 4205 + 574 ∧
+        (hybridCoreWith standardLowerer cfg profile pl r).peakQubitsFor
+          standardLowerer.policy.negation (hybridBase (configContext cfg)) = 4205 + 574) :=
   ⟨fun hw ha => ⟨approxHybridCoreWith_peak_standard_2347 cfg profile iso hb pl hpl hw hfit ha r,
       hybridCoreWith_peak_standard_2347 cfg profile iso hb pl hpl hw hfit r⟩,
     fun hw ha => ⟨approxHybridCoreWith_peak_standard_2153 cfg profile iso hb pl hpl hw hfit ha r,
@@ -578,16 +626,16 @@ variable {N ℓ : ℕ} (hN : Is2048Bit N) {R : ReserveSizes} (hR : R.Ready) {c :
 (`t = 38`). -/
 theorem approxHybridCore2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 ℓ)
     (hx : 43009 ≤ R.data) (hz : 43008 ≤ R.work)
-    (r : PolicyPhases standardPolicy2 (ctx2048 hN hR hc hctrl)
+    (r : PolicyPhases standardLowerer (ctx2048 hN hR hc hctrl)
       (pools2048 hN hR hc hctrl 43008 43007)) :
     (ℓ = Reference.m2048 →
-      (approxHybridCoreWith standardPolicy2 (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+      (approxHybridCoreWith standardLowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
           (pools2048 hN hR hc hctrl 43008 43007) r 85 85 85).peakQubitsFor
-          standardPolicy2.negation (hybridBase (ctx2048 hN hR hc hctrl)) = 4399 + 1154) ∧
+          standardLowerer.policy.negation (hybridBase (ctx2048 hN hR hc hctrl)) = 4399 + 1154) ∧
     (ℓ = m53 →
-      (approxHybridCoreWith standardPolicy2 (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+      (approxHybridCoreWith standardLowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
           (pools2048 hN hR hc hctrl 43008 43007) r 38 38 38).peakQubitsFor
-          standardPolicy2.negation (hybridBase (ctx2048 hN hR hc hctrl)) = 4205 + 574) := by
+          standardLowerer.policy.negation (hybridBase (ctx2048 hN hR hc hctrl)) = 4205 + 574) := by
   have h := fit2048_standard hN hR hc hctrl hodd hℓ hx hz
   have ha := approxFit2048_standard hN hR hc hctrl hodd hℓ hx hz
   have hb := bench2048 hN hR hc hctrl hodd hℓ
@@ -599,25 +647,26 @@ theorem approxHybridCore2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 
 
 /-- `P₀`'s approximate retained terms fit the canonical `(1, 1)` pools at every cutoff. -/
 theorem approxFit2048_P₀ (hodd : N % 2 = 1) (hℓ : Level2048 ℓ) (t1 t2 t5 : ℕ) :
-    ApproxSitesFit P₀ (ctx2048 hN hR hc hctrl) (pools2048 hN hR hc hctrl 1 1) t1 t2 t5 := by
+    ApproxSitesFit P₀Lowerer (ctx2048 hN hR hc hctrl) (pools2048 hN hR hc hctrl 1 1) t1 t2 t5 := by
   have h := fit2048_P₀ hN hR hc hctrl hodd hℓ
   rw [approxSitesFit_iff_widthFit h.1,
     regSize_canonicalPools_X _ (by rw [configContext_data_capacity]; have := hR.data; omega),
     regSize_canonicalPools_Z _ (by rw [configContext_work_capacity]; exact hR.work)]
   intro p _
+  show 1 + (Policy.reserveNeed P₀ (p.1 + 1) (p.2 + 1)).1 ≤ 1 ∧ 1 + (Policy.reserveNeed P₀ (p.1 + 1) (p.2 + 1)).2 ≤ 1
   rw [reserveNeed_P₀]
   exact ⟨le_rfl, le_rfl⟩
 
 /-- **`P₀`, every cutoff, every odd 2048-bit `N`**: `4399 + 2` / `4205 + 2`. -/
 theorem approxHybridCore2048_peak_P₀ (hodd : N % 2 = 1) (hℓ : Level2048 ℓ) (t1 t2 t5 : ℕ)
-    (r : PolicyPhases P₀ (ctx2048 hN hR hc hctrl) (pools2048 hN hR hc hctrl 1 1)) :
+    (r : PolicyPhases P₀Lowerer (ctx2048 hN hR hc hctrl) (pools2048 hN hR hc hctrl 1 1)) :
     (ℓ = Reference.m2048 →
-      (approxHybridCoreWith P₀ (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
-          (pools2048 hN hR hc hctrl 1 1) r t1 t2 t5).peakQubitsFor P₀.negation
+      (approxHybridCoreWith P₀Lowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+          (pools2048 hN hR hc hctrl 1 1) r t1 t2 t5).peakQubitsFor P₀Lowerer.policy.negation
           (hybridBase (ctx2048 hN hR hc hctrl)) = 4399 + 2) ∧
     (ℓ = m53 →
-      (approxHybridCoreWith P₀ (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
-          (pools2048 hN hR hc hctrl 1 1) r t1 t2 t5).peakQubitsFor P₀.negation
+      (approxHybridCoreWith P₀Lowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+          (pools2048 hN hR hc hctrl 1 1) r t1 t2 t5).peakQubitsFor P₀Lowerer.policy.negation
           (hybridBase (ctx2048 hN hR hc hctrl)) = 4205 + 2) := by
   have h := fit2048_P₀ hN hR hc hctrl hodd hℓ
   have hp := approxHybridCoreWith_peak_P₀ _ (profile2048 hN hR hc hctrl) (iso2048 hN hR hc hctrl)
@@ -630,22 +679,22 @@ theorem approxHybridCore2048_peak_P₀ (hodd : N % 2 = 1) (hℓ : Level2048 ℓ)
 levels. -/
 theorem approx_exact_peak2048_standard (hodd : N % 2 = 1) (hℓ : Level2048 ℓ)
     (hx : 43009 ≤ R.data) (hz : 43008 ≤ R.work)
-    (r : PolicyPhases standardPolicy2 (ctx2048 hN hR hc hctrl)
+    (r : PolicyPhases standardLowerer (ctx2048 hN hR hc hctrl)
       (pools2048 hN hR hc hctrl 43008 43007)) :
     (ℓ = Reference.m2048 →
-      (approxHybridCoreWith standardPolicy2 (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+      (approxHybridCoreWith standardLowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
           (pools2048 hN hR hc hctrl 43008 43007) r 85 85 85).peakQubitsFor
-          standardPolicy2.negation (hybridBase (ctx2048 hN hR hc hctrl)) =
-        (hybridCoreWith standardPolicy2 (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+          standardLowerer.policy.negation (hybridBase (ctx2048 hN hR hc hctrl)) =
+        (hybridCoreWith standardLowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
           (pools2048 hN hR hc hctrl 43008 43007) r).peakQubitsFor
-          standardPolicy2.negation (hybridBase (ctx2048 hN hR hc hctrl))) ∧
+          standardLowerer.policy.negation (hybridBase (ctx2048 hN hR hc hctrl))) ∧
     (ℓ = m53 →
-      (approxHybridCoreWith standardPolicy2 (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+      (approxHybridCoreWith standardLowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
           (pools2048 hN hR hc hctrl 43008 43007) r 38 38 38).peakQubitsFor
-          standardPolicy2.negation (hybridBase (ctx2048 hN hR hc hctrl)) =
-        (hybridCoreWith standardPolicy2 (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
+          standardLowerer.policy.negation (hybridBase (ctx2048 hN hR hc hctrl)) =
+        (hybridCoreWith standardLowerer (cfg2048 hN hR hc hctrl) (profile2048 hN hR hc hctrl)
           (pools2048 hN hR hc hctrl 43008 43007) r).peakQubitsFor
-          standardPolicy2.negation (hybridBase (ctx2048 hN hR hc hctrl))) := by
+          standardLowerer.policy.negation (hybridBase (ctx2048 hN hR hc hctrl))) := by
   have a := approxHybridCore2048_peak_standard hN hR hc hctrl hodd hℓ hx hz r
   have e := hybridCore2048_peak_standard hN hR hc hctrl hodd hℓ hx hz r
   exact ⟨fun h => (a.1 h).trans (e.1 h).symm, fun h => (a.2 h).trans (e.2 h).symm⟩

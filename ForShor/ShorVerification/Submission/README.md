@@ -16,6 +16,8 @@ This folder holds what a submitter writes, the check that accepts it, and the ex
 
 **`Check.lean`** is the acceptance check: building it is the check. It runs `#assert_axioms` on the submitted table and states the certificate the table gets. Nothing in it is edited by a submitter. **`PolicyCheck.lean`** is the same for a policy, plus the check that the thresholds strictly decrease.
 
+**`BoardCheck.lean`** is the PhaseProduct board's check of a policy for any interpolation points. The board's own checker (STO's mirror) admits only `0`, `∞` and signed powers of two and their reciprocals; for a policy with any other point (`3`, `1/3`, `5`, ...), `PolicyCheck.lean`'s `board_check` decides `Shor.Board.obligation` by `decide +kernel`: every band's table passes STO's per-table contract without its point clause (`tableCheckGeneral_iff_framework`), the exact-width threshold rule holds at width 2048 (`chainContractsTight_iff_reach`), and the compiler's exact widths are the board's on the ladder (`widthsAgree`). For a dyadic policy it is `true` outright and the document is unchanged; otherwise `forshor_policy_submission` adds `board_check` (the theorem, the width, the exact ladder). `PolicyBoardLadder.lean` (`lean_lib PolicyBoardLadder`) pins that ladder to a literal the kernel checks; the submissions verifier writes it for such a policy. `BoardCheckTests.lean` has worked instances.
+
 **`PolicyDecide.lean`** is an advisory check, not an admissibility condition: it reports whether each band's table actually recurses on the widths the band covers, so a submitter can spot a band that is dead weight.
 
 **`Correct.lean`** is the certificate: the reference construction's correctness theorem, which is generic in the table, restated at the precision fixed for every submission. There is no per-submission proof to write; passing the side conditions is the whole acceptance test.
@@ -90,7 +92,10 @@ design body on the reference topology (the QFT backend axis, catalytic phase-pro
 together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
 deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
 gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
-a full run is priced on the semiclassical readout, which has no exponent register. A ceiling is compared
+a full run is priced on the semiclassical readout, which has no exponent register. With `submittedComparator := .hrsPPHybrid`
+the coherent readout also takes a methods-only design (`FullRunDesign.methodsOnly`: the global method, the data, work and
+comparator rotations, and the Step 1, 2 and 5 methods; no QFT family, no catalytic or kick step, no exponent rotations, no
+Step 4 method); the exponent register's inverse QFT is then priced from the global method. A ceiling is compared
 as a number and printed in lowest terms: `250e-6` is `25e-5`. What the executable refuses, because it depends on flags: a full-run
 design needs `--balanced --readout submitted`; a non-default primitive needs `--balanced` or `--exact-widths`;
 neither works with `--width-table`.
@@ -162,7 +167,7 @@ the short-dyadic product-bit turns of the uncontrolled Step 2 and Step 4 product
 `.selectiveKick {}` and the qualified `split-step4-kicks*` profiles are unchanged.
 
 What `lake build PolicySubmission` refuses, each by its own kernel-checked rule in `PolicyCheck.lean`
-(`Shor.OptIn`), with a message naming the rule:
+(`Shor.OptIn`, `OptIn.lean`), with a message naming the rule:
 
 | Rule | Refuses |
 |---|---|
@@ -226,7 +231,7 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
 | `aqftExclusive` | a driver with a non-default `submittedPrimitive` |
 | `aqftCatalyticStep` | a driver with a catalytic phase-product step (each divides the synthesis pool by its own rule) |
-| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site |
+| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site, with the scratch comparator (with `.hrsPPHybrid` the driver's cuts and the methods are priced from the one pool) |
 
 ## PhaseTripleProduct policy submissions
 
@@ -258,3 +263,57 @@ PhaseTripleProduct policy has no ForShor emitter; the boards count its T and qub
 compiled evaluation of that recursion takes many minutes at a `k = 8` band, and the kernel proves the same
 rule in seconds at build time. Measured: a policy with bands `k = 8` and `k = 4` builds and passes in about
 25 seconds; a one-band `k = 4` policy (the shipped template) in under 20.
+
+## Tree submissions
+
+A tree submission is a policy's bands plus a `ShorLoweringTree` that chooses a band per call of the recursion,
+not per width (`Framework/Policy.lean`; the README's "The third kind: a tree"). A node of a band whose table has
+arity `k` has `2k − 1` children, one per checkpoint, and each child is a tree of its own: siblings may name bands
+of different arity, stop (`.leaf`) or defer to the thresholds (`.bands`).
+
+| File | Owner | What |
+|---|---|---|
+| `TreePolicyTemplate.lean` | the submitter | the bands as in `PolicyTemplate.lean`, the tree, and `TreePolicySubmission.policy : ShorTreeSubmission` with `wellFormed := by decide +kernel` |
+| `TreePolicyCheck.lean` | this repository | `lean_lib TreePolicySubmission` is rooted here: `#assert_axioms` on the policy, the design selectors resolved and held to the rules of `OptIn.lean`, and `correct`, `ccorrect`, `preserves_clean`, `cpreserves_clean`, `orderFinding_correct`, `orderFinding_correct_balanced` (and their semiclassical forms) stated at the submission |
+| `TreeDocument.lean`, `TreePolicyMain.lean` | this repository | `lean_exe forshor_tree_policy_submission` prints the submission as data (`raw`: bands, options, the tree in preorder), its node count and depth, and the Lean-model price at the widths it is given (`p<n>` and `m<n>` also walk the plan and the built circuit, as cross-checks) |
+| `TreeCorrect.lean` | this repository | `Shor.tree_submission_correct`, the counterpart of `policy_submission_correct` |
+| `TreeCorrectBalanced.lean` | this repository | `Shor.tree_submission_correct_balanced` and `…_semiclassical_balanced`: the balanced circuits the full board prices, as for a band policy |
+| `TreeTests.lean` | this repository | `lean_lib TreeTests`: worked examples on the shipped tree, including siblings of different arity |
+
+```bash
+lake build TreePolicySubmission forshor_tree_policy_submission && lake exe forshor_tree_policy_submission 2048 > tree.json
+```
+
+The printed document is evaluation. A checker binds it to the submitted object by building a generated module
+that proves `Shor.TreeDoc.raw TreePolicySubmission.policy = <the printed data>` by `decide +kernel`, and proves the
+ranked qubit count from `Shor.Tree.signedPhaseProductQubitsF` at the board width in another (both modules import
+only `TreePolicyTemplate`, `TreeDocument` and `TreeQubitsFast`, all built by `lake build TreePolicySubmission`).
+A third generated module, `TreePolicyWidths.lean`, proves `TreePolicyWidths.widths`: the widths every call of the
+tree is handed, as `Shor.Tree.widthCodeF` evaluates them, by `decide +kernel`. The document also carries
+`board_tables`: `TreePolicySubmission.board_tables` proves the board's per-table contract on every band
+(`Shor.Board.tableObligation`, `BoardCheck.lean`), for a palette on dyadic points as for any other. A tree is never
+held to the band ladder's threshold rule (STO's mirror), which has no role for a tree. Beyond the interface, a consumer of a tree reads the lowered products' footprint
+and the controlled product's peak; both hold for every tree (`Shor.PhaseProductLowerer.treeObligations`,
+`Implementation/Lowerer/Facts.lean`).
+A tree adds one obligation to a policy's, `wellFormed`. A malformed node would still lower correctly (as a leaf);
+the check is there so that the tree that is priced is the tree that was submitted.
+
+A tree is one implementation of the PhaseProduct interface (`Implementation/Lowerer/Statement.lean`), so a tree
+submission takes every design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`,
+`submittedPrimitive`, `submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`,
+`submittedHybridStep3`, `submittedAqftDriver`), declared in `TreePolicyTemplate.lean` under `TreePolicySubmission`. `TreePolicyCheck.lean`
+resolves them as `PolicyCheck.lean` does and decides the same rules (`OptIn.lean`, shared by both), with the same
+messages; `TreePolicyMain.lean` appends the selections to the document in the keys a policy's export uses, and with
+the HRS-PP-hybrid comparator the `hybrid` block, whose census and pools are on the tree's own reserve function
+(`Extensions/HRSHybrid/Block.lean`, `lowererExtension`). Nothing in either file is specific to trees.
+
+Three further facts are proved for every lowerer built from a policy, a tree or a forest of trees, so a
+consumer of the interface need not restrict itself to bands. The semiclassical circuit lowered through a lowerer
+returns to its base set and peaks at its size plus one modular multiplication's peak, plain, balanced, and
+balanced with every site split (`Shor.PhaseProductLowerer.semiclassical_peak_eq`, `…_balanced`, `…_U`,
+`Implementation/Lowerer/Readout/Peak.lean`); at a band policy these are upstream's statements
+(`ofPolicy_semiclassical_peak_eq`). On the balanced reference layout over a lowerer every site fits the default
+rule (`Shor.PhaseProductLowerer.Balanced.reference_fitsL`). And the lowered signed phase product, controlled or
+not, has the same shape whatever its angle (`Shor.PhaseProductLowerer.AngleFree`, instances `ofPolicy_angleFree`,
+`ofTree_angleFree`, `ofForest_angleFree`), so every angle-blind count of it, such as a gate census, does not
+read the angle.

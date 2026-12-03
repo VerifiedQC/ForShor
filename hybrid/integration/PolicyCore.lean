@@ -12,7 +12,7 @@ import ApproxQFT.Submission.FixtureLayout
   (`scaledCT_callsOnly`).
 * `coreCalls ctx`: every operand pair `hybridCoreFor ctx s middle p` passes to `middle`
   (`hybridCoreFor_callsOnly`: the core depends on the middle only through these pairs).
-* `CoreSitesFit P ctx pl`: `PoolFit P pl x z` on `coreCalls ctx` and on the three roots.
+* `CoreSitesFit L ctx pl`: `PoolFit L pl x z` on `coreCalls ctx` and on the three roots.
 * `coreSites_fit`: under `CoreSitesFit`, every middle call of the core takes the policy branch,
   and the `.id` fallback of `policyMiddle` is dead code in the core.
 -/
@@ -314,12 +314,12 @@ instance CorePools.decidable (ctx : ArithmeticContext) (pl : PolicyPools) :
   unfold CorePools
   infer_instance
 
-/-- `P`'s products fit the pools at every policy site of the core (roots and middle calls). -/
-def CoreSitesFit (P : ShorLoweringPolicy) (ctx : ArithmeticContext) (pl : PolicyPools) : Prop :=
-  ∀ p ∈ coreSites ctx, PoolFit P pl p.1 p.2
+/-- `L`'s products fit the pools at every policy site of the core (roots and middle calls). -/
+def CoreSitesFit (L : PhaseProductLowerer) (ctx : ArithmeticContext) (pl : PolicyPools) : Prop :=
+  ∀ p ∈ coreSites ctx, PoolFit L pl p.1 p.2
 
-instance CoreSitesFit.decidable (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
-    (pl : PolicyPools) : Decidable (CoreSitesFit P ctx pl) := by
+instance CoreSitesFit.decidable (L : PhaseProductLowerer) (ctx : ArithmeticContext)
+    (pl : PolicyPools) : Decidable (CoreSitesFit L ctx pl) := by
   unfold CoreSitesFit
   infer_instance
 
@@ -327,22 +327,22 @@ instance CoreSitesFit.decidable (P : ShorLoweringPolicy) (ctx : ArithmeticContex
 (1) every middle call of the core fits and `policyMiddle` there is the policy's own lowered
 macro on the fixed pools; (2) the `.id` fallback is dead code: any middle that is the policy
 product on fitting pairs (and arbitrary elsewhere) emits the same core; (3) the three roots fit. -/
-theorem coreSites_fit {P : ShorLoweringPolicy} {ctx : ArithmeticContext} {pl : PolicyPools}
-    (h : CoreSitesFit P ctx pl) :
-    (∀ p ∈ coreCalls ctx, ∃ hf : PoolFit P pl p.1 p.2,
-        ∀ θ, policyMiddle P pl p.1 p.2 θ = policyProduct P pl hf θ) ∧
+theorem coreSites_fit {L : PhaseProductLowerer} {ctx : ArithmeticContext} {pl : PolicyPools}
+    (h : CoreSitesFit L ctx pl) :
+    (∀ p ∈ coreCalls ctx, ∃ hf : PoolFit L pl p.1 p.2,
+        ∀ θ, policyMiddle L pl p.1 p.2 θ = policyProduct L pl hf θ) ∧
     (∀ (s : Step3.Layout (dataCarry ctx) (step3Helper ctx) ctx.flag) (cp : CorePhases ctx)
-        (m : Middle), (∀ x z θ (hf : PoolFit P pl x z), m x z θ = policyProduct P pl hf θ) →
-        hybridCoreFor ctx s (policyMiddle P pl) cp = hybridCoreFor ctx s m cp) ∧
-    (∀ p ∈ rootSites ctx, PoolFit P pl p.1 p.2) := by
-  have hcalls : ∀ p ∈ coreCalls ctx, PoolFit P pl p.1 p.2 :=
+        (m : Middle), (∀ x z θ (hf : PoolFit L pl x z), m x z θ = policyProduct L pl hf θ) →
+        hybridCoreFor ctx s (policyMiddle L pl) cp = hybridCoreFor ctx s m cp) ∧
+    (∀ p ∈ rootSites ctx, PoolFit L pl p.1 p.2) := by
+  have hcalls : ∀ p ∈ coreCalls ctx, PoolFit L pl p.1 p.2 :=
     fun p hp => h p (List.mem_append_right _ hp)
-  refine ⟨fun p hp => ⟨hcalls p hp, policyMiddle_of_fit P pl _⟩, ?_,
+  refine ⟨fun p hp => ⟨hcalls p hp, policyMiddle_of_fit L pl _⟩, ?_,
     fun p hp => h p (List.mem_append_left _ hp)⟩
   intro s cp m hm
   apply hybridCoreFor_callsOnly ctx s cp
   intro p hp θ
-  rw [policyMiddle_of_fit P pl (hcalls p hp), hm]
+  rw [policyMiddle_of_fit L pl (hcalls p hp), hm]
 
 
 /-! ## Approximate-CT retained terms
@@ -425,12 +425,12 @@ def approxRetainedSites (ctx : ArithmeticContext) (t1 t2 t5 : ℕ) : Sites :=
 
 /-- Fit at the approximate-CT retained terms; together with `CoreSitesFit` minus
 the exact C1/C2/C5 families this is the fit predicate of the approximate core. -/
-def ApproxSitesFit (P : ShorLoweringPolicy) (ctx : ArithmeticContext) (pl : PolicyPools)
+def ApproxSitesFit (L : PhaseProductLowerer) (ctx : ArithmeticContext) (pl : PolicyPools)
     (t1 t2 t5 : ℕ) : Prop :=
-  ∀ p ∈ approxRetainedSites ctx t1 t2 t5, PoolFit P pl p.1 p.2
+  ∀ p ∈ approxRetainedSites ctx t1 t2 t5, PoolFit L pl p.1 p.2
 
-instance ApproxSitesFit.decidable (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
-    (pl : PolicyPools) (t1 t2 t5 : ℕ) : Decidable (ApproxSitesFit P ctx pl t1 t2 t5) := by
+instance ApproxSitesFit.decidable (L : PhaseProductLowerer) (ctx : ArithmeticContext)
+    (pl : PolicyPools) (t1 t2 t5 : ℕ) : Decidable (ApproxSitesFit L ctx pl t1 t2 t5) := by
   unfold ApproxSitesFit
   infer_instance
 
@@ -452,7 +452,7 @@ set_option maxRecDepth 16384 in
 theorem fixture_corePools : CorePools ctx pools := by decide +kernel
 
 set_option maxRecDepth 16384 in
-theorem fixture_coreSitesFit : CoreSitesFit P ctx pools := by decide +kernel
+theorem fixture_coreSitesFit : CoreSitesFit lowerer ctx pools := by decide +kernel
 
 set_option maxRecDepth 16384 in
 theorem fixture_coreCalls_length : (coreCalls ctx).length = 26 := by decide +kernel
@@ -464,11 +464,11 @@ def badPools : PolicyPools where
   disjoint := by decide
 
 set_option maxRecDepth 16384 in
-theorem fixture_badPools_refused : ¬ CorePools ctx badPools ∧ ¬ CoreSitesFit P ctx badPools := by
+theorem fixture_badPools_refused : ¬ CorePools ctx badPools ∧ ¬ CoreSitesFit lowerer ctx badPools := by
   decide +kernel
 
 set_option maxRecDepth 16384 in
-theorem fixture_approxSitesFit : ApproxSitesFit P ctx pools 1 1 1 := by decide +kernel
+theorem fixture_approxSitesFit : ApproxSitesFit lowerer ctx pools 1 1 1 := by decide +kernel
 
 #print axioms fixture_corePools
 #print axioms fixture_coreSitesFit

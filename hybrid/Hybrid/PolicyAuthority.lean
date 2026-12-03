@@ -37,8 +37,9 @@ inductive QuantumAuthorizedP (e : Authority Nat) : LowGate → Prop where
   | base {u} : QuantumAuthorized e u → QuantumAuthorizedP e u
   | seq {u v} : QuantumAuthorizedP e u → QuantumAuthorizedP e v → QuantumAuthorizedP e (u ;; v)
   | adj {u} : QuantumAuthorizedP e u → QuantumAuthorizedP e u.adj
-  | policy (P : ShorLoweringPolicy) (pl : PolicyPools) (x z : Reg) (θ : Angle) :
-      PoolsGranted e pl → OperandsData e x z → QuantumAuthorizedP e (policyMiddle P pl x z θ)
+  | policy (Lw : PhaseProductLowerer) (F : PhaseProductLowerer.Facts Lw) (pl : PolicyPools)
+      (x z : Reg) (θ : Angle) :
+      PoolsGranted e pl → OperandsData e x z → QuantumAuthorizedP e (policyMiddle Lw pl x z θ)
 
 def MiddleAuthorizedP (e : Authority Nat) (wires : List Nat) (m : Middle) : Prop :=
   ∀ x z θ, Shor.Disjoint x z → x.qubits ⊆ wires → z.qubits ⊆ wires → QuantumAuthorizedP e (m x z θ)
@@ -51,11 +52,12 @@ theorem MiddleAuthorized.toP {e : Authority Nat} {wires : List Nat} {m : Middle}
 
 /-- Every identity a granted policy call addresses is accessible: it is an operand (role `.data`)
 or a pool qubit (role `.clean`). -/
-theorem policyMiddle_access (P : ShorLoweringPolicy) (pl : PolicyPools) {e : Authority Nat}
+theorem policyMiddle_access (Lw : PhaseProductLowerer) (F : PhaseProductLowerer.Facts Lw)
+    (pl : PolicyPools) {e : Authority Nat}
     {x z : Reg} (θ : Angle) (hp : PoolsGranted e pl) (ho : OperandsData e x z) :
-    ∀ q ∈ (policyMiddle P pl x z θ).usedQubits, q ∈ e.access := by
+    ∀ q ∈ (policyMiddle Lw pl x z θ).usedQubits, q ∈ e.access := by
   intro q hq
-  have hm := policyMiddle_footprint P pl x z θ hq
+  have hm := policyMiddle_footprint Lw F pl x z θ hq
   simp only [Finset.mem_union, List.mem_toFinset] at hm
   change e.role q ≠ .frame
   rcases hm with ((hx | hz) | hX) | hZ
@@ -66,10 +68,10 @@ theorem policyMiddle_access (P : ShorLoweringPolicy) (pl : PolicyPools) {e : Aut
 
 /-- For an admissible policy the granted clean workspace is returned clean: the call preserves
 the span of basis states whose pools are zero. -/
-theorem policyMiddle_returnsClean (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools)
+theorem policyMiddle_returnsClean (Lw : PhaseProductLowerer) (hP : Lw.policy.Admissible) (pl : PolicyPools)
     (x z : Reg) (θ : Angle) :
-    Preserves (evalLowCLM (policyMiddle P pl x z θ)) pl.code :=
-  policyMiddle_preserves P hP pl x z θ
+    Preserves (evalLowCLM (policyMiddle Lw pl x z θ)) pl.code :=
+  policyMiddle_preserves Lw hP pl x z θ
 
 /-- **Support.** Every literal identity of an authorized circuit (old constructors, adjoints and
 policy calls) is accessible. -/
@@ -81,16 +83,17 @@ theorem QuantumAuthorizedP.support {e : Authority Nat} {g : LowGate} (h : Quantu
     intro q hq
     exact (Finset.mem_union.mp hq).elim (ia q) (ib q)
   | adj _ ih => exact ih
-  | policy P pl x z θ hp ho => exact policyMiddle_access P pl θ hp ho
+  | policy Lw F pl x z θ hp ho => exact policyMiddle_access Lw F pl θ hp ho
 
 /-- The policy middle is authorized on `wires` when the wires are unlocked data and the pools
 granted clean. -/
-theorem policyMiddle_authorizedP (P : ShorLoweringPolicy) (pl : PolicyPools) {e : Authority Nat}
+theorem policyMiddle_authorizedP (Lw : PhaseProductLowerer) (F : PhaseProductLowerer.Facts Lw)
+    (pl : PolicyPools) {e : Authority Nat}
     {wires : List Nat} (hp : PoolsGranted e pl)
     (hdata : ∀ q ∈ wires, e.role q = .data ∧ q ∉ e.controls) :
-    MiddleAuthorizedP e wires (policyMiddle P pl) := by
+    MiddleAuthorizedP e wires (policyMiddle Lw pl) := by
   intro x z θ _ hx hz
-  refine .policy P pl x z θ hp ?_
+  refine .policy Lw F pl x z θ hp ?_
   intro q hq
   rcases List.mem_append.mp hq with h | h
   · exact hdata q (hx h)

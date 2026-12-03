@@ -194,19 +194,19 @@ theorem Step3.step3_eq_G {data : Reg} {helper flag : Nat}
     Step3.step3 m layout N =
       Step3.step3G m layout N (scaledCT m 1 (Step3.wide layout)) (scaledCT m 1 data) := rfl
 
-theorem policyStep1_eq_two {P : ShorLoweringPolicy} {pl : PolicyPools} (c N ctrl : Nat)
+theorem policyStep1_eq_two {L : PhaseProductLowerer} {pl : PolicyPools} (c N ctrl : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl) :
+    (r : PolicyRoot L data.active work.active (some ctrl) (step1Coefficient c N) pl) :
     policyStep1 m c N ctrl data work hw r = load₂ (scaledCT m 1) r.circuit work.active := rfl
 
-theorem policyStep2_eq_two {P : ShorLoweringPolicy} {pl : PolicyPools} (N : Nat)
+theorem policyStep2_eq_two {L : PhaseProductLowerer} {pl : PolicyPools} (N : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl) :
+    (r : PolicyRoot L work.active (data.grow 1).active none (step2Coefficient N data work) pl) :
     policyStep2 m N data work hw r = subtract₂ (scaledCT m 1) r.circuit (data.grow 1).active := rfl
 
-theorem policyStep5_eq_two {P : ShorLoweringPolicy} {pl : PolicyPools} (k5 N ctrl : Nat)
+theorem policyStep5_eq_two {L : PhaseProductLowerer} {pl : PolicyPools} (k5 N ctrl : Nat)
     (data work : ExtReg) (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl) :
+    (r : PolicyRoot L (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl) :
     policyStep5 m k5 N ctrl data work hw r = (load₂ (scaledCT m 1) r.circuit work.active).adj := rfl
 
 theorem retainedStep1_eq_two (c N ctrl : Nat) (data work : ExtReg)
@@ -423,12 +423,12 @@ theorem streamedComparatorG_basis {N M : Nat} (h : StreamLaws site code l M Fz F
     LowerGateClass.evalL (qs := Model.qs) (streamedComparatorG site l M Fz Fa F1) (Model.qs.ket b) =
       Model.qs.ket (streamedComparatorBasis l N b) := by
   let C := maskedCopyBasis l
-  let P := streamBodyBasis l M
+  let L := streamBodyBasis l M
   let out := streamedComparatorBasis l N b
   have hC : code (C b) := flagStable _ _ hb
   have hO : code out := flagStable _ _ hb
   unfold streamedComparatorG
-  apply doubleCopy_basis Model.qs (maskedCopy l) (streamBodyG site l M Fz Fa F1) C P b out
+  apply doubleCopy_basis Model.qs (maskedCopy l) (streamBodyG site l M Fz Fa F1) C L b out
     (maskedCopy_basis l)
   · exact streamBodyG_basis h lowStable accumStable _ hC
   · exact streamBodyG_basis h lowStable accumStable _ hO
@@ -596,14 +596,14 @@ private theorem add_helper₂ {data : Reg} {helper flag : Nat}
         ((RegEncoding.toNat data b : ℤ) + (if b helper then (ASize data : ℤ) else 0) -
           (N : ℤ)) % (2 * (ASize data : ℤ))) := by
   let W := wide layout
-  let P := addBasis W (-(N : ℤ)) b
-  have hp : RegEncoding.toNat W P =
+  let L := addBasis W (-(N : ℤ)) b
+  have hp : RegEncoding.toNat W L =
       translatedLabel W (RegEncoding.toNat W b : ℤ) (-(N : ℤ)) := by
-    unfold P addBasis
+    unfold L addBasis
     exact RegEncoding.toNat_writeNat_of_lt _ _ _ (translatedLabel_lt ..)
-  have hz := wide_read₂ layout P
-  have hl := RegEncoding.toNat_lt_ASize data P
-  have hp' : (RegEncoding.toNat W P : ℤ) =
+  have hz := wide_read₂ layout L
+  have hl := RegEncoding.toNat_lt_ASize data L
+  have hp' : (RegEncoding.toNat W L : ℤ) =
       ((RegEncoding.toNat data b : ℤ) + (if b helper then (ASize data : ℤ) else 0) -
         (N : ℤ)) % (2 * (ASize data : ℤ)) := by
     rw [hp, translatedLabel]
@@ -612,14 +612,14 @@ private theorem add_helper₂ {data : Reg} {helper flag : Nat}
     change ((RegEncoding.toNat (wide layout) b : ℤ) + -(N : ℤ)) % _ = _
     rw [wide_read₂, wide_asize]
     cases hh : b helper <;> push_cast <;> simp [sub_eq_add_neg]
-  change P helper = _
+  change L helper = _
   rw [← hp']
-  have he : ((ASize data : ℤ) ≤ (RegEncoding.toNat W P : ℤ)) ↔ P helper = true := by
-    change ((ASize data : ℤ) ≤ (RegEncoding.toNat (wide layout) P : ℤ)) ↔ _
+  have he : ((ASize data : ℤ) ≤ (RegEncoding.toNat W L : ℤ)) ↔ L helper = true := by
+    change ((ASize data : ℤ) ≤ (RegEncoding.toNat (wide layout) L : ℤ)) ↔ _
     rw [hz]
-    cases hh : P helper <;> simp
+    cases hh : L helper <;> simp
     omega
-  cases hq : P helper <;> simp [hq] at he ⊢ <;> simp [he]
+  cases hq : L helper <;> simp [hq] at he ⊢ <;> simp [he]
 
 set_option maxHeartbeats 1500000 in
 theorem comparisonG_basis {Fw : LowGate} (code : Model.ModelBasis → Prop)
@@ -632,9 +632,9 @@ theorem comparisonG_basis {Fw : LowGate} (code : Model.ModelBasis → Prop)
     LowerGateClass.evalL (qs := Model.qs) (comparisonG layout N Fw) (Model.qs.ket b) =
       Model.qs.ket (flagBasis data flag N b) := by
   let A := constantTranslationG (wide layout) (-(N : ℤ)) Fw
-  let P := addBasis (wide layout) (-(N : ℤ))
+  let L := addBasis (wide layout) (-(N : ℤ))
   let C := fun b : Model.ModelBasis => cnotBasis helper flag b
-  let o := Function.update b flag (xor (xor (b flag) (b helper)) (P b helper))
+  let o := Function.update b flag (xor (xor (b flag) (b helper)) (L b helper))
   have hcopy (s : Model.ModelBasis) :
       LowerGateClass.evalL (qs := Model.qs) (.CNOT helper flag) (Model.qs.ket s) = Model.qs.ket (C s) :=
     LowerGateClass.evalL_CNOT_ket (qs := Model.qs) helper flag s
@@ -643,12 +643,12 @@ theorem comparisonG_basis {Fw : LowGate} (code : Model.ModelBasis → Prop)
     rw [cnot_update₂ layout.distinct]
     exact flagStable _ _ hb
   have hO : code o := flagStable _ _ hb
-  have hCov : C (P (C b)) = P o := by
+  have hCov : C (L (C b)) = L o := by
     change cnotBasis helper flag (addBasis (wide layout) (-(N : ℤ)) (cnotBasis helper flag b)) =
       addBasis (wide layout) (-(N : ℤ)) o
     simp only [cnot_update₂ layout.distinct, add_update₂ (flag_outside_wide layout),
-      Function.update_self, Function.update_of_ne layout.distinct, Function.update_idem, o, P]
-  have hSand := doubleCopy_basis Model.qs (.CNOT helper flag) A C P b o hcopy
+      Function.update_self, Function.update_of_ne layout.distinct, Function.update_idem, o, L]
+  have hSand := doubleCopy_basis Model.qs (.CNOT helper flag) A C L b o hcopy
     (constantTranslationG_basis code (wide layout) hT stable _ _ hC)
     (constantTranslationG_basis code (wide layout) hT stable _ _ hO) hCov
   unfold comparisonG
@@ -665,7 +665,7 @@ theorem comparisonG_basis {Fw : LowGate} (code : Model.ModelBasis → Prop)
     exact ⟨by positivity, by exact_mod_cast RegEncoding.toNat_lt_ASize data b⟩
   have hn : (0 : ℤ) ≤ (N : ℤ) ∧ (N : ℤ) < ASize data := ⟨by positivity, by exact_mod_cast hN⟩
   have hHelper := add_helper₂ layout N b
-  change P b helper = _ at hHelper
+  change L b helper = _ at hHelper
   rw [hHelper]
   congr 1
   let p := xor (xor (b flag) (b helper))

@@ -4,7 +4,7 @@ import ForShor.ShorVerification.Implementation.Reference.Standard.Proofs.Layout
 /-!
 # The hybrid core on ForShor's reference register family
 
-ForShor's reference layout (`Reference.allocateReferenceLayout P inst m`) places, from qubit `0`,
+ForShor's reference layout (`PhaseProductLowerer.Reference.allocateReferenceLayout L inst m`) places, from qubit `0`,
 
 ```
 x active | x reserve | data active | data reserve | work active | work reserve
@@ -12,10 +12,10 @@ x active | x reserve | data active | data reserve | work active | work reserve
 ```
 
 with active widths `log2 (2N²)`, `log2 (2N)`, `log2 (2N) + algorithm1ExtraBitsNat m` and the
-comparator width, and with reserve sizes computed from a layout policy `P`. Here the same family
+comparator width, and with reserve sizes computed from a layout policy `L`. Here the same family
 is built with the four reserve sizes as parameters (`ReserveSizes`), so that a submission
 policy's pool need can be met; ForShor's own layout is the member at
-`referenceReserves P inst m` (`allocateReferenceLayout_eq`, by `rfl`).
+`referenceReserves L inst m` (`allocateReferenceLayout_eq`, by `rfl`).
 
 * `HybridLayout.config N ℓ R hN hR c hc ctrl hctrl`: the `ModMulConfig (referencePrecision ℓ)` of
   one controlled multiplication by `c` on this layout, for every modulus `N ≥ 2`, every `c` coprime
@@ -94,19 +94,19 @@ def scratch (N ℓ : ℕ) (R : ReserveSizes) : ExtReg :=
 
 /-! ## ForShor's reference layout is a member of the family -/
 
-/-- The reserve sizes ForShor's layout allocates for the layout policy `P`. -/
-def referenceReserves (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance) (m : ℕ) :
+/-- The reserve sizes ForShor's layout allocates for the layout policy `L`. -/
+def referenceReserves (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance) (m : ℕ) :
     ReserveSizes :=
-  ⟨Reference.referenceXReserveSize P inst m, Reference.referenceDataReserveSize P inst m,
-    Reference.referenceWorkReserveSize P inst m, Reference.referenceScratchReserveSize P inst m⟩
+  ⟨PhaseProductLowerer.Reference.referenceXReserveSize L inst m, PhaseProductLowerer.Reference.referenceDataReserveSize L inst m,
+    PhaseProductLowerer.Reference.referenceWorkReserveSize L inst m, PhaseProductLowerer.Reference.referenceScratchReserveSize L inst m⟩
 
 /-- **ForShor's reference layout is the family at `referenceReserves`**, register by register. -/
-theorem allocateReferenceLayout_eq (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance)
+theorem allocateReferenceLayout_eq (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance)
     (m : ℕ) :
-    let L := Reference.allocateReferenceLayout P inst m
-    let R := referenceReserves P inst m
-    L.x = x inst.N R ∧ L.data = data inst.N R ∧ L.work = work inst.N m R ∧
-      L.scratch = scratch inst.N m R ∧ L.flag = flag inst.N m R :=
+    let Lay := PhaseProductLowerer.Reference.allocateReferenceLayout L inst m
+    let R := referenceReserves L inst m
+    Lay.x = x inst.N R ∧ Lay.data = data inst.N R ∧ Lay.work = work inst.N m R ∧
+      Lay.scratch = scratch inst.N m R ∧ Lay.flag = flag inst.N m R :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-! ## Shape -/
@@ -518,12 +518,12 @@ variable {N ℓ : ℕ} {R : ReserveSizes} {hN : 1 < N} {hR : R.Fits} {c : ℕ}
 
 /-- **Canonical pools on the layout.** `CorePools` always; with one more reserve qubit than each
 pool, a width-only fit gives `CoreSitesFit`. -/
-theorem canonicalPools_fit {P : ShorLoweringPolicy} {nx nz : ℕ}
+theorem canonicalPools_fit {L : PhaseProductLowerer} {nx nz : ℕ}
     (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
-    (hfit : WidthFit P (coreSiteWidths (dataWidth N) (workWidth N ℓ)
+    (hfit : WidthFit L (coreSiteWidths (dataWidth N) (workWidth N ℓ)
       (valuation (configContext (config N ℓ R hN hR c hc ctrl hctrl)))) nx nz) :
     let ctx := configContext (config N ℓ R hN hR c hc ctrl hctrl)
-    CorePools ctx (canonicalPools ctx nx nz) ∧ CoreSitesFit P ctx (canonicalPools ctx nx nz) := by
+    CorePools ctx (canonicalPools ctx nx nz) ∧ CoreSitesFit L ctx (canonicalPools ctx nx nz) := by
   refine canonicalPools_coreSitesFit _ fullControlIsolated work_pos
     (configContext_valuation_le _) (by rw [configContext_data_capacity]; exact hx)
     (by rw [configContext_work_capacity]; exact hz) ?_
@@ -547,12 +547,12 @@ theorem CorePools.size_le {ctx : ArithmeticContext} {pl : PolicyPools} (hpl : Co
 /-- **Least reserves for a policy.** Under the width-only characterisation
 `CoreSitesFit ↔ (nx ≤ |X| ∧ nz ≤ |Z|)` (lemma 14 at a fixed width list), some pools with
 `CorePools ∧ CoreSitesFit` exist iff `nx + 1 ≤ R.data` and `nz + 1 ≤ R.work`. -/
-theorem exists_corePools_fit_iff {P : ShorLoweringPolicy} {nx nz : ℕ}
+theorem exists_corePools_fit_iff {L : PhaseProductLowerer} {nx nz : ℕ}
     (hchar : ∀ pl, CorePools (configContext (config N ℓ R hN hR c hc ctrl hctrl)) pl →
-      (CoreSitesFit P (configContext (config N ℓ R hN hR c hc ctrl hctrl)) pl ↔
+      (CoreSitesFit L (configContext (config N ℓ R hN hR c hc ctrl hctrl)) pl ↔
         nx ≤ regSize pl.X ∧ nz ≤ regSize pl.Z)) :
     (∃ pl, CorePools (configContext (config N ℓ R hN hR c hc ctrl hctrl)) pl ∧
-        CoreSitesFit P (configContext (config N ℓ R hN hR c hc ctrl hctrl)) pl) ↔
+        CoreSitesFit L (configContext (config N ℓ R hN hR c hc ctrl hctrl)) pl) ↔
       nx + 1 ≤ R.data ∧ nz + 1 ≤ R.work := by
   let ctx := configContext (config N ℓ R hN hR c hc ctrl hctrl)
   constructor
@@ -590,12 +590,12 @@ theorem qftReserveNeedOf_ge_two (res : ℕ → ℕ → ℕ × ℕ) {n : ℕ} (hn
 /-- **Every ForShor reference layout is ready for the witness `P₀`**: for every layout policy,
 instance and level, its reserves hold at least `(3, 2, 2)` (the QFT reserves of data with carry,
 work and scratch are at least two). -/
-theorem referenceReserves_ready (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance)
-    (m : ℕ) : (referenceReserves P inst m).Ready := by
+theorem referenceReserves_ready (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance)
+    (m : ℕ) : (referenceReserves L inst m).Ready := by
   have hN : 1 < inst.N := by have := inst.range; omega
   have hd := two_le_dataWidth hN
-  have hq : ∀ n, 2 ≤ n → 2 ≤ qftReserveNeedOf (Policy.qftWorkspaceNeed P) n := fun n hn =>
-    qftReserveNeedOf_ge_two (Policy.reserveNeed P) hn
+  have hq : ∀ n, 2 ≤ n → 2 ≤ qftReserveNeedOf (L.qftWorkspaceNeed) n := fun n hn =>
+    qftReserveNeedOf_ge_two (L.need) hn
   have hwd : (Reference.widthShell (Reference.referenceDataWidth inst)).width = dataWidth inst.N :=
     Reference.width_widthShell _
   have hww : (Reference.widthShell (Reference.referenceWorkWidth inst m)).width =
@@ -603,20 +603,20 @@ theorem referenceReserves_ready (P : ShorLoweringPolicy) (inst : ShorOrderFindin
   have hsw : (Reference.widthShell (Reference.referenceScratchWidth inst m)).width =
       scratchWidth inst.N m := Reference.width_widthShell _
   refine ⟨?_, ?_, ?_⟩
-  · change 3 ≤ max 2 (Reference.referenceWorkspaceNeed P inst m).data
-    unfold Reference.referenceWorkspaceNeed shorWorkspaceNeedOf
+  · change 3 ≤ max 2 (PhaseProductLowerer.Reference.referenceWorkspaceNeed L inst m).data
+    unfold PhaseProductLowerer.Reference.referenceWorkspaceNeed shorWorkspaceNeedOf
     dsimp only
     rw [hwd]
     have := hq (dataWidth inst.N + 1) (by omega)
     omega
-  · change 2 ≤ max 1 (Reference.referenceWorkspaceNeed P inst m).auxiliary
-    unfold Reference.referenceWorkspaceNeed shorWorkspaceNeedOf
+  · change 2 ≤ max 1 (PhaseProductLowerer.Reference.referenceWorkspaceNeed L inst m).auxiliary
+    unfold PhaseProductLowerer.Reference.referenceWorkspaceNeed shorWorkspaceNeedOf
     dsimp only
     rw [hww]
     have := hq (workWidth inst.N m) (by unfold workWidth; omega)
     omega
-  · change 2 ≤ max 1 (Reference.referenceWorkspaceNeed P inst m).scratch
-    unfold Reference.referenceWorkspaceNeed shorWorkspaceNeedOf
+  · change 2 ≤ max 1 (PhaseProductLowerer.Reference.referenceWorkspaceNeed L inst m).scratch
+    unfold PhaseProductLowerer.Reference.referenceWorkspaceNeed shorWorkspaceNeedOf
     dsimp only
     rw [hsw]
     have := hq (scratchWidth inst.N m) (by unfold scratchWidth; omega)

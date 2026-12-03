@@ -1,5 +1,6 @@
 import ApproxQFT.Integration.CoreReserve
 import ForShor.ShorVerification.Implementation.Shor.Proofs.Readiness.ModMul
+import ForShor.ShorVerification.Implementation.Lowerer.Shor.Readiness.ModMul
 import ForShor.ShorVerification.Implementation.ModularExponentiation.Proofs.FinalModMul
 
 namespace ArithmeticAQFT
@@ -101,16 +102,16 @@ theorem coreInput_compilerClean {ctx ψ} (iso : FullControlIsolated ctx) (h : ψ
   | smul z _ _ hi => exact CleanClosure.smul z hi
 
 set_option maxRecDepth 8192 in
-theorem coreInput_compilerReady {η : ℝ} (cfg : ModMulConfig η) (P : ShorLoweringPolicy)
-    (hp : P.Admissible) (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate) {ψ}
+theorem coreInput_compilerReady {η : ℝ} (cfg : ModMulConfig η) (L : PhaseProductLowerer)
+    (hp : L.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate) {ψ}
     (h : ψ ∈ coreInputCode (configContext cfg)) :
-    Policy.GateWorkspaceCleanState Model.qs P (configContext cfg).coreGate hw ψ := by
+    L.GateWorkspaceCleanState Model.qs (configContext cfg).coreGate hw ψ := by
   let ctx := configContext cfg
   have hf : ctx.flag ∉ (coreControlReg ctx).ownedQubits := by
     rw [control_owned, List.mem_singleton]
     exact iso.2.2.2.symm
-  exact (lowered_CmodMulInPlaceCore_ready_and_clean P hp _ _ _ _ _ _ _ _
+  exact (PhaseProductLowerer.lowered_CmodMulInPlaceCore_ready_and_clean L hp _ _ _ _ _ _ _ _
     (coreControl_disjoint ctx _ iso.1) (coreControl_disjoint ctx _ iso.2.1)
     (coreControl_disjoint ctx _ iso.2.2.1) _ hf cfg.layout _ hw ψ (coreInput_compilerClean iso h)).1
 
@@ -119,9 +120,9 @@ def coreQFTBudget (A : ArithmeticPolicy) (ctx : ArithmeticContext) : ℚ :=
 
 set_option maxRecDepth 8192 in
 theorem core_qft_error {η : ℝ} (cfg : ModMulConfig η) (A : ArithmeticPolicy)
-    (hp : A.compiler.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hp : A.compiler.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
     (fits : ∀ s, (A.choice (siteRole s)).Fits A.compiler (siteRegister (configContext cfg) s))
-    (hw : Policy.GateWorkspaceOK A.compiler (configContext cfg).coreGate) {ψ}
+    (hw : A.compiler.GateWorkspaceOK (configContext cfg).coreGate) {ψ}
     (h : ψ ∈ coreInputCode (configContext cfg)) :
     ‖Model.evalLG (buildCore A (configContext cfg) hw) ψ - Model.evalG cfg.approxGate ψ‖ ≤
       (coreQFTBudget A (configContext cfg) : ℝ) * ‖ψ‖ :=
@@ -152,9 +153,9 @@ theorem arithmetic_error_homogeneous :
 set_option maxRecDepth 8192 in
 theorem core_total_error :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧ ∀ η (cfg : ModMulConfig η) (A : ArithmeticPolicy),
-      A.compiler.Admissible → FullControlIsolated (configContext cfg) →
+      A.compiler.policy.Admissible → FullControlIsolated (configContext cfg) →
       (∀ s, (A.choice (siteRole s)).Fits A.compiler (siteRegister (configContext cfg) s)) →
-      ∀ (hw : Policy.GateWorkspaceOK A.compiler (configContext cfg).coreGate) {ψ},
+      ∀ (hw : A.compiler.GateWorkspaceOK (configContext cfg).coreGate) {ψ},
       ψ ∈ coreInputCode (configContext cfg) →
       ‖Model.evalLG (buildCore A (configContext cfg) hw) ψ - Model.evalG cfg.idealGate ψ‖ ≤
         ((coreQFTBudget A (configContext cfg) : ℝ) + stepErr K η) * ‖ψ‖ := by
@@ -333,7 +334,7 @@ def coreAllocated (ctx : ArithmeticContext) : ℕ :=
   ctx.data.ownedQubits.length + ctx.work.ownedQubits.length + ctx.scratch.ownedQubits.length + 2
 
 def corePeak (A : ArithmeticPolicy) (ctx : ArithmeticContext)
-    (hw : Policy.GateWorkspaceOK A.compiler ctx.coreGate) : ℕ :=
+    (hw : A.compiler.GateWorkspaceOK ctx.coreGate) : ℕ :=
   coreAllocated ctx + (coreResources A ctx hw).cleanAnc
 
 end ArithmeticAQFT

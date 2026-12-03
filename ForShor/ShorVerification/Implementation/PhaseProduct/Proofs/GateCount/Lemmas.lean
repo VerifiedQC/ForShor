@@ -1173,6 +1173,12 @@ lemma gateCount_lowerGateRec_eq_bookkeepingCost
   | cSignedStep ctrl phi x z T layout child ihChild =>
       simp [BookkeepingGate]
 
+  | signedVia phi x z x' z' child ihChild =>
+      simp [BookkeepingGate]
+
+  | cSignedVia ctrl phi x z x' z' child ihChild =>
+      simp [BookkeepingGate]
+
 /-- Allocating one chunk is recognized as zero-cost bookkeeping. -/
 lemma allocChunkGate_bookkeeping
     (i : Fin k)

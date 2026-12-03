@@ -137,27 +137,35 @@ def splitGate (c : Ctl) : Angle → List Block → ℕ → ExtReg → ExtReg →
 
 /-! ## The spare qubits a split needs -/
 
-/-- The reserve every block of a plan needs: on the split operand its extension
-bits plus `Policy.reserveNeed` at the block's width, on the small operand its
-extension bits plus the other half; each the largest over the blocks. -/
-def planNeed (P : ShorLoweringPolicy) : List Block → ℕ → ℕ → ℕ → ℕ × ℕ
-  | [], t, xw, zw =>
-      ((t - xw) + (Policy.reserveNeed P t t).1, (t - zw) + (Policy.reserveNeed P t t).2)
+/-- The reserve every block of a plan needs when a block product at width `t` asks for `rn t t`: on
+the split operand its extension bits plus `(rn t t).1`, on the small operand its extension bits plus
+`(rn t t).2`; each the largest over the blocks. -/
+def planNeedOf (rn : ℕ → ℕ → ℕ × ℕ) : List Block → ℕ → ℕ → ℕ → ℕ × ℕ
+  | [], t, xw, zw => ((t - xw) + (rn t t).1, (t - zw) + (rn t t).2)
   | b :: bs, t, xw, zw =>
-      (max ((b.t - b.w) + (Policy.reserveNeed P b.t b.t).1) (planNeed P bs t (xw - b.w) zw).1,
-       max ((b.t - zw) + (Policy.reserveNeed P b.t b.t).2) (planNeed P bs t (xw - b.w) zw).2)
+      (max ((b.t - b.w) + (rn b.t b.t).1) (planNeedOf rn bs t (xw - b.w) zw).1,
+       max ((b.t - zw) + (rn b.t b.t).2) (planNeedOf rn bs t (xw - b.w) zw).2)
 
-/-- The reserve the rule's plan needs at a site, on its `x` and its `z`. -/
-def siteNeed (P : ShorLoweringPolicy) (R : Rule) (wx wz : ℕ) : ℕ × ℕ :=
+/-- The reserve every block of a plan needs, its block products lowered by the core
+(`Policy.reserveNeed`). -/
+def planNeed (P : ShorLoweringPolicy) : List Block → ℕ → ℕ → ℕ → ℕ × ℕ :=
+  planNeedOf (Policy.reserveNeed P)
+
+/-- The reserve the rule's plan needs at a site, on its `x` and its `z`, block products asking `rn`. -/
+def siteNeedOf (rn : ℕ → ℕ → ℕ × ℕ) (R : Rule) (wx wz : ℕ) : ℕ × ℕ :=
   if wz < wx then
     match R.plan wx wz with
-    | some p => planNeed P p.lower p.top wx wz
+    | some p => planNeedOf rn p.lower p.top wx wz
     | none => (0, 0)
   else if wx < wz then
     match R.plan wz wx with
-    | some p => ((planNeed P p.lower p.top wz wx).2, (planNeed P p.lower p.top wz wx).1)
+    | some p => ((planNeedOf rn p.lower p.top wz wx).2, (planNeedOf rn p.lower p.top wz wx).1)
     | none => (0, 0)
   else (0, 0)
+
+/-- The reserve the rule's plan needs at a site, on its `x` and its `z`. -/
+def siteNeed (P : ShorLoweringPolicy) (R : Rule) (wx wz : ℕ) : ℕ × ℕ :=
+  siteNeedOf (Policy.reserveNeed P) R wx wz
 
 /-! ## The conditional pass: `balance`
 

@@ -192,28 +192,37 @@ private theorem mem_ext_owned {x z : Reg} (ws : Gate.PhaseProdWorkspace x z) {p 
    fun h => by simpa [Gate.PhaseProdWorkspace.zExt, ExtReg.ownedQubits] using h⟩
 
 /-- The policy middle's `ownedFoot` lies in its operands and the two pools. -/
-theorem policyMiddle_ownedFootIn (P : ShorLoweringPolicy) (pl : PolicyPools) :
-    MiddleOwnedFootIn pl.wires (policyMiddle P pl) := by
+theorem policyMiddle_ownedFootIn (Lw : PhaseProductLowerer) (F : PhaseProductLowerer.Facts Lw)
+    (pl : PolicyPools) :
+    MiddleOwnedFootIn pl.wires (policyMiddle Lw pl) := by
   intro x z θ p hp
-  by_cases h : PoolFit P pl x z
-  · rw [policyMiddle_of_fit P pl h] at hp
-    have hvalid : (Policy.phaseProdUsingPlan P θ h.workspace).Valid :=
-      ⟨trivial, trivial, Policy.signedPlan_valid P _ _ _ h.workspaceOK, trivial, trivial⟩
-    have hmem := Readout.lowerGateRec_ownedFoot _ hvalid p hp
-    have hx := (mem_ext_owned h.workspace (p := p)).1
-    have hz := (mem_ext_owned h.workspace (p := p)).2
-    simp only [Gate.PhaseProdUsing, Gate.qubitSupport, Set.mem_union, Set.mem_ofPred_eq,
-      Gate.ExtReg.ownedQubits_grow] at hmem
-    simp only [PoolFit.workspace_xReserve, PoolFit.workspace_zReserve] at hx hz
+  by_cases h : PoolFit Lw pl x z
+  · rw [policyMiddle_of_fit Lw pl h] at hp
+    have hx : ∀ p, p ∈ h.workspace.xExt.ownedQubits → p ∈ x.qubits ∨ p ∈ pl.X.qubits :=
+      fun p hp => (mem_ext_owned h.workspace (p := p)).1 hp
+    have hz : ∀ p, p ∈ h.workspace.zExt.ownedQubits → p ∈ z.qubits ∨ p ∈ pl.Z.qubits :=
+      fun p hp => (mem_ext_owned h.workspace (p := p)).2 hp
+    have hgx : p ∈ extRegGrowQubits h.workspace.xExt 1 → p ∈ x.qubits ∨ p ∈ pl.X.qubits :=
+      fun hh => hx p (Readout.mem_owned_of_grow' hh)
+    have hgz : p ∈ extRegGrowQubits h.workspace.zExt 1 → p ∈ z.qubits ∨ p ∈ pl.Z.qubits :=
+      fun hh => hz p (Readout.mem_owned_of_grow' hh)
+    unfold policyProduct at hp
+    change p ∈ (LowGate.zeroExtend h.workspace.xExt 1 ;; LowGate.zeroExtend h.workspace.zExt 1 ;;
+      Lw.lowerSignedPhaseProd θ (h.workspace.xExt.grow 1) (h.workspace.zExt.grow 1) ;;
+      LowGate.zeroDealloc h.workspace.zExt 1 ;; LowGate.zeroDealloc h.workspace.xExt 1).ownedFoot at hp
+    simp only [LowGate.ownedFoot, Finset.mem_union] at hp
     simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires]
-    rcases hmem with h1 | h1 | (h1 | h1) | h1 | h1
-    · rcases hx h1 with h' | h' <;> tauto
-    · rcases hz h1 with h' | h' <;> tauto
-    · rcases hx h1 with h' | h' <;> tauto
-    · rcases hz h1 with h' | h' <;> tauto
-    · rcases hz h1 with h' | h' <;> tauto
-    · rcases hx h1 with h' | h' <;> tauto
-  · rw [policyMiddle_of_not_fit P pl h] at hp
+    rcases hp with h1 | h1 | h1 | h1 | h1
+    · have := hgx h1; tauto
+    · have := hgz h1; tauto
+    · have h' := F.footprint.owned θ _ _ h.workspaceOK p h1
+      simp only [Gate.qubitSupport, Set.mem_ofPred_eq, Gate.ExtReg.ownedQubits_grow] at h'
+      rcases h' with h' | h'
+      · have := hx p h'; tauto
+      · have := hz p h'; tauto
+    · have := hgz h1; tauto
+    · have := hgx h1; tauto
+  · rw [policyMiddle_of_not_fit Lw pl h] at hp
     simp [LowGate.ownedFoot] at hp
 
 section Fourier
@@ -373,20 +382,20 @@ end Fourier
 /-! ### Policy roots and the Step 1/2/5 shells -/
 
 namespace PolicyRoot
-variable {P : ShorLoweringPolicy} {x z : Reg} {ctrl : Option Nat} {φ : Angle} {pl : PolicyPools}
+variable {Lw : PhaseProductLowerer} {x z : Reg} {ctrl : Option Nat} {φ : Angle} {pl : PolicyPools}
 
-private theorem xExt_owned' (r : PolicyRoot P x z ctrl φ pl) (p : ℕ)
+private theorem xExt_owned' (r : PolicyRoot Lw x z ctrl φ pl) (p : ℕ)
     (h : p ∈ r.ws.xExt.ownedQubits) : p ∈ x.qubits ∨ p ∈ pl.X.qubits := by
   rw [← r.xReserve_eq]
   simpa [Gate.PhaseProdWorkspace.xExt, ExtReg.ownedQubits] using h
 
-private theorem zExt_owned' (r : PolicyRoot P x z ctrl φ pl) (p : ℕ)
+private theorem zExt_owned' (r : PolicyRoot Lw x z ctrl φ pl) (p : ℕ)
     (h : p ∈ r.ws.zExt.ownedQubits) : p ∈ z.qubits ∨ p ∈ pl.Z.qubits := by
   rw [← r.zReserve_eq]
   simpa [Gate.PhaseProdWorkspace.zExt, ExtReg.ownedQubits] using h
 
 /-- **`ownedFoot` of a policy root**: the bound of `PolicyRoot.circuit_footprint`. -/
-theorem circuit_ownedFoot (r : PolicyRoot P x z ctrl φ pl) :
+theorem circuit_ownedFoot (F : PhaseProductLowerer.Facts Lw) (r : PolicyRoot Lw x z ctrl φ pl) :
     r.circuit.ownedFoot ⊆ x.qubits.toFinset ∪ z.qubits.toFinset ∪ pl.X.qubits.toFinset ∪
       pl.Z.qubits.toFinset ∪ ctrl.toFinset := by
   intro p hp
@@ -399,14 +408,13 @@ theorem circuit_ownedFoot (r : PolicyRoot P x z ctrl φ pl) :
   simp only [Finset.mem_union, List.mem_toFinset]
   cases ctrl with
   | none =>
-    have hv : (Policy.signedPlan P φ (r.ws.xExt.grow 1) (r.ws.zExt.grow 1)).Valid :=
-      Policy.signedPlan_valid P _ _ _ ((gateWorkspaceOK_uncontrolled_iff P φ r.ws).mp r.hws)
+    have hok := (gateWorkspaceOK_uncontrolled_iff Lw φ r.ws).mp r.hws
     rw [circuit_none] at hp
     simp only [LowGate.ownedFoot, Finset.mem_union] at hp
     rcases hp with h | h | h | h | h
     · have := hgx h; tauto
     · have := hgz h; tauto
-    · have h' := Readout.lowerGateRec_ownedFoot _ hv p h
+    · have h' := F.footprint.owned φ _ _ hok p h
       simp only [Gate.qubitSupport, Set.mem_ofPred_eq, Gate.ExtReg.ownedQubits_grow] at h'
       rcases h' with h' | h'
       · have := hx p h'; tauto
@@ -414,15 +422,14 @@ theorem circuit_ownedFoot (r : PolicyRoot P x z ctrl φ pl) :
     · have := hgz h; tauto
     · have := hgx h; tauto
   | some c =>
-    have hv : (Policy.cSignedPlan P c φ (r.ws.xExt.grow 1) (r.ws.zExt.grow 1)).Valid :=
-      Policy.cSignedPlan_valid P c _ _ _ ((gateWorkspaceOK_controlled_iff P c φ r.ws).mp r.hws)
+    have hok := (gateWorkspaceOK_controlled_iff Lw c φ r.ws).mp r.hws
     rw [circuit_some] at hp
     simp only [LowGate.ownedFoot, Finset.mem_union] at hp
     simp only [Option.mem_toFinset, Option.mem_def, Option.some.injEq]
     rcases hp with h | h | h | h | h
     · have := hgx h; tauto
     · have := hgz h; tauto
-    · have h' := Readout.lowerGateRec_ownedFoot _ hv p h
+    · have h' := F.footprint.cowned c φ _ _ hok p h
       simp only [Gate.qubitSupport, Set.mem_ofPred_eq, Gate.ExtReg.ownedQubits_grow] at h'
       rcases h' with h' | h' | h'
       · exact Or.inr h'.symm
@@ -434,15 +441,15 @@ theorem circuit_ownedFoot (r : PolicyRoot P x z ctrl φ pl) :
 end PolicyRoot
 
 section StepFoot
-variable {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {Lw : PhaseProductLowerer} {pl : PolicyPools}
 
-theorem policyLoad_ownedFoot_of {x z : Reg} {c : ℕ} {φ : Angle} (middle : Middle)
-    (hm : MiddleOwnedFootIn pl.wires middle) (r : PolicyRoot P x z (some c) φ pl) :
+theorem policyLoad_ownedFoot_of (F : PhaseProductLowerer.Facts Lw) {x z : Reg} {c : ℕ} {φ : Angle} (middle : Middle)
+    (hm : MiddleOwnedFootIn pl.wires middle) (r : PolicyRoot Lw x z (some c) φ pl) :
     (policyLoad middle r).ownedFoot ⊆
       x.qubits.toFinset ∪ z.qubits.toFinset ∪ pl.wires ∪ {c} := by
   have hH := hadamards_ownedFoot z.qubits
   have hT := scaledCT_ownedFoot_in middle hm 1 z
-  have hr := r.circuit_ownedFoot
+  have hr := r.circuit_ownedFoot F
   intro q hq
   simp only [policyLoad, LowGate.ownedFoot, Finset.mem_union] at hq
   simp only [Finset.mem_union, Finset.mem_singleton, List.mem_toFinset, PolicyPools.mem_wires]
@@ -461,20 +468,20 @@ theorem policyLoad_ownedFoot_of {x z : Reg} {c : ℕ} {φ : Angle} (middle : Mid
     simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires] at this
     tauto
 
-theorem policyStep1_ownedFoot (c N ctrl : Nat) (data work : ExtReg)
+theorem policyStep1_ownedFoot (F : PhaseProductLowerer.Facts Lw) (c N ctrl : Nat) (data work : ExtReg)
     (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P data.active work.active (some ctrl) (step1Coefficient c N) pl) :
-    (policyStep1 (policyMiddle P pl) c N ctrl data work hw r).ownedFoot ⊆
+    (r : PolicyRoot Lw data.active work.active (some ctrl) (step1Coefficient c N) pl) :
+    (policyStep1 (policyMiddle Lw pl) c N ctrl data work hw r).ownedFoot ⊆
       data.active.qubits.toFinset ∪ work.active.qubits.toFinset ∪ pl.wires ∪ {ctrl} :=
-  policyLoad_ownedFoot_of _ (policyMiddle_ownedFootIn P pl) r
+  policyLoad_ownedFoot_of F _ (policyMiddle_ownedFootIn Lw F pl) r
 
-theorem policyStep2_ownedFoot (N : Nat) (data work : ExtReg)
+theorem policyStep2_ownedFoot (F : PhaseProductLowerer.Facts Lw) (N : Nat) (data work : ExtReg)
     (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P work.active (data.grow 1).active none (step2Coefficient N data work) pl) :
-    (policyStep2 (policyMiddle P pl) N data work hw r).ownedFoot ⊆
+    (r : PolicyRoot Lw work.active (data.grow 1).active none (step2Coefficient N data work) pl) :
+    (policyStep2 (policyMiddle Lw pl) N data work hw r).ownedFoot ⊆
       work.active.qubits.toFinset ∪ (data.grow 1).active.qubits.toFinset ∪ pl.wires := by
-  have hT := scaledCT_ownedFoot_in _ (policyMiddle_ownedFootIn P pl) 1 (data.grow 1).active
-  have hr := r.circuit_ownedFoot
+  have hT := scaledCT_ownedFoot_in _ (policyMiddle_ownedFootIn Lw F pl) 1 (data.grow 1).active
+  have hr := r.circuit_ownedFoot F
   intro q hq
   simp only [policyStep2, LowGate.ownedFoot, Finset.mem_union] at hq
   simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires]
@@ -490,12 +497,12 @@ theorem policyStep2_ownedFoot (N : Nat) (data work : ExtReg)
     simp only [Finset.mem_union, List.mem_toFinset, PolicyPools.mem_wires] at this
     tauto
 
-theorem policyStep5_ownedFoot (k5 N ctrl : Nat) (data work : ExtReg)
+theorem policyStep5_ownedFoot (F : PhaseProductLowerer.Facts Lw) (k5 N ctrl : Nat) (data work : ExtReg)
     (hw : ModMulCircuitWorkspaceOK data work)
-    (r : PolicyRoot P (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl) :
-    (policyStep5 (policyMiddle P pl) k5 N ctrl data work hw r).ownedFoot ⊆
+    (r : PolicyRoot Lw (data.grow 1).active work.active (some ctrl) (step5Coefficient k5 N) pl) :
+    (policyStep5 (policyMiddle Lw pl) k5 N ctrl data work hw r).ownedFoot ⊆
       (data.grow 1).active.qubits.toFinset ∪ work.active.qubits.toFinset ∪ pl.wires ∪ {ctrl} :=
-  policyLoad_ownedFoot_of _ (policyMiddle_ownedFootIn P pl) r
+  policyLoad_ownedFoot_of F _ (policyMiddle_ownedFootIn Lw F pl) r
 
 end StepFoot
 

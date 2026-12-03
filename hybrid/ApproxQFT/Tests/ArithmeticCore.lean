@@ -4,6 +4,7 @@ namespace ArithmeticAQFT.ArithmeticChecks
 open Shor
 
 private def P : ShorLoweringPolicy := { bands := [], sorted := by simp }
+private abbrev L : PhaseProductLowerer := PhaseProductLowerer.ofPolicy P
 
 private def reg (qs : List ℕ) (h : qs.Nodup := by decide) : Reg := ⟨qs, h⟩
 local instance (e : ExtReg) (n : ℕ) : Decidable (e.CanGrow n) :=
@@ -39,20 +40,20 @@ private def ctx : ArithmeticContext where
     flag_not_scratch := by decide +kernel
     scratch_width := by decide +kernel }
 
-private def mixed : ArithmeticPolicy := ⟨P, fun
+private def mixed : ArithmeticPolicy := ⟨L, fun
   | .work => .classic 1
   | .dataCarry => .directCT 1
   | .scratch => .arithmeticCT 1⟩
 
 set_option maxRecDepth 4096 in
-private theorem hw : Policy.GateWorkspaceOK P ctx.coreGate := by
+private theorem hw : L.GateWorkspaceOK ctx.coreGate := by
   dsimp only [ArithmeticContext.coreGate, CmodMulInPlaceCore, step1, step2, step3, step4, step5,
     cmpLtNW, cmpLtNWDifference, fastConstMulInto, IQFT, Gate.PhaseProdUsing, Gate.CPhaseProdUsing,
-    H_reg, regQubits, ctx, work, reg, ExtReg.withReserve, List.foldl, Policy.GateWorkspaceOK]
+    H_reg, regQubits, ctx, work, reg, ExtReg.withReserve, List.foldl, PhaseProductLowerer.GateWorkspaceOK]
   all_goals repeat' first | decide +kernel | constructor
 
 private theorem fits (s : Site) :
-    (mixed.choice (siteRole s)).Fits P (siteRegister ctx s) := by
+    (mixed.choice (siteRole s)).Fits L (siteRegister ctx s) := by
   cases s <;> constructor <;>
     first | exact Nat.succ_le_succ (Nat.zero_le _) | exact True.intro | exact ⟨by decide +kernel⟩
 
@@ -90,10 +91,10 @@ private def omitStep5Adjoint : LowGate → LowGate
 example : rootRadices (omitStep2Inverse actual) false ≠ rootRadices actual false := by decide +kernel
 example : rootRadices (omitStep5Adjoint actual) false ≠ rootRadices actual false := by decide +kernel
 
-example (P : ShorLoweringPolicy) (ctx : ArithmeticContext)
-    (hw : Policy.GateWorkspaceOK P ctx.coreGate) :
-    buildCore (.baseline P) ctx hw = Policy.lowerGate P ctx.coreGate hw :=
-  buildCore_baseline P ctx hw
+example (L : PhaseProductLowerer) (ctx : ArithmeticContext)
+    (hw : L.GateWorkspaceOK ctx.coreGate) :
+    buildCore (.baseline L) ctx hw = L.lowerGate ctx.coreGate hw :=
+  buildCore_baseline L ctx hw
 
 #print axioms FourierChoice.declared_circuit
 #print axioms FourierChoice.declared_bound

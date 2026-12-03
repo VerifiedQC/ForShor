@@ -54,19 +54,19 @@ end SiteProvider
 
 namespace ScratchFreeConfig
 
-variable {η : ℝ} (sf : ScratchFreeConfig η) {P : ShorLoweringPolicy} {pl : PolicyPools}
+variable {η : ℝ} (sf : ScratchFreeConfig η) {L : PhaseProductLowerer} {pl : PolicyPools}
 
 /-- The scratch-free policy core is the policy provider's. -/
-theorem core_eq_provider (profile : sf.Profile) (r : sf.Phases P pl) :
-    sf.core P profile pl r =
-      (policyProvider P pl (r.toPolicy (sf.ghostAbove ∅))).sfCore sf profile := rfl
+theorem core_eq_provider (profile : sf.Profile) (r : sf.Phases L pl) :
+    sf.core L profile pl r =
+      (policyProvider L pl (r.toPolicy (sf.ghostAbove ∅))).sfCore sf profile := rfl
 
 set_option maxRecDepth 8192 in
 /-- `core_eval` recovered from `SiteProvider.sfCore_eval`, same premises. -/
-theorem policy_sfCore_eval (hP : P.Admissible) (profile : sf.Profile) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) (r : sf.Phases P pl) (hcap : sf.LeafCapacity) {ψ : Model.State}
+theorem policy_sfCore_eval (hP : L.policy.Admissible) (profile : sf.Profile) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) (r : sf.Phases L pl) (hcap : sf.LeafCapacity) {ψ : Model.State}
     (hψ : ψ ∈ sf.inputCode) :
-    LowerGateClass.evalL (qs := Model.qs) (sf.core P profile pl r) ψ = sf.approxSpec ψ := by
+    LowerGateClass.evalL (qs := Model.qs) (sf.core L profile pl r) ψ = sf.approxSpec ψ := by
   rw [core_eq_provider]
   exact SiteProvider.sfCore_eval sf _ profile pl hpl
     (fun g => policyProvider_exact hP ((sf.pools_iff g).mp hpl) ((sf.sitesFit_iff g).mp hfit)
@@ -75,11 +75,11 @@ theorem policy_sfCore_eval (hP : P.Admissible) (profile : sf.Profile) (hpl : sf.
 
 set_option maxRecDepth 8192 in
 /-- **The balanced-aware core without scratch**: it implements `sf.approxSpec`, same premises. -/
-theorem balanced_sfCore_eval (R : Balanced.Rule) (hP : P.Admissible) (profile : sf.Profile)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (r : sf.Phases P pl) (hcap : sf.LeafCapacity)
+theorem balanced_sfCore_eval (R : Balanced.Rule) (hP : L.policy.Admissible) (profile : sf.Profile)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (r : sf.Phases L pl) (hcap : sf.LeafCapacity)
     {ψ : Model.State} (hψ : ψ ∈ sf.inputCode) :
     LowerGateClass.evalL (qs := Model.qs)
-      ((balancedProvider P R pl (r.toPolicy (sf.ghostAbove ∅))).sfCore sf profile) ψ =
+      ((balancedProvider L R pl (r.toPolicy (sf.ghostAbove ∅))).sfCore sf profile) ψ =
       sf.approxSpec ψ :=
   SiteProvider.sfCore_eval sf _ profile pl hpl
     (fun g => balancedProvider_exact R hP ((sf.pools_iff g).mp hpl) ((sf.sitesFit_iff g).mp hfit)

@@ -184,12 +184,12 @@ def owned : Finset ℕ :=
 /-- **Pools and fit are width-only**: profile, pools, site fit, approximate fit, leaf capacity,
 base set, valuation, owned set, input code and entry-zero list of the configuration with any other
 multiplier are those of `sf`. So one pool choice and one fit proof serve every round. -/
-theorem withMultiplier_widthOnly (c : ℕ) (hc : Nat.Coprime c sf.N) (P : ShorLoweringPolicy)
+theorem withMultiplier_widthOnly (c : ℕ) (hc : Nat.Coprime c sf.N) (L : PhaseProductLowerer)
     (pl : PolicyPools) :
     ((sf.withMultiplier c hc).Profile ↔ sf.Profile) ∧
     ((sf.withMultiplier c hc).Pools pl ↔ sf.Pools pl) ∧
-    ((sf.withMultiplier c hc).SitesFit P pl ↔ sf.SitesFit P pl) ∧
-    (∀ t1 t2 t5, (sf.withMultiplier c hc).ApproxFit P pl t1 t2 t5 ↔ sf.ApproxFit P pl t1 t2 t5) ∧
+    ((sf.withMultiplier c hc).SitesFit L pl ↔ sf.SitesFit L pl) ∧
+    (∀ t1 t2 t5, (sf.withMultiplier c hc).ApproxFit L pl t1 t2 t5 ↔ sf.ApproxFit L pl t1 t2 t5) ∧
     ((sf.withMultiplier c hc).LeafCapacity ↔ sf.LeafCapacity) ∧
     (sf.withMultiplier c hc).base = sf.base ∧
     (sf.withMultiplier c hc).valuation = sf.valuation ∧
@@ -208,7 +208,7 @@ theorem leafCapacity_withMultiplier {c : ℕ} {hc : Nat.Coprime c sf.N} (h : sf.
 
 /-! ### The readout's side condition and the start -/
 
-/-- The readout's side condition `P`: every `entryZero` qubit (data reserve, work with reserve,
+/-- The readout's side condition `L`: every `entryZero` qubit (data reserve, work with reserve,
 flag) is zero. No scratch. -/
 def EntryZeroed (b : Model.qs.Basis) : Prop :=
   ∀ q ∈ sf.entryZero, RegEncoding.bit q b = false
@@ -286,41 +286,41 @@ theorem measuredStart {b0 : Model.qs.Basis} (hb0 : sf.CleanStart b0) :
 /-! ### The cores of the rounds -/
 
 /-- Round `j`'s exact policy core. -/
-def hybridRound (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m j : ℕ) :
+def hybridRound (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m j : ℕ) :
     LowGate :=
-  (sf.roundCfg a ha m j).core P profile pl (Phases.ofFit (sf := sf.roundCfg a ha m j) hpl hfit)
+  (sf.roundCfg a ha m j).core L profile pl (Phases.ofFit (sf := sf.roundCfg a ha m j) hpl hfit)
 
 /-- Round `j`'s approximate-CT policy core (lemma 8). -/
-def approxHybridRound (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (t1 t2 t5 : ℕ) (a : ℕ)
+def approxHybridRound (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (t1 t2 t5 : ℕ) (a : ℕ)
     (ha : Nat.Coprime a sf.N) (m j : ℕ) : LowGate :=
-  (sf.roundCfg a ha m j).approxCore P profile pl
+  (sf.roundCfg a ha m j).approxCore L profile pl
     (Phases.ofFit (sf := sf.roundCfg a ha m j) hpl hfit) t1 t2 t5
 
 /-- **The whole measured-readout circuit with the exact policy core.** -/
-def measuredHybrid (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ) :
+def measuredHybrid (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ) :
     MLowGate :=
-  measuredCircuit sf.data.active (sf.hybridRound P profile pl hpl hfit a ha m) sf.ctrl m
+  measuredCircuit sf.data.active (sf.hybridRound L profile pl hpl hfit a ha m) sf.ctrl m
 
 /-- **The whole measured-readout circuit with the approximate-CT policy core.** -/
-def approxMeasuredHybrid (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (t1 t2 t5 : ℕ) (a : ℕ)
+def approxMeasuredHybrid (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (t1 t2 t5 : ℕ) (a : ℕ)
     (ha : Nat.Coprime a sf.N) (m : ℕ) : MLowGate :=
-  measuredCircuit sf.data.active (sf.approxHybridRound P profile pl hpl hfit t1 t2 t5 a ha m)
+  measuredCircuit sf.data.active (sf.approxHybridRound L profile pl hpl hfit t1 t2 t5 a ha m)
     sf.ctrl m
 
-theorem measuredHybrid_eq (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ) :
-    sf.measuredHybrid P profile pl hpl hfit a ha m =
-      measuredCircuit sf.data.active (sf.hybridRound P profile pl hpl hfit a ha m) sf.ctrl m := rfl
+theorem measuredHybrid_eq (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ) :
+    sf.measuredHybrid L profile pl hpl hfit a ha m =
+      measuredCircuit sf.data.active (sf.hybridRound L profile pl hpl hfit a ha m) sf.ctrl m := rfl
 
-theorem approxMeasuredHybrid_eq (P : ShorLoweringPolicy) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (t1 t2 t5 : ℕ) (a : ℕ)
+theorem approxMeasuredHybrid_eq (L : PhaseProductLowerer) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (t1 t2 t5 : ℕ) (a : ℕ)
     (ha : Nat.Coprime a sf.N) (m : ℕ) :
-    sf.approxMeasuredHybrid P profile pl hpl hfit t1 t2 t5 a ha m =
-      measuredCircuit sf.data.active (sf.approxHybridRound P profile pl hpl hfit t1 t2 t5 a ha m)
+    sf.approxMeasuredHybrid L profile pl hpl hfit t1 t2 t5 a ha m =
+      measuredCircuit sf.data.active (sf.approxHybridRound L profile pl hpl hfit t1 t2 t5 a ha m)
         sf.ctrl m := rfl
 
 /-! ### Per-round error against ForShor's ideal multiplier -/
@@ -328,20 +328,20 @@ theorem approxMeasuredHybrid_eq (P : ShorLoweringPolicy) (profile : sf.Profile) 
 set_option maxRecDepth 8192 in
 /-- **Round `j`, exact core**: within `stepErr K η` of the ideal multiplier on the readout's valid
 span. -/
-theorem hybridRound_error {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy) (hP : P.Admissible)
-    (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl)
+theorem hybridRound_error {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer) (hP : L.policy.Admissible)
+    (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl)
     (hcap : sf.LeafCapacity) (a : ℕ) (ha : Nat.Coprime a sf.N) (m j : ℕ) :
     ∀ φ ∈ ValidSpan (qs := Model.qs) sf.data.active sf.N sf.EntryZeroed,
-      ‖evalLowCLM (sf.hybridRound P profile pl hpl hfit a ha m j) φ -
+      ‖evalLowCLM (sf.hybridRound L profile pl hpl hfit a ha m j) φ -
           Model.qs.eval (Gate.idealCtrlModMul ((a ^ (2 ^ (m - 1 - j))) % sf.N) sf.N
             sf.data.active sf.ctrl) φ‖ ≤ stepErr K η * ‖φ‖ := by
   intro φ hφ
   have hin : φ ∈ (sf.roundCfg a ha m j).inputCode := sf.validSpan_le_inputCode hφ
   have hcap' := sf.leafCapacity_withMultiplier (c := a ^ (2 ^ (m - 1 - j)) % sf.N)
     (hc := coprime_pow_mod a sf.N ha _) hcap
-  have he : evalLowCLM (sf.hybridRound P profile pl hpl hfit a ha m j) φ =
+  have he : evalLowCLM (sf.hybridRound L profile pl hpl hfit a ha m j) φ =
       (sf.roundCfg a ha m j).approxSpec φ :=
-    (sf.roundCfg a ha m j).core_eval P hP profile pl hpl hfit
+    (sf.roundCfg a ha m j).core_eval L hP profile pl hpl hfit
       (Phases.ofFit (sf := sf.roundCfg a ha m j) hpl hfit) hcap' hin
   rw [he]
   exact (sf.roundCfg a ha m j).approxSpec_error_of hK hcap' hin
@@ -357,23 +357,23 @@ set_option maxRecDepth 8192 in
 /-- `approxCore_error` at a given arithmetic constant (re-proof of `ScratchFreeConfig.approxCore_error`
 with the constant shared with the exact core). -/
 theorem approxCore_error_of {K : ℝ} (hK : ArithConst K) (profile : sf.Profile)
-    (P : ShorLoweringPolicy) (hP : P.Admissible) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit P pl t1 t2 t5)
-    (r : sf.Phases P pl) (hcap : sf.LeafCapacity) {ψ : Model.State} (hψ : ψ ∈ sf.inputCode) :
-    ‖evalLowCLM (sf.approxCore P profile pl r t1 t2 t5) ψ - sf.idealSpec ψ‖ ≤
+    (L : PhaseProductLowerer) (hP : L.policy.Admissible) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit L pl t1 t2 t5)
+    (r : sf.Phases L pl) (hcap : sf.LeafCapacity) {ψ : Model.State} (hψ : ψ ∈ sf.inputCode) :
+    ‖evalLowCLM (sf.approxCore L profile pl r t1 t2 t5) ψ - sf.idealSpec ψ‖ ≤
       (stepErr K η + sf.ctAllowance t1 t2 t5) * ‖ψ‖ := by
   let g := sf.ghostAbove ∅
-  have ha := approxHybridCoreWith_error_exact P hP (sf.withGhost g) profile pl hpl hfit hafit
+  have ha := approxHybridCoreWith_error_exact L hP (sf.withGhost g) profile pl hpl hfit hafit
     (r.toPolicy g) ψ (sf.inputCode_le_pools hpl hψ)
-  have he : evalLowCLM (hybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g)) ψ =
-      sf.approxSpec ψ := sf.core_eval P hP profile pl hpl hfit r hcap hψ
+  have he : evalLowCLM (hybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g)) ψ =
+      sf.approxSpec ψ := sf.core_eval L hP profile pl hpl hfit r hcap hψ
   rw [he] at ha
   have hb := sf.approxSpec_error_of hK hcap hψ
-  change ‖evalLowCLM (approxHybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5) ψ -
+  change ‖evalLowCLM (approxHybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g) t1 t2 t5) ψ -
     sf.idealSpec ψ‖ ≤ _
   refine (norm_sub_le_norm_sub_add_norm_sub _ (sf.approxSpec ψ) _).trans ?_
   push_cast at ha
-  have ha' : ‖evalLowCLM (approxHybridCoreWith P (sf.withGhost g) profile pl (r.toPolicy g)
+  have ha' : ‖evalLowCLM (approxHybridCoreWith L (sf.withGhost g) profile pl (r.toPolicy g)
       t1 t2 t5) ψ - sf.approxSpec ψ‖ ≤ ((ctBound (regSize sf.work.active) t1 : ℝ) +
         2 * (ctBound (regSize (sf.data.grow 1).active) t2 : ℝ) +
         (ctBound (regSize sf.work.active) t5 : ℝ)) * ‖ψ‖ := ha
@@ -389,17 +389,17 @@ theorem approxCore_error_of {K : ℝ} (hK : ArithConst K) (profile : sf.Profile)
 set_option maxRecDepth 8192 in
 /-- **Round `j`, approximate-CT core**: within `stepErr K η + ctAllowance` of the ideal multiplier
 on the readout's valid span. -/
-theorem approxHybridRound_error {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit P pl t1 t2 t5)
+theorem approxHybridRound_error {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit L pl t1 t2 t5)
     (hcap : sf.LeafCapacity) (a : ℕ) (ha : Nat.Coprime a sf.N) (m j : ℕ) :
     ∀ φ ∈ ValidSpan (qs := Model.qs) sf.data.active sf.N sf.EntryZeroed,
-      ‖evalLowCLM (sf.approxHybridRound P profile pl hpl hfit t1 t2 t5 a ha m j) φ -
+      ‖evalLowCLM (sf.approxHybridRound L profile pl hpl hfit t1 t2 t5 a ha m j) φ -
           Model.qs.eval (Gate.idealCtrlModMul ((a ^ (2 ^ (m - 1 - j))) % sf.N) sf.N
             sf.data.active sf.ctrl) φ‖ ≤ (stepErr K η + sf.ctAllowance t1 t2 t5) * ‖φ‖ := by
   intro φ hφ
   have hin : φ ∈ (sf.roundCfg a ha m j).inputCode := sf.validSpan_le_inputCode hφ
-  have h := (sf.roundCfg a ha m j).approxCore_error_of hK profile P hP pl hpl hfit hafit
+  have h := (sf.roundCfg a ha m j).approxCore_error_of hK profile L hP pl hpl hfit hafit
     (Phases.ofFit (sf := sf.roundCfg a ha m j) hpl hfit)
     (sf.leafCapacity_withMultiplier (c := a ^ (2 ^ (m - 1 - j)) % sf.N)
       (hc := coprime_pow_mod a sf.N ha _) hcap) hin
@@ -428,38 +428,38 @@ theorem measuredCircuit_dist (U : ℕ → LowGate) (ε : ℕ → ℝ) (a : ℕ) 
 
 /-- **Success bound, exact core**: the record distribution of the whole measured circuit is within
 `2 m stepErr K η` (ℓ¹) of ForShor's ideal semiclassical readout (run from data `= 1`). -/
-theorem measuredHybrid_dist {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) (hcap : sf.LeafCapacity) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ)
+theorem measuredHybrid_dist {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) (hcap : sf.LeafCapacity) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ)
     {b0 : Model.qs.Basis} (hb0 : sf.CleanStart b0) :
     ∑ w : List.Vector Bool m,
-        |recordProb ((sf.measuredHybrid P profile pl hpl hfit a ha m).eval
+        |recordProb ((sf.measuredHybrid L profile pl hpl hfit a ha m).eval
             (MState.init (Model.qs.ket b0))) w.1 -
           recordProb ((semiclassicalIdeal a sf.N m sf.data.active sf.ctrl).eval
             (MState.init (Model.qs.ket (semiclassicalStartKet sf.data b0)))) w.1|
       ≤ 2 * ((m : ℝ) * stepErr K η) := by
-  have h := sf.measuredCircuit_dist (sf.hybridRound P profile pl hpl hfit a ha m)
+  have h := sf.measuredCircuit_dist (sf.hybridRound L profile pl hpl hfit a ha m)
     (fun _ => stepErr K η) a ha m
-    (fun j _ => sf.hybridRound_error hK P hP profile pl hpl hfit hcap a ha m j) hb0
+    (fun j _ => sf.hybridRound_error hK L hP profile pl hpl hfit hcap a ha m j) hb0
   rw [measuredHybrid_eq]
   refine h.trans_eq ?_
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
 /-- **Success bound, approximate-CT core**: within `2 m (stepErr K η + ctAllowance)`. -/
-theorem approxMeasuredHybrid_dist {K : ℝ} (hK : ArithConst K) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (hfit : sf.SitesFit P pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit P pl t1 t2 t5)
+theorem approxMeasuredHybrid_dist {K : ℝ} (hK : ArithConst K) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (hfit : sf.SitesFit L pl) {t1 t2 t5 : ℕ} (hafit : sf.ApproxFit L pl t1 t2 t5)
     (hcap : sf.LeafCapacity) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ)
     {b0 : Model.qs.Basis} (hb0 : sf.CleanStart b0) :
     ∑ w : List.Vector Bool m,
-        |recordProb ((sf.approxMeasuredHybrid P profile pl hpl hfit t1 t2 t5 a ha m).eval
+        |recordProb ((sf.approxMeasuredHybrid L profile pl hpl hfit t1 t2 t5 a ha m).eval
             (MState.init (Model.qs.ket b0))) w.1 -
           recordProb ((semiclassicalIdeal a sf.N m sf.data.active sf.ctrl).eval
             (MState.init (Model.qs.ket (semiclassicalStartKet sf.data b0)))) w.1|
       ≤ 2 * ((m : ℝ) * (stepErr K η + sf.ctAllowance t1 t2 t5)) := by
-  have h := sf.measuredCircuit_dist (sf.approxHybridRound P profile pl hpl hfit t1 t2 t5 a ha m)
+  have h := sf.measuredCircuit_dist (sf.approxHybridRound L profile pl hpl hfit t1 t2 t5 a ha m)
     (fun _ => stepErr K η + sf.ctAllowance t1 t2 t5) a ha m
-    (fun j _ => sf.approxHybridRound_error hK P hP profile pl hpl hfit hafit hcap a ha m j) hb0
+    (fun j _ => sf.approxHybridRound_error hK L hP profile pl hpl hfit hafit hcap a ha m j) hb0
   rw [approxMeasuredHybrid_eq]
   refine h.trans_eq ?_
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
@@ -515,9 +515,9 @@ theorem half_loss (inst : ShorOrderFindingInstance) {η' : ℝ}
 
 section Success
 variable (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T) (inst : ShorOrderFindingInstance)
-  (hNsf : sf.N = inst.N) (ha : Nat.Coprime inst.a sf.N) (P : ShorLoweringPolicy)
-  (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-  (hfit : sf.SitesFit P pl) (hcap : sf.LeafCapacity) {b0 : Model.qs.Basis}
+  (hNsf : sf.N = inst.N) (ha : Nat.Coprime inst.a sf.N) (L : PhaseProductLowerer)
+  (hP : L.policy.Admissible) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+  (hfit : sf.SitesFit L pl) (hcap : sf.LeafCapacity) {b0 : Model.qs.Basis}
   (hb0 : sf.CleanStart b0)
 include hT hNsf hP hcap hb0
 
@@ -527,13 +527,13 @@ theorem measuredHybrid_success_of {K : ℝ} (hK : ArithConst K) :
     probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
         (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
         (2 ^ Nat.log2 (2 * inst.N ^ 2))
-        ((sf.measuredHybrid P profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))).eval
+        ((sf.measuredHybrid L profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))).eval
           (MState.init (Model.qs.ket b0)))
       ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1)
         - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) * Real.sqrt (2 * (K * η)) := by
   have h := sf.measuredCircuit_success T hT inst hNsf
-    (sf.hybridRound P profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))) (fun _ => stepErr K η)
-    (fun j _ => sf.hybridRound_error hK P hP profile pl hpl hfit hcap inst.a ha _ j) hb0
+    (sf.hybridRound L profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))) (fun _ => stepErr K η)
+    (fun j _ => sf.hybridRound_error hK L hP profile pl hpl hfit hcap inst.a ha _ j) hb0
   have hsum : ∑ j ∈ Finset.range (Nat.log2 (2 * inst.N ^ 2)), (fun _ => stepErr K η) j
       = ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) * Real.sqrt (2 * (K * η)) := by
     unfold stepErr
@@ -549,10 +549,10 @@ theorem measuredHybrid_success_at_shorPrecision
     probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
         (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
         (2 ^ Nat.log2 (2 * inst.N ^ 2))
-        ((sf.measuredHybrid P profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))).eval
+        ((sf.measuredHybrid L profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))).eval
           (MState.init (Model.qs.ket b0)))
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) := by
-  have h := sf.measuredHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hb0
+  have h := sf.measuredHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hb0
     arithConst_1600
   have hl := half_loss inst hη
   linarith
@@ -560,19 +560,19 @@ theorem measuredHybrid_success_at_shorPrecision
 /-- **Order finding, approximate-CT core, at a given constant `K`**: ForShor's bound with the
 per-round error `stepErr K η + ctAllowance`. -/
 theorem approxMeasuredHybrid_success_of {K : ℝ} (hK : ArithConst K) {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5) :
+    (hafit : sf.ApproxFit L pl t1 t2 t5) :
     probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
         (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
         (2 ^ Nat.log2 (2 * inst.N ^ 2))
-        ((sf.approxMeasuredHybrid P profile pl hpl hfit t1 t2 t5 inst.a ha
+        ((sf.approxMeasuredHybrid L profile pl hpl hfit t1 t2 t5 inst.a ha
           (Nat.log2 (2 * inst.N ^ 2))).eval (MState.init (Model.qs.ket b0)))
       ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1)
         - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) *
           (Real.sqrt (2 * (K * η)) + sf.ctAllowance t1 t2 t5) := by
   have h := sf.measuredCircuit_success T hT inst hNsf
-    (sf.approxHybridRound P profile pl hpl hfit t1 t2 t5 inst.a ha (Nat.log2 (2 * inst.N ^ 2)))
+    (sf.approxHybridRound L profile pl hpl hfit t1 t2 t5 inst.a ha (Nat.log2 (2 * inst.N ^ 2)))
     (fun _ => stepErr K η + sf.ctAllowance t1 t2 t5)
-    (fun j _ => sf.approxHybridRound_error hK P hP profile pl hpl hfit hafit hcap inst.a ha _ j)
+    (fun j _ => sf.approxHybridRound_error hK L hP profile pl hpl hfit hafit hcap inst.a ha _ j)
     hb0
   have hsum : ∑ j ∈ Finset.range (Nat.log2 (2 * inst.N ^ 2)),
       (fun _ => stepErr K η + sf.ctAllowance t1 t2 t5) j
@@ -587,16 +587,16 @@ theorem approxMeasuredHybrid_success_of {K : ℝ} (hK : ArithConst K) {t1 t2 t5 
 /-- **Order finding, approximate-CT core, at `shorPrecisionRounds`**: success
 `≥ κ / (2 log(log₂ N + 1)) - 2 m ctAllowance`. -/
 theorem approxMeasuredHybrid_success_at_shorPrecision {t1 t2 t5 : ℕ}
-    (hafit : sf.ApproxFit P pl t1 t2 t5)
+    (hafit : sf.ApproxFit L pl t1 t2 t5)
     (hη : η ≤ shorPrecisionRounds inst.N (Nat.log2 (2 * inst.N ^ 2))) :
     probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
         (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
         (2 ^ Nat.log2 (2 * inst.N ^ 2))
-        ((sf.approxMeasuredHybrid P profile pl hpl hfit t1 t2 t5 inst.a ha
+        ((sf.approxMeasuredHybrid L profile pl hpl hfit t1 t2 t5 inst.a ha
           (Nat.log2 (2 * inst.N ^ 2))).eval (MState.init (Model.qs.ket b0)))
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1))
         - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) * sf.ctAllowance t1 t2 t5 := by
-  have h := sf.approxMeasuredHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hb0
+  have h := sf.approxMeasuredHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hb0
     arithConst_1600 hafit
   have hl := half_loss inst hη
   have e : 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) *
@@ -613,49 +613,49 @@ and the approximate core for every configuration, policy, pools and instance. -/
 theorem measuredHybrid_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T) :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (η : ℝ) (sf : ScratchFreeConfig η) (inst : ShorOrderFindingInstance) (_ : sf.N = inst.N)
-        (ha : Nat.Coprime inst.a sf.N) (P : ShorLoweringPolicy), P.Admissible →
-        ∀ (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl),
+        (ha : Nat.Coprime inst.a sf.N) (L : PhaseProductLowerer), L.policy.Admissible →
+        ∀ (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl),
         sf.LeafCapacity → ∀ (b0 : Model.qs.Basis), sf.CleanStart b0 →
         (probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
             (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
             (2 ^ Nat.log2 (2 * inst.N ^ 2))
-            ((sf.measuredHybrid P profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))).eval
+            ((sf.measuredHybrid L profile pl hpl hfit inst.a ha (Nat.log2 (2 * inst.N ^ 2))).eval
               (MState.init (Model.qs.ket b0)))
           ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1)
             - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) * Real.sqrt (2 * (K * η))) ∧
-        ∀ (t1 t2 t5 : ℕ), sf.ApproxFit P pl t1 t2 t5 →
+        ∀ (t1 t2 t5 : ℕ), sf.ApproxFit L pl t1 t2 t5 →
         probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
             (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
             (2 ^ Nat.log2 (2 * inst.N ^ 2))
-            ((sf.approxMeasuredHybrid P profile pl hpl hfit t1 t2 t5 inst.a ha
+            ((sf.approxMeasuredHybrid L profile pl hpl hfit t1 t2 t5 inst.a ha
               (Nat.log2 (2 * inst.N ^ 2))).eval (MState.init (Model.qs.ket b0)))
           ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1)
             - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) *
               (Real.sqrt (2 * (K * η)) + sf.ctAllowance t1 t2 t5) := by
   obtain ⟨K, hK0, hK, harith⟩ := arithConst_exists
-  refine ⟨K, hK0, hK, fun η sf inst hNsf ha P hP profile pl hpl hfit hcap b0 hb0 => ⟨?_, ?_⟩⟩
-  · exact sf.measuredHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hb0 harith
+  refine ⟨K, hK0, hK, fun η sf inst hNsf ha L hP profile pl hpl hfit hcap b0 hb0 => ⟨?_, ?_⟩⟩
+  · exact sf.measuredHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hb0 harith
   · intro t1 t2 t5 hafit
-    exact sf.approxMeasuredHybrid_success_of T hT inst hNsf ha P hP profile pl hpl hfit hcap hb0
+    exact sf.approxMeasuredHybrid_success_of T hT inst hNsf ha L hP profile pl hpl hfit hcap hb0
       harith hafit
 
 /-! ### The peak -/
 
 section PeakSF
-variable {P : ShorLoweringPolicy}
+variable {L : PhaseProductLowerer}
 
 /-- The scratch-free core's walk fact from `base` (lemma 12 via the ghost). -/
-theorem core_walk (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (r : sf.Phases P pl) :
-    WalkFact (scratchFor P.negation) sf.base (sf.core P profile pl r)
-      ((hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0) :=
-  hybridCoreWith_walk hP (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
+theorem core_walk (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (r : sf.Phases L pl) :
+    WalkFact (scratchFor L.policy.negation) sf.base (sf.core L profile pl r)
+      ((hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0) :=
+  hybridCoreWith_walk hP F (sf.withGhost (sf.ghostAbove ∅)) profile pl hpl hfit
     (r.toPolicy (sf.ghostAbove ∅))
 
 /-- Every qubit the scratch-free core's walk can make live is an owned qubit. -/
-theorem core_reach (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
-    (r : sf.Phases P pl) : reach (sf.core P profile pl r) ⊆ sf.owned :=
-  hybridCoreWith_reach (sf.withGhost (sf.ghostAbove ∅)) profile pl
+theorem core_reach (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools) (hpl : sf.Pools pl)
+    (r : sf.Phases L pl) : reach (sf.core L profile pl r) ⊆ sf.owned :=
+  hybridCoreWith_reach F (sf.withGhost (sf.ghostAbove ∅)) profile pl
     (r.toPolicy (sf.ghostAbove ∅)) hpl
 
 /-- The live sets the measured circuit runs from: the base is live, and every live owned qubit
@@ -686,38 +686,38 @@ theorem ctrl_mem_base : sf.ctrl ∈ sf.base := by
 with the exact policy core returns to `L` and peaks at
 `|L| + (if m = 0 then 0 else max hybridPhasePeaks)`: every round's core has the same term (the
 peak terms are width-only). -/
-theorem measuredHybrid_fact (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ)
-    {L : Finset ℕ} (hL : sf.MeasuredSpace L) :
-    MFact P (sf.measuredHybrid P profile pl hpl hfit a ha m) L L
-      (L.card + if m = 0 then 0 else
-        (hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0) :=
+theorem measuredHybrid_fact (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ)
+    {Ls : Finset ℕ} (hL : sf.MeasuredSpace Ls) :
+    MFact L.policy (sf.measuredHybrid L profile pl hpl hfit a ha m) Ls Ls
+      (Ls.card + if m = 0 then 0 else
+        (hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0) :=
   measuredCircuit_fact _ _ (fun _ hq => hL.base_sub (sf.data_mem_base hq))
     (hL.base_sub sf.ctrl_mem_base) m fun j _ =>
-      MFact.of_walk (((sf.roundCfg a ha m j).core_walk hP profile pl hpl hfit
+      MFact.of_walk (((sf.roundCfg a ha m j).core_walk hP F profile pl hpl hfit
         (Phases.ofFit (sf := sf.roundCfg a ha m j) hpl hfit)).of_superset_of_reach hL.base_sub
-          ((sf.roundCfg a ha m j).core_reach profile pl hpl _) hL.owned_live)
+          ((sf.roundCfg a ha m j).core_reach F profile pl hpl _) hL.owned_live)
 
 /-- **Peak from the hybrid base** (control, flag, data, carry bit, work, Step-4 helper), an
-equality in ForShor's `MLowGate.peakQubitsFor P.negation`: `d + w + 4 + max hybridPhasePeaks`
+equality in ForShor's `MLowGate.peakQubitsFor L.policy.negation`: `d + w + 4 + max hybridPhasePeaks`
 (for `m ≥ 1`), and the circuit returns to the base. -/
-theorem measuredHybrid_peak (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ) :
-    MLowGate.after (sf.measuredHybrid P profile pl hpl hfit a ha m) sf.base = sf.base ∧
-      (sf.measuredHybrid P profile pl hpl hfit a ha m).peakQubitsFor P.negation sf.base =
+theorem measuredHybrid_peak (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (a : ℕ) (ha : Nat.Coprime a sf.N) (m : ℕ) :
+    MLowGate.after (sf.measuredHybrid L profile pl hpl hfit a ha m) sf.base = sf.base ∧
+      (sf.measuredHybrid L profile pl hpl hfit a ha m).peakQubitsFor L.policy.negation sf.base =
         sf.data.width + sf.work.width + 4 + if m = 0 then 0 else
-          (hybridPhasePeaks P sf.data.width sf.work.width sf.valuation).foldr max 0 := by
-  have h := sf.measuredHybrid_fact hP profile pl hpl hfit a ha m sf.measuredSpace_base
+          (hybridPhasePeaksOf F.peak.need sf.data.width sf.work.width sf.valuation).foldr max 0 := by
+  have h := sf.measuredHybrid_fact hP F profile pl hpl hfit a ha m sf.measuredSpace_base
   rw [sf.base_card] at h
   exact h
 
 /-- For `m ≥ 1` the whole circuit's peak is one round's core peak (`core_peak`). -/
-theorem measuredHybrid_peak_eq_core (hP : P.Admissible) (profile : sf.Profile) (pl : PolicyPools)
-    (hpl : sf.Pools pl) (hfit : sf.SitesFit P pl) (a : ℕ) (ha : Nat.Coprime a sf.N) {m : ℕ}
-    (hm : m ≠ 0) (r : sf.Phases P pl) :
-    (sf.measuredHybrid P profile pl hpl hfit a ha m).peakQubitsFor P.negation sf.base =
-      (sf.core P profile pl r).peakQubitsFor P.negation sf.base := by
-  rw [(sf.measuredHybrid_peak hP profile pl hpl hfit a ha m).2, sf.core_peak hP profile pl hpl hfit r,
+theorem measuredHybrid_peak_eq_core (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L) (profile : sf.Profile) (pl : PolicyPools)
+    (hpl : sf.Pools pl) (hfit : sf.SitesFit L pl) (a : ℕ) (ha : Nat.Coprime a sf.N) {m : ℕ}
+    (hm : m ≠ 0) (r : sf.Phases L pl) :
+    (sf.measuredHybrid L profile pl hpl hfit a ha m).peakQubitsFor L.policy.negation sf.base =
+      (sf.core L profile pl r).peakQubitsFor L.policy.negation sf.base := by
+  rw [(sf.measuredHybrid_peak hP F profile pl hpl hfit a ha m).2, sf.core_peak hP F profile pl hpl hfit r,
     sf.base_card]
   simp only [hm, ↓reduceIte]
 
@@ -761,24 +761,24 @@ theorem rounds_ne_zero_2048 {N : ℕ} (hN : Is2048Bit N) : Nat.log2 (2 * N ^ 2) 
 
 /-- **Peak at 2048, any admissible policy** with a width-only fit the reserves hold: the whole
 measured circuit with `m = log₂(2N²)` rounds peaks at `(2048 + w + 4) + max hybridPhasePeaks`. -/
-theorem measuredHybrid2048_peak (hodd : N % 2 = 1) (P : ShorLoweringPolicy) (hP : P.Admissible)
+theorem measuredHybrid2048_peak (hodd : N % 2 = 1) (L : PhaseProductLowerer) (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L)
     {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
-    (hfit : WidthFit P (coreSiteWidths 2048 (workWidth N ℓ) 0) nx nz)
+    (hfit : WidthFit L (coreSiteWidths 2048 (workWidth N ℓ) 0) nx nz)
     (a : ℕ) (ha : Nat.Coprime a N) :
-    MLowGate.after ((measured2048 hN hR hctrl).measuredHybrid P
+    MLowGate.after ((measured2048 hN hR hctrl).measuredHybrid L
         (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
         (pools2048 hN hR (Nat.coprime_one_left N) hctrl nx nz)
         (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
         (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha
         (Nat.log2 (2 * N ^ 2))) (measured2048 hN hR hctrl).base = (measured2048 hN hR hctrl).base ∧
-    ((measured2048 hN hR hctrl).measuredHybrid P
+    ((measured2048 hN hR hctrl).measuredHybrid L
         (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
         (pools2048 hN hR (Nat.coprime_one_left N) hctrl nx nz)
         (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
         (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha
-        (Nat.log2 (2 * N ^ 2))).peakQubitsFor P.negation (measured2048 hN hR hctrl).base =
-      2048 + workWidth N ℓ + 4 + (hybridPhasePeaks P 2048 (workWidth N ℓ) 0).foldr max 0 := by
-  have h := (measured2048 hN hR hctrl).measuredHybrid_peak hP
+        (Nat.log2 (2 * N ^ 2))).peakQubitsFor L.policy.negation (measured2048 hN hR hctrl).base =
+      2048 + workWidth N ℓ + 4 + (hybridPhasePeaksOf F.peak.need 2048 (workWidth N ℓ) 0).foldr max 0 := by
+  have h := (measured2048 hN hR hctrl).measuredHybrid_peak hP F
     (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
     (pools2048 hN hR (Nat.coprime_one_left N) hctrl nx nz)
     (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
@@ -793,23 +793,23 @@ at `w = 2153`, on the `(43008, 43007)` pools. -/
 theorem measuredHybrid2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 ℓ)
     (hx : 43009 ≤ R.data) (hz : 43008 ≤ R.work) (a : ℕ) (ha : Nat.Coprime a N) :
     (ℓ = Reference.m2048 →
-      ((measured2048 hN hR hctrl).measuredHybrid standardPolicy2
+      ((measured2048 hN hR hctrl).measuredHybrid standardLowerer
           (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
           (pools2048 hN hR (Nat.coprime_one_left N) hctrl 43008 43007)
           (fit2048_standard hN hR (Nat.coprime_one_left N) hctrl hodd hℓ hx hz).1
           (fit2048_standard hN hR (Nat.coprime_one_left N) hctrl hodd hℓ hx hz).2 a ha
-          (Nat.log2 (2 * N ^ 2))).peakQubitsFor standardPolicy2.negation
+          (Nat.log2 (2 * N ^ 2))).peakQubitsFor standardLowerer.policy.negation
           (measured2048 hN hR hctrl).base = 4399 + 1154) ∧
     (ℓ = m53 →
-      ((measured2048 hN hR hctrl).measuredHybrid standardPolicy2
+      ((measured2048 hN hR hctrl).measuredHybrid standardLowerer
           (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
           (pools2048 hN hR (Nat.coprime_one_left N) hctrl 43008 43007)
           (fit2048_standard hN hR (Nat.coprime_one_left N) hctrl hodd hℓ hx hz).1
           (fit2048_standard hN hR (Nat.coprime_one_left N) hctrl hodd hℓ hx hz).2 a ha
-          (Nat.log2 (2 * N ^ 2))).peakQubitsFor standardPolicy2.negation
+          (Nat.log2 (2 * N ^ 2))).peakQubitsFor standardLowerer.policy.negation
           (measured2048 hN hR hctrl).base = 4205 + 574) := by
   have h := ((measured2048 hN hR hctrl).measuredHybrid_peak
-    (standardPolicy_admissible 2 (by decide))
+    (standardPolicy_admissible 2 (by decide)) (PhaseProductLowerer.ofPolicyFacts standardPolicy2)
     (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
     (pools2048 hN hR (Nat.coprime_one_left N) hctrl 43008 43007)
     (fit2048_standard hN hR (Nat.coprime_one_left N) hctrl hodd hℓ hx hz).1
@@ -820,10 +820,10 @@ theorem measuredHybrid2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 �
   simp only [rounds_ne_zero_2048 hN, ↓reduceIte] at h
   refine ⟨fun e => ?_, fun e => ?_⟩
   · subst e
-    rw [workWidth_m2048 hN, foldr_max_standard_2347] at h
+    rw [workWidth_m2048 hN, foldr_max_standard_2347_facts] at h
     omega
   · subst e
-    rw [workWidth_m53 hN, foldr_max_standard_2153] at h
+    rw [workWidth_m53 hN, foldr_max_standard_2153_facts] at h
     omega
 
 /-- **Order finding at 2048**, every odd 2048-bit instance, every admissible policy with a
@@ -832,14 +832,14 @@ theorem measuredHybrid2048_success (T : ℕ → ℕ) (hT : ContinuedFractionSear
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (inst : ShorOrderFindingInstance) (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1)
         {ℓ : ℕ} {R : ReserveSizes} (hR : R.Ready) {ctrl : ℕ}
-        (hctrl : ControlOutside inst.N ℓ R ctrl) (P : ShorLoweringPolicy), P.Admissible →
+        (hctrl : ControlOutside inst.N ℓ R ctrl) (L : PhaseProductLowerer), L.policy.Admissible →
       ∀ {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
-        (hfit : WidthFit P (coreSiteWidths 2048 (workWidth inst.N ℓ) 0) nx nz)
+        (hfit : WidthFit L (coreSiteWidths 2048 (workWidth inst.N ℓ) 0) nx nz)
         (b0 : Model.qs.Basis), (measured2048 hN hR hctrl).CleanStart b0 →
         probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
             (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
             (2 ^ Nat.log2 (2 * inst.N ^ 2))
-            (((measured2048 hN hR hctrl).measuredHybrid P
+            (((measured2048 hN hR hctrl).measuredHybrid L
                 (profile2048 hN hR (Nat.coprime_one_left inst.N) hctrl)
                 (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl nx nz)
                 (fit2048 hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).1
@@ -851,23 +851,23 @@ theorem measuredHybrid2048_success (T : ℕ → ℕ) (hT : ContinuedFractionSear
               Real.sqrt (2 * (K * Reference.referencePrecision ℓ)) := by
   obtain ⟨K, hK0, hK, harith⟩ := arithConst_exists
   refine ⟨K, hK0, hK, ?_⟩
-  intro inst hN hodd ℓ R hR ctrl hctrl P hP nx nz hx hz hfit b0 hb0
-  exact (measured2048 hN hR hctrl).measuredHybrid_success_of T hT inst rfl _ P hP _ _ _ _
+  intro inst hN hodd ℓ R hR ctrl hctrl L hP nx nz hx hz hfit b0 hb0
+  exact (measured2048 hN hR hctrl).measuredHybrid_success_of T hT inst rfl _ L hP _ _ _ _
     (measured2048_leafCapacity hN hR hctrl) hb0 harith
 
 /-- **Order finding at 2048 at `shorPrecisionRounds`**: success `≥ κ / (2 log(log₂ N + 1))`. -/
 theorem measuredHybrid2048_success_at_shorPrecision (T : ℕ → ℕ)
     (hT : ContinuedFractionSearchComplete T) (inst : ShorOrderFindingInstance)
     (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1) {ℓ : ℕ} {R : ReserveSizes} (hR : R.Ready)
-    {ctrl : ℕ} (hctrl : ControlOutside inst.N ℓ R ctrl) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
-    (hfit : WidthFit P (coreSiteWidths 2048 (workWidth inst.N ℓ) 0) nx nz)
+    {ctrl : ℕ} (hctrl : ControlOutside inst.N ℓ R ctrl) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+    (hfit : WidthFit L (coreSiteWidths 2048 (workWidth inst.N ℓ) 0) nx nz)
     (hη : Reference.referencePrecision ℓ ≤ shorPrecisionRounds inst.N (Nat.log2 (2 * inst.N ^ 2)))
     {b0 : Model.qs.Basis} (hb0 : (measured2048 hN hR hctrl).CleanStart b0) :
     probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
         (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
         (2 ^ Nat.log2 (2 * inst.N ^ 2))
-        (((measured2048 hN hR hctrl).measuredHybrid P
+        (((measured2048 hN hR hctrl).measuredHybrid L
             (profile2048 hN hR (Nat.coprime_one_left inst.N) hctrl)
             (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl nx nz)
             (fit2048 hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).1
@@ -875,7 +875,7 @@ theorem measuredHybrid2048_success_at_shorPrecision (T : ℕ → ℕ)
             inst.a (instCoprime inst) (Nat.log2 (2 * inst.N ^ 2))).eval
           (MState.init (Model.qs.ket b0)))
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) :=
-  (measured2048 hN hR hctrl).measuredHybrid_success_at_shorPrecision T hT inst rfl _ P hP _ _ _ _
+  (measured2048 hN hR hctrl).measuredHybrid_success_at_shorPrecision T hT inst rfl _ L hP _ _ _ _
     (measured2048_leafCapacity hN hR hctrl) hb0 hη
 
 -- `2 ^ 2047` and `2 ^ 2048` trip the default `exponentiation.threshold` of 256.
@@ -933,14 +933,14 @@ hold, success `≥ κ / (2 log(log₂ N + 1))`. -/
 theorem measuredHybrid2048_success_level (T : ℕ → ℕ)
     (hT : ContinuedFractionSearchComplete T) (inst : ShorOrderFindingInstance)
     (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1) {ℓ : ℕ} (hℓ : Level2048 ℓ) {R : ReserveSizes}
-    (hR : R.Ready) {ctrl : ℕ} (hctrl : ControlOutside inst.N ℓ R ctrl) (P : ShorLoweringPolicy)
-    (hP : P.Admissible) {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
-    (hfit : WidthFit P (coreSiteWidths 2048 (workWidth inst.N ℓ) 0) nx nz)
+    (hR : R.Ready) {ctrl : ℕ} (hctrl : ControlOutside inst.N ℓ R ctrl) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+    (hfit : WidthFit L (coreSiteWidths 2048 (workWidth inst.N ℓ) 0) nx nz)
     {b0 : Model.qs.Basis} (hb0 : (measured2048 hN hR hctrl).CleanStart b0) :
     probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
         (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
         (2 ^ Nat.log2 (2 * inst.N ^ 2))
-        (((measured2048 hN hR hctrl).measuredHybrid P
+        (((measured2048 hN hR hctrl).measuredHybrid L
             (profile2048 hN hR (Nat.coprime_one_left inst.N) hctrl)
             (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl nx nz)
             (fit2048 hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).1
@@ -948,7 +948,7 @@ theorem measuredHybrid2048_success_level (T : ℕ → ℕ)
             inst.a (instCoprime inst) (Nat.log2 (2 * inst.N ^ 2))).eval
           (MState.init (Model.qs.ket b0)))
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) :=
-  measuredHybrid2048_success_at_shorPrecision T hT inst hN hodd hR hctrl P hP hx hz hfit
+  measuredHybrid2048_success_at_shorPrecision T hT inst hN hodd hR hctrl L hP hx hz hfit
     (referencePrecision_le_shorPrecisionRounds hN hℓ) hb0
 
 /-- The approximate-CT allowance at 2048, `standardPolicy2`'s measured cutoffs. -/
@@ -973,7 +973,7 @@ theorem approxMeasuredHybrid2048_success_standard (T : ℕ → ℕ)
         probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
             (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
             (2 ^ Nat.log2 (2 * inst.N ^ 2))
-            (((measured2048 hN hR hctrl).approxMeasuredHybrid standardPolicy2
+            (((measured2048 hN hR hctrl).approxMeasuredHybrid standardLowerer
                 (profile2048 hN hR (Nat.coprime_one_left inst.N) hctrl)
                 (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl 43008 43007)
                 (fit2048_standard hN hR (Nat.coprime_one_left inst.N) hctrl hodd (Or.inl rfl)
@@ -990,11 +990,11 @@ theorem approxMeasuredHybrid2048_success_standard (T : ℕ → ℕ)
   refine ⟨K, hK0, hK, ?_⟩
   intro inst hN hodd R hR hx hz ctrl hctrl b0 hb0
   have hfit := fit2048_standard hN hR (Nat.coprime_one_left inst.N) hctrl hodd (Or.inl rfl) hx hz
-  have hafit : (measured2048 hN hR hctrl).ApproxFit standardPolicy2
+  have hafit : (measured2048 hN hR hctrl).ApproxFit standardLowerer
       (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl 43008 43007) 85 85 85 :=
     (approxFit2048_standard hN hR (Nat.coprime_one_left inst.N) hctrl hodd (Or.inl rfl) hx hz).1 rfl
   have h := (measured2048 hN hR hctrl).approxMeasuredHybrid_success_of T hT inst rfl
-    (instCoprime inst) standardPolicy2 (standardPolicy_admissible 2 (by decide))
+    (instCoprime inst) standardLowerer (standardPolicy_admissible 2 (by decide))
     (profile2048 hN hR (Nat.coprime_one_left inst.N) hctrl)
     (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl 43008 43007) hfit.1 hfit.2
     (measured2048_leafCapacity hN hR hctrl) hb0 harith hafit
@@ -1015,7 +1015,7 @@ variable (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance) (ℓ : ℕ)
 
 /-- The measured readout's control on ForShor's reference layout: its first exponent qubit
 (ForShor's `Readout.referenceControl`, `firstControl`). -/
-abbrev refControl : ℕ := firstControl inst.N (referenceReserves P inst ℓ) (one_lt_inst inst)
+abbrev refControl : ℕ := firstControl inst.N (referenceReserves (PhaseProductLowerer.ofPolicy P) inst ℓ) (one_lt_inst inst)
 
 private theorem reg_qubits_eq_get (r : Reg) (h : 0 < regSize r) :
     r.qubits = r.get ⟨0, h⟩ :: r.qubits.tail := by
@@ -1072,7 +1072,7 @@ theorem refMeasured_layout :
       (Reference.allocateReferenceLayout P inst ℓ).work
       (Reference.allocateReferenceLayout P inst ℓ).scratch
       (Reference.allocateReferenceLayout P inst ℓ).flag :=
-  have hctrl : ControlOutside inst.N ℓ (referenceReserves P inst ℓ) (refControl P inst ℓ) :=
+  have hctrl : ControlOutside inst.N ℓ (referenceReserves (PhaseProductLowerer.ofPolicy P) inst ℓ) (refControl P inst ℓ) :=
     firstControl_outside (one_lt_inst inst)
   ⟨hctrl.not_data, hctrl.not_work, hctrl.not_scratch, hctrl.ne_flag⟩
 
@@ -1126,11 +1126,11 @@ theorem referenceMeasured_peak (hP : P.Admissible) (m : ℕ) :
     (Reference.reference_modMulCircuitWorkspaceOK P inst ℓ)
     (Reference.reference_step4Workspace P inst ℓ) (refMeasured_layout P inst ℓ)] at h
   have hd : (Reference.allocateReferenceLayout P inst ℓ).data.width = dataWidth inst.N :=
-    data_width inst.N (referenceReserves P inst ℓ)
+    data_width inst.N (referenceReserves (PhaseProductLowerer.ofPolicy P) inst ℓ)
   have hw : (Reference.allocateReferenceLayout P inst ℓ).work.width = workWidth inst.N ℓ :=
-    work_width inst.N ℓ (referenceReserves P inst ℓ)
+    work_width inst.N ℓ (referenceReserves (PhaseProductLowerer.ofPolicy P) inst ℓ)
   have hs : (Reference.allocateReferenceLayout P inst ℓ).scratch.width = scratchWidth inst.N ℓ :=
-    scratch_width inst.N ℓ (referenceReserves P inst ℓ)
+    scratch_width inst.N ℓ (referenceReserves (PhaseProductLowerer.ofPolicy P) inst ℓ)
   rw [hd, hw, hs] at h
   exact h
 
@@ -1199,12 +1199,12 @@ from its base (`4399 + 1154` at `w = 2347`, `4205 + 574` at `w = 2153`) and ForS
 reference from `orderFindingBaseSetSC` (`8796 + 6428`, `8408 + 6430`). -/
 theorem measured_side_by_side_2048 (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1)
     (hℓ : Level2048 ℓ) :
-    let R := referenceReserves standardPolicy2 inst ℓ
-    let hR := referenceReserves_ready standardPolicy2 inst ℓ
+    let R := referenceReserves standardLowerer inst ℓ
+    let hR := referenceReserves_ready standardLowerer inst ℓ
     let hctrl : ControlOutside inst.N ℓ R (refControl standardPolicy2 inst ℓ) :=
       firstControl_outside (one_lt_inst inst)
     let hs := referenceReserves_standard inst hN hℓ
-    let hyb := (measured2048 hN hR hctrl).measuredHybrid standardPolicy2
+    let hyb := (measured2048 hN hR hctrl).measuredHybrid standardLowerer
       (profile2048 hN hR (Nat.coprime_one_left inst.N) hctrl)
       (pools2048 hN hR (Nat.coprime_one_left inst.N) hctrl 43008 43007)
       (fit2048_standard hN hR (Nat.coprime_one_left inst.N) hctrl hodd hℓ hs.1 hs.2).1

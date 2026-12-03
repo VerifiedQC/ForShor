@@ -13,7 +13,7 @@ end are labelled cross-checks only.
 * `referenceReserves_eq`: ForShor's four reserve sizes as computable functions of the widths.
   ForShor's site reserve `referenceSiteReserve` includes the balanced split's need
   (`Balanced.siteNeed … defaultRule`); the board's Python formula does not (`boardNeedAt`). The two
-  agree for `standardPolicy2`; for `P₀` ForShor's layout reserves `(2, 301, 2, 297)` /
+  agree for `standardLowerer`; for `P₀Lowerer` ForShor's layout reserves `(2, 301, 2, 297)` /
   `(2, 107, 2, 103)` where the board formula gives `(2, 3, 2, 2)`.
 * ForShor's reference totals at every 2048-bit modulus (`referenceStatic_standard_2048`,
   `referenceStatic_P₀_2048`), the hybrid's least static totals at every odd 2048-bit modulus
@@ -85,14 +85,17 @@ def planNeedOf (res : ℕ → ℕ → ℕ × ℕ) : List Balanced.Block → ℕ 
       (max ((b.t - b.w) + (res b.t b.t).1) (planNeedOf res bs t (xw - b.w) zw).1,
        max ((b.t - zw) + (res b.t b.t).2) (planNeedOf res bs t (xw - b.w) zw).2)
 
-theorem planNeed_eq (P : ShorLoweringPolicy) :
-    Balanced.planNeed P = planNeedOf (Policy.reserveNeed P) := by
+theorem planNeedOf_eq (res : ℕ → ℕ → ℕ × ℕ) : Balanced.planNeedOf res = planNeedOf res := by
   funext l
   induction l with
   | nil => funext t xw zw; rfl
   | cons b bs ih =>
     funext t xw zw
-    simp only [Balanced.planNeed, planNeedOf, ih]
+    simp only [Balanced.planNeedOf, planNeedOf, ih]
+
+theorem planNeed_eq (P : ShorLoweringPolicy) :
+    Balanced.planNeed P = planNeedOf (Policy.reserveNeed P) :=
+  planNeedOf_eq _
 
 /-- `Balanced.siteNeed` over a reserve model `res`. -/
 def siteNeedOf (res : ℕ → ℕ → ℕ × ℕ) (R : Balanced.Rule) (wx wz : ℕ) : ℕ × ℕ :=
@@ -109,8 +112,7 @@ def siteNeedOf (res : ℕ → ℕ → ℕ × ℕ) (R : Balanced.Rule) (wx wz : �
 theorem siteNeed_eq (P : ShorLoweringPolicy) (R : Balanced.Rule) :
     Balanced.siteNeed P R = siteNeedOf (Policy.reserveNeed P) R := by
   funext wx wz
-  unfold Balanced.siteNeed siteNeedOf
-  rw [planNeed_eq]
+  simp only [Balanced.siteNeed, Balanced.siteNeedOf, siteNeedOf, planNeedOf_eq]
   split_ifs
   · cases R.plan wx wz <;> rfl
   · cases R.plan wz wx <;> rfl
@@ -149,18 +151,40 @@ def needAt (q : ℕ → ℕ) (s : ℕ → ℕ → ℕ × ℕ) (xw dw ww sw : ℕ
 `(exponent, max 2 data, max 1 auxiliary, max 1 scratch)`. -/
 def sizesOf (n : ℕ × ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ × ℕ := (n.1, max 2 n.2.1, max 1 n.2.2.1, max 1 n.2.2.2)
 
-/-- **ForShor's reference reserve sizes, by computable recursions** (`Reference.referenceSiteReserve`
+/-- `Balanced.siteNeed` through a lowerer, over its reserve model. -/
+theorem siteNeed_eq_L (L : PhaseProductLowerer) (R : Balanced.Rule) :
+    PhaseProductLowerer.Balanced.siteNeed L R = siteNeedOf L.need R := by
+  funext wx wz
+  simp only [PhaseProductLowerer.Balanced.siteNeed, Balanced.siteNeedOf, siteNeedOf, planNeedOf_eq]
+  split_ifs
+  · cases R.plan wx wz <;> rfl
+  · cases R.plan wz wx <;> rfl
+  · rfl
+
+theorem referenceSiteReserve_eq_L (L : PhaseProductLowerer) :
+    PhaseProductLowerer.Reference.referenceSiteReserve L = siteReserveOf L.need := by
+  funext wx wz
+  simp only [PhaseProductLowerer.Reference.referenceSiteReserve, siteReserveOf, siteNeed_eq_L]
+
+theorem qftReserveNeed_eq_L (L : PhaseProductLowerer) (n : ℕ) :
+    qftReserveNeedOf L.qftWorkspaceNeed n = qres L.need n := by
+  rw [qftReserveNeedOf, PhaseProductLowerer.qftWorkspaceNeed, qftWorkspaceNeedOf_eq_fast]
+  rfl
+
+/-- **ForShor's reference reserve sizes, by computable recursions** (`referenceSiteReserve`
 includes the balanced split's need `Balanced.siteNeed … defaultRule`). -/
-theorem referenceReserves_eq (P : ShorLoweringPolicy) (inst : ShorOrderFindingInstance) (m : ℕ) :
-    let R := referenceReserves P inst m
+theorem referenceReserves_eq (L : PhaseProductLowerer) (inst : ShorOrderFindingInstance) (m : ℕ) :
+    let R := referenceReserves L inst m
     (R.x, R.data, R.work, R.scratch) =
-      sizesOf (needAt (qres (Policy.reserveNeed P)) (siteReserveOf (Policy.reserveNeed P))
+      sizesOf (needAt (qres L.need) (siteReserveOf L.need)
         (Reference.referenceXWidth inst) (Reference.referenceDataWidth inst)
         (Reference.referenceWorkWidth inst m) (Reference.referenceScratchWidth inst m)) := by
-  simp only [referenceReserves, Reference.referenceXReserveSize, Reference.referenceDataReserveSize,
-    Reference.referenceWorkReserveSize, Reference.referenceScratchReserveSize,
-    Reference.referenceWorkspaceNeed, shorWorkspaceNeedOf, Reference.width_widthShell,
-    qftReserveNeed_eq, referenceSiteReserve_eq, sizesOf, needAt]
+  simp only [referenceReserves, PhaseProductLowerer.Reference.referenceXReserveSize,
+    PhaseProductLowerer.Reference.referenceDataReserveSize,
+    PhaseProductLowerer.Reference.referenceWorkReserveSize,
+    PhaseProductLowerer.Reference.referenceScratchReserveSize,
+    PhaseProductLowerer.Reference.referenceWorkspaceNeed, shorWorkspaceNeedOf, Reference.width_widthShell,
+    qftReserveNeed_eq_L, referenceSiteReserve_eq_L, sizesOf, needAt]
 
 end StaticLayout
 
@@ -179,6 +203,10 @@ abbrev rb0 : ℕ → ℕ → ℕ × ℕ := fun _ _ => (0, 0)
 
 theorem reserveNeed_P₀' : Policy.reserveNeed P₀ = rb0 :=
   funext fun a => funext fun b => reserveNeed_P₀ a b
+
+theorem standardLowerer_need : standardLowerer.need = rb2 := reserveNeed_standard
+
+theorem P₀Lowerer_need : P₀Lowerer.need = rb0 := reserveNeed_P₀'
 
 /-- ForShor's need at the `standardPolicy2` widths, `w = 2347` (`scratchW = 4398`). -/
 theorem needAt_standard_2347 :
@@ -201,7 +229,7 @@ theorem needAt_P₀ :
   decide +kernel
 
 /-- **The board's formula** (`policy_shor_price.layout_need`, plain `reserveNeed` at every site,
-no balanced-split need), transcribed: equal to ForShor's for `standardPolicy2`; for `P₀` it gives
+no balanced-split need), transcribed: equal to ForShor's for `standardLowerer`; for `P₀Lowerer` it gives
 `(2, 3, 2, 2)` where ForShor's layout gives `(2, 301, 2, 297)` / `(2, 107, 2, 103)`. -/
 theorem boardNeedAt :
     needAt (qres rb2) rb2 4096 2048 2347 4398 = (40960, 43009, 87765, 85714) ∧
@@ -253,22 +281,22 @@ theorem referenceWidths_2048 (ℓ : ℕ) :
 modulus: exponent region `xW + Rx = 45056` (`Rx = 40960` / `40961` at `xW = 4096` / `4095`),
 data `43009`, work `87765` / `87959`, scratch `85714` / `85908`. -/
 theorem referenceReserves_standard_2048 :
-    (xWidth inst.N + (referenceReserves standardPolicy2 inst Reference.m2048).x = 45056 ∧
-      (referenceReserves standardPolicy2 inst Reference.m2048).data = 43009 ∧
-      (referenceReserves standardPolicy2 inst Reference.m2048).work = 87765 ∧
-      (referenceReserves standardPolicy2 inst Reference.m2048).scratch = 85714) ∧
-    (xWidth inst.N + (referenceReserves standardPolicy2 inst m53).x = 45056 ∧
-      (referenceReserves standardPolicy2 inst m53).data = 43009 ∧
-      (referenceReserves standardPolicy2 inst m53).work = 87959 ∧
-      (referenceReserves standardPolicy2 inst m53).scratch = 85908) := by
-  have e2 := referenceReserves_eq standardPolicy2 inst Reference.m2048
-  have e5 := referenceReserves_eq standardPolicy2 inst m53
+    (xWidth inst.N + (referenceReserves standardLowerer inst Reference.m2048).x = 45056 ∧
+      (referenceReserves standardLowerer inst Reference.m2048).data = 43009 ∧
+      (referenceReserves standardLowerer inst Reference.m2048).work = 87765 ∧
+      (referenceReserves standardLowerer inst Reference.m2048).scratch = 85714) ∧
+    (xWidth inst.N + (referenceReserves standardLowerer inst m53).x = 45056 ∧
+      (referenceReserves standardLowerer inst m53).data = 43009 ∧
+      (referenceReserves standardLowerer inst m53).work = 87959 ∧
+      (referenceReserves standardLowerer inst m53).scratch = 85908) := by
+  have e2 := referenceReserves_eq standardLowerer inst Reference.m2048
+  have e5 := referenceReserves_eq standardLowerer inst m53
   obtain ⟨hd, hw2, hs2, hx⟩ := referenceWidths_2048 inst hN Reference.m2048
   obtain ⟨-, hw5, hs5, -⟩ := referenceWidths_2048 inst hN m53
   rw [workWidth_m2048 hN] at hw2 hs2
   rw [workWidth_m53 hN] at hw5 hs5
-  rw [reserveNeed_standard, hd, hw2, hs2] at e2
-  rw [reserveNeed_standard, hd, hw5, hs5] at e5
+  rw [standardLowerer_need, hd, hw2, hs2] at e2
+  rw [standardLowerer_need, hd, hw5, hs5] at e5
   have hxw : xWidth inst.N = Reference.referenceXWidth inst := rfl
   rcases hx with hx | hx <;> rw [hx] at e2 e5 <;> rw [hxw, hx]
   · rw [needAt_standard_2347.2] at e2
@@ -287,20 +315,20 @@ theorem referenceReserves_standard_2048 :
 /-- **ForShor's reference reserves for `P₀`**: exponent `2`, data `301` / `107`, work `2`,
 scratch `297` / `103`. -/
 theorem referenceReserves_P₀_2048 :
-    ((referenceReserves P₀ inst Reference.m2048).x = 2 ∧
-      (referenceReserves P₀ inst Reference.m2048).data = 301 ∧
-      (referenceReserves P₀ inst Reference.m2048).work = 2 ∧
-      (referenceReserves P₀ inst Reference.m2048).scratch = 297) ∧
-    ((referenceReserves P₀ inst m53).x = 2 ∧ (referenceReserves P₀ inst m53).data = 107 ∧
-      (referenceReserves P₀ inst m53).work = 2 ∧ (referenceReserves P₀ inst m53).scratch = 103) := by
-  have e2 := referenceReserves_eq P₀ inst Reference.m2048
-  have e5 := referenceReserves_eq P₀ inst m53
+    ((referenceReserves P₀Lowerer inst Reference.m2048).x = 2 ∧
+      (referenceReserves P₀Lowerer inst Reference.m2048).data = 301 ∧
+      (referenceReserves P₀Lowerer inst Reference.m2048).work = 2 ∧
+      (referenceReserves P₀Lowerer inst Reference.m2048).scratch = 297) ∧
+    ((referenceReserves P₀Lowerer inst m53).x = 2 ∧ (referenceReserves P₀Lowerer inst m53).data = 107 ∧
+      (referenceReserves P₀Lowerer inst m53).work = 2 ∧ (referenceReserves P₀Lowerer inst m53).scratch = 103) := by
+  have e2 := referenceReserves_eq P₀Lowerer inst Reference.m2048
+  have e5 := referenceReserves_eq P₀Lowerer inst m53
   obtain ⟨hd, hw2, hs2, hx⟩ := referenceWidths_2048 inst hN Reference.m2048
   obtain ⟨-, hw5, hs5, -⟩ := referenceWidths_2048 inst hN m53
   rw [workWidth_m2048 hN] at hw2 hs2
   rw [workWidth_m53 hN] at hw5 hs5
-  rw [reserveNeed_P₀', hd, hw2, hs2] at e2
-  rw [reserveNeed_P₀', hd, hw5, hs5] at e5
+  rw [P₀Lowerer_need, hd, hw2, hs2] at e2
+  rw [P₀Lowerer_need, hd, hw5, hs5] at e5
   rcases hx with hx | hx <;> rw [hx] at e2 e5
   · rw [needAt_P₀.2.1] at e2
     rw [needAt_P₀.2.2.2] at e5
@@ -319,10 +347,10 @@ theorem referenceReserves_P₀_2048 :
 reference layout allocates `270338` qubits (coherent readout, either exponent width) and `225283`
 under the measured readout's convention (one recycled control in place of the exponent register). -/
 theorem referenceStatic_standard_2048 :
-    (referenceAllocation standardPolicy2 inst Reference.m2048).card = 270338 ∧
-      (referenceMeasuredAllocation standardPolicy2 inst Reference.m2048).card = 225283 ∧
-      (referenceAllocation standardPolicy2 inst m53).card = 270338 ∧
-      (referenceMeasuredAllocation standardPolicy2 inst m53).card = 225283 := by
+    (referenceAllocation standardLowerer inst Reference.m2048).card = 270338 ∧
+      (referenceMeasuredAllocation standardLowerer inst Reference.m2048).card = 225283 ∧
+      (referenceAllocation standardLowerer inst m53).card = 270338 ∧
+      (referenceMeasuredAllocation standardLowerer inst m53).card = 225283 := by
   obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3, b4⟩⟩ := referenceReserves_standard_2048 inst hN
   have h1 := one_lt_of_is2048Bit hN
   rw [referenceAllocation_eq, referenceAllocation_eq, referenceMeasuredAllocation,
@@ -335,10 +363,10 @@ theorem referenceStatic_standard_2048 :
 /-- **ForShor's static totals, `P₀`**: `xW + 9396` / `9395` (measured) at `w = 2347`,
 `xW + 8620` / `8619` at `w = 2153` (`xW ∈ {4095, 4096}`). -/
 theorem referenceStatic_P₀_2048 :
-    (referenceAllocation P₀ inst Reference.m2048).card = xWidth inst.N + 9396 ∧
-      (referenceMeasuredAllocation P₀ inst Reference.m2048).card = 9395 ∧
-      (referenceAllocation P₀ inst m53).card = xWidth inst.N + 8620 ∧
-      (referenceMeasuredAllocation P₀ inst m53).card = 8619 := by
+    (referenceAllocation P₀Lowerer inst Reference.m2048).card = xWidth inst.N + 9396 ∧
+      (referenceMeasuredAllocation P₀Lowerer inst Reference.m2048).card = 9395 ∧
+      (referenceAllocation P₀Lowerer inst m53).card = xWidth inst.N + 8620 ∧
+      (referenceMeasuredAllocation P₀Lowerer inst m53).card = 8619 := by
   obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3, b4⟩⟩ := referenceReserves_P₀_2048 inst hN
   have h1 := one_lt_of_is2048Bit hN
   rw [referenceAllocation_eq, referenceAllocation_eq, referenceMeasuredAllocation,
@@ -352,12 +380,12 @@ theorem referenceStatic_P₀_2048 :
 premise holds there): the layout still allocates `270338` / `225283`; the registers the hybrid
 core uses (scratch excluded) are `180226` (coherent) / `135171` (measured) of them. -/
 theorem hybridOnReference_standard_2048 :
-    (familyCoreAllocation inst.N Reference.m2048 (referenceReserves standardPolicy2 inst
+    (familyCoreAllocation inst.N Reference.m2048 (referenceReserves standardLowerer inst
         Reference.m2048)).card = 180226 ∧
-      (familyCoreMeasuredAllocation inst.N Reference.m2048 (referenceReserves standardPolicy2 inst
+      (familyCoreMeasuredAllocation inst.N Reference.m2048 (referenceReserves standardLowerer inst
         Reference.m2048)).card = 135171 ∧
-      (familyCoreAllocation inst.N m53 (referenceReserves standardPolicy2 inst m53)).card = 180226 ∧
-      (familyCoreMeasuredAllocation inst.N m53 (referenceReserves standardPolicy2 inst m53)).card =
+      (familyCoreAllocation inst.N m53 (referenceReserves standardLowerer inst m53)).card = 180226 ∧
+      (familyCoreMeasuredAllocation inst.N m53 (referenceReserves standardLowerer inst m53)).card =
         135171 := by
   obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3, b4⟩⟩ := referenceReserves_standard_2048 inst hN
   have h1 := one_lt_of_is2048Bit hN
@@ -384,13 +412,13 @@ theorem approxWidths_2048 (ℓ t1 t2 t5 : ℕ) :
 include hodd
 
 theorem poolNeed_standard_level {ℓ : ℕ} (hℓ : Level2048 ℓ) :
-    poolNeed standardPolicy2 (coreWidths N ℓ) = (43008, 43007) := by
+    poolNeed standardLowerer (coreWidths N ℓ) = (43008, 43007) := by
   rw [coreWidths_2048 hN hodd]
   rcases workWidth_level hN hℓ with h | h <;> rw [h]
   · exact poolNeed_standard_2347
   · exact poolNeed_standard_2153
 
-theorem poolNeed_P₀_level {ℓ : ℕ} (hℓ : Level2048 ℓ) : poolNeed P₀ (coreWidths N ℓ) = (1, 1) := by
+theorem poolNeed_P₀_level {ℓ : ℕ} (hℓ : Level2048 ℓ) : poolNeed P₀Lowerer (coreWidths N ℓ) = (1, 1) := by
   rw [coreWidths_2048 hN hodd]
   rcases workWidth_level hN hℓ with h | h <;> rw [h]
   · exact poolNeed_P₀_2347
@@ -399,48 +427,48 @@ theorem poolNeed_P₀_level {ℓ : ℕ} (hℓ : Level2048 ℓ) : poolNeed P₀ (
 /-- **The least reserves, `standardPolicy2`**: data `43009` (carry + `43008`), work `43008`
 (Step-4 helper + `43007`), both levels. -/
 theorem minReserves_standard_2048 {ℓ : ℕ} (hℓ : Level2048 ℓ) (rx : ℕ) :
-    minReserves standardPolicy2 N ℓ rx = ⟨rx, 43009, 43008⟩ := by
+    minReserves standardLowerer N ℓ rx = ⟨rx, 43009, 43008⟩ := by
   rw [minReserves, poolNeed_standard_level hN hodd hℓ]
   rfl
 
 /-- **The least reserves, `P₀`**: data `3`, work `2` (the leaf-capacity floor, not the pools). -/
 theorem minReserves_P₀_2048 {ℓ : ℕ} (hℓ : Level2048 ℓ) (rx : ℕ) :
-    minReserves P₀ N ℓ rx = ⟨rx, 3, 2⟩ := by
+    minReserves P₀Lowerer N ℓ rx = ⟨rx, 3, 2⟩ := by
   rw [minReserves, poolNeed_P₀_level hN hodd hℓ]
   rfl
 
 omit hodd in
 /-- The coherent exponent register with ForShor's QFT reserve under `standardPolicy2`:
 `xW + Rx = 45056` (as on ForShor's layout). -/
-theorem coherentX_standard : xWidth N + coherentXReserve standardPolicy2 N = 45056 := by
+theorem coherentX_standard : xWidth N + coherentXReserve standardLowerer N = 45056 := by
   have hx := log2_two_mul_sq_bounds hN
   have h2 := congrArg Prod.fst needAt_standard_2347.1
   have h3 := congrArg Prod.fst needAt_standard_2347.2
   simp only [needAt] at h2 h3
-  rw [coherentXReserve, qftReserveNeed_eq, reserveNeed_standard]
+  rw [coherentXReserve, qftReserveNeed_eq_L, standardLowerer_need]
   have : xWidth N = 4095 ∨ xWidth N = 4096 := by unfold xWidth; omega
   rcases this with h | h <;> rw [h]
   · rw [h3]
   · rw [h2]
 
 omit hodd in
-theorem coherentX_P₀ : coherentXReserve P₀ N = 2 := by
+theorem coherentX_P₀ : coherentXReserve P₀Lowerer N = 2 := by
   have hx := log2_two_mul_sq_bounds hN
-  rw [coherentXReserve, qftReserveNeed_eq, reserveNeed_P₀']
+  rw [coherentXReserve, qftReserveNeed_eq_L, P₀Lowerer_need]
   have : xWidth N = 4095 ∨ xWidth N = 4096 := by unfold xWidth; omega
   rcases this with h | h <;> rw [h] <;> decide +kernel
 
 /-- **The hybrid's least static totals, `standardPolicy2`**, every odd 2048-bit modulus:
 measured readout `90414` (`w = 2347`) / `90220` (`w = 2153`); coherent `135469` / `135275`. -/
 theorem hybridStatic_standard_2048 :
-    (sfAllocation N Reference.m2048 1 (measuredReserves standardPolicy2 N Reference.m2048)).card
+    (sfAllocation N Reference.m2048 1 (measuredReserves standardLowerer N Reference.m2048)).card
         = 90414 ∧
-      (sfAllocation N m53 1 (measuredReserves standardPolicy2 N m53)).card = 90220 ∧
+      (sfAllocation N m53 1 (measuredReserves standardLowerer N m53)).card = 90220 ∧
       (sfAllocation N Reference.m2048 (xWidth N)
-        (minReserves standardPolicy2 N Reference.m2048 (coherentXReserve standardPolicy2 N))).card
+        (minReserves standardLowerer N Reference.m2048 (coherentXReserve standardLowerer N))).card
         = 135469 ∧
       (sfAllocation N m53 (xWidth N)
-        (minReserves standardPolicy2 N m53 (coherentXReserve standardPolicy2 N))).card = 135275 := by
+        (minReserves standardLowerer N m53 (coherentXReserve standardLowerer N))).card = 135275 := by
   have hx := coherentX_standard hN
   rw [measuredReserves, measuredReserves, card_sfAllocation, card_sfAllocation, card_sfAllocation,
     card_sfAllocation, minReserves_standard_2048 hN hodd (Or.inl rfl),
@@ -453,11 +481,11 @@ theorem hybridStatic_standard_2048 :
 /-- **The hybrid's least static totals, `P₀`**: measured `4402` / `4208`; coherent
 `xW + 4403` / `xW + 4209`. -/
 theorem hybridStatic_P₀_2048 :
-    (sfAllocation N Reference.m2048 1 (measuredReserves P₀ N Reference.m2048)).card = 4402 ∧
-      (sfAllocation N m53 1 (measuredReserves P₀ N m53)).card = 4208 ∧
+    (sfAllocation N Reference.m2048 1 (measuredReserves P₀Lowerer N Reference.m2048)).card = 4402 ∧
+      (sfAllocation N m53 1 (measuredReserves P₀Lowerer N m53)).card = 4208 ∧
       (sfAllocation N Reference.m2048 (xWidth N)
-        (minReserves P₀ N Reference.m2048 (coherentXReserve P₀ N))).card = xWidth N + 4403 ∧
-      (sfAllocation N m53 (xWidth N) (minReserves P₀ N m53 (coherentXReserve P₀ N))).card =
+        (minReserves P₀Lowerer N Reference.m2048 (coherentXReserve P₀Lowerer N))).card = xWidth N + 4403 ∧
+      (sfAllocation N m53 (xWidth N) (minReserves P₀Lowerer N m53 (coherentXReserve P₀Lowerer N))).card =
         xWidth N + 4209 := by
   have hx := coherentX_P₀ hN
   rw [measuredReserves, measuredReserves, card_sfAllocation, card_sfAllocation, card_sfAllocation,
@@ -478,7 +506,7 @@ theorem premises_standard_2048_iff {ℓ : ℕ} (hℓ : Level2048 ℓ) {xw : ℕ}
     (hctrl : ctrl < xw + R.x) :
     ((∃ pl, (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).Pools pl ∧
         (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).SitesFit
-          standardPolicy2 pl) ∧
+          standardLowerer pl) ∧
       (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).LeafCapacity) ↔
       43009 ≤ R.data ∧ 43008 ≤ R.work := by
   rw [premises_iff, poolNeed_standard_level hN hodd hℓ]
@@ -490,7 +518,7 @@ theorem premises_P₀_2048_iff {ℓ : ℕ} (hℓ : Level2048 ℓ) {xw : ℕ} {R 
     (hd : 2 ≤ R.data) (hw : 1 ≤ R.work) {c : ℕ} (hc : Nat.Coprime c N) {ctrl : ℕ}
     (hctrl : ctrl < xw + R.x) :
     ((∃ pl, (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).Pools pl ∧
-        (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).SitesFit P₀ pl) ∧
+        (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).SitesFit P₀Lowerer pl) ∧
       (sfConfig N ℓ xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).LeafCapacity) ↔
       3 ≤ R.data ∧ 2 ≤ R.work := by
   rw [premises_iff, poolNeed_P₀_level hN hodd hℓ]
@@ -503,15 +531,15 @@ theorem premises_P₀_2048_iff {ℓ : ℕ} (hℓ : Level2048 ℓ) {xw : ℕ} {R 
 `(1335, 1334)` at `t = 85` (`w = 2347`) and `(320, 320)` at `t = 38` (`w = 2153`); with the exact
 core's sites (which the approximate core still runs) the need is `(43008, 43007)` at both. -/
 theorem poolNeed_approx_standard_2048 :
-    poolNeed standardPolicy2 (approxWidths N Reference.m2048 85 85 85) = (1335, 1334) ∧
-      poolNeed standardPolicy2 (approxWidths N m53 38 38 38) = (320, 320) ∧
-      poolNeed standardPolicy2 (coreWidths N Reference.m2048 ++ approxWidths N Reference.m2048 85 85 85)
+    poolNeed standardLowerer (approxWidths N Reference.m2048 85 85 85) = (1335, 1334) ∧
+      poolNeed standardLowerer (approxWidths N m53 38 38 38) = (320, 320) ∧
+      poolNeed standardLowerer (coreWidths N Reference.m2048 ++ approxWidths N Reference.m2048 85 85 85)
         = (43008, 43007) ∧
-      poolNeed standardPolicy2 (coreWidths N m53 ++ approxWidths N m53 38 38 38) = (43008, 43007) := by
-  have a2 : poolNeed standardPolicy2 (approxWidths N Reference.m2048 85 85 85) = (1335, 1334) := by
+      poolNeed standardLowerer (coreWidths N m53 ++ approxWidths N m53 38 38 38) = (43008, 43007) := by
+  have a2 : poolNeed standardLowerer (approxWidths N Reference.m2048 85 85 85) = (1335, 1334) := by
     rw [approxWidths_2048 hN, workWidth_m2048 hN]
     exact poolNeed_standard_approx_2347
-  have a5 : poolNeed standardPolicy2 (approxWidths N m53 38 38 38) = (320, 320) := by
+  have a5 : poolNeed standardLowerer (approxWidths N m53 38 38 38) = (320, 320) := by
     rw [approxWidths_2048 hN, workWidth_m53 hN]
     exact poolNeed_standard_approx_2153
   refine ⟨a2, a5, ?_, ?_⟩
@@ -521,12 +549,12 @@ theorem poolNeed_approx_standard_2048 :
     rfl
 
 omit hN hodd in
-theorem poolNeed_P₀_approx_2347 : poolNeed P₀ (approxSiteWidths 2048 2347 85 85 85) = (1, 1) := by
+theorem poolNeed_P₀_approx_2347 : poolNeed P₀Lowerer (approxSiteWidths 2048 2347 85 85 85) = (1, 1) := by
   rw [poolNeed_eq_budget]
   decide +kernel
 
 omit hN hodd in
-theorem poolNeed_P₀_approx_2153 : poolNeed P₀ (approxSiteWidths 2048 2153 38 38 38) = (1, 1) := by
+theorem poolNeed_P₀_approx_2153 : poolNeed P₀Lowerer (approxSiteWidths 2048 2153 38 38 38) = (1, 1) := by
   rw [poolNeed_eq_budget]
   decide +kernel
 
@@ -538,16 +566,16 @@ theorem approx_premises_standard_2048_iff {xw : ℕ} {R : SFReserves} (hd : 2 �
     (((∃ pl, (sfConfig N Reference.m2048 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).Pools
           pl ∧
         (sfConfig N Reference.m2048 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).SitesFit
-          standardPolicy2 pl ∧
+          standardLowerer pl ∧
         (sfConfig N Reference.m2048 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).ApproxFit
-          standardPolicy2 pl 85 85 85) ∧
+          standardLowerer pl 85 85 85) ∧
       (sfConfig N Reference.m2048 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).LeafCapacity)
         ↔ 43009 ≤ R.data ∧ 43008 ≤ R.work) ∧
     (((∃ pl, (sfConfig N m53 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).Pools pl ∧
         (sfConfig N m53 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).SitesFit
-          standardPolicy2 pl ∧
+          standardLowerer pl ∧
         (sfConfig N m53 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).ApproxFit
-          standardPolicy2 pl 38 38 38) ∧
+          standardLowerer pl 38 38 38) ∧
       (sfConfig N m53 xw R (one_lt_of_is2048Bit hN) hd hw c hc ctrl hctrl).LeafCapacity)
         ↔ 43009 ≤ R.data ∧ 43008 ≤ R.work) := by
   obtain ⟨-, -, h2, h5⟩ := poolNeed_approx_standard_2048 hN hodd
@@ -562,8 +590,8 @@ theorem approx_premises_standard_2048_iff {xw : ℕ} {R : SFReserves} (hd : 2 �
 /-- **`P₀`'s approximate core**: the retained terms need `(1, 1)`, so the least reserves stay
 `(3, 2)`. -/
 theorem poolNeed_approx_P₀_2048 :
-    poolNeed P₀ (coreWidths N Reference.m2048 ++ approxWidths N Reference.m2048 85 85 85) = (1, 1) ∧
-      poolNeed P₀ (coreWidths N m53 ++ approxWidths N m53 38 38 38) = (1, 1) := by
+    poolNeed P₀Lowerer (coreWidths N Reference.m2048 ++ approxWidths N Reference.m2048 85 85 85) = (1, 1) ∧
+      poolNeed P₀Lowerer (coreWidths N m53 ++ approxWidths N m53 38 38 38) = (1, 1) := by
   refine ⟨?_, ?_⟩
   · rw [poolNeed_append, approxWidths_2048 hN, workWidth_m2048 hN, poolNeed_P₀_approx_2347,
       poolNeed_P₀_level hN hodd (Or.inl rfl)]
@@ -583,39 +611,39 @@ included).
 
 | policy, readout | `w = 2347` hybrid / ForShor | `w = 2153` hybrid / ForShor |
 |---|---|---|
-| `standardPolicy2`, measured | 90414 / 225283 | 90220 / 225283 |
-| `standardPolicy2`, coherent | 135469 / 270338 | 135275 / 270338 |
-| `P₀`, measured | 4402 / 9395 | 4208 / 8619 |
-| `P₀`, coherent | xW + 4403 / xW + 9396 | xW + 4209 / xW + 8620 | -/
+| `standardLowerer`, measured | 90414 / 225283 | 90220 / 225283 |
+| `standardLowerer`, coherent | 135469 / 270338 | 135275 / 270338 |
+| `P₀Lowerer`, measured | 4402 / 9395 | 4208 / 8619 |
+| `P₀Lowerer`, coherent | xW + 4403 / xW + 9396 | xW + 4209 / xW + 8620 | -/
 theorem static_side_by_side_2048 (inst : ShorOrderFindingInstance) (hN : Is2048Bit inst.N)
     (hodd : inst.N % 2 = 1) :
     -- standardPolicy2, measured
     ((sfAllocation inst.N Reference.m2048 1
-        (measuredReserves standardPolicy2 inst.N Reference.m2048)).card = 90414 ∧
-      (referenceMeasuredAllocation standardPolicy2 inst Reference.m2048).card = 225283 ∧
-      (sfAllocation inst.N m53 1 (measuredReserves standardPolicy2 inst.N m53)).card = 90220 ∧
-      (referenceMeasuredAllocation standardPolicy2 inst m53).card = 225283) ∧
+        (measuredReserves standardLowerer inst.N Reference.m2048)).card = 90414 ∧
+      (referenceMeasuredAllocation standardLowerer inst Reference.m2048).card = 225283 ∧
+      (sfAllocation inst.N m53 1 (measuredReserves standardLowerer inst.N m53)).card = 90220 ∧
+      (referenceMeasuredAllocation standardLowerer inst m53).card = 225283) ∧
     -- standardPolicy2, coherent
-    ((sfAllocation inst.N Reference.m2048 (xWidth inst.N) (minReserves standardPolicy2 inst.N
-        Reference.m2048 (coherentXReserve standardPolicy2 inst.N))).card = 135469 ∧
-      (referenceAllocation standardPolicy2 inst Reference.m2048).card = 270338 ∧
-      (sfAllocation inst.N m53 (xWidth inst.N) (minReserves standardPolicy2 inst.N m53
-        (coherentXReserve standardPolicy2 inst.N))).card = 135275 ∧
-      (referenceAllocation standardPolicy2 inst m53).card = 270338) ∧
+    ((sfAllocation inst.N Reference.m2048 (xWidth inst.N) (minReserves standardLowerer inst.N
+        Reference.m2048 (coherentXReserve standardLowerer inst.N))).card = 135469 ∧
+      (referenceAllocation standardLowerer inst Reference.m2048).card = 270338 ∧
+      (sfAllocation inst.N m53 (xWidth inst.N) (minReserves standardLowerer inst.N m53
+        (coherentXReserve standardLowerer inst.N))).card = 135275 ∧
+      (referenceAllocation standardLowerer inst m53).card = 270338) ∧
     -- P₀, measured
-    ((sfAllocation inst.N Reference.m2048 1 (measuredReserves P₀ inst.N Reference.m2048)).card
+    ((sfAllocation inst.N Reference.m2048 1 (measuredReserves P₀Lowerer inst.N Reference.m2048)).card
         = 4402 ∧
-      (referenceMeasuredAllocation P₀ inst Reference.m2048).card = 9395 ∧
-      (sfAllocation inst.N m53 1 (measuredReserves P₀ inst.N m53)).card = 4208 ∧
-      (referenceMeasuredAllocation P₀ inst m53).card = 8619) ∧
+      (referenceMeasuredAllocation P₀Lowerer inst Reference.m2048).card = 9395 ∧
+      (sfAllocation inst.N m53 1 (measuredReserves P₀Lowerer inst.N m53)).card = 4208 ∧
+      (referenceMeasuredAllocation P₀Lowerer inst m53).card = 8619) ∧
     -- P₀, coherent
     ((sfAllocation inst.N Reference.m2048 (xWidth inst.N)
-        (minReserves P₀ inst.N Reference.m2048 (coherentXReserve P₀ inst.N))).card =
+        (minReserves P₀Lowerer inst.N Reference.m2048 (coherentXReserve P₀Lowerer inst.N))).card =
           xWidth inst.N + 4403 ∧
-      (referenceAllocation P₀ inst Reference.m2048).card = xWidth inst.N + 9396 ∧
+      (referenceAllocation P₀Lowerer inst Reference.m2048).card = xWidth inst.N + 9396 ∧
       (sfAllocation inst.N m53 (xWidth inst.N)
-        (minReserves P₀ inst.N m53 (coherentXReserve P₀ inst.N))).card = xWidth inst.N + 4209 ∧
-      (referenceAllocation P₀ inst m53).card = xWidth inst.N + 8620) := by
+        (minReserves P₀Lowerer inst.N m53 (coherentXReserve P₀Lowerer inst.N))).card = xWidth inst.N + 4209 ∧
+      (referenceAllocation P₀Lowerer inst m53).card = xWidth inst.N + 8620) := by
   obtain ⟨s1, s2, s3, s4⟩ := hybridStatic_standard_2048 hN hodd
   obtain ⟨p1, p2, p3, p4⟩ := hybridStatic_P₀_2048 hN hodd
   obtain ⟨r1, r2, r3, r4⟩ := referenceStatic_standard_2048 inst hN
@@ -631,8 +659,8 @@ compiled code, so these are evaluations, not kernel facts), and ForShor's own `r
 its concrete instance `instance2048`. Independent numerical test (not a proof): the Python board
 code `policy_shor_price.layout_need` / `layout_qubits` (forshor-submissions 471ba21), run on
 `PhasePolicy.const` of the `standardLoweringSetup 2` table (exported from Lean) and on the
-empty-band policy, prints the same reserves and totals: `standardPolicy2` 270338 at every
-(level, `xW`), reserves (40960 | 40961, 43009, 87765 | 87959, 85714 | 85908); `P₀` 12899 / 12898
+empty-band policy, prints the same reserves and totals: `standardLowerer` 270338 at every
+(level, `xW`), reserves (40960 | 40961, 43009, 87765 | 87959, 85714 | 85908); `P₀Lowerer` 12899 / 12898
 (`w = 2347`, `xW` 4096 / 4095) and 12511 / 12510 (`w = 2153`), reserves (2, 3, 2, 2). -/
 
 -- cross-check: board formula, standardPolicy2, (xW, w) = (4096, 2347), (4095, 2347), (4096, 2153)

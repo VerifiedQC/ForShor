@@ -1,3 +1,4 @@
+import ForShor.ShorVerification.Implementation.Lowerer.Compiler
 import HybridCore
 
 namespace Hybrid.OldRelaxed
@@ -296,35 +297,35 @@ structure Phases (ctx : ArithmeticContext) where
   scratchProduct : RetainedPhase "OldStep4/mul" ctx.work.active ctx.scratch.active none
     (mulCoefficient ctx.N ctx.scratch)
 
-def core (ctx : ArithmeticContext) (P : ShorLoweringPolicy)
-    (hw : Policy.GateWorkspaceOK P ctx.coreGate) (middle : Middle) (p : Phases ctx) : LowGate :=
+def core (ctx : ArithmeticContext) (L : PhaseProductLowerer)
+    (hw : L.GateWorkspaceOK ctx.coreGate) (middle : Middle) (p : Phases ctx) : LowGate :=
   retainedStep1 middle ctx.c ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace p.retained.load ;;
   retainedStep2 middle ctx.N ctx.data ctx.work ctx.hworkspace p.retained.subtract ;;
-  Policy.lowerGate P (coreU3 ctx) hw.2.2.1 ;;
+  L.lowerGate (coreU3 ctx) hw.2.2.1 ;;
   comparator middle ctx.N (ctx.data.grow 1) ctx.work ctx.scratch ctx.flag ctx.hstep4 p.scratchProduct ;;
   retainedStep5 middle (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace p.retained.unload
 
 set_option maxHeartbeats 2000000 in
-theorem core_eval {η : ℝ} (cfg : ModMulConfig η) (P : ShorLoweringPolicy) (hp : P.Admissible)
+theorem core_eval {η : ℝ} (cfg : ModMulConfig η) (L : PhaseProductLowerer) (hp : L.policy.Admissible)
     (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     (middle : Middle) (hm : MiddleExact Model.qs (fun _ => True) middle)
     (phases : Phases (configContext cfg)) (ψ : Model.State) (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    evalLowCLM (core (configContext cfg) P hw middle phases) ψ = evalHighCLM cfg.approxGate ψ := by
+    evalLowCLM (core (configContext cfg) L hw middle phases) ψ = evalHighCLM cfg.approxGate ψ := by
   let ctx := configContext cfg
-  obtain ⟨h1,h2,h4,h5⟩ := reached_core_codes cfg P hp iso hw hψ
-  have hready := coreInput_compilerReady cfg P hp iso hw hψ
+  obtain ⟨h1,h2,h4,h5⟩ := reached_core_codes cfg L hp iso hw hψ
+  have hready := coreInput_compilerReady cfg L hp iso hw hψ
   let U := fun g => evalHighCLM g
-  let L := fun g => evalLowCLM g
-  let η1 := L (Policy.lowerGate P (coreU1 ctx) hw.1) ψ
-  let η2 := L (Policy.lowerGate P (coreU2 ctx) hw.2.1) η1
+  let Lc := fun g => evalLowCLM g
+  let η1 := Lc (L.lowerGate (coreU1 ctx) hw.1) ψ
+  let η2 := Lc (L.lowerGate (coreU2 ctx) hw.2.1) η1
   have he1 : η1 = U (coreU1 ctx) ψ :=
-    Policy.lowerGate_correctness Model.qs P hp _ _ _ hready.1
+    PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ hready.1
   have he2 : η2 = U (coreU2 ctx) η1 :=
-    Policy.lowerGate_correctness Model.qs P hp _ _ _ hready.2.1
-  have he3 : L (Policy.lowerGate P (coreU3 ctx) hw.2.2.1) η2 = U (coreU3 ctx) η2 :=
-    Policy.lowerGate_correctness Model.qs P hp _ _ _ hready.2.2.1
-  have hstep3 : L (Policy.lowerGate P (coreU3 ctx) hw.2.2.1)
+    PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ hready.2.1
+  have he3 : Lc (L.lowerGate (coreU3 ctx) hw.2.2.1) η2 = U (coreU3 ctx) η2 :=
+    PhaseProductLowerer.lowerGate_correctness Model.qs L hp _ _ _ hready.2.2.1
+  have hstep3 : Lc (L.lowerGate (coreU3 ctx) hw.2.2.1)
       (U (coreU2 ctx) (U (coreU1 ctx) ψ)) = U (coreU3 ctx) (U (coreU2 ctx) (U (coreU1 ctx) ψ)) := by
     rw [he2,he1] at he3
     exact he3
@@ -335,10 +336,10 @@ theorem core_eval {η : ℝ} (cfg : ModMulConfig η) (P : ShorLoweringPolicy) (h
     ctx.hstep4 phases.scratchProduct _ (step4_clean_code ctx h4)
   have hstep5 := retainedStep5_eval middle hm (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work
     ctx.hworkspace phases.retained.unload _ h5
-  change evalLowCLM (core ctx P hw middle phases) ψ =
+  change evalLowCLM (core ctx L hw middle phases) ψ =
     evalHighCLM (coreU1 ctx ;; coreU2 ctx ;; coreU3 ctx ;; coreU4 ctx ;;
       Shor.step5 (coreK5 ctx) ctx.N ctx.ctrl ctx.data ctx.work ctx.hworkspace) ψ
-  simp only [U, L, evalLowCLM_apply, evalHighCLM_apply, QSemantics.eval] at hstep1 hstep2 hstep3 hstep4 hstep5
+  simp only [U, Lc, evalLowCLM_apply, evalHighCLM_apply, QSemantics.eval] at hstep1 hstep2 hstep3 hstep4 hstep5
   simp only [core, evalLowCLM_apply, evalHighCLM_apply, LowerGateClass.evalL_seq, QSemantics.eval, GateSemanticsCore.eval_seq]
   rw [hstep1,hstep2,hstep3,hstep4]
   exact hstep5
@@ -376,28 +377,28 @@ def gridRetained (ctx : ArithmeticContext) (iso : FullControlIsolated ctx) : Cor
    ⟨PhaseSite.grid _ geometry.subtract.provider.apart,rfl⟩,
    ⟨PhaseSite.grid _ geometry.unload.provider.apart,rfl⟩⟩
 
-def gridCore (ctx : ArithmeticContext) (P : ShorLoweringPolicy)
-    (hw : Policy.GateWorkspaceOK P ctx.coreGate) (iso : FullControlIsolated ctx) : LowGate :=
-  core ctx P hw (gridResolver "old/grid/ct").middle ⟨gridRetained ctx iso,scratchPhaseGrid ctx⟩
+def gridCore (ctx : ArithmeticContext) (L : PhaseProductLowerer)
+    (hw : L.GateWorkspaceOK ctx.coreGate) (iso : FullControlIsolated ctx) : LowGate :=
+  core ctx L hw (gridResolver "old/grid/ct").middle ⟨gridRetained ctx iso,scratchPhaseGrid ctx⟩
 
-def largestSquareCore (ctx : ArithmeticContext) (P : ShorLoweringPolicy)
-    (hw : Policy.GateWorkspaceOK P ctx.coreGate) (iso : FullControlIsolated ctx) : LowGate :=
-  core ctx P hw (largestSquareResolver "old/relaxed/ct").middle
+def largestSquareCore (ctx : ArithmeticContext) (L : PhaseProductLowerer)
+    (hw : L.GateWorkspaceOK ctx.coreGate) (iso : FullControlIsolated ctx) : LowGate :=
+  core ctx L hw (largestSquareResolver "old/relaxed/ct").middle
     ⟨CorePhases.largestSquare ctx iso,scratchPhaseLargestSquare ctx⟩
 
-theorem gridCore_eval {η : ℝ} (cfg : ModMulConfig η) (P : ShorLoweringPolicy)
-    (hp : P.Admissible) (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+theorem gridCore_eval {η : ℝ} (cfg : ModMulConfig η) (L : PhaseProductLowerer)
+    (hp : L.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     (ψ : Model.State) (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    evalLowCLM (gridCore (configContext cfg) P hw iso) ψ = evalHighCLM cfg.approxGate ψ :=
-  core_eval cfg P hp iso hw _ (gridResolver _).middle_exact _ ψ hψ
+    evalLowCLM (gridCore (configContext cfg) L hw iso) ψ = evalHighCLM cfg.approxGate ψ :=
+  core_eval cfg L hp iso hw _ (gridResolver _).middle_exact _ ψ hψ
 
-theorem largestSquareCore_eval {η : ℝ} (cfg : ModMulConfig η) (P : ShorLoweringPolicy)
-    (hp : P.Admissible) (iso : FullControlIsolated (configContext cfg))
-    (hw : Policy.GateWorkspaceOK P (configContext cfg).coreGate)
+theorem largestSquareCore_eval {η : ℝ} (cfg : ModMulConfig η) (L : PhaseProductLowerer)
+    (hp : L.policy.Admissible) (iso : FullControlIsolated (configContext cfg))
+    (hw : L.GateWorkspaceOK (configContext cfg).coreGate)
     (ψ : Model.State) (hψ : ψ ∈ coreInputCode (configContext cfg)) :
-    evalLowCLM (largestSquareCore (configContext cfg) P hw iso) ψ = evalHighCLM cfg.approxGate ψ :=
-  core_eval cfg P hp iso hw _ (largestSquareResolver _).middle_exact _ ψ hψ
+    evalLowCLM (largestSquareCore (configContext cfg) L hw iso) ψ = evalHighCLM cfg.approxGate ψ :=
+  core_eval cfg L hp iso hw _ (largestSquareResolver _).middle_exact _ ψ hψ
 
 #print axioms gridCore_eval
 #print axioms largestSquareCore_eval
