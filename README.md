@@ -315,8 +315,12 @@ A width-keyed policy's circuit, IR and printed documents are unchanged.
 `lean_lib TreeTests` pins the sibling property on the shipped tree: siblings of
 arity 2 and 3 are well formed, and a child given its parent's arity is refused.
 
-There is no gate-count theorem for a tree, no order-finding qubit count, and
-the printed price is evaluation, not proof (`TreePolicyCheck.lean`).
+There is no gate-count theorem for a tree, and the printed T price is
+evaluation, not proof (`TreePolicyCheck.lean`). A tree's qubit counts are
+kernel-checked by modules the submission repository generates for each tree: the
+PhaseProduct-board peak (`TreePolicyQubits`, from `Shor.Tree.signedPhaseProductQubitsF`)
+and the order-finding peak of the plain balanced reference circuit
+(`TreePolicyFullQubits`, from `TreeReferenceBalancedPeakIs`).
 
 ### Exact widths, the balanced split, and run-time IR
 
