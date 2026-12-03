@@ -3338,6 +3338,7 @@ window.GRAPH = {
   },
   "Lowerer": {
    "children": [
+    "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Balanced.lean",
     "Lowerer/BalancedNeed.lean",
@@ -3351,13 +3352,156 @@ window.GRAPH = {
     "Lowerer/Shor",
     "Lowerer/Statement.lean"
    ],
-   "declCount": 349,
-   "fileCount": 32,
+   "declCount": 416,
+   "fileCount": 35,
    "fsPath": "Implementation/Lowerer",
    "kind": "folder",
    "name": "Lowerer",
    "path": "Lowerer",
    "readmeHtml": null
+  },
+  "Lowerer/AngleFree.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 36,
+     "name": "Shor.LowGate.eraseAngles"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.AngleFree.erase_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.AngleFree.eraseAngles_sequence"
+    },
+    {
+     "kind": "theorem",
+     "line": 60,
+     "name": "Shor.AngleFree.eraseAngles_CPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 65,
+     "name": "Shor.AngleFree.eraseAngles_CCPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 76,
+     "name": "Shor.AngleFree.eraseAngles_naiveSigned"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.AngleFree.eraseAngles_naiveCSigned"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
+     "name": "Shor.AngleFree.eraseAngles_annotatedBodyL"
+    },
+    {
+     "kind": "theorem",
+     "line": 134,
+     "name": "Shor.AngleFree.eraseAngles_cAnnotatedBodyL"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AngleFree.eraseAngles_stepPlanL"
+    },
+    {
+     "kind": "theorem",
+     "line": 176,
+     "name": "Shor.AngleFree.eraseAngles_cStepPlanL"
+    },
+    {
+     "kind": "theorem",
+     "line": 189,
+     "name": "Shor.AngleFree.lowerGateRec_cStepPlan"
+    },
+    {
+     "kind": "theorem",
+     "line": 217,
+     "name": "Shor.AngleFree.eraseAngles_lowerSignedPhaseProd_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 245,
+     "name": "Shor.AngleFree.eraseAngles_policy_lowerSignedPhaseProd"
+    },
+    {
+     "kind": "theorem",
+     "line": 259,
+     "name": "Shor.AngleFree.eraseAngles_lowerCSignedPhaseProd_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 287,
+     "name": "Shor.AngleFree.eraseAngles_policy_lowerCSignedPhaseProd"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AngleFree.eraseAngles_tree_signedPlanOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 338,
+     "name": "Shor.AngleFree.eraseAngles_tree_cSignedPlanOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 366,
+     "name": "Shor.AngleFree.eraseAngles_tree_lowerSignedPhaseProd"
+    },
+    {
+     "kind": "theorem",
+     "line": 371,
+     "name": "Shor.AngleFree.eraseAngles_tree_lowerCSignedPhaseProd"
+    },
+    {
+     "kind": "structure",
+     "line": 386,
+     "name": "Shor.PhaseProductLowerer.AngleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 395,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 400,
+     "name": "Shor.PhaseProductLowerer.ofTree_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 405,
+     "name": "Shor.PhaseProductLowerer.ofForest_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 413,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_angleFree_lowerSignedPhaseProd"
+    }
+   ],
+   "docstring": "# The shape of a lowered phase product does not depend on its angle\n\n`LowGate.eraseAngles g` is `g` with every rotation angle set to `0`: two gates with the same erasure are\nthe same circuit node for node, up to rotation angles, so every angle-blind count of them agrees (the\ngate census of the hybrid's scaled transform, its resource fields).\n\n`AngleFree L` says the lowerer's circuits for a signed phase product and for a controlled one have an\nerasure that does not depend on the angle `\u03c6`. It is **not** a field of `Facts`: it is not a property of\nthe interface (a lowerer may build its plan from the angle), it holds for the two implementations in\nthis development and for forests of trees, and it is only read by the census consumers, so it is a\nseparate structure with its own instances:\n\n* `ofPolicy_angleFree`: the band dispatcher `Policy.signedPlanOf` reads the widths only (the lookup,\n  the shrink test, the allocation and deallocation plans), the annotated body passes `\u03c6 \u00b7 coeff` to its\n  children, and the naive leaf is a list of `CPhase`s / `CCPhase`s whose shape does not read the angle;\n  strong induction on `phaseInputSize`;\n* `ofTree_angleFree`: the same through `Tree.nodePlan` (structural induction on the tree; a `signedVia`\n  node lowers to its child);\n* `ofForest_angleFree`: a site's tree is chosen by the widths.\n\nThe builders with children indexed by checkpoint (`planCompileAnnotatedOpsToSignedGateAuxL`,\n`Tree.stepPlanL` and their controlled twins) are the common step; the band dispatcher reaches them\nthrough `Tree.stepPlan_eq_L`.",
+   "fsPath": "Implementation/Lowerer/AngleFree.lean",
+   "importedBy": [
+    "Lowerer/Audit.lean"
+   ],
+   "imports": [
+    "Lowerer/Facts.lean",
+    "Lowerer/Forest.lean",
+    "PhaseProduct/Proofs/GateCount/Policy.lean"
+   ],
+   "kind": "file",
+   "lines": 421,
+   "name": "AngleFree.lean",
+   "path": "Lowerer/AngleFree.lean"
   },
   "Lowerer/Audit.lean": {
    "declarations": [],
@@ -3365,6 +3509,7 @@ window.GRAPH = {
    "fsPath": "Implementation/Lowerer/Audit.lean",
    "importedBy": [],
    "imports": [
+    "Lowerer/AngleFree.lean",
     "Lowerer/Balanced.lean",
     "Lowerer/Compiler.lean",
     "Lowerer/Facts.lean",
@@ -3372,15 +3517,19 @@ window.GRAPH = {
     "Lowerer/Instances.lean",
     "Lowerer/QFT.lean",
     "Lowerer/Readout/Balanced.lean",
+    "Lowerer/Readout/Peak.lean",
     "Lowerer/Readout/Reference.lean",
+    "Lowerer/Reference/BalancedFits.lean",
     "Lowerer/Reference/Main.lean",
     "Lowerer/Shor/Correctness.lean",
     "Lowerer/Shor/Main.lean",
     "Lowerer/Statement.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean",
+    "QubitCount/Proofs/BandBridges.lean",
     "QubitCount/Proofs/TreeFullQubits.lean"
    ],
    "kind": "file",
-   "lines": 116,
+   "lines": 187,
    "name": "Audit.lean",
    "path": "Lowerer/Audit.lean"
   },
@@ -3607,23 +3756,28 @@ window.GRAPH = {
      "name": "Shor.PhaseProductLowerer.lowerGate"
     },
     {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.PhaseProductLowerer.lowerGate_congr"
+    },
+    {
      "kind": "def",
-     "line": 64,
+     "line": 71,
      "name": "Shor.PhaseProductLowerer.GateWorkspaceCleanState"
     },
     {
      "kind": "def",
-     "line": 85,
+     "line": 92,
      "name": "Shor.PhaseProductLowerer.LowerGateCorrect"
     },
     {
      "kind": "theorem",
-     "line": 94,
+     "line": 101,
      "name": "Shor.PhaseProductLowerer.lowerGate_correctness"
     },
     {
      "kind": "theorem",
-     "line": 195,
+     "line": 202,
      "name": "Shor.PhaseProductLowerer.lowerGate_correct"
     }
    ],
@@ -3660,7 +3814,7 @@ window.GRAPH = {
     "Lowerer/Statement.lean"
    ],
    "kind": "file",
-   "lines": 203,
+   "lines": 210,
    "name": "Compiler.lean",
    "path": "Lowerer/Compiler.lean"
   },
@@ -3672,100 +3826,112 @@ window.GRAPH = {
      "name": "Shor.PhaseProductLowerer.Footprint"
     },
     {
-     "kind": "abbrev",
+     "kind": "theorem",
      "line": 56,
+     "name": "Shor.PhaseProductLowerer.Footprint.used"
+    },
+    {
+     "kind": "theorem",
+     "line": 63,
+     "name": "Shor.PhaseProductLowerer.Footprint.cused"
+    },
+    {
+     "kind": "abbrev",
+     "line": 75,
      "name": "Shor.PhaseProductLowerer.PlanWalk"
     },
     {
      "kind": "abbrev",
-     "line": 65,
+     "line": 84,
      "name": "Shor.PhaseProductLowerer.CPlanWalk"
     },
     {
      "kind": "structure",
-     "line": 75,
+     "line": 94,
      "name": "Shor.PhaseProductLowerer.Peak"
     },
     {
      "kind": "structure",
-     "line": 81,
+     "line": 100,
      "name": "Shor.PhaseProductLowerer.Facts"
     },
     {
      "kind": "theorem",
-     "line": 87,
+     "line": 106,
      "name": "Shor.PhaseProductLowerer.ofPolicy_footprint"
     },
     {
      "kind": "theorem",
-     "line": 97,
+     "line": 116,
      "name": "Shor.PhaseProductLowerer.ofPolicy_walk"
     },
     {
      "kind": "theorem",
-     "line": 102,
+     "line": 121,
      "name": "Shor.PhaseProductLowerer.ofPolicy_cwalk"
     },
     {
      "kind": "def",
-     "line": 108,
+     "line": 127,
      "name": "Shor.PhaseProductLowerer.ofPolicyFacts"
     },
     {
      "kind": "theorem",
-     "line": 114,
+     "line": 133,
      "name": "Shor.PhaseProductLowerer.ofTree_walk"
     },
     {
      "kind": "structure",
-     "line": 121,
+     "line": 140,
      "name": "Shor.PhaseProductLowerer.TreeObligations"
     },
     {
      "kind": "def",
-     "line": 128,
+     "line": 147,
      "name": "Shor.PhaseProductLowerer.ofTreeFacts"
     },
     {
      "kind": "theorem",
-     "line": 133,
+     "line": 152,
      "name": "Shor.PhaseProductLowerer.ofTree_footprint"
     },
     {
      "kind": "theorem",
-     "line": 147,
+     "line": 166,
      "name": "Shor.PhaseProductLowerer.ofTree_cwalk"
     },
     {
      "kind": "theorem",
-     "line": 154,
+     "line": 173,
      "name": "Shor.PhaseProductLowerer.treeObligations"
     },
     {
      "kind": "def",
-     "line": 158,
+     "line": 177,
      "name": "Shor.PhaseProductLowerer.treeFacts"
     },
     {
      "kind": "theorem",
-     "line": 162,
+     "line": 181,
      "name": "Shor.PhaseProductLowerer.ofTree_bands_eq_ofPolicy"
     },
     {
      "kind": "theorem",
-     "line": 164,
+     "line": 183,
      "name": "Shor.PhaseProductLowerer.peakNeed_bands"
     },
     {
      "kind": "theorem",
-     "line": 170,
+     "line": 189,
      "name": "Shor.PhaseProductLowerer.bands_obligations"
     }
    ],
    "docstring": "# What a consumer reads from a phase-product lowerer\n\n`PhaseProductLowerer` (`Statement.lean`) is the seam between the phase product and everything that\nuses it: its reserve function `need`, its plans `plan`/`cplan` and their readiness. A band policy\n(`ofPolicy`) and a tree (`ofTree`) are two implementations of it. The consumers built on a concrete\npolicy read two further kinds of fact from it, and this file states them over the interface:\n\n| Fact | Where a policy consumer reads it | `ofPolicy` | `ofTree` |\n|---|---|---|---|\n| `Footprint.low`, `.clow` | `Readout.lowerGateRec_lowFootprint` (the lowered circuit names only its gate's qubits) | proved | proved (`Readout.lowerGateRec_lowFootprint_of`) |\n| `Footprint.owned`, `.cowned` | `Readout.lowerGateRec_ownedFoot` | proved | proved (`Readout.lowerGateRec_ownedFoot_of`) |\n| `Peak.need`, `Peak.walk` | `QubitCount.signedPhaseProductPeak` (live set returned, peak = live + `need`, well formed) | proved (`Rec.peakReserve`) | proved (`Tree.peakNeed`, `Tree.signedPhaseProductPeak`) |\n| `Peak.cwalk` | `QubitCount.cSignedPhaseProductPeak` | proved | proved (`Tree.cSignedPhaseProductPeak`) |\n\nEvery `ofPolicy` fact is the existing upstream lemma at the policy's own plans, so no statement of an\nexisting theorem changes. The upstream policy lemmas are proved by induction over valid plans; a\ntree's plans are not `Valid` (they choose their tables per call and narrow their children,\n`signedVia`), so the footprint facts are the same induction over plans whose steps satisfy `StepsOK`\nand whose narrowings keep the child's operands inside the slot's (`ViaOK`), and the controlled walk is\nthe uncontrolled one's recursion on the tree with the control live. `TreeObligations` (what a\nconsumer of a tree reads beyond the interface) holds for every tree (`treeObligations`), so\n`treeFacts` needs no hypothesis.",
    "fsPath": "Implementation/Lowerer/Facts.lean",
    "importedBy": [
+    "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean",
+    "Lowerer/Readout/Peak.lean",
     "QubitCount/Proofs/LowererQFT.lean",
     "QubitCount/Proofs/OrderFindingL.lean"
    ],
@@ -3779,7 +3945,7 @@ window.GRAPH = {
     "Readout/Proofs/LowFootprintTree.lean"
    ],
    "kind": "file",
-   "lines": 176,
+   "lines": 195,
    "name": "Facts.lean",
    "path": "Lowerer/Facts.lean"
   },
@@ -3839,6 +4005,7 @@ window.GRAPH = {
    "docstring": "# The forest instance of the abstract lowerer\n\n`PhaseProductLowerer.ofTree P t` lowers every phase-product call site through\nthe one tree `t`. `PhaseProductLowerer.ofForest P f` lowers the call site on\noperand registers `x`, `z` through the tree `f x.width z.width`: each site\ngets its own tree, selected by the pair of operand widths the reserve function\n`need` is keyed on. The controlled product uses the same key; the control\nqubit does not enter it.\n\nThe tree theorems (`Tree.signedPlanOf_ready`, `Tree.cSignedPlanOf_ready`) hold\nfor every tree, so readiness of the forest is their pointwise instance and\nthere is no hypothesis on `f`. Everything proved for an arbitrary\n`L : PhaseProductLowerer` (the QFT, the compiler, order finding, the reference\nprogram) therefore holds at a forest.",
    "fsPath": "Implementation/Lowerer/Forest.lean",
    "importedBy": [
+    "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean"
    ],
    "imports": [
@@ -3882,33 +4049,38 @@ window.GRAPH = {
      "name": "Shor.PhaseProductLowerer.ofPolicy_lowerGate'"
     },
     {
+     "kind": "theorem",
+     "line": 121,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_gateWorkspaceCleanState_iff"
+    },
+    {
      "kind": "abbrev",
-     "line": 129,
+     "line": 154,
      "name": "Shor.Tree.GateWorkspaceOK"
     },
     {
      "kind": "abbrev",
-     "line": 134,
+     "line": 159,
      "name": "Shor.Tree.lowerGate"
     },
     {
      "kind": "abbrev",
-     "line": 139,
+     "line": 164,
      "name": "Shor.Tree.GateWorkspaceCleanState"
     },
     {
      "kind": "theorem",
-     "line": 148,
+     "line": 173,
      "name": "Shor.Tree.lowerGate_correct"
     },
     {
      "kind": "theorem",
-     "line": 158,
+     "line": 183,
      "name": "Shor.Tree.submission_lowerGate_correct"
     },
     {
      "kind": "theorem",
-     "line": 167,
+     "line": 192,
      "name": "Shor.Tree.evalL_lowerQFT"
     }
    ],
@@ -3928,7 +4100,7 @@ window.GRAPH = {
     "Lowerer/Statement.lean"
    ],
    "kind": "file",
-   "lines": 179,
+   "lines": 204,
    "name": "Instances.lean",
    "path": "Lowerer/Instances.lean"
   },
@@ -4060,10 +4232,11 @@ window.GRAPH = {
    "children": [
     "Lowerer/Readout/Balanced.lean",
     "Lowerer/Readout/Lowering.lean",
+    "Lowerer/Readout/Peak.lean",
     "Lowerer/Readout/Reference.lean"
    ],
-   "declCount": 36,
-   "fileCount": 3,
+   "declCount": 54,
+   "fileCount": 4,
    "fsPath": "Implementation/Lowerer/Readout",
    "kind": "folder",
    "name": "Readout",
@@ -4096,7 +4269,8 @@ window.GRAPH = {
    "docstring": "# Readout: the balanced semiclassical program over an abstract phase-product lowerer\n\n`Readout/BalancedShor.lean` with `L : PhaseProductLowerer` in place of the policy: `lowerMBalanced L R`\nlowers every unitary part of a measurement-language program through `L` after the balanced split\n(`PhaseProductLowerer.Balanced.balance L R`), copying `measureReset` and `ffPhase`.\n\n* `lowerMBalanced_eval`: on a branching state where the plain lowering's run is clean\n  (`MWorkspaceCleanState`, the hypothesis of `lowerM_eval`), the balanced lowering evaluates as the\n  program. Per unitary part this is `Balanced.lowerGate_balance_correctness`; over `seq` the plain\n  lowered state after the first part is the high-level one (`lowerM_eval`), so the second part's\n  cleanness transfers, exactly as upstream.\n* `referenceSemiclassicalLowBalanced_success`: the balanced semiclassical reference circuit through\n  `L` meets the coherent reference's declared bound, as the plain one does\n  (`referenceSemiclassicalLow_success`).",
    "fsPath": "Implementation/Lowerer/Readout/Balanced.lean",
    "importedBy": [
-    "Lowerer/Audit.lean"
+    "Lowerer/Audit.lean",
+    "Lowerer/Readout/Peak.lean"
    ],
    "imports": [
     "Lowerer/Balanced.lean",
@@ -4201,12 +4375,17 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 279,
+     "line": 278,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_mWorkspaceCleanState_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 299,
      "name": "Shor.PhaseProductLowerer.rounds_workspaceOK"
     },
     {
      "kind": "theorem",
-     "line": 289,
+     "line": 309,
      "name": "Shor.PhaseProductLowerer.semiclassical_hyps_of_coherent"
     }
    ],
@@ -4224,9 +4403,116 @@ window.GRAPH = {
     "Readout/Proofs/SemiclassicalHyps.lean"
    ],
    "kind": "file",
-   "lines": 314,
+   "lines": 334,
    "name": "Lowering.lean",
    "path": "Lowerer/Readout/Lowering.lean"
+  },
+  "Lowerer/Readout/Peak.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakUSCL"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.QubitCount.orderFindingPeakSCWith_eq_U"
+    },
+    {
+     "kind": "def",
+     "line": 78,
+     "name": "Shor.PhaseProductLowerer.lowerMWith"
+    },
+    {
+     "kind": "theorem",
+     "line": 86,
+     "name": "Shor.PhaseProductLowerer.lowerM_eq_lowerMWith"
+    },
+    {
+     "kind": "theorem",
+     "line": 99,
+     "name": "Shor.PhaseProductLowerer.lowerMBalanced_eq_lowerMWith"
+    },
+    {
+     "kind": "def",
+     "line": 114,
+     "name": "Shor.PhaseProductLowerer.orderFindingSemiclassicalLowBalanced"
+    },
+    {
+     "kind": "def",
+     "line": 125,
+     "name": "Shor.PhaseProductLowerer.LowersAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 131,
+     "name": "Shor.PhaseProductLowerer.lowersAs_direct"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.PhaseProductLowerer.lowersAs_balanced"
+    },
+    {
+     "kind": "theorem",
+     "line": 159,
+     "name": "Shor.PhaseProductLowerer.round_fact"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.PhaseProductLowerer.readoutRounds_fact"
+    },
+    {
+     "kind": "theorem",
+     "line": 205,
+     "name": "Shor.PhaseProductLowerer.initY1_factSCL"
+    },
+    {
+     "kind": "theorem",
+     "line": 228,
+     "name": "Shor.PhaseProductLowerer.circuit_fact"
+    },
+    {
+     "kind": "theorem",
+     "line": 260,
+     "name": "Shor.PhaseProductLowerer.semiclassical_peak_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 282,
+     "name": "Shor.PhaseProductLowerer.semiclassical_peak_eq_balanced"
+    },
+    {
+     "kind": "theorem",
+     "line": 307,
+     "name": "Shor.PhaseProductLowerer.semiclassical_peak_eq_U"
+    },
+    {
+     "kind": "theorem",
+     "line": 342,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_semiclassical_peak_eq"
+    }
+   ],
+   "docstring": "# Readout: the peak of the lowered semiclassical circuit, through a lowerer\n\n`Readout/Proofs/LowerPeak.lean` with `L : PhaseProductLowerer` in place of the policy. The lowered real\ncircuit (`initY1`, then `m \u2265 1` rounds `H c ;; CmodMulInPlaceCore \u2026 (ctrl := c) ;; ffPhase c j ;; H c ;;\nmeasureReset c`), walked from `orderFindingBaseSetSC`, returns to it and peaks at its size plus one\nmodular multiplication's peak (none with no round), each phase product charged `need` (or its balanced\nsite's `sitePeakOf need L.need R`) and each QFT `Rec.qftPeakOf need`, for every `need` with\n`PlanWalk L need` and `CPlanWalk L need` (`Facts.peak` gives both; `treeFacts` gives them for every tree).\n\n* `LowersAs L need pc f`: the gate lowering `f` walks every unitary part as the opaque-block walk with\n  budget `pc`. `lowersAs_direct` is `lower_walkL`, `lowersAs_balanced` is `balance_walkL` then `lower_walkL`.\n* `round_fact`, `readoutRounds_fact`, `circuit_fact`: the rounds and the circuit, for any such `f`.\n* `semiclassical_peak_eq`, `semiclassical_peak_eq_balanced`, `semiclassical_peak_eq_U`: the plain\n  lowering, the balanced one, and the balanced one when the four sites hold their splits' need (the\n  width-only count `Rec.orderFindingPeakUSCL`).\n* `ofPolicy_semiclassical_peak_eq` (and `_balanced`): at `ofPolicy P` with `need = Rec.peakReserve P` they\n  are upstream's `Readout.semiclassical_peak_eq` and its balanced counterpart.\n\n`MFact` is upstream's (`Readout.MFact`), read at `L.policy`: it only uses the policy's negation.",
+   "fsPath": "Implementation/Lowerer/Readout/Peak.lean",
+   "importedBy": [
+    "Lowerer/Audit.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean",
+    "QubitCount/Proofs/BandBridges.lean"
+   ],
+   "imports": [
+    "Lowerer/Facts.lean",
+    "Lowerer/Readout/Balanced.lean",
+    "QubitCount/Proofs/BalancedUL.lean",
+    "QubitCount/Proofs/ModMulL.lean",
+    "Readout/Proofs/LowerPeak.lean"
+   ],
+   "kind": "file",
+   "lines": 365,
+   "name": "Peak.lean",
+   "path": "Lowerer/Readout/Peak.lean"
   },
   "Lowerer/Readout/Reference.lean": {
    "declarations": [
@@ -4295,7 +4581,8 @@ window.GRAPH = {
    "fsPath": "Implementation/Lowerer/Readout/Reference.lean",
    "importedBy": [
     "Lowerer/Audit.lean",
-    "Lowerer/Readout/Balanced.lean"
+    "Lowerer/Readout/Balanced.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean"
    ],
    "imports": [
     "Lowerer/Readout/Lowering.lean",
@@ -4311,14 +4598,15 @@ window.GRAPH = {
   "Lowerer/Reference": {
    "children": [
     "Lowerer/Reference/Balanced.lean",
+    "Lowerer/Reference/BalancedFits.lean",
     "Lowerer/Reference/Layout.lean",
     "Lowerer/Reference/Main.lean",
     "Lowerer/Reference/Readiness.lean",
     "Lowerer/Reference/Statement.lean",
     "Lowerer/Reference/Success.lean"
    ],
-   "declCount": 101,
-   "fileCount": 6,
+   "declCount": 121,
+   "fileCount": 7,
    "fsPath": "Implementation/Lowerer/Reference",
    "kind": "folder",
    "name": "Reference",
@@ -4351,6 +4639,7 @@ window.GRAPH = {
    "docstring": "# The balanced reference program over an abstract phase-product lowerer\n\nThe part of `Reference/Balanced/Main.lean` a submission uses, with `L : PhaseProductLowerer` in place\nof the policy: the reference circuit with every phase product balanced through `L`\n(`PhaseProductLowerer.Balanced.balance`, the split wherever `L`'s fit check passes) at the reference\nlayout, and its program. The layout is the reference program's (`allocateReferenceLayout L`, each site\nsized for its own split, `referenceSiteReserve`), and so are the precision and the declared bound:\nbalancing changes no success probability (`lowerGate_balance_correctness`), so the balanced program\nmeets the reference program's bound (`balancedProgramAt_success`).",
    "fsPath": "Implementation/Lowerer/Reference/Balanced.lean",
    "importedBy": [
+    "Lowerer/Reference/BalancedFits.lean",
     "QubitCount/Proofs/BalancedUL.lean"
    ],
    "imports": [
@@ -4362,6 +4651,126 @@ window.GRAPH = {
    "lines": 112,
    "name": "Balanced.lean",
    "path": "Lowerer/Reference/Balanced.lean"
+  },
+  "Lowerer/Reference/BalancedFits.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.PhaseProductLowerer.Balanced.SiteFits"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.PhaseProductLowerer.Balanced.Fits"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.PhaseProductLowerer.Balanced.siteFits_ofPolicy_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.PhaseProductLowerer.Balanced.fits_ofPolicy_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 67,
+     "name": "Shor.PhaseProductLowerer.Balanced.siteGateU_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 79,
+     "name": "Shor.PhaseProductLowerer.Balanced.balanceU_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.PhaseProductLowerer.Balanced.balanceU_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.PhaseProductLowerer.Balanced.lowerGate_balanceU"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.PhaseProductLowerer.Balanced.fitsB_of_planNeed"
+    },
+    {
+     "kind": "theorem",
+     "line": 126,
+     "name": "Shor.PhaseProductLowerer.Balanced.siteFits_of_siteNeed"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.PhaseProductLowerer.Balanced.siteFits_of_bounds"
+    },
+    {
+     "kind": "structure",
+     "line": 150,
+     "name": "Shor.PhaseProductLowerer.Balanced.CoreFits"
+    },
+    {
+     "kind": "lemma",
+     "line": 158,
+     "name": "Shor.PhaseProductLowerer.Balanced.fits_H_reg"
+    },
+    {
+     "kind": "lemma",
+     "line": 167,
+     "name": "Shor.PhaseProductLowerer.Balanced.fits_initY1"
+    },
+    {
+     "kind": "lemma",
+     "line": 171,
+     "name": "Shor.PhaseProductLowerer.Balanced.fits_core"
+    },
+    {
+     "kind": "lemma",
+     "line": 179,
+     "name": "Shor.PhaseProductLowerer.Balanced.fits_steps"
+    },
+    {
+     "kind": "theorem",
+     "line": 190,
+     "name": "Shor.PhaseProductLowerer.Balanced.fits_orderFindingApprox"
+    },
+    {
+     "kind": "lemma",
+     "line": 200,
+     "name": "Shor.PhaseProductLowerer.Balanced.coreFits_of_reserve"
+    },
+    {
+     "kind": "theorem",
+     "line": 275,
+     "name": "Shor.PhaseProductLowerer.Balanced.reference_fitsL"
+    },
+    {
+     "kind": "theorem",
+     "line": 301,
+     "name": "Shor.PhaseProductLowerer.Balanced.reference_fitsL_ofPolicy"
+    }
+   ],
+   "docstring": "# Balanced phase products through a lowerer: the sites whose plans fit\n\n`Reference/Balanced/Proofs/Fits.lean` with `L : PhaseProductLowerer` in place of the policy. The pass\nwithout the fit check (`Balanced.balanceU`, upstream's, policy-free) is the guarded pass through `L`\n(`PhaseProductLowerer.Balanced.balance L R`) wherever every site's plan fits `L`'s fit check\n(`Balanced.Fits L R`): `balanceU_eq`, `balanceU_ok`, `lowerGate_balanceU`. The default rule's blocks\nare well formed, so its plan fits whenever the operands hold its `siteNeed L` (`siteFits_of_siteNeed`),\nand the reference layout over `L` holds it at every site of every instance (`reference_fitsL`).\n\nAt `ofPolicy P` the fit check is upstream's (`fitsB_ofPolicy`), so `SiteFits` and `Fits` agree with\nupstream's (`siteFits_ofPolicy_iff`, `fits_ofPolicy_iff`).",
+   "fsPath": "Implementation/Lowerer/Reference/BalancedFits.lean",
+   "importedBy": [
+    "Lowerer/Audit.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean"
+   ],
+   "imports": [
+    "Lowerer/Reference/Balanced.lean",
+    "Lowerer/Reference/Readiness.lean",
+    "QubitCount/Proofs/ModMul.lean",
+    "Reference/Balanced/Proofs/Fits.lean"
+   ],
+   "kind": "file",
+   "lines": 314,
+   "name": "BalancedFits.lean",
+   "path": "Lowerer/Reference/BalancedFits.lean"
   },
   "Lowerer/Reference/Layout.lean": {
    "declarations": [
@@ -4727,6 +5136,7 @@ window.GRAPH = {
    "docstring": "# `Reference.Standard.Proofs.Readiness` over an abstract phase-product lowerer\n\nThe policy-parameterized declarations of `Reference/Standard/Proofs/Readiness.lean`, with\n`L : PhaseProductLowerer` in place of the policy. Declarations of that file that\ndo not mention the policy are used from it as they are; its private helpers\nthat the ported proofs need are repeated here, unchanged.",
    "fsPath": "Implementation/Lowerer/Reference/Readiness.lean",
    "importedBy": [
+    "Lowerer/Reference/BalancedFits.lean",
     "Lowerer/Reference/Main.lean",
     "Lowerer/Reference/Success.lean"
    ],
@@ -5701,27 +6111,27 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 84,
+     "line": 85,
      "name": "Shor.PhaseProductLowerer.gateWorkspaceOK_H_reg"
     },
     {
      "kind": "theorem",
-     "line": 105,
+     "line": 106,
      "name": "Shor.PhaseProductLowerer.constArithmeticWorkspace_of_cmpLtNWWorkspace"
     },
     {
      "kind": "theorem",
-     "line": 171,
+     "line": 172,
      "name": "Shor.PhaseProductLowerer.gateWorkspaceOK_orderFindingApprox_of_static"
     },
     {
      "kind": "theorem",
-     "line": 676,
+     "line": 677,
      "name": "Shor.PhaseProductLowerer.gateWorkspaceOK_orderFindingApprox"
     },
     {
      "kind": "theorem",
-     "line": 704,
+     "line": 705,
      "name": "Shor.PhaseProductLowerer.LoweredShorReady.workspace"
     }
    ],
@@ -5739,7 +6149,7 @@ window.GRAPH = {
     "Shor/Proofs/Workspace.lean"
    ],
    "kind": "file",
-   "lines": 739,
+   "lines": 740,
    "name": "Workspace.lean",
    "path": "Lowerer/Shor/Workspace.lean"
   },
@@ -11158,6 +11568,7 @@ window.GRAPH = {
    "docstring": "# Phase-product gate count under a policy\n\nThe gate count of `Policy.lowerSignedPhaseProd P` and `Policy.lowerCSignedPhaseProd P`:\n`O(n ^ P.gateExponent)`, which for a policy whose first band is `b` is `O(n ^ log_k (2k - 1))` with\n`k = b.table.k`.\n\nEvery width at or above `b.threshold` uses `b.table`, so the recurrence above that threshold is\nthe single-table one. Every width below it is a bounded input, and\n`shifted_master_theorem_exact_family` asks for the recurrence step only where the width shrinks,\nso the narrower bands enter the bound through its constant alone.",
    "fsPath": "Implementation/PhaseProduct/Proofs/GateCount/Policy.lean",
    "importedBy": [
+    "Lowerer/AngleFree.lean",
     "PhaseProduct/Main.lean",
     "QFT/Proofs/PolicyGateCount.lean",
     "QubitCount/Proofs/TreeCPeak.lean"
@@ -24371,8 +24782,8 @@ window.GRAPH = {
     "QubitCount/Proofs",
     "QubitCount/Statement.lean"
    ],
-   "declCount": 902,
-   "fileCount": 68,
+   "declCount": 921,
+   "fileCount": 70,
    "fsPath": "Implementation/QubitCount",
    "kind": "folder",
    "name": "QubitCount",
@@ -24417,10 +24828,12 @@ window.GRAPH = {
    "children": [
     "QubitCount/Proofs/Arith.lean",
     "QubitCount/Proofs/Balanced.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean",
     "QubitCount/Proofs/BalancedL.lean",
     "QubitCount/Proofs/BalancedNumerals.lean",
     "QubitCount/Proofs/BalancedU.lean",
     "QubitCount/Proofs/BalancedUL.lean",
+    "QubitCount/Proofs/BandBridges.lean",
     "QubitCount/Proofs/Blocks.lean",
     "QubitCount/Proofs/BlocksL.lean",
     "QubitCount/Proofs/Budgets.lean",
@@ -24454,8 +24867,8 @@ window.GRAPH = {
     "QubitCount/Proofs/Unsigned.lean",
     "QubitCount/Proofs/Walk.lean"
    ],
-   "declCount": 837,
-   "fileCount": 66,
+   "declCount": 856,
+   "fileCount": 68,
    "fsPath": "Implementation/QubitCount/Proofs",
    "kind": "folder",
    "name": "Proofs",
@@ -24728,6 +25141,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: the budgets by arithmetic\n\nThe budgets of `Statement.lean` equal those of `Budgets.lean`. The width map\nof a table evaluates to the compiler's width scan, because every table\noperation acts on the slot widths by `+ c`, `max`, and `max (\u00b7 - n) 0`; the\nqubits a level activates on one side are `k \u00b7 W - w`, because the `k` chunks\npartition the operand; and the QFT's halving tree holds only `\u230an / 2^j\u230b` and\n`\u2308n / 2^j\u2309` at depth `j`.",
    "fsPath": "Implementation/QubitCount/Proofs/Arith.lean",
    "importedBy": [
+    "QubitCount/Proofs/BandBridges.lean",
     "QubitCount/Proofs/Formula.lean",
     "QubitCount/Proofs/TreeQubits.lean"
    ],
@@ -24841,6 +25255,70 @@ window.GRAPH = {
    "lines": 314,
    "name": "Balanced.lean",
    "path": "QubitCount/Proofs/Balanced.lean"
+  },
+  "QubitCount/Proofs/BalancedFitsL.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 25,
+     "name": "Shor.QubitCount.SiteFitsAtL"
+    },
+    {
+     "kind": "lemma",
+     "line": 32,
+     "name": "Shor.QubitCount.siteFitsL_at"
+    },
+    {
+     "kind": "lemma",
+     "line": 47,
+     "name": "Shor.QubitCount.coreFitsL_sites"
+    },
+    {
+     "kind": "lemma",
+     "line": 106,
+     "name": "Shor.QubitCount.coreFitsL_of_fits_core"
+    },
+    {
+     "kind": "lemma",
+     "line": 118,
+     "name": "Shor.QubitCount.coreFitsL_of_fits"
+    },
+    {
+     "kind": "theorem",
+     "line": 136,
+     "name": "Shor.QubitCount.reference_coreFitsL"
+    },
+    {
+     "kind": "theorem",
+     "line": 146,
+     "name": "Shor.QubitCount.reference_sitesL"
+    },
+    {
+     "kind": "theorem",
+     "line": 160,
+     "name": "Shor.QubitCount.orderFindingPeakWithL_eq_U_of_sites"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.QubitCount.orderFindingPeakSCWith_eq_U_of_sites"
+    }
+   ],
+   "docstring": "# Qubit count: the sites of a balanced circuit that fit, through a lowerer\n\n`QubitCount/Proofs/BalancedU.lean` (the sites part) with `Lw : PhaseProductLowerer` in place of the\npolicy. `SiteFitsAtL Lw R s` says a site given by its widths and spare capacities has its plan fit\n(`planFitsOf Lw.need`): a site that fits (`Balanced.SiteFits`) does (`siteFitsL_at`), the four sites of\na multiplication whose `Balanced.CoreFits` hold do (`coreFitsL_sites`), a circuit that fits has its\nsites fit (`coreFitsL_of_fits`), and at the reference layout over `Lw` every site fits the default rule\n(`reference_sitesL`, from `reference_fitsL`). Where the four sites fit, the capacity-aware balanced\npeaks, plain and semiclassical, are the width-only ones (`orderFindingPeakWithL_eq_U_of_sites`,\n`orderFindingPeakSCWith_eq_U_of_sites`).",
+   "fsPath": "Implementation/QubitCount/Proofs/BalancedFitsL.lean",
+   "importedBy": [
+    "Lowerer/Audit.lean"
+   ],
+   "imports": [
+    "Lowerer/Readout/Peak.lean",
+    "Lowerer/Readout/Reference.lean",
+    "Lowerer/Reference/BalancedFits.lean",
+    "QubitCount/Proofs/BalancedUL.lean"
+   ],
+   "kind": "file",
+   "lines": 194,
+   "name": "BalancedFitsL.lean",
+   "path": "QubitCount/Proofs/BalancedFitsL.lean"
   },
   "QubitCount/Proofs/BalancedL.lean": {
    "declarations": [
@@ -25157,6 +25635,9 @@ window.GRAPH = {
    "docstring": "# Qubit count: the balanced reference circuit through a lowerer, from the widths alone\n\nAt the reference layout over `Lw` every site holds its own split's need (`referenceSiteReserve`), so\nevery site of the default rule splits and the balanced count `orderFindingPeakBalancedL` depends on\nthe register widths alone: `referencePeakBalancedL` gives the balanced reference circuit's peak as\n`orderFindingPeakWith` with every product charged `sitePeakU need defaultRule` and every QFT\n`Rec.qftPeakOf need` (upstream's width-only formula, `orderFindingPeakUD`, with `Lw`'s budgets), and\n`treeReferencePeakBalanced` states it for every tree at `Tree.peakNeed`.",
    "fsPath": "Implementation/QubitCount/Proofs/BalancedUL.lean",
    "importedBy": [
+    "Lowerer/Readout/Peak.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean",
+    "QubitCount/Proofs/BandBridges.lean",
     "QubitCount/Proofs/TreeFullQubits.lean"
    ],
    "imports": [
@@ -25168,6 +25649,74 @@ window.GRAPH = {
    "lines": 179,
    "name": "BalancedUL.lean",
    "path": "QubitCount/Proofs/BalancedUL.lean"
+  },
+  "QubitCount/Proofs/BandBridges.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.QubitCount.Rec.sitePeak_eq_sitePeakOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.QubitCount.Rec.sitePeak_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 33,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakUL_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakL_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakBalancedL_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.QubitCount.orderFindingPeakSCWith_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.QubitCount.orderFindingPeakSCWith_balanced_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 79,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakUSCL_ofPolicy"
+    },
+    {
+     "kind": "theorem",
+     "line": 94,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_lowerMBalanced"
+    },
+    {
+     "kind": "theorem",
+     "line": 117,
+     "name": "Shor.PhaseProductLowerer.ofPolicy_semiclassical_peak_eq_balanced"
+    }
+   ],
+   "docstring": "# Qubit count: the band policy's budgets are the lowerer's\n\nThe budgets a lowerer's walks produce (`Rec.qftPeakOf need`, `sitePeakOf need L.need R`,\n`Rec.orderFindingPeakUL`, `Rec.orderFindingPeakUSCL`, the generic `orderFindingPeakSCWith`) are, at\n`PhaseProductLowerer.ofPolicy P` with `need = Rec.peakReserve P`, the budgets of the policy: the\nnumeral lemmas stay stated on `Rec.*` and `Policy.*` and are consumed through these equations. The\nequations rest on `peakReserveD_eq`, `reserveBudgetD_eq` and `qftPeakD_eq` (`Arith.lean`).",
+   "fsPath": "Implementation/QubitCount/Proofs/BandBridges.lean",
+   "importedBy": [
+    "Lowerer/Audit.lean"
+   ],
+   "imports": [
+    "Lowerer/Readout/Peak.lean",
+    "QubitCount/Proofs/Arith.lean",
+    "QubitCount/Proofs/BalancedUL.lean"
+   ],
+   "kind": "file",
+   "lines": 143,
+   "name": "BandBridges.lean",
+   "path": "QubitCount/Proofs/BandBridges.lean"
   },
   "QubitCount/Proofs/Blocks.lean": {
    "declarations": [
@@ -26240,6 +26789,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: one controlled modular multiplication\n\nFrom a live set holding the control, the flag, and the active parts of the\ndata register (with its carry bit), the work register and the scratch\nregister, and none of their reserves, the five steps of\n`CmodMulInPlaceCore` return to that set. Step 3 leaves the scratch register's\nfirst reserve qubit live, and Step 4's first QFT releases it. The peak,\nscratch included, is the start size plus `Rec.modMulPeak`.",
    "fsPath": "Implementation/QubitCount/Proofs/ModMul.lean",
    "importedBy": [
+    "Lowerer/Reference/BalancedFits.lean",
     "QubitCount/Proofs/ModMulL.lean",
     "QubitCount/Proofs/OrderFinding.lean"
    ],
@@ -26302,6 +26852,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: one controlled modular multiplication, through a lowerer\n\n`ModMul.lean` with `Lw : PhaseProductLowerer` in place of the policy (`SFactL`): from a `MulSpace` the five\nsteps of `CmodMulInPlaceCore` return to their start set and peak `Rec.modMulPeakWithL Lw need pc` above\nit, the QFTs charged `Rec.qftPeakOf need`. The register facts (`MulSpace`, the capacities, `core_max`) are\nupstream's own.",
    "fsPath": "Implementation/QubitCount/Proofs/ModMulL.lean",
    "importedBy": [
+    "Lowerer/Readout/Peak.lean",
     "QubitCount/Proofs/OrderFindingL.lean"
    ],
    "imports": [
@@ -36037,6 +36588,7 @@ window.GRAPH = {
    "docstring": "# Readout: the peak of the lowered semiclassical circuit\n\n`semiclassical_peak_formula` proves `Policy.SemiclassicalPeakFormula P` for every\npolicy: the lowered real circuit `orderFindingSemiclassicalLow` (initY1, then `m \u2265 1`\nrounds `H c ;; CmodMulInPlaceCore \u2026 (ctrl := c) ;; ffPhase c j ;; H c ;; measureReset c`),\nwalked from `orderFindingBaseSetSC`, peaks at `Policy.orderFindingQubitsSC`.\n\nThe proof mirrors `orderFindingPeakFormulaRec`. Each unitary part is walked by the\nexisting machinery: `lower_walk` turns the walk of `Policy.lowerGate P u` into the\nopaque-block walk of `u`, whose facts (`SFact`) are the existing ones: `SFact.H`,\n`SFact.X` for `initY1`, and `core_fact` for the real multiplier, which holds for\nany control qubit `ctrl` that is live while the multiplier's registers are live\nand their reserves are not (`MulSpace`). The new steps are `ffPhase c j` and\n`measureReset c` on the live control (`insert c L = L`, no allocation) and the\ninduction over the rounds.\n\n`semiclassical_peak_eq` is the form for every `m`: the peak is\n`|base| + (if m = 0 then 0 else orderFindingPeakSC)`.",
    "fsPath": "Implementation/Readout/Proofs/LowerPeak.lean",
    "importedBy": [
+    "Lowerer/Readout/Peak.lean",
     "Readout/BalancedShor.lean",
     "Readout/LoweringTests.lean",
     "Readout/Proofs/PolicyNumeralsSC/Basic.lean"
@@ -38233,6 +38785,7 @@ window.GRAPH = {
    "docstring": "# Balanced phase products: fitting plans\n\nThe pass without the fit check is the guarded pass wherever every site's plan\nfits (`balanceU_eq`), so it keeps the workspace and the semantics. The default\nrule's blocks are well formed (`defaultPlan_wf`), so its plan fits whenever the\noperands hold its `siteNeed` (`siteFits_of_siteNeed`), and the reference layout\nholds it at every site of every instance (`reference_fits`).",
    "fsPath": "Implementation/Reference/Balanced/Proofs/Fits.lean",
    "importedBy": [
+    "Lowerer/Reference/BalancedFits.lean",
     "Readout/BalancedShor.lean",
     "Reference/Balanced/Main.lean"
    ],
@@ -45477,6 +46030,7 @@ window.GRAPH = {
   },
   "Lowerer": {
    "children": [
+    "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Balanced.lean",
     "Lowerer/BalancedNeed.lean",
@@ -45491,6 +46045,17 @@ window.GRAPH = {
     "Lowerer/Statement.lean"
    ],
    "edges": [
+    {
+     "from": "Lowerer/AngleFree.lean",
+     "pairs": [
+      [
+       "Lowerer/AngleFree.lean",
+       "Lowerer/Audit.lean"
+      ]
+     ],
+     "to": "Lowerer/Audit.lean",
+     "weight": 1
+    },
     {
      "from": "Lowerer/Balanced.lean",
      "pairs": [
@@ -45677,10 +46242,43 @@ window.GRAPH = {
      "pairs": [
       [
        "Lowerer/Facts.lean",
+       "Lowerer/AngleFree.lean"
+      ]
+     ],
+     "to": "Lowerer/AngleFree.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Facts.lean",
+     "pairs": [
+      [
+       "Lowerer/Facts.lean",
        "Lowerer/Audit.lean"
       ]
      ],
      "to": "Lowerer/Audit.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Facts.lean",
+     "pairs": [
+      [
+       "Lowerer/Facts.lean",
+       "Lowerer/Readout/Peak.lean"
+      ]
+     ],
+     "to": "Lowerer/Readout",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Forest.lean",
+     "pairs": [
+      [
+       "Lowerer/Forest.lean",
+       "Lowerer/AngleFree.lean"
+      ]
+     ],
+     "to": "Lowerer/AngleFree.lean",
      "weight": 1
     },
     {
@@ -45801,23 +46399,31 @@ window.GRAPH = {
        "Lowerer/Audit.lean"
       ],
       [
+       "Lowerer/Readout/Peak.lean",
+       "Lowerer/Audit.lean"
+      ],
+      [
        "Lowerer/Readout/Reference.lean",
        "Lowerer/Audit.lean"
       ]
      ],
      "to": "Lowerer/Audit.lean",
-     "weight": 2
+     "weight": 3
     },
     {
      "from": "Lowerer/Reference",
      "pairs": [
+      [
+       "Lowerer/Reference/BalancedFits.lean",
+       "Lowerer/Audit.lean"
+      ],
       [
        "Lowerer/Reference/Main.lean",
        "Lowerer/Audit.lean"
       ]
      ],
      "to": "Lowerer/Audit.lean",
-     "weight": 1
+     "weight": 2
     },
     {
      "from": "Lowerer/Reference",
@@ -45992,7 +46598,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "QubitCount",
-      "weight": 7
+      "weight": 11
      }
     ],
     "providers": [
@@ -46001,23 +46607,23 @@ window.GRAPH = {
       "weight": 13
      },
      {
+      "target": "QubitCount",
+      "weight": 9
+     },
+     {
       "target": "Readout",
-      "weight": 7
+      "weight": 8
      },
      {
       "target": "Reference",
-      "weight": 5
+      "weight": 6
      },
      {
       "target": "PhaseProduct",
-      "weight": 4
+      "weight": 5
      },
      {
       "target": "QFT",
-      "weight": 4
-     },
-     {
-      "target": "QubitCount",
       "weight": 4
      },
      {
@@ -46032,9 +46638,21 @@ window.GRAPH = {
    "children": [
     "Lowerer/Readout/Balanced.lean",
     "Lowerer/Readout/Lowering.lean",
+    "Lowerer/Readout/Peak.lean",
     "Lowerer/Readout/Reference.lean"
    ],
    "edges": [
+    {
+     "from": "Lowerer/Readout/Balanced.lean",
+     "pairs": [
+      [
+       "Lowerer/Readout/Balanced.lean",
+       "Lowerer/Readout/Peak.lean"
+      ]
+     ],
+     "to": "Lowerer/Readout/Peak.lean",
+     "weight": 1
+    },
     {
      "from": "Lowerer/Readout/Lowering.lean",
      "pairs": [
@@ -46062,16 +46680,24 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer/Audit.lean",
-      "weight": 2
+      "weight": 3
+     },
+     {
+      "target": "QubitCount",
+      "weight": 3
      }
     ],
     "providers": [
      {
       "target": "Readout",
-      "weight": 4
+      "weight": 5
      },
      {
       "target": "Lowerer/Shor",
+      "weight": 2
+     },
+     {
+      "target": "QubitCount",
       "weight": 2
      },
      {
@@ -46080,6 +46706,10 @@ window.GRAPH = {
      },
      {
       "target": "Lowerer/Compiler.lean",
+      "weight": 1
+     },
+     {
+      "target": "Lowerer/Facts.lean",
       "weight": 1
      },
      {
@@ -46097,6 +46727,7 @@ window.GRAPH = {
   "Lowerer/Reference": {
    "children": [
     "Lowerer/Reference/Balanced.lean",
+    "Lowerer/Reference/BalancedFits.lean",
     "Lowerer/Reference/Layout.lean",
     "Lowerer/Reference/Main.lean",
     "Lowerer/Reference/Readiness.lean",
@@ -46104,6 +46735,17 @@ window.GRAPH = {
     "Lowerer/Reference/Success.lean"
    ],
    "edges": [
+    {
+     "from": "Lowerer/Reference/Balanced.lean",
+     "pairs": [
+      [
+       "Lowerer/Reference/Balanced.lean",
+       "Lowerer/Reference/BalancedFits.lean"
+      ]
+     ],
+     "to": "Lowerer/Reference/BalancedFits.lean",
+     "weight": 1
+    },
     {
      "from": "Lowerer/Reference/Layout.lean",
      "pairs": [
@@ -46135,6 +46777,17 @@ window.GRAPH = {
       ]
      ],
      "to": "Lowerer/Reference/Balanced.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Reference/Readiness.lean",
+     "pairs": [
+      [
+       "Lowerer/Reference/Readiness.lean",
+       "Lowerer/Reference/BalancedFits.lean"
+      ]
+     ],
+     "to": "Lowerer/Reference/BalancedFits.lean",
      "weight": 1
     },
     {
@@ -46197,11 +46850,11 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "QubitCount",
-      "weight": 2
+      "weight": 3
      },
      {
       "target": "Lowerer/Audit.lean",
-      "weight": 1
+      "weight": 2
      },
      {
       "target": "Lowerer/Readout",
@@ -46219,7 +46872,7 @@ window.GRAPH = {
      },
      {
       "target": "Reference",
-      "weight": 3
+      "weight": 4
      },
      {
       "target": "Lowerer/Balanced.lean",
@@ -46231,6 +46884,10 @@ window.GRAPH = {
      },
      {
       "target": "Lowerer/Instances.lean",
+      "weight": 1
+     },
+     {
+      "target": "QubitCount",
       "weight": 1
      }
     ]
@@ -47438,7 +48095,7 @@ window.GRAPH = {
      },
      {
       "target": "Lowerer",
-      "weight": 4
+      "weight": 5
      }
     ],
     "providers": [
@@ -48029,16 +48686,16 @@ window.GRAPH = {
       "weight": 5
      },
      {
+      "target": "Lowerer",
+      "weight": 3
+     },
+     {
       "target": "PhaseProduct/Tree.lean",
       "weight": 3
      },
      {
       "target": "PhaseProduct/TreeWidths.lean",
       "weight": 3
-     },
-     {
-      "target": "Lowerer",
-      "weight": 2
      }
     ],
     "providers": [
@@ -48592,6 +49249,10 @@ window.GRAPH = {
      {
       "target": "QubitCount",
       "weight": 2
+     },
+     {
+      "target": "Lowerer",
+      "weight": 1
      },
      {
       "target": "Shor",
@@ -51161,7 +51822,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer",
-      "weight": 4
+      "weight": 9
      },
      {
       "target": "Readout",
@@ -51170,12 +51831,12 @@ window.GRAPH = {
     ],
     "providers": [
      {
-      "target": "PhaseProduct",
+      "target": "Lowerer",
       "weight": 11
      },
      {
-      "target": "Lowerer",
-      "weight": 7
+      "target": "PhaseProduct",
+      "weight": 11
      },
      {
       "target": "Compiler",
@@ -51205,10 +51866,12 @@ window.GRAPH = {
    "children": [
     "QubitCount/Proofs/Arith.lean",
     "QubitCount/Proofs/Balanced.lean",
+    "QubitCount/Proofs/BalancedFitsL.lean",
     "QubitCount/Proofs/BalancedL.lean",
     "QubitCount/Proofs/BalancedNumerals.lean",
     "QubitCount/Proofs/BalancedU.lean",
     "QubitCount/Proofs/BalancedUL.lean",
+    "QubitCount/Proofs/BandBridges.lean",
     "QubitCount/Proofs/Blocks.lean",
     "QubitCount/Proofs/BlocksL.lean",
     "QubitCount/Proofs/Budgets.lean",
@@ -51243,6 +51906,17 @@ window.GRAPH = {
     "QubitCount/Proofs/Walk.lean"
    ],
    "edges": [
+    {
+     "from": "QubitCount/Proofs/Arith.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/Arith.lean",
+       "QubitCount/Proofs/BandBridges.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/BandBridges.lean",
+     "weight": 1
+    },
     {
      "from": "QubitCount/Proofs/Arith.lean",
      "pairs": [
@@ -51318,6 +51992,28 @@ window.GRAPH = {
       ]
      ],
      "to": "QubitCount/Proofs/PolicyPeak.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/BalancedUL.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/BalancedUL.lean",
+       "QubitCount/Proofs/BalancedFitsL.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/BalancedFitsL.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/BalancedUL.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/BalancedUL.lean",
+       "QubitCount/Proofs/BandBridges.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/BandBridges.lean",
      "weight": 1
     },
     {
@@ -52002,12 +52698,12 @@ window.GRAPH = {
    "ghosts": {
     "consumers": [
      {
-      "target": "QubitCount/Main.lean",
-      "weight": 5
+      "target": "Lowerer",
+      "weight": 9
      },
      {
-      "target": "Lowerer",
-      "weight": 4
+      "target": "QubitCount/Main.lean",
+      "weight": 5
      },
      {
       "target": "Readout",
@@ -52016,12 +52712,12 @@ window.GRAPH = {
     ],
     "providers": [
      {
-      "target": "PhaseProduct",
+      "target": "Lowerer",
       "weight": 11
      },
      {
-      "target": "Lowerer",
-      "weight": 7
+      "target": "PhaseProduct",
+      "weight": 11
      },
      {
       "target": "QubitCount/Statement.lean",
@@ -53154,7 +53850,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer",
-      "weight": 7
+      "weight": 8
      }
     ],
     "providers": [
@@ -53599,7 +54295,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer",
-      "weight": 6
+      "weight": 7
      },
      {
       "target": "Readout/LoweringTests.lean",
@@ -54148,7 +54844,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer",
-      "weight": 5
+      "weight": 6
      },
      {
       "target": "Readout",
@@ -54210,7 +54906,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer",
-      "weight": 2
+      "weight": 3
      },
      {
       "target": "QubitCount",
@@ -54289,7 +54985,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "Lowerer",
-      "weight": 1
+      "weight": 2
      },
      {
       "target": "QubitCount",
