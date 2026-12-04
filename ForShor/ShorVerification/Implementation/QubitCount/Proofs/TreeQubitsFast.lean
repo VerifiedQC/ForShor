@@ -77,6 +77,15 @@ theorem forceRows_eq : ∀ (l : List (List ℤ)) (k : List (List ℤ) → β), f
   | [], _ => rfl
   | r :: rs, k => by simp only [forceRows, forceRow_eq, forceRows_eq rs]
 
+/-- Continue with a limb box (a list of `(lo, hi)` bounds), every bound reduced to a literal first. -/
+def forceBox : List (ℤ × ℤ) → (List (ℤ × ℤ) → β) → β
+  | [], k => k []
+  | (a, b) :: bs, k => forceI a fun a' => forceI b fun b' => forceBox bs fun r => k ((a', b') :: r)
+
+theorem forceBox_eq : ∀ (l : List (ℤ × ℤ)) (k : List (ℤ × ℤ) → β), forceBox l k = k l
+  | [], _ => rfl
+  | (a, b) :: bs, k => by simp only [forceBox, forceI_eq, forceBox_eq bs]
+
 end Force
 
 /-! ## A table's rows, as lists -/
@@ -344,17 +353,34 @@ theorem forceTables_eq {β : Sort v} : ∀ (l : List TableRows) (k : List TableR
 
 /-! ## Widths from the rows -/
 
-/-- `exactDemand` over listed rows. -/
+/-- The limb box of an operand of width `w` at lower-limb width `W`: the `(lo, hi)` bounds of each
+of the `k` chunks. They depend on the widths, not on the row. -/
+def boxL (k w W : ℕ) : List (ℤ × ℤ) :=
+  (List.finRange k).map fun j => (exactLimbLo w W j, exactLimbHi w W j)
+
+/-- `exactRowDemand` of a listed row over a listed box: the bounds are read from the list, not
+recomputed for every entry of every row. -/
+def rowDemandL (bx : List (ℤ × ℤ)) (r : List ℤ) : ℕ :=
+  max (-(List.zipWith (fun (c : ℤ) (b : ℤ × ℤ) => min (c * b.1) (c * b.2)) r bx).sum).toNat
+    ((List.zipWith (fun (c : ℤ) (b : ℤ × ℤ) => max (c * b.1) (c * b.2)) r bx).sum + 1).toNat
+
+theorem rowDemandL_boxL {k : ℕ} (w W : ℕ) (r : Register k) :
+    rowDemandL (boxL k w W) (rowList r) = exactRowDemand w W r := by
+  simp only [rowDemandL, boxL, rowList, exactRowDemand, exactRowLo, exactRowHi,
+    List.zipWith_map, List.zipWith_self]
+
+/-- `exactDemand` over listed rows, the two boxes computed once. -/
 def demandL (k xw zw : ℕ) (rows : List (List ℤ)) : ℕ :=
-  exactListMax (rows.map fun l =>
-    max (exactRowDemand xw (exactLimbWidth k xw zw) (rowFn k l))
-      (exactRowDemand zw (exactLimbWidth k xw zw) (rowFn k l)))
+  forceBox (boxL k xw (exactLimbWidth k xw zw)) fun bx =>
+  forceBox (boxL k zw (exactLimbWidth k xw zw)) fun bz =>
+    exactListMax (rows.map fun l => max (rowDemandL bx l) (rowDemandL bz l))
 
 theorem demandL_ofTable (T : ToomCookTable) (xw zw : ℕ) :
     demandL T.k xw zw (TableRows.ofTable T).rows = exactDemand T.ops xw zw := by
   have hrows : (TableRows.ofTable T).rows
       = stL (State.start_state (k := T.k)) ++ writtenRows State.start_state T.ops := rfl
   unfold demandL exactDemand
+  simp only [forceBox_eq]
   rw [hrows]
   apply exactListMax_congr_of_mem
   · intro a ha
@@ -364,7 +390,7 @@ theorem demandL_ofTable (T : ToomCookTable) (xw zw : ℕ) :
     obtain ⟨i, rfl⟩ := (mem_stL s l).mp hls
     refine List.mem_map.mpr ⟨s i, ?_, ?_⟩
     · exact (mem_exactReachRows_iff T.ops (s i)).mpr ⟨s, hs, i, rfl⟩
-    · simp only [rowFn_rowList]
+    · simp only [rowDemandL_boxL]
   · intro b hb
     obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hb
     obtain ⟨s, hs, i, rfl⟩ := (mem_exactReachRows_iff T.ops r).mp hr
@@ -372,7 +398,7 @@ theorem demandL_ofTable (T : ToomCookTable) (xw zw : ℕ) :
     · have hfl : rowList (s i) ∈ (exactReachStates State.start_state T.ops).flatMap stL :=
         List.mem_flatMap.mpr ⟨s, hs, (mem_stL s _).mpr ⟨i, rfl⟩⟩
       exact List.mem_append.mpr ((mem_reach_rows T.ops State.start_state _).mp hfl)
-    · simp only [rowFn_rowList]
+    · simp only [rowDemandL_boxL]
 
 /-- The exact width, the demand evaluated once. -/
 def exactWidthL (k xw zw : ℕ) (rows : List (List ℤ)) : ℕ :=
@@ -407,6 +433,29 @@ theorem cpWidthL_ofTable (R : WidthRule) (T : ToomCookTable) (wx wz l : ℕ) :
   cases (checkpointRowsFrom State.start_state T.ops)[l]? with
   | none => rfl
   | some r => simp only [Option.map_some, rowFn_rowList]
+
+/-- The `2k - 1` checkpoint widths of one step, `cpWidthL` at each checkpoint, the two boxes
+computed once for all of them (and each row's demand once per side). -/
+def cpsL (T : ToomCookTable) (tr : TableRows) (W wx wz : ℕ) : List ℕ :=
+  forceBox (boxL T.k wx (exactLimbWidth T.k wx wz)) fun bx =>
+  forceBox (boxL T.k wz (exactLimbWidth T.k wx wz)) fun bz =>
+    (List.range (q T.k)).map fun l =>
+      match tr.cps[l]? with
+      | none => W
+      | some r =>
+          min W (max (forceN (rowDemandL bx r) fun D => 1 + exactLeastExp D D 0)
+            (forceN (rowDemandL bz r) fun D => 1 + exactLeastExp D D 0))
+
+theorem cpsL_ofTable (T : ToomCookTable) (W wx wz : ℕ) :
+    cpsL T (TableRows.ofTable T) W wx wz
+      = (List.range (q T.k)).map (cpWidthL T (TableRows.ofTable T) W wx wz) := by
+  simp only [cpsL, forceBox_eq]
+  apply List.map_congr_left
+  intro l _
+  simp only [cpWidthL, TableRows.ofTable, List.getElem?_map]
+  cases (checkpointRowsFrom State.start_state T.ops)[l]? with
+  | none => rfl
+  | some r => simp only [Option.map_some, rowDemandL_boxL, rowFn_rowList, forceN_eq, rowSignedWidth]
 
 /-- A side's chunk growth to the width `W`. -/
 def growL (k w wPhase W : ℕ) : ℕ :=
@@ -476,7 +525,7 @@ def peakNeedF (P : ShorLoweringPolicy) (L : List TableRows) : ShorLoweringTree �
       | some T =>
           forceN (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) fun W =>
             if h : arity = q T.k ∧ W < max wx wz then
-              forceNs ((List.range (q T.k)).map (cpWidthL T (L.getD band ⟨[], []⟩) W wx wz)) fun cs =>
+              forceNs (cpsL T (L.getD band ⟨[], []⟩) W wx wz) fun cs =>
                 growL T.k wx (limbWidth T.k wx wz) W + growL T.k wz (limbWidth T.k wx wz) W
                   + max (annMax (fun l => peakNeedF P L (children (Fin.cast h.1.symm l))
                             (cs.getD l.val W) (cs.getD l.val W))
@@ -501,7 +550,7 @@ theorem peakNeedF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
       cases hT : P.tableAt band with
       | none => rfl
       | some T =>
-          simp only [litsOf_getD hT, forceN_eq, widthL_ofTable, forceNs_eq, growL_x, growL_z]
+          simp only [litsOf_getD hT, forceN_eq, widthL_ofTable, forceNs_eq, cpsL_ofTable, growL_x, growL_z]
           by_cases h : arity = q T.k ∧ nextWidthBy P.widthRule T.ops wx wz < max wx wz
           · rw [dite_eq_left h, dite_eq_left h]
             congr 2
@@ -561,7 +610,7 @@ def widthCodeF (P : ShorLoweringPolicy) (L : List TableRows) : ShorLoweringTree 
       | some T =>
           forceN (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) fun W =>
             if arity = q T.k ∧ W < max wx wz then
-              forceNs ((List.range (q T.k)).map (cpWidthL T (L.getD band ⟨[], []⟩) W wx wz)) fun cs =>
+              forceNs (cpsL T (L.getD band ⟨[], []⟩) W wx wz) fun cs =>
                 [2, band, T.k, wx, wz, W, arity] ++
                   ((List.finRange arity).map fun l =>
                     widthCodeF P L (children l) (cs.getD l.val W) (cs.getD l.val W)).flatten
@@ -578,7 +627,7 @@ theorem widthCodeF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
       cases hT : P.tableAt band with
       | none => rfl
       | some T =>
-          simp only [litsOf_getD hT, forceN_eq, widthL_ofTable, forceNs_eq]
+          simp only [litsOf_getD hT, forceN_eq, widthL_ofTable, forceNs_eq, cpsL_ofTable]
           by_cases h : arity = q T.k ∧ nextWidthBy P.widthRule T.ops wx wz < max wx wz
           · rw [ite_eq_left h, ite_eq_left h]
             congr 2

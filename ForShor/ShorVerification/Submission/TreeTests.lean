@@ -88,6 +88,20 @@ example : policy.policy.bands.all (fun b =>
     old.all (fun r => new.contains r) && new.all (fun r => old.contains r)) = true := by
   decide +kernel
 
+/-! ## The box bounds, once per widths (`TreeQubitsFast`)
+
+`demandL` and `cpsL` read the limb box of each operand from a list computed once per pair of
+widths, not once per entry of every row. Same numbers as the per-entry bounds, widths 0 and 7
+included (`rowDemandL_boxL` proves it for all widths; the edge cases are kept because they cost nothing).
+The `demandL` and `cpsL` equalities are `demandL_ofTable` and `cpsL_ofTable`, proved for every table. -/
+
+example : policy.policy.bands.all (fun b =>
+    (Shor.Tree.TableRows.ofTableF b.table).rows.all fun r =>
+      [(64, 3), (2048, 682), (0, 0), (7, 1)].all fun p =>
+        Shor.Tree.rowDemandL (Shor.Tree.boxL b.table.k p.1 p.2) r
+          == Shor.exactRowDemand p.1 p.2 (Shor.Tree.rowFn b.table.k r)) = true := by
+  decide +kernel
+
 end TreePolicySubmission
 
 /-! The shipped tree template declares no PhaseProduct leaf. -/
