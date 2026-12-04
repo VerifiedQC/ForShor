@@ -64,6 +64,14 @@ jobs:
           # it, so any diff means it was not regenerated with the change.
           git diff --exit-code docs/data/graph.js
 
+      - name: Kernel-evaluability rule (lint)
+        # Pure Python, seconds, before anything is installed: the files that hold the tree route's kernel forms
+        # contain nothing that leaves `decide +kernel` stuck or takes a claim off the kernel (rule in
+        # Submission/KernelRulesCanary.lean), and the lint's own tests, each with the edit it must catch.
+        run: |
+          python3 scripts/test_check_kernel_rules.py
+          python3 scripts/check_kernel_rules.py
+
       - name: Lexical gate on the shipped templates
         # Proves the grep published in Submission/README.md still executes and
         # still passes on the example table, the example policy and the example
@@ -294,6 +302,19 @@ jobs:
         # Every constant the PTP claims reach must live in Mathlib/core, Framework/ or a
         # Statement.lean, so reading Statement.lean and Main.lean is enough to know what is claimed.
         run: lake env lean scripts/StatementClosure.lean
+
+      - name: Kernel rules canary (small-n exactLeastExp checks)
+        # Kernel checks of `Shor.exactLeastExp` against an independent reference at small n (`Nat.log2` is not a
+        # kernel primitive, so there is no large-literal example; builds in seconds). In no verifier target
+        # (`Submission/KernelRulesCanary.lean`).
+        run: |
+          set -o pipefail
+          lake build KernelRulesCanary 2>&1 | tee kernel_rules.log
+          if grep -q "warning:" kernel_rules.log; then
+            echo "::error::the kernel rules canary produced warnings:"
+            grep "warning:" kernel_rules.log
+            exit 1
+          fi
 
       - name: Build semiclassical board numerals
         # The semiclassical peaks of the nine board policies and ref_pp_2048 (Readout/Proofs/PolicyNumeralsSC).

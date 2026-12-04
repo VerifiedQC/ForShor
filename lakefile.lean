@@ -158,6 +158,13 @@ lean_lib «PolicyNumeralsSC» where
 lean_lib «ExactWidthTests» where
   roots := #[`ForShor.ShorVerification.Submission.ExactWidthTests]
 
+-- The kernel-evaluability rule (specification form, fuel-based kernel form, equality theorem) and small-n kernel
+-- checks of `Shor.exactLeastExp` against an independent reference (`Nat.log2` is not a kernel primitive: measured,
+-- so no large-literal `Nat.log2` example is kept). Never in a verifier build. Imports `PhaseProduct/Statement`,
+-- is imported by nothing.
+lean_lib «KernelRulesCanary» where
+  roots := #[`ForShor.ShorVerification.Submission.KernelRulesCanary]
+
 -- Merged from the balanced-split work (ForShor-split): balanced phase products for unequal
 -- operands, new leaf modules only (Implementation/Reference/Balanced/). The roots are its
 -- three leaves, which import the rest. `forshor_policy_submission --balanced` emits the
