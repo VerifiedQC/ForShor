@@ -6,30 +6,53 @@
 # an acceptance control (Submission/README.md) -- this repository has no
 # submission to police, so the gate runs here only to prove the published
 # command still works.
+#
+# Three jobs. `static` needs no Lean and always runs: docs graph, the lexical
+# gate, the helper self-tests, and the decision whether the change can affect
+# Lean at all (scripts/ci_classify_paths.py: docs/, efficient_tables/ and
+# markdown only means no). `build` is the Lean job and runs unless that
+# decision is no. `ci-ok` is the one check to require if a branch rule is ever
+# added: it passes when `static` passed and `build` passed or was rightly
+# skipped, so a docs-only change never leaves a required check pending.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  # A cold build once a week and on demand: the `.lake/build` cache below lets
+  # ordinary runs reuse earlier work, and this run reuses none of it, so a stale
+  # cache cannot hide a failure for longer than a week.
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
 
-# One run per ref: a new push cancels the superseded build instead of letting
-# two multi-hour builds stack up.
+# Least privilege: nothing here writes to the repository. Cache and artifact
+# uploads use the runner's own token, not GITHUB_TOKEN.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the superseded build instead of letting
+# two hour-long builds stack up. A main commit is never cancelled by a later one
+# (every main commit gets its own result, one group per SHA).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    # The cold local mirror took ~120 minutes for this job's steps, plus about
-    # 40-75 minutes for the semiclassical numeral chain now built as a step
-    # here. Both figures are macOS; a hosted Linux runner is unmeasured, so the
-    # budget is the measured worst case (195) with headroom, not a tight fit.
-    timeout-minutes: 240
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      lean: ${{ steps.changes.outputs.lean }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Full history (about 20 MB) so the push case can diff against the
+          # previous tip, whatever its depth.
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Check docs graph
         # First, deliberately: this needs only Python and the checkout, no Lean
@@ -41,26 +64,121 @@ jobs:
           # it, so any diff means it was not regenerated with the change.
           git diff --exit-code docs/data/graph.js
 
-      - name: Install elan
-        # Pinned: `releases/latest` would let a new elan change the toolchain
-        # installer under the job with no commit in this repository.
+      - name: Lexical gate on the shipped templates
+        # Proves the grep published in Submission/README.md still executes and
+        # still passes on the example table, the example policy and the example
+        # PhaseTripleProduct policy. All three templates are submitter-owned files,
+        # so all three are in scope for it. Needs bash and python3 only, so it runs
+        # here, before the Lean build, instead of after it.
         run: |
-          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.0.0/elan-x86_64-unknown-linux-gnu.tar.gz \
-            | tar xz
+          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/Template.lean
+          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PolicyTemplate.lean
+          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PTPPolicyTemplate.lean
+          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/TreePolicyTemplate.lean
+
+      - name: Lexical gate self-test
+        # The gate is the only cover for compiled-code attributes, so what it refuses (every spelling that
+        # slipped past the old line-anchored grep) and what it lets through is pinned here.
+        run: bash scripts/test_check_template_lexical.sh
+
+      - name: Heartbeat limits stay finite
+        # No `set_option maxHeartbeats 0` anywhere. The six hybrid libraries carry a blanket
+        # -DmaxHeartbeats=3000000 (lakefile.lean): finite, so kept, but 15x the default.
+        run: bash scripts/check_finite_heartbeats.sh ForShor hybrid scripts lakefile.lean efficient_tables
+
+      - name: CI helper self-tests
+        run: python3 -I scripts/test_ci_scripts.py
+
+      - name: Does this change need the Lean build?
+        id: changes
+        # Fail-safe: anything unclear (not a pull request or push, no merge commit, an
+        # unreachable previous tip, a path the classifier does not know) means yes.
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -o pipefail
+          lean=true
+          base=
+          if [ "$EVENT" = pull_request ]; then
+            # The checkout is the merge of the PR into its base: the first parent is the base tip.
+            if git rev-parse -q --verify 'HEAD^2' > /dev/null; then base='HEAD^1'; fi
+          elif [ "$EVENT" = push ]; then
+            base="$BEFORE"
+          fi
+          if [ -n "$base" ] && git rev-parse -q --verify "$base^{commit}" > /dev/null; then
+            out=$(git diff -z --name-only --no-renames "$base" HEAD | python3 -I scripts/ci_classify_paths.py -0) || out=lean=true
+            lean=${out#lean=}
+          fi
+          echo "lean=$lean" >> "$GITHUB_OUTPUT"
+          echo "Lean build needed: $lean"
+
+  build:
+    needs: static
+    if: needs.static.outputs.lean == 'true'
+    runs-on: ubuntu-24.04
+    # Measured on this workflow's 86 successful runs (2026-09-29 .. 2026-12-03): median
+    # 50.7 min, p90 69.5, longest 91.5 (a full build, no cache). 120 is 1.3x the longest; the
+    # old 240 was set from macOS estimates before any hosted run existed.
+    # 150, not 120 (review R5 N4): the last green run took 91.5 min and this job now also builds three canary libraries.
+    timeout-minutes: 150
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Start memory sampler
+        # Measurement only, no step depends on it. Records memory every 5 s for the whole job
+        # (scripts/ci_memwatch.py) so the memory headroom beside the 9-12 GB exact evaluations
+        # is known before any step is allowed to overlap another.
+        run: |
+          setsid nohup python3 -I scripts/ci_memwatch.py --out memwatch.tsv --interval 5 > /dev/null 2>&1 < /dev/null &
+
+      - name: Install elan
+        # Pinned release and checksum: `releases/latest` would let a new elan change the
+        # toolchain installer under the job with no commit in this repository, and the
+        # tarball is checked against the SHA-256 recorded here (elan v4.0.0,
+        # elan-x86_64-unknown-linux-gnu.tar.gz, 4904757 bytes; the release publishes no
+        # digest, so this one was computed from the release asset itself).
+        run: |
+          curl -sSfL -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.0.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "e308267c2317ccf8f16e1675b57d5b4b8adae89ea166fc5b3d3ecd29a5c77fc2  elan.tar.gz" | sha256sum -c -
+          tar xzf elan.tar.gz
+          rm elan.tar.gz
           ./elan-init -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Cache .lake/packages
-        # Dependency *sources* only. Caching all of `.lake` would restore this
-        # project's own stale `.lake/build` on a hit, and save every Mathlib
-        # olean on a miss (near GitHub's 10 GB cap). Mathlib's build comes from
-        # `lake exe cache get`, which is what the next step is for.
-        uses: actions/cache@v4
+        # The dependency checkouts (Mathlib and its own dependencies) and Mathlib's prebuilt
+        # oleans: the post-step saves the directory at the end of the job, after `lake exe
+        # cache get` has filled it, so the archive is about 2 GB, not just sources. This
+        # project's own `.lake/build` is a separate cache below, keyed on this project's sources.
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .lake/packages
           key: lake-packages-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
           restore-keys: |
             lake-packages-${{ runner.os }}-
+
+      - name: Restore .lake/build
+        # ForShor's own build output, written only by a trusted main run (the "Save" steps
+        # below) and restored read-only everywhere else. Lake decides per module from content
+        # hashes of the source, its imports and the toolchain, so an older tree is reused only
+        # where nothing it depends on changed; everything else rebuilds as before. `bin/` is
+        # left out (the executables relink in about a minute). Scheduled and manual runs skip
+        # this step: they are the cold build.
+        id: lake-build
+        if: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            .lake/build
+            !.lake/build/bin
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ hashFiles('lakefile.lean') }}-${{ hashFiles('ForShor.lean', 'ForShor/**/*.lean', 'hybrid/**/*.lean') }}
+          restore-keys: |
+            lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ hashFiles('lakefile.lean') }}-
+            lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
 
       - name: Fetch Mathlib build cache
         run: lake exe cache get
@@ -69,7 +187,13 @@ jobs:
         # Warnings are failures: the library is warning-free and stays so.
         # `-KwarningAsError=true` does not reach Lean's own linter warnings
         # (verified: a stray `unused variable` still builds green under it), so
-        # the build log is grepped instead.
+        # the build log is grepped instead. `lake build --wfail` is not equivalent and is
+        # not used: it only changes the exit status at the end (Lake does not skip
+        # dependents of a job that logged a warning), and it prints a failed module's
+        # whole log at trace level. The grep also sees a module restored from the
+        # `.lake/build` cache: Lake replays the log stored in each module's trace
+        # (`Replayed X` lines in this job's own logs show it), and the cache is only
+        # ever saved by a run that passed this gate.
         run: |
           set -o pipefail
           lake build ForShor EmitTests Submission PolicySubmission PolicyBoardLadder BoardCheckTests PTPPolicySubmission PolicyTests TreePolicySubmission TreeTests Balanced \
@@ -90,6 +214,10 @@ jobs:
         # The HRS-PP hybrid comparator and the approximate-QFT driver (`hybrid/`): seven libraries outside the
         # `ForShor` umbrella. The build above already compiled the part `Extensions/HRSHybrid` imports; this
         # builds the rest (fixtures, exports, 2048-bit instances) under the same warning rule.
+        # Six of them are compiled with a blanket `-DmaxHeartbeats=3000000` (lakefile.lean): finite,
+        # so a runaway proof still stops, but 15x the default limit, so a proof that needs it is not
+        # flagged. `scripts/check_finite_heartbeats.sh` (job `static`) keeps any limit from being
+        # switched off. Lowering them to measured need takes a profile run, not a CI change.
         run: |
           set -o pipefail
           lake build ApproxQFT Shared Hybrid Integration IntegrationAll PeakLemma PolicyIntegration \
@@ -153,22 +281,6 @@ jobs:
         # Statement.lean, so reading Statement.lean and Main.lean is enough to know what is claimed.
         run: lake env lean scripts/StatementClosure.lean
 
-      - name: Lexical gate on the shipped templates
-        # Proves the grep published in Submission/README.md still executes and
-        # still passes on the example table, the example policy and the example
-        # PhaseTripleProduct policy. All three templates are submitter-owned files,
-        # so all three are in scope for it.
-        run: |
-          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/Template.lean
-          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PolicyTemplate.lean
-          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PTPPolicyTemplate.lean
-          bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/TreePolicyTemplate.lean
-
-      - name: Lexical gate self-test
-        # The gate is the only cover for compiled-code attributes, so what it refuses (every spelling that
-        # slipped past the old line-anchored grep) and what it lets through is pinned here.
-        run: bash scripts/test_check_template_lexical.sh
-
       - name: Build semiclassical board numerals
         # The semiclassical peaks of the nine board policies and ref_pp_2048 (Readout/Proofs/PolicyNumeralsSC).
         # Runs before the exact chains, which it does not import: it is the lightest, so a failure here is
@@ -214,10 +326,38 @@ jobs:
             exit 1
           fi
 
+      - name: Save .lake/build
+        # Only a push to main writes the cache, and only after every gate above passed, so a
+        # pull request never plants anything a later run trusts, and a failing or
+        # warning-producing tree is never cached. Skipped when the exact key already exists.
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.lake-build.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            .lake/build
+            !.lake/build/bin
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ hashFiles('lakefile.lean') }}-${{ hashFiles('ForShor.lean', 'ForShor/**/*.lean', 'hybrid/**/*.lean') }}
+
+      - name: Save .lake/build (cold build)
+        # The weekly/manual cold build, when it ran on main and passed, refreshes the cache
+        # under its own key (the newest entry wins the prefix restore), which also drops the
+        # outputs of modules deleted since the cache was started.
+        if: ${{ success() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            .lake/build
+            !.lake/build/bin
+          key: lake-build-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ hashFiles('lakefile.lean') }}-${{ hashFiles('ForShor.lean', 'ForShor/**/*.lean', 'hybrid/**/*.lean') }}-cold-${{ github.run_id }}
+
+      - name: Memory summary
+        if: always()
+        run: python3 -I scripts/ci_memwatch.py --summarize memwatch.tsv || true
+
       - name: Upload build logs
         # Always, so a failure after hours of kernel evaluation still leaves its log to read.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-logs
           path: |
@@ -226,4 +366,25 @@ jobs:
             exact.log
             exact_board.log
             semiclassical.log
+            memwatch.tsv
           if-no-files-found: ignore
+
+  ci-ok:
+    # The one name to require. Passes when `static` passed and `build` either passed or was
+    # skipped because the change cannot affect Lean (docs/, efficient_tables/, markdown).
+    needs: [static, build]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the two jobs
+        env:
+          STATIC: ${{ needs.static.result }}
+          BUILD: ${{ needs.build.result }}
+          LEAN: ${{ needs.static.outputs.lean }}
+        run: |
+          echo "static=$STATIC build=$BUILD lean-needed=$LEAN"
+          test "$STATIC" = success
+          if [ "$LEAN" = true ]; then test "$BUILD" = success
+          elif [ "$LEAN" = false ]; then test "$BUILD" = skipped
+          else echo "unknown lean decision: '$LEAN'"; exit 1; fi
