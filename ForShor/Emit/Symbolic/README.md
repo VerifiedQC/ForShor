@@ -79,7 +79,7 @@ compiler's own definitions, no recomputation — over `w = 1..wMax`.
   forever after; it does not suffice for `qft`, which splits its register at
   `regSize r / 2` and hands `phase_product` an unequal pair at
   every odd width. Without these rows a consumer holding only the bundle
-  cannot instantiate `qft` at an odd width at all — `Emit/Tests.lean`'s
+  cannot instantiate `qft` at an odd width at all — `Emit/Tests/Qft.lean`'s
   `TableOracle` section is the check that, with them, it can.
 - `tableOpaqueW (wrows) (srows) (qrows) : String → List ℕ → Option ℕ` — the
   `IR.Env.opaqueW` oracle built from the published rows **by lookup**, with
