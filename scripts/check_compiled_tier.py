@@ -71,8 +71,9 @@ IMPLEMENTED_BY_OK = {
     "ForShor/ShorVerification/Submission/PolicyTests.lean",  # the refusal tests
 }
 
-#: Other files with an `initialize` (the run-time extractor's lookup caches: the evaluation tier, no kernel claim).
-INITIALIZE_OK = {STATEMENT, "ForShor/Emit/Reflect/Extract.lean"}
+#: Other files with an `initialize` (the run-time extractor's lookup caches: the evaluation tier, no kernel claim; and the policy
+#: executable's once-per-process `PolicyCheck` environment, I-30: the same mechanism, in `PolicyMainShared.lean` since I-11).
+INITIALIZE_OK = {STATEMENT, "ForShor/Emit/Reflect/Extract.lean", "ForShor/ShorVerification/Submission/PolicyMainShared.lean"}
 
 CSIMP = re.compile(r"@\[[^\]]*\bcsimp\b[^\]]*\]\s*(?:private\s+)?theorem\s+(\S+)")
 CSIMP_ANY = re.compile(r"@\[[^\]]*\bcsimp\b")
