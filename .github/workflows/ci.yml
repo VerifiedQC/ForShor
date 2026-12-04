@@ -316,6 +316,21 @@ jobs:
             exit 1
           fi
 
+      - name: Compiled tier (freeze and canary)
+        # `PhaseProduct/Statement.lean` keeps five `@[csimp]` theorems and two address-keyed `@[implemented_by]` memos
+        # that `collectAxioms` cannot see; their order is load-bearing. The script freezes the sequence (and its tests
+        # show each edit it must catch), the canary compares the memos with the specification at run time.
+        run: |
+          set -o pipefail
+          python3 scripts/test_check_compiled_tier.py
+          python3 scripts/check_compiled_tier.py
+          lake build CompiledTierCanary 2>&1 | tee compiled_tier.log
+          if grep -q "warning:" compiled_tier.log; then
+            echo "::error::the compiled-tier canary produced warnings:"
+            grep "warning:" compiled_tier.log
+            exit 1
+          fi
+
       - name: Build semiclassical board numerals
         # The semiclassical peaks of the nine board policies and ref_pp_2048 (Readout/Proofs/PolicyNumeralsSC).
         # Runs before the exact chains, which it does not import: it is the lightest, so a failure here is

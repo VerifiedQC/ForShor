@@ -129,6 +129,12 @@ lean_exe forshor_balanced_u where
 lean_lib «PolicyTests» where
   roots := #[`ForShor.ShorVerification.Submission.PolicyTests]
 
+-- The compiled tier of `PhaseProduct/Statement.lean` (the two `@[implemented_by]` memos behind the `@[csimp]`
+-- lemmas) against its specification on the shipped template, pinned to the verifier's Python mirror. Evaluation
+-- only (`#guard`, `#eval`, no theorem), imported by nothing.
+lean_lib «CompiledTierCanary» where
+  roots := #[`ForShor.ShorVerification.Submission.CompiledTierCanary]
+
 -- Kernel-evaluated order-finding peaks of the sister-repository policies under the `exact` width rule.
 -- Each module peaks at 9-12 GB, so they are NOT in the `ForShor` umbrella: they form an import chain (one
 -- heavy evaluation at a time) and CI builds this library in a step of its own.
