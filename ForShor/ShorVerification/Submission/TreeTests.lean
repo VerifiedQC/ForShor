@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Submission.TreePolicyTemplate
 import ForShor.ShorVerification.Submission.TreeCorrect
 import ForShor.ShorVerification.Submission.TreePolicyCheck
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast
 
 /-!
 # Worked examples on the shipped tree
@@ -65,6 +66,27 @@ example {qs : QSemantics} [RegEncoding qs.Basis] [GateSemanticsCore qs] [LowerGa
     {P : ShorLoweringPolicy} {n : ℕ} {U : Gate} (plan : PhaseLoweringPlan P n U) (ψ : qs.State)
     (h : PhaseLoweringReady qs plan ψ) : PhaseLoweringOffersReady qs plan ψ :=
   PhaseLoweringReady.offers qs plan ψ h
+
+/-! ## The rows the kernel reads from a table (`TreeQubitsFast`)
+
+`Tree.TableRows.ofTable` lists the start state's rows and the one row each executed operation
+writes: `k` plus the number of operations that write a register, not `k` times the number of
+visited states. Band 0 is `k = 3` with 21 operations of which 5 are `phaseProduct` (3 + 16 rows),
+band 1 is `k = 2` with 9 operations of which 3 are (2 + 6 rows). The listed rows are, as a set, the rows
+of every visited state, and the widths read from them are the exact widths (`widthL_ofTable`,
+`demandL_ofTable`: proved for every table, so not evaluated again here). The row count is not a theorem, so
+it is pinned here: a list that repeated rows would keep every theorem true and fail only the first example
+(checked by mutation). The second example is the member-set statement at the shipped bands. -/
+
+example : (policy.policy.bands.map fun b =>
+    (Shor.Tree.TableRows.ofTableF b.table).rows.length) = [19, 8] := by
+  decide +kernel
+
+example : policy.policy.bands.all (fun b =>
+    let old := (Shor.exactReachRows b.table.ops).map Shor.Tree.rowList
+    let new := (Shor.Tree.TableRows.ofTable b.table).rows
+    old.all (fun r => new.contains r) && new.all (fun r => old.contains r)) = true := by
+  decide +kernel
 
 end TreePolicySubmission
 

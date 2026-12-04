@@ -11,8 +11,10 @@ large table that is minutes per node.
 `Tree.peakNeedF` computes the same number with every piece evaluated once:
 - **Tables.** Each band's reachable rows and checkpoint rows are forced to literals once, at
   the root (`forceTables`). The kernel evaluates `TableRows.ofTableF`, which forces each state
-  before the next; it equals `TableRows.ofTable`, upstream's own `exactReachRows` and
-  `checkpointRowsFrom` read into lists (`TableRows.ofTableF_eq`).
+  before the next; it equals `TableRows.ofTable`: the start state's rows and the rows the
+  program writes (the same members as upstream's `exactReachRows`, `mem_reach_rows`, so the same
+  maximum, `demandL_ofTable`), and upstream's `checkpointRowsFrom` read into a list
+  (`TableRows.ofTableF_eq`).
 - **Nodes.** A node's width is forced once (`forceN`), and its checkpoint widths are built
   once from the literal rows (`forceNs`).
 - **Chains.** A `bands` chain does the same at every level.
@@ -25,6 +27,7 @@ namespace Shor
 namespace Tree
 
 open QubitCount
+open Operations (valid_ops)
 open RecursivePhaseWorkspace (immediateXNeedBy immediateZNeedBy nextWidthBy immediateNeedBy limbWidth
   PhaseSide)
 
@@ -94,20 +97,6 @@ structure TableRows where
   rows : List (List ℤ)
   cps : List (List ℤ)
 
-/-- Upstream's rows of a table, read into lists. -/
-def TableRows.ofTable (T : ToomCookTable) : TableRows :=
-  ⟨(exactReachRows T.ops).map rowList, (checkpointRowsFrom State.start_state T.ops).map rowList⟩
-
-/-- The rows of every band of a policy, in band order. -/
-def litsOf (P : ShorLoweringPolicy) : List TableRows :=
-  P.bands.map fun b => TableRows.ofTable b.table
-
-/-! ### The same rows, every state forced before the next is computed
-
-Upstream's states are closures, and each one refers to the previous one, so evaluating a late
-state's entries walks back through every earlier operation. `reachF` and `checkpointsF` force
-each state into a literal list and continue from a function that reads that list. -/
-
 /-- A state as the list of its registers' coefficient lists. -/
 def stL {k : ℕ} (σ : State k) : List (List ℤ) := (List.finRange k).map fun i => rowList (σ i)
 
@@ -117,6 +106,153 @@ def fromL (k : ℕ) (s : List (List ℤ)) : State k := fun i j => (s.getD i.1 []
 theorem fromL_stL {k : ℕ} (σ : State k) : fromL k (stL σ) = σ := by
   funext i j
   simp [fromL, stL, rowList, List.getD_eq_getElem?_getD]
+
+/-! ### The rows a table's registers hold, as a list without the repeats a step does not make
+
+A step of a program rewrites at most one register, so the states a run visits hold nothing but the
+start state's `k` rows and the one row each executed operation writes. `TableRows.ofTable` lists
+exactly those: `k + (executed operations)` rows where the rows of every visited state would be
+`(operations + 1) * k`. The two lists have the same members (`mem_reach_rows`), and the widths read
+only a maximum over the rows (`exactListMax_congr_of_mem`), so they are equal
+(`demandL_ofTable`). -/
+
+/-- The register an operation rewrites (none for `phaseProduct`). -/
+def opDst {k : ℕ} : valid_ops k → Option (Fin k)
+  | .shiftL i _ => some i
+  | .shiftR i _ => some i
+  | .negate i => some i
+  | .addScaled d _ _ _ => some d
+  | .phaseProduct _ => none
+
+/-- The row of `σ` that `opDst` names, as a list of at most one row. -/
+def wrow {k : ℕ} (σ : State k) : Option (Fin k) → List (List ℤ)
+  | none => []
+  | some i => [rowList (σ i)]
+
+/-- The rows the executed operations write, in order: after each operation that runs, the row it
+rewrote. Stops where `applyOp?` stops, as `exactReachStates` does. -/
+def writtenRows {k : ℕ} : State k → Prog k → List (List ℤ)
+  | _, [] => []
+  | σ, op :: ops =>
+      match applyOp? σ op with
+      | none => []
+      | some σ' => wrow σ' (opDst op) ++ writtenRows σ' ops
+
+/-- Upstream's rows of a table, read into lists: the start state's rows and the rows the program
+writes (not the rows of every visited state; see `mem_reach_rows`). -/
+def TableRows.ofTable (T : ToomCookTable) : TableRows :=
+  ⟨stL (State.start_state (k := T.k)) ++ writtenRows State.start_state T.ops,
+    (checkpointRowsFrom State.start_state T.ops).map rowList⟩
+
+/-- The rows of every band of a policy, in band order. -/
+def litsOf (P : ShorLoweringPolicy) : List TableRows :=
+  P.bands.map fun b => TableRows.ofTable b.table
+
+/-- A listed state's rows are those of the state it was listed from. -/
+theorem mem_stL {k : ℕ} (σ : State k) (l : List ℤ) : l ∈ stL σ ↔ ∃ i, rowList (σ i) = l := by
+  simp [stL]
+
+theorem wrow_mem {k : ℕ} (σ : State k) (d : Option (Fin k)) {l : List ℤ} (h : l ∈ wrow σ d) :
+    l ∈ stL σ := by
+  cases d with
+  | none => simp [wrow] at h
+  | some i =>
+      simp only [wrow, List.mem_singleton] at h
+      subst h
+      exact (mem_stL σ _).mpr ⟨i, rfl⟩
+
+theorem setReg_apply_ne {k : ℕ} (σ : State k) (i : Fin k) (r : Register k) (j : Fin k) (h : j ≠ i) :
+    State.setReg σ i r j = σ j := by
+  simp [State.setReg, h]
+
+/-- One operation rewrites at most one register: either `σ' = σ` (no register), or `σ'` is `σ` with
+the register `opDst op` replaced. -/
+theorem applyOp?_rows {k : ℕ} {σ σ' : State k} {op : valid_ops k} (h : applyOp? σ op = some σ') :
+    (opDst op = none ∧ σ' = σ) ∨ (∃ i, opDst op = some i ∧ ∃ r, σ' = State.setReg σ i r) := by
+  cases op with
+  | shiftL i n =>
+      right
+      have h' : State.shiftLReg σ i n = σ' := by
+        exact Option.some.inj h
+      exact ⟨i, rfl, Register.shiftL (σ i) n, h'.symm⟩
+  | shiftR i n =>
+      right
+      refine ⟨i, rfl, ?_⟩
+      have h2 : State.shiftRReg? σ i n = some σ' := by
+        exact h
+      cases hr : Register.shiftR? (σ i) n with
+      | none =>
+          exfalso
+          have h3 : State.shiftRReg? σ i n = none := by
+            simp [State.shiftRReg?, hr]
+          rw [h3] at h2
+          cases h2
+      | some r' =>
+          have h3 : State.shiftRReg? σ i n = some (State.setReg σ i r') := by
+            simp [State.shiftRReg?, hr]
+          rw [h3] at h2
+          exact ⟨r', (Option.some.inj h2).symm⟩
+  | negate i =>
+      right
+      have h' : State.negateReg σ i = σ' := by
+        exact Option.some.inj h
+      exact ⟨i, rfl, Register.negate (σ i), h'.symm⟩
+  | addScaled d s b sh =>
+      right
+      have h' : State.addScaledReg σ d s b sh = σ' := by
+        exact Option.some.inj h
+      exact ⟨d, rfl, Register.addScaled (σ d) (σ s) b sh, h'.symm⟩
+  | phaseProduct i =>
+      left
+      have h' : σ = σ' := by
+        exact Option.some.inj h
+      exact ⟨rfl, h'.symm⟩
+
+/-- Every row of the state after an operation is a row of the state before it or the row the
+operation wrote. -/
+theorem stL_step {k : ℕ} {σ σ' : State k} {op : valid_ops k} (h : applyOp? σ op = some σ') {l : List ℤ}
+    (hl : l ∈ stL σ') : l ∈ stL σ ∨ l ∈ wrow σ' (opDst op) := by
+  rcases applyOp?_rows h with ⟨_, rfl⟩ | ⟨i, hi, r, rfl⟩
+  · exact Or.inl hl
+  · obtain ⟨j, rfl⟩ := (mem_stL _ l).mp hl
+    by_cases hj : j = i
+    · subst hj
+      right
+      rw [hi]
+      simp [wrow]
+    · left
+      rw [setReg_apply_ne σ i r j hj]
+      exact (mem_stL σ _).mpr ⟨j, rfl⟩
+
+/-- **The rows of every visited state are the start state's rows and the rows written.** -/
+theorem mem_reach_rows {k : ℕ} : ∀ (ops : Prog k) (σ : State k) (l : List ℤ),
+    l ∈ (exactReachStates σ ops).flatMap stL ↔ l ∈ stL σ ∨ l ∈ writtenRows σ ops
+  | [], σ, l => by simp [exactReachStates, writtenRows]
+  | op :: ops, σ, l => by
+      simp only [exactReachStates, writtenRows]
+      cases hs : applyOp? σ op with
+      | none => simp
+      | some σ' =>
+          have ih := mem_reach_rows ops σ' l
+          have hB : l ∈ stL σ' → l ∈ stL σ ∨ l ∈ wrow σ' (opDst op) := fun hl => stL_step hs hl
+          have hC : l ∈ wrow σ' (opDst op) → l ∈ stL σ' := fun hl => wrow_mem σ' _ hl
+          simp only [exactTab_eq, List.flatMap_cons, List.mem_append, ih]
+          tauto
+
+theorem mem_exactReachRows_iff {k : ℕ} (ops : Prog k) (r : Register k) :
+    r ∈ exactReachRows ops ↔ ∃ s ∈ exactReachStates State.start_state ops, ∃ i, s i = r := by
+  simp [exactReachRows]
+
+theorem exactListMax_congr_of_mem {A B : List ℕ} (h1 : ∀ a ∈ A, a ∈ B) (h2 : ∀ b ∈ B, b ∈ A) :
+    exactListMax A = exactListMax B :=
+  le_antisymm (exactListMax_le fun a ha => le_exactListMax (h1 a ha))
+    (exactListMax_le fun b hb => le_exactListMax (h2 b hb))
+
+/-! ### The same rows, every state forced before the next is computed
+
+Upstream's states are closures, and each one refers to the previous one, so evaluating a late
+state's entries walks back through every earlier operation. `reachF` and `checkpointsF` force
+each state into a literal list and continue from a function that reads that list. -/
 
 /-- `exactReachStates`, listed, each state forced once. -/
 def reachF {k : ℕ} : State k → Prog k → List (List (List ℤ))
@@ -156,16 +292,29 @@ theorem checkpointsF_eq {k : ℕ} : ∀ (ops : Prog k) (σ : State k),
       | none => rfl
       | some σ' => simpa only [checkpointRowsFrom] using checkpointsF_eq ops σ'
 
+/-- `writtenRows`, each state forced once. -/
+def writtenF {k : ℕ} : State k → Prog k → List (List ℤ)
+  | _, [] => []
+  | σ, op :: ops => forceRows (stL σ) fun lit =>
+      match applyOp? (fromL k lit) op with
+      | none => []
+      | some σ' => wrow σ' (opDst op) ++ writtenF σ' ops
+
+theorem writtenF_eq {k : ℕ} : ∀ (ops : Prog k) (σ : State k), writtenF σ ops = writtenRows σ ops
+  | [], σ => rfl
+  | op :: ops, σ => by
+      simp only [writtenF, forceRows_eq, fromL_stL, writtenRows]
+      cases applyOp? σ op with
+      | none => rfl
+      | some σ' => simp only [writtenF_eq ops σ']
+
 /-- `TableRows.ofTable`, computed with every state forced once. -/
 def TableRows.ofTableF (T : ToomCookTable) : TableRows :=
-  ⟨(reachF State.start_state T.ops).flatten, checkpointsF State.start_state T.ops⟩
+  ⟨stL (State.start_state (k := T.k)) ++ writtenF State.start_state T.ops,
+    checkpointsF State.start_state T.ops⟩
 
 theorem TableRows.ofTableF_eq (T : ToomCookTable) : TableRows.ofTableF T = TableRows.ofTable T := by
-  simp only [TableRows.ofTableF, TableRows.ofTable, reachF_eq, checkpointsF_eq, exactReachRows,
-    List.map_flatMap]
-  congr 1
-  simp only [List.flatMap, List.map_map, Function.comp_def]
-  rfl
+  simp only [TableRows.ofTableF, TableRows.ofTable, writtenF_eq, checkpointsF_eq]
 
 /-- `litsOf`, computed with every state forced once: the form the kernel evaluates. -/
 def litsOfF (P : ShorLoweringPolicy) : List TableRows :=
@@ -203,11 +352,27 @@ def demandL (k xw zw : ℕ) (rows : List (List ℤ)) : ℕ :=
 
 theorem demandL_ofTable (T : ToomCookTable) (xw zw : ℕ) :
     demandL T.k xw zw (TableRows.ofTable T).rows = exactDemand T.ops xw zw := by
-  simp only [demandL, TableRows.ofTable, exactDemand, List.map_map]
-  congr 1
-  apply List.map_congr_left
-  intro r _
-  simp only [Function.comp_apply, rowFn_rowList]
+  have hrows : (TableRows.ofTable T).rows
+      = stL (State.start_state (k := T.k)) ++ writtenRows State.start_state T.ops := rfl
+  unfold demandL exactDemand
+  rw [hrows]
+  apply exactListMax_congr_of_mem
+  · intro a ha
+    obtain ⟨l, hl, rfl⟩ := List.mem_map.mp ha
+    have hl' := (mem_reach_rows T.ops State.start_state l).mpr (List.mem_append.mp hl)
+    obtain ⟨s, hs, hls⟩ := List.mem_flatMap.mp hl'
+    obtain ⟨i, rfl⟩ := (mem_stL s l).mp hls
+    refine List.mem_map.mpr ⟨s i, ?_, ?_⟩
+    · exact (mem_exactReachRows_iff T.ops (s i)).mpr ⟨s, hs, i, rfl⟩
+    · simp only [rowFn_rowList]
+  · intro b hb
+    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hb
+    obtain ⟨s, hs, i, rfl⟩ := (mem_exactReachRows_iff T.ops r).mp hr
+    refine List.mem_map.mpr ⟨rowList (s i), ?_, ?_⟩
+    · have hfl : rowList (s i) ∈ (exactReachStates State.start_state T.ops).flatMap stL :=
+        List.mem_flatMap.mpr ⟨s, hs, (mem_stL s _).mpr ⟨i, rfl⟩⟩
+      exact List.mem_append.mpr ((mem_reach_rows T.ops State.start_state _).mp hfl)
+    · simp only [rowFn_rowList]
 
 /-- The exact width, the demand evaluated once. -/
 def exactWidthL (k xw zw : ℕ) (rows : List (List ℤ)) : ℕ :=
