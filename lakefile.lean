@@ -60,6 +60,14 @@ lean_exe forshor_policy_submission where
   -- drop-in: the IR is extracted at run time (MetaM over the imported environment)
   supportInterpreter := true
 
+-- The same program without the HRS hybrid in its import closure (about half of `forshor_policy_submission`'s build).
+-- Both run `policyMain` (`Submission/PolicyMainShared.lean`), so for a submission that does not declare
+-- `submittedComparator := .hrsPPHybrid` they print the same document byte for byte; this one refuses that declaration
+-- (exit 2) and the caller runs `forshor_policy_submission` for it. The hybrid libraries are not built for it.
+lean_exe forshor_policy_submission_core where
+  root := `ForShor.ShorVerification.Submission.PolicyMainCore
+  supportInterpreter := true
+
 -- The PhaseProduct board's exact ladder of a policy with a non-dyadic interpolation point, as a literal
 -- the kernel checks equal to `Shor.Board.ladder` (`Submission/PolicyBoardLadder.lean`). The submissions
 -- verifier writes that file for such a policy and builds this after `PolicySubmission`, whose
@@ -99,6 +107,12 @@ lean_lib «TreePolicySubmission» where
 
 lean_exe forshor_tree_policy_submission where
   root := `ForShor.ShorVerification.Submission.TreePolicyMain
+
+-- The same program without the HRS hybrid in its import closure, as `forshor_policy_submission_core` is for
+-- `forshor_policy_submission`: both run `treePolicyMain` (`Submission/TreePolicyMainShared.lean`); this one refuses a
+-- tree that declares `submittedComparator := .hrsPPHybrid` (exit 2).
+lean_exe forshor_tree_policy_submission_core where
+  root := `ForShor.ShorVerification.Submission.TreePolicyMainCore
 
 -- Worked examples on the shipped tree template (siblings of different arity, `wellFormed`
 -- refusals, policies as trees). Kept out of `TreePolicySubmission` for the reason `PolicyTests`

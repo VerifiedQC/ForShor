@@ -273,7 +273,7 @@ own `instantiate_eq_real` check, without an import cycle (see
 Outside `Emit/`, only `ShorVerification/Submission/` imports from here:
 `Check.lean` and `PolicyCheck.lean` import `Reflect/Driver.lean`,
 `Reflect/Verify.lean` (or `Reflect/PolicyVerify.lean`) and `IR/Json.lean`;
-`Main.lean` and `PolicyMain.lean` import `Json/Common.lean`. Nothing in
+`Main.lean`, `PolicyMainShared.lean` and `PTPPolicyMain.lean` import `Json/Common.lean`. Nothing in
 `Implementation/` or `Framework/` imports anything here.
 
 ## What `Tests.lean` checks

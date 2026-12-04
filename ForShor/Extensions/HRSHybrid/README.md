@@ -16,7 +16,11 @@ extension. The hybrid's constructions and theorems are the in-tree libraries und
 | `TreeTests.lean` | the theorems a tree's block cites exist and apply at `PhaseProductLowerer.ofTree P t` for every `P` and `t` (`lake build ForShor.Extensions.HRSHybrid.TreeTests`) |
 
 Touch point outside this directory: `Submission/PolicyMain.lean` (one import; `withHybrid`; an optional
-`hybrid` argument of `attempt`, `none` by default; `main` passes it only for `.hrsPPHybrid`).
+`hybrid` argument of `attempt`, `none` by default; `main` passes it only for `.hrsPPHybrid`). Since the executable was
+split, `Submission/PolicyMainShared.lean` holds `withHybrid`, `attempt` and `policyMain` (which takes the hybrid as an
+argument), `PolicyMain.lean` is the one module that imports `Block` and passes `extension`, and
+`PolicyMainCore.lean` (`forshor_policy_submission_core`) passes none and refuses `.hrsPPHybrid`; the tree executable is
+split the same way (`TreePolicyMainShared`, `TreePolicyMain`, `TreePolicyMainCore`).
 `ForShor.Extensions.*` modules belong to the `ForShor` library by its root prefix; the `hybrid/` modules
 they import belong to the hybrid's own `lean_lib`s, so `forshor_policy_submission` builds the import closure
 of those modules (not the whole of `hybrid/`).
