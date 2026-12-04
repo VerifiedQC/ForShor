@@ -242,7 +242,7 @@ jobs:
         # does not import Submission/Main.lean, and PolicyCheck.lean does not
         # import PolicyMain.lean (nor PTPPolicyCheck.lean PTPPolicyMain.lean) -- so
         # without this they can stop compiling without CI noticing.
-        run: lake build forshor_emit forshor_submission forshor_policy_submission forshor_ptp_policy_submission forshor_balanced_u forshor_tree_policy_submission
+        run: lake build forshor_emit forshor_submission forshor_policy_submission forshor_policy_submission_core forshor_ptp_policy_submission forshor_balanced_u forshor_tree_policy_submission forshor_tree_policy_submission_core
 
       - name: Smoke-run executables
         run: |
@@ -267,6 +267,16 @@ jobs:
           readout_rc=0
           invalid=$(lake exe forshor_policy_submission --readout semiclassical) || readout_rc=$?
           test "$readout_rc" -eq 2 && test -z "$invalid"
+          # The core executables (no HRS hybrid in their import closure) print the same bytes as the originals for a submission
+          # that does not declare the hybrid comparator, and refuse one that does.
+          for flags in "" "--balanced" "--balanced --readout coherent" "--balanced --readout semiclassical" "--exact-widths"; do
+            lake exe forshor_policy_submission $flags > /tmp/orig.json
+            lake exe forshor_policy_submission_core $flags > /tmp/core.json
+            cmp /tmp/orig.json /tmp/core.json
+          done
+          lake exe forshor_tree_policy_submission 64 p32 > /tmp/orig.json
+          lake exe forshor_tree_policy_submission_core 64 p32 > /tmp/core.json
+          cmp /tmp/orig.json /tmp/core.json
           lake exe forshor_ptp_policy_submission | python3 scripts/check_coherent_policy_output.py ptp
           lake exe forshor_balanced_u | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ir"] is not None and "balanced_unconditional" in d, "unconditional balanced submission printed no IR"'
           # The tree submission's document: the shipped tree (a Toom-3 root whose children include a Karatsuba node and
