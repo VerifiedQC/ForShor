@@ -106,6 +106,16 @@ lean_exe forshor_tree_policy_submission where
 lean_lib «TreeTests» where
   roots := #[`ForShor.ShorVerification.Submission.TreeTests]
 
+-- Canary for the tree route's kernel path (`Submission/TreeRouteCanary.lean`): the verifier's generated modules
+-- (`TreePolicyAudit`, `TreePolicyQubits`, `TreePolicyWidths`) copied at n = 16 and 32 for the shipped tree and
+-- closed by `decide +kernel`, the forced forms compared with the earlier forms of the same numbers, and an
+-- interface lock on every name the generated text mentions. Imports the closure, is imported by nothing, and is in
+-- no verifier target: the same reason `TreeTests` is kept out of `TreePolicySubmission`. CI builds it in a step of
+-- its own; its generated block is re-derived from the submissions repository's generator by
+-- `scripts/gen_tree_route_canary.py --check` at every pin move.
+lean_lib «TreeRouteCanary» where
+  roots := #[`ForShor.ShorVerification.Submission.TreeRouteCanary]
+
 -- The unconditionally balanced IR (Emit/BalancedU/): the `--balanced` path of
 -- forshor_policy_submission for `Shor.Balanced.balanceU`, which splits every site.
 lean_exe forshor_balanced_u where

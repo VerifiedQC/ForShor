@@ -270,6 +270,20 @@ jobs:
         # Classical.choice and Quot.sound, checked rather than asserted.
         run: lake env lean scripts/AxiomCheck.lean
 
+      - name: Tree-route canary (kernel path of the verifier's generated modules)
+        # The generated modules at n = 16 and 32 for the shipped tree closed by `decide +kernel`, the forced forms
+        # against the other forms of the same numbers, and the interface lock on every name the generated text
+        # mentions (`Submission/TreeRouteCanary.lean`). Not in any verifier target, so it cannot grow the verifier's
+        # cold build; the closure it imports is already built above. Warnings fail, as in the other Lean steps.
+        run: |
+          set -o pipefail
+          lake build TreeRouteCanary 2>&1 | tee canary.log
+          if grep -q "warning:" canary.log; then
+            echo "::error::the tree-route canary produced warnings:"
+            grep "warning:" canary.log
+            exit 1
+          fi
+
       - name: Full-run design tests
         # Not in any lean_lib (a lib in the PolicySubmission closure would widen every submission's
         # build), so without this step the file's #guards would never run. It imports only
