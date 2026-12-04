@@ -1,5 +1,6 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Balanced
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Arith
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the formulas

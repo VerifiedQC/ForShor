@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedUL
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Numerals
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the full order-finding board of a tree, at 2048 bits

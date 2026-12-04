@@ -1,7 +1,7 @@
 import ForShor.ShorVerification.Framework.Gatecount.ResourceModel
 import ForShor.ShorVerification.Framework.Gatecount.PolicyModel
 import ForShor.ShorVerification.Implementation.Compiler.Statement
-import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Lowered
 
 /-!
 # Qubit count: definitions and claims

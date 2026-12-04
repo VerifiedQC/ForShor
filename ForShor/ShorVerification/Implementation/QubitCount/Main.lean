@@ -4,6 +4,7 @@ import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedU
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Numerals
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedNumerals
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PolicyPeak
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: main theorems

@@ -5,6 +5,7 @@ import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PhaseProduct
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreePeak
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeCPeak
 import ForShor.ShorVerification.Implementation.Readout.Proofs.LowFootprintTree
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # What a consumer reads from a phase-product lowerer

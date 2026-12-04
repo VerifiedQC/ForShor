@@ -1,5 +1,6 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Lowering
 import ForShor.ShorVerification.Implementation.ModularExponentiation.Statement
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: building blocks of the order-finding circuit

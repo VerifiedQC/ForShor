@@ -155,19 +155,6 @@ def OrderFindingPeakFormula (P : ShorLoweringPolicy) : Prop :=
       = x.width + (y.width + 1) + work.width + scratch.width + 1
         + orderFindingPeak P x.width y.width work.width scratch.width
 
-/-- `Policy.ReferencePeakFormula` with the budgets of this file. -/
-def ReferencePeakFormula (P : ShorLoweringPolicy) : Prop :=
-  P.Admissible →
-  ∀ (inst : ShorOrderFindingInstance) (m : ℕ),
-    let layout := Reference.allocateReferenceLayout P inst m
-    let xW := Reference.referenceXWidth inst
-    let dW := Reference.referenceDataWidth inst
-    let wW := Reference.referenceWorkWidth inst m
-    let sW := Reference.referenceScratchWidth inst m
-    (Reference.referenceShorCircuit P inst m).peakQubitsFor P.negation
-        (orderFindingBaseSet layout.x layout.data layout.work layout.scratch layout.flag)
-      = xW + (dW + 1) + wW + sW + 1 + orderFindingPeak P xW dW wW sW
-
 /-- `Policy.OrderFindingPeakFormulaBalanced` with the budgets of this file. -/
 def OrderFindingPeakFormulaBalanced (P : ShorLoweringPolicy) (R : Balanced.Rule) : Prop :=
   P.Admissible →

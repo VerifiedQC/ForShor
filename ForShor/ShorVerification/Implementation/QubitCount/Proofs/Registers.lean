@@ -1,4 +1,5 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Statement
+import ForShor.ShorVerification.Implementation.PhaseProduct.Proofs.Compiler.Layout
 
 /-!
 # Qubit count: registers as sets of qubits

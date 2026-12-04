@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreePeak
 import ForShor.ShorVerification.Implementation.PhaseProduct.TreeControlled
 import ForShor.ShorVerification.Implementation.PhaseProduct.Proofs.GateCount.Policy
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the controlled phase product lowered through a tree
