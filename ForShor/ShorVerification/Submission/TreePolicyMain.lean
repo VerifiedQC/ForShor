@@ -17,8 +17,9 @@ object by a kernel proof in a generated audit module.
 The document also carries the submission's design selections, in the keys a
 policy submission's export uses: `submitted_readout` (always), and, when
 declared, `submitted_full_run`, `submitted_primitive`, `submitted_comparator`,
-`submitted_hybrid_approx_ct`, `submitted_scaled_catalytic_route` and
-`submitted_hybrid_step3`. They are the declarations `TreePolicyCheck.lean`
+`submitted_hybrid_approx_ct`, `submitted_scaled_catalytic_route`,
+`submitted_hybrid_step3` and `submitted_phase_leaf` (`submittedPhaseLeaf := .uniform` prints the
+`submitted_primitive` object of `.catalyticB2` instead). They are the declarations `TreePolicyCheck.lean`
 resolved and decided by the same rules as a policy's (`Submission/OptIn.lean`),
 attested by the same functions, so a consumer reads a tree's selections exactly
 as it reads a policy's. With `submittedComparator := .hrsPPHybrid` the document
@@ -40,12 +41,14 @@ def parseWidth (arg : String) : Option (ℕ × ℕ) :=
 
 /-- `PolicyMain.lean`'s `attestFullRun`, the same rule: `reference` adds no key; a qualified selection
 names its `profile`; an unqualified one carries its `design` body (on the coherent readout an
-exponent-only design carries `FullRunDesign.coherentBody?`). -/
+exponent-only design carries `FullRunDesign.coherentBody?`; beside a leaf that names the steps an explicit
+Ross–Selinger step is kept, `FullRunDesign.bodyBesideLeaf?`). -/
 def attestTreeFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
-    (readout : _root_.Shor.SubmissionReadout) : Json :=
+    (readout : _root_.Shor.SubmissionReadout) (besideLeaf : Bool := false) : Json :=
   let sel (k : String) (v : Json) := doc.mergeObj (Json.mkObj [("submitted_full_run", Json.mkObj [
     ("schema", Json.str "forshor.full-run-selection/v1"), (k, v)])])
-  let body := fullRun.body? <|> (if readout == .coherent then fullRun.coherentBody? else none)
+  let body := (if besideLeaf then fullRun.bodyBesideLeaf? else fullRun.body?)
+    <|> (if readout == .coherent then fullRun.coherentBody? else none)
   match fullRun.compiledSelection?, fullRun.label?, body with
   | some _, some profile, _ => sel "profile" (Json.str profile)
   | some _, none, some body => sel "design" body
@@ -60,8 +63,10 @@ def attestSelections : Json :=
     (_root_.Shor.ScaledCatalyticRoute.attest _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
       (_root_.Shor.HybridApproxCT.attest _root_.TreePolicySubmission.resolvedHybridApproxCT
         (_root_.Shor.ComparatorChoice.attest _root_.TreePolicySubmission.resolvedComparator
-          (_root_.Shor.PrimitiveSynthesis.attest _root_.TreePolicySubmission.resolvedPrimitive .pp
-            (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved))))))
+          (_root_.Shor.PhaseLeaf.attestWith _root_.TreePolicySubmission.resolvedPhaseLeaf
+            _root_.TreePolicySubmission.resolvedPrimitive .pp
+            (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved
+              _root_.TreePolicySubmission.resolvedPhaseLeaf.namesSteps))))))
 
 /-- What `board_tables` (`TreePolicyCheck.lean`) kernel-checked, for every palette (dyadic or not);
 `point_rule` records whether every point is `0`, `∞`, `±2^e`, `±1/2^e`. -/

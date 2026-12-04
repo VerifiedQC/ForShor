@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Submission.PTPPolicyTemplate
 import ForShor.ShorVerification.Submission.Audit
 import ForShor.ShorVerification.Framework.PrimitiveSynthesis
+import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Main
 
 /-!
@@ -58,6 +59,10 @@ run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedScaledCatalyti
 run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedHybridStep3
   `ForShor.ShorVerification.Submission.PTPPolicyTemplate
   "the hybrid's Step 3 is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
+
+run_cmd (_root_.Shor.refuseOptional (Lean.Name.append `PTPPolicySubmission _root_.Shor.PhaseLeaf.declaration)
+  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
+  s!"{_root_.Shor.PhaseLeaf.declaration} is not a PhaseTripleProduct option (deferred, R:leaf-ptp): the PhaseProduct leaf is priced on the PhaseProduct and full order-finding boards only. Use submittedPrimitive on a PhaseTripleProduct policy.")
 
 /-- The benchmark width the threshold rule is checked from. -/
 def target : ℕ := 2048

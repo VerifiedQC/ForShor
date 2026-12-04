@@ -7,6 +7,7 @@ import ForShor.ShorVerification.Submission.TreeCorrect
 import ForShor.ShorVerification.Submission.TreeCorrectSemiclassical
 import ForShor.ShorVerification.Submission.TreeCorrectBalanced
 import ForShor.ShorVerification.Submission.OptIn
+import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Submission.BoardCheck
 
 /-!
@@ -99,7 +100,7 @@ open Shor Shor.Audit
 A tree PhaseProduct is one implementation of the PhaseProduct interface, so a tree submission takes every
 design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`, `submittedPrimitive`,
 `submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`,
-`submittedAqftDriver`),
+`submittedAqftDriver`, `submittedPhaseLeaf`),
 resolved from `TreePolicyTemplate.lean` by the same resolvers and held to the same rules (`Submission/OptIn.lean`),
 with the same messages. Nothing here is specific to trees. -/
 
@@ -161,6 +162,14 @@ def resolvedAqftDriver : Option _root_.Shor.AqftDriver := _root_.Shor.AqftDriver
 
 #assert_axioms _root_.TreePolicySubmission.resolvedAqftDriver
 
+/-- The PhaseProduct leaf, or the default (Ross–Selinger rotations) when the tree declares none. -/
+def resolvedPhaseLeaf : _root_.Shor.PhaseLeaf := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.PhaseLeaf ``_root_.Shor.PhaseLeaf.defaultLeaf
+    (Lean.Name.append `TreePolicySubmission _root_.Shor.PhaseLeaf.declaration)
+    (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedPhaseLeaf
+
 /-! ### Opt-in combinations, refused at build time
 
 These are properties of the declarations alone, so the kernel decides them here, as PTP's
@@ -179,9 +188,9 @@ theorem fullRun_primitive_exclusive :
   full_run_exclusive_check
 
 theorem fullRun_semiclassical :
-    _root_.Shor.OptIn.semiclassicalOnly _root_.TreePolicySubmission.resolvedComparator
+    (_root_.Shor.OptIn.semiclassicalOnly _root_.TreePolicySubmission.resolvedComparator
       _root_.TreePolicySubmission.resolvedFullRun
-      _root_.TreePolicySubmission.resolvedDesign.readout = true := by
+      _root_.TreePolicySubmission.resolvedDesign.readout || _root_.TreePolicySubmission.resolvedPhaseLeaf.namesSteps) = true := by
   full_run_semiclassical_check
 
 #assert_axioms _root_.TreePolicySubmission.fullRun_attestable
@@ -350,6 +359,63 @@ theorem aqft_synthesis :
 
 #assert_axioms _root_.TreePolicySubmission.aqft_catalytic_step
 #assert_axioms _root_.TreePolicySubmission.aqft_synthesis
+
+/-! The PhaseProduct leaf's rules (`Shor.OptIn`, "The PhaseProduct leaf"). Each holds for an omitted leaf and
+for the default one (`Shor.OptIn.leafRules_default`), so a policy that declares no leaf is decided exactly as
+before. -/
+
+theorem leaf_twice :
+    _root_.Shor.OptIn.leafTwice _root_.TreePolicySubmission.resolvedPrimitive _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_twice_check
+
+theorem leaf_rest : _root_.Shor.OptIn.leafRest _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_rest_check
+
+theorem leaf_max_leaf_bits : _root_.Shor.OptIn.leafMaxLeafBits _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_max_leaf_bits_check
+
+theorem leaf_uniform_cma_step :
+    _root_.Shor.OptIn.leafUniformCmaStep _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_uniform_cma_step_check
+
+theorem leaf_attestable :
+    _root_.Shor.OptIn.leafAttestable _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_attestable_check
+
+theorem leaf_aqft :
+    _root_.Shor.OptIn.leafAqft _root_.TreePolicySubmission.resolvedAqftDriver _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_aqft_check
+
+theorem leaf_aqft_synthesis :
+    _root_.Shor.OptIn.leafAqftSynthesis _root_.TreePolicySubmission.resolvedComparator _root_.TreePolicySubmission.resolvedAqftDriver
+      _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_aqft_synthesis_check
+#assert_axioms _root_.TreePolicySubmission.leaf_twice
+#assert_axioms _root_.TreePolicySubmission.leaf_rest
+#assert_axioms _root_.TreePolicySubmission.leaf_max_leaf_bits
+#assert_axioms _root_.TreePolicySubmission.leaf_uniform_cma_step
+#assert_axioms _root_.TreePolicySubmission.leaf_attestable
+#assert_axioms _root_.TreePolicySubmission.leaf_aqft
+#assert_axioms _root_.TreePolicySubmission.leaf_aqft_synthesis
+
+theorem leaf_declared_semiclassical :
+    _root_.Shor.OptIn.leafDeclaredSemiclassical _root_.TreePolicySubmission.resolvedComparator _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedPhaseLeaf _root_.TreePolicySubmission.resolvedDesign.readout = true := by
+  leaf_declared_semiclassical_check
+
+theorem leaf_hybrid_step4_field :
+    _root_.Shor.OptIn.leafHybridStep4Field _root_.TreePolicySubmission.resolvedComparator _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_hybrid_step4_field_check
+
+theorem primitive_default_step :
+    _root_.Shor.OptIn.primitiveDefaultStep _root_.TreePolicySubmission.resolvedFullRun
+      (_root_.Shor.PhaseLeaf.effectivePrimitive _root_.TreePolicySubmission.resolvedPrimitive _root_.TreePolicySubmission.resolvedPhaseLeaf) = true := by
+  primitive_default_step_check
+
+#assert_axioms _root_.TreePolicySubmission.leaf_declared_semiclassical
+#assert_axioms _root_.TreePolicySubmission.leaf_hybrid_step4_field
+#assert_axioms _root_.TreePolicySubmission.primitive_default_step
 
 /-! ## The palette's tables
 

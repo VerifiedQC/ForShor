@@ -1,5 +1,6 @@
 import ForShor.ShorVerification.Submission.TreePolicyTemplate
 import ForShor.ShorVerification.Submission.TreeCorrect
+import ForShor.ShorVerification.Submission.TreePolicyCheck
 
 /-!
 # Worked examples on the shipped tree
@@ -66,3 +67,6 @@ example {qs : QSemantics} [RegEncoding qs.Basis] [GateSemanticsCore qs] [LowerGa
   PhaseLoweringReady.offers qs plan ψ h
 
 end TreePolicySubmission
+
+/-! The shipped tree template declares no PhaseProduct leaf. -/
+#guard TreePolicySubmission.resolvedPhaseLeaf.isDefault
