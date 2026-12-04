@@ -102,6 +102,23 @@ example : policy.policy.bands.all (fun b =>
           == Shor.exactRowDemand p.1 p.2 (Shor.Tree.rowFn b.table.k r)) = true := by
   decide +kernel
 
+/-! ## One step per `(band, wx, wz)` (`TreeQubitsFast`)
+
+`peakNeedF` threads a memo of the steps through one traversal. That it equals `peakNeedU` (the traversal
+without the memo) and `peakNeed` is `peakNeedF_eq`, proved for every tree and widths, so it is not evaluated
+again here. What a theorem cannot show is that the memo is *hit*: a memo that never matches keeps every
+theorem true. `peakNeedK`'s final memo length is the number of distinct `(band, wx, wz)` keys a traversal
+met. The tree `dup` has a Toom-3 root whose checkpoints 1 to 4 are Toom-3 nodes; at `(2048, 2048)` the
+checkpoint widths are `[683, 685, 685, 687, 687]`, so checkpoints 1 and 2, and 3 and 4, are two visits of one
+key each: the memo holds 3 steps for 5 visits (a memo that is never hit holds 5; checked by mutation). -/
+
+example : (let P := policy.policy
+    let a : ShorLoweringTree := .node 0 5 ![.bands, .bands, .bands, .bands, .bands]
+    let dup : ShorLoweringTree := .node 0 5 ![.leaf, a, a, a, a]
+    Shor.Tree.forceTables (Shor.Tree.litsOfF P) fun L =>
+      Shor.Tree.peakNeedK P L dup 2048 2048 [] fun _ m => m.length) = 3 := by
+  decide +kernel
+
 end TreePolicySubmission
 
 /-! The shipped tree template declares no PhaseProduct leaf. -/

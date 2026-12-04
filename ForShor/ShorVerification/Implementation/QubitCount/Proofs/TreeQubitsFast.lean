@@ -515,8 +515,10 @@ theorem bandsF_eq (P : ShorLoweringPolicy) :
             rw [ih _ _ (by rw [max_self]; omega)]
           · simp only [hrec, ↓reduceIte, ↓reduceDIte]
 
-/-- **`peakNeed` with every piece evaluated once**, from the rows `L` of the policy's bands. -/
-def peakNeedF (P : ShorLoweringPolicy) (L : List TableRows) : ShorLoweringTree → ℕ → ℕ → ℕ
+/-- **`peakNeed` with every piece evaluated once**, from the rows `L` of the policy's bands: nothing
+is shared between two visits of a node. The reference for `peakNeedF`, which computes the same number
+with one step per `(band, wx, wz)` (`peakNeedF_eq`). -/
+def peakNeedU (P : ShorLoweringPolicy) (L : List TableRows) : ShorLoweringTree → ℕ → ℕ → ℕ
   | .leaf, _, _ => 0
   | .bands, wx, wz => bandsF P L (max wx wz + 1) wx wz
   | .node band arity children, wx, wz =>
@@ -527,7 +529,7 @@ def peakNeedF (P : ShorLoweringPolicy) (L : List TableRows) : ShorLoweringTree �
             if h : arity = q T.k ∧ W < max wx wz then
               forceNs (cpsL T (L.getD band ⟨[], []⟩) W wx wz) fun cs =>
                 growL T.k wx (limbWidth T.k wx wz) W + growL T.k wz (limbWidth T.k wx wz) W
-                  + max (annMax (fun l => peakNeedF P L (children (Fin.cast h.1.symm l))
+                  + max (annMax (fun l => peakNeedU P L (children (Fin.cast h.1.symm l))
                             (cs.getD l.val W) (cs.getD l.val W))
                           (annotatePhaseTermsAux T.k 0 T.ops))
                       (Policy.opsScratch P.negation T.ops W)
@@ -539,14 +541,14 @@ theorem litsOf_getD {P : ShorLoweringPolicy} {band : ℕ} {T : ToomCookTable} (h
   obtain ⟨b, hb, rfl⟩ := h
   simp [litsOf, List.getD_eq_getElem?_getD, hb]
 
-theorem peakNeedF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
-    ∀ wx wz, peakNeedF P (litsOf P) t wx wz = peakNeed P t wx wz := by
+theorem peakNeedU_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
+    ∀ wx wz, peakNeedU P (litsOf P) t wx wz = peakNeed P t wx wz := by
   induction t with
   | leaf => intro _ _; rfl
   | bands => intro wx wz; exact bandsF_eq P _ wx wz (Nat.lt_succ_self _)
   | node band arity children ih =>
       intro wx wz
-      simp only [peakNeedF, peakNeed]
+      simp only [peakNeedU, peakNeed]
       cases hT : P.tableAt band with
       | none => rfl
       | some T =>
@@ -564,6 +566,222 @@ theorem peakNeedF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
               exact cpWidthL_ofTable _ _ _ _ _
             rw [hget, ih]
           · rw [dite_eq_right h, dite_eq_right h]
+
+/-! ## One step per `(band, wx, wz)`
+
+A node's visit starts from three numbers that depend only on its band and its operands' widths:
+the common width `W`, the `2k - 1` checkpoint widths, and the arithmetic's scratch at `W`. The same
+`(band, wx, wz)` is visited many times (the checkpoints of one level of a Toom-3 table call the same
+band at the same width, and so do the levels above them). `peakNeedK` threads a memo of these steps
+through its one traversal, in continuation-passing style as the forcing combinators are. The memo is
+an index and never an authority: every entry was produced by `stepOf` inside the kernel, and
+`MemoOK` says so; a hit returns what a miss would compute (`withStep_spec`). -/
+
+/-- What a node visit needs that depends only on `(band, wx, wz)`: its common width, its checkpoint
+widths and its scratch (the last two only where the node can recurse). -/
+structure NodeStep where
+  W : ℕ
+  cs : List ℕ
+  scr : ℕ
+
+/-- The steps seen so far, keyed by `(band, wx, wz)`, newest first. -/
+abbrev Memo := List ((ℕ × ℕ × ℕ) × NodeStep)
+
+/-- The step of band `band`, whose table is `T`, at widths `wx`, `wz`: the specification of a memo
+entry. -/
+def stepOf (P : ShorLoweringPolicy) (L : List TableRows) (band : ℕ) (T : ToomCookTable) (wx wz : ℕ) :
+    NodeStep :=
+  ⟨widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz,
+    if widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz < max wx wz then
+      cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz
+    else [],
+    if widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz < max wx wz then
+      Policy.opsScratch P.negation T.ops (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz)
+    else 0⟩
+
+/-- Every entry is the step `stepOf` computes. -/
+def MemoOK (P : ShorLoweringPolicy) (L : List TableRows) (m : Memo) : Prop :=
+  ∀ e ∈ m, ∃ T, P.tableAt e.1.1 = some T ∧ e.2 = stepOf P L e.1.1 T e.1.2.1 e.1.2.2
+
+/-- Continue with the step of `(band, wx, wz)`, from the memo or computed once, forced to literals, and
+added to it. -/
+def withStep (P : ShorLoweringPolicy) (L : List TableRows) (m : Memo) (band : ℕ) (T : ToomCookTable)
+    (wx wz : ℕ) (k : NodeStep → Memo → ℕ) : ℕ :=
+  match m.find? (fun e => decide (e.1 = (band, wx, wz))) with
+  | some e => k e.2 m
+  | none =>
+      forceN (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) fun W =>
+      forceNs (if W < max wx wz then cpsL T (L.getD band ⟨[], []⟩) W wx wz else []) fun cs =>
+      forceN (if W < max wx wz then Policy.opsScratch P.negation T.ops W else 0) fun scr =>
+        k ⟨W, cs, scr⟩ (((band, wx, wz), ⟨W, cs, scr⟩) :: m)
+
+theorem withStep_spec (P : ShorLoweringPolicy) (L : List TableRows) (m : Memo) (band : ℕ)
+    (T : ToomCookTable) (wx wz : ℕ) (hT : P.tableAt band = some T) (hm : MemoOK P L m) :
+    ∃ m1, MemoOK P L m1 ∧ ∀ k, withStep P L m band T wx wz k = k (stepOf P L band T wx wz) m1 := by
+  cases hf : m.find? (fun e => decide (e.1 = (band, wx, wz))) with
+  | none =>
+      refine ⟨((band, wx, wz), stepOf P L band T wx wz) :: m, ?_, fun k => ?_⟩
+      · intro e he
+        rcases List.mem_cons.mp he with rfl | he
+        · exact ⟨T, hT, rfl⟩
+        · exact hm e he
+      · simp only [withStep, hf, forceN_eq, forceNs_eq, stepOf]
+  | some e =>
+      refine ⟨m, hm, fun k => ?_⟩
+      have he := List.mem_of_find?_eq_some hf
+      have hk : e.1 = (band, wx, wz) := by simpa using List.find?_some hf
+      obtain ⟨T', hT', hs⟩ := hm e he
+      rw [hk] at hT' hs
+      try dsimp only at hT' hs
+      rw [hT] at hT'
+      cases Option.some.inj hT'
+      simp only [withStep, hf]
+      rw [hs]
+
+/-- The largest charge over the checkpoints an annotated program calls, each charge read by a visit
+that threads the memo: `annMax` with the memo carried from one checkpoint to the next. -/
+def annMaxK {k : ℕ} (visit : Fin (q k) → Memo → (ℕ → Memo → ℕ) → ℕ) :
+    List (AnnotatedOp k) → Memo → (ℕ → Memo → ℕ) → ℕ
+  | [], m, c => c 0 m
+  | ⟨.phaseProduct _, some l⟩ :: rest, m, c =>
+      visit l m fun v m1 => forceN v fun v' =>
+        annMaxK visit rest m1 fun r m2 => c (max v' r) m2
+  | _ :: rest, m, c => annMaxK visit rest m c
+
+theorem annMaxK_spec (P : ShorLoweringPolicy) (L : List TableRows) {k : ℕ}
+    (visit : Fin (q k) → Memo → (ℕ → Memo → ℕ) → ℕ) (E : Fin (q k) → ℕ)
+    (hv : ∀ (l : Fin (q k)) (m : Memo), MemoOK P L m →
+      ∃ m', MemoOK P L m' ∧ ∀ c, visit l m c = c (E l) m') :
+    ∀ (ann : List (AnnotatedOp k)) (m : Memo), MemoOK P L m →
+      ∃ m', MemoOK P L m' ∧ ∀ c, annMaxK visit ann m c = c (annMax E ann) m' := by
+  intro ann
+  induction ann with
+  | nil => intro m hm; exact ⟨m, hm, fun c => rfl⟩
+  | cons a rest ih =>
+      intro m hm
+      obtain ⟨op, t⟩ := a
+      cases op with
+      | phaseProduct i =>
+          cases t with
+          | none =>
+              obtain ⟨m', hm', h⟩ := ih m hm
+              exact ⟨m', hm', fun c => by simp only [annMaxK, annMax]; exact h c⟩
+          | some l =>
+              obtain ⟨m1, hm1, h1⟩ := hv l m hm
+              obtain ⟨m2, hm2, h2⟩ := ih m1 hm1
+              refine ⟨m2, hm2, fun c => ?_⟩
+              simp only [annMaxK, annMax]
+              rw [h1]
+              simp only [forceN_eq]
+              rw [h2]
+      | shiftL _ _ =>
+          obtain ⟨m', hm', h⟩ := ih m hm
+          exact ⟨m', hm', fun c => by simp only [annMaxK, annMax]; exact h c⟩
+      | shiftR _ _ =>
+          obtain ⟨m', hm', h⟩ := ih m hm
+          exact ⟨m', hm', fun c => by simp only [annMaxK, annMax]; exact h c⟩
+      | negate _ =>
+          obtain ⟨m', hm', h⟩ := ih m hm
+          exact ⟨m', hm', fun c => by simp only [annMaxK, annMax]; exact h c⟩
+      | addScaled _ _ _ _ =>
+          obtain ⟨m', hm', h⟩ := ih m hm
+          exact ⟨m', hm', fun c => by simp only [annMaxK, annMax]; exact h c⟩
+
+/-- **`peakNeed` with every piece evaluated once and every step once**: `peakNeedU` with the steps of
+`(band, wx, wz)` shared through a memo threaded through the traversal. `c` receives the value and the
+memo. -/
+def peakNeedK (P : ShorLoweringPolicy) (L : List TableRows) :
+    ShorLoweringTree → ℕ → ℕ → Memo → (ℕ → Memo → ℕ) → ℕ
+  | .leaf, _, _, m, c => c 0 m
+  | .bands, wx, wz, m, c => forceN (bandsF P L (max wx wz + 1) wx wz) fun v => c v m
+  | .node band arity children, wx, wz, m, c =>
+      match P.tableAt band with
+      | none => c 0 m
+      | some T =>
+          withStep P L m band T wx wz fun s m1 =>
+            if h : arity = q T.k ∧ s.W < max wx wz then
+              annMaxK (fun l m2 c2 => peakNeedK P L (children (Fin.cast h.1.symm l))
+                  (s.cs.getD l.val s.W) (s.cs.getD l.val s.W) m2 c2)
+                (annotatePhaseTermsAux T.k 0 T.ops) m1 fun a m3 =>
+                  c (growL T.k wx (limbWidth T.k wx wz) s.W + growL T.k wz (limbWidth T.k wx wz) s.W
+                      + max a s.scr) m3
+            else c 0 m1
+
+theorem peakNeedK_spec (P : ShorLoweringPolicy) (L : List TableRows) (t : ShorLoweringTree) :
+    ∀ (wx wz : ℕ) (m : Memo), MemoOK P L m →
+      ∃ m', MemoOK P L m' ∧ ∀ c, peakNeedK P L t wx wz m c = c (peakNeedU P L t wx wz) m' := by
+  induction t with
+  | leaf => intro wx wz m hm; exact ⟨m, hm, fun c => rfl⟩
+  | bands =>
+      intro wx wz m hm
+      exact ⟨m, hm, fun c => by simp only [peakNeedK, peakNeedU, forceN_eq]⟩
+  | node band arity children ih =>
+      intro wx wz m hm
+      cases hT : P.tableAt band with
+      | none => exact ⟨m, hm, fun c => by simp only [peakNeedK, peakNeedU, hT]⟩
+      | some T =>
+          obtain ⟨m1, hm1, hws⟩ := withStep_spec P L m band T wx wz hT hm
+          by_cases h : arity = q T.k ∧ widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz < max wx wz
+          · have hW : (stepOf P L band T wx wz).W
+                = widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz := rfl
+            have hcs : (stepOf P L band T wx wz).cs
+                = cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz := by
+              simp only [stepOf, h.2, ↓reduceIte]
+            have hscr : (stepOf P L band T wx wz).scr
+                = Policy.opsScratch P.negation T.ops (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) := by
+              simp only [stepOf, h.2, ↓reduceIte]
+            have hv : ∀ (l : Fin (q T.k)) (m2 : Memo), MemoOK P L m2 → ∃ m', MemoOK P L m' ∧ ∀ c,
+                peakNeedK P L (children (Fin.cast h.1.symm l))
+                    ((cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz).getD
+                      l.val (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz))
+                    ((cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz).getD
+                      l.val (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz)) m2 c
+                  = c (peakNeedU P L (children (Fin.cast h.1.symm l))
+                    ((cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz).getD
+                      l.val (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz))
+                    ((cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz).getD
+                      l.val (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz))) m' :=
+              fun l m2 hm2 => ih (Fin.cast h.1.symm l) _ _ m2 hm2
+            obtain ⟨m3, hm3, hann⟩ := annMaxK_spec P L _ _ hv (annotatePhaseTermsAux T.k 0 T.ops) m1 hm1
+            refine ⟨m3, hm3, fun c => ?_⟩
+            have hU : peakNeedU P L (.node band arity children) wx wz
+                = growL T.k wx (limbWidth T.k wx wz) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz)
+                  + growL T.k wz (limbWidth T.k wx wz) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz)
+                  + max (annMax (fun l => peakNeedU P L (children (Fin.cast h.1.symm l))
+                      ((cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz).getD
+                        l.val (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz))
+                      ((cpsL T (L.getD band ⟨[], []⟩) (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz) wx wz).getD
+                        l.val (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz)))
+                      (annotatePhaseTermsAux T.k 0 T.ops))
+                    (Policy.opsScratch P.negation T.ops (widthL P.widthRule T (L.getD band ⟨[], []⟩) wx wz)) := by
+              simp only [peakNeedU, hT, forceN_eq]
+              rw [dite_eq_left h]
+              simp only [forceNs_eq]
+            rw [hU]
+            simp only [peakNeedK, hT]
+            rw [hws]
+            simp only [hW, hcs, hscr]
+            rw [dite_eq_left h, hann]
+          · have hK : ¬ (arity = q T.k ∧ (stepOf P L band T wx wz).W < max wx wz) := h
+            have hU : peakNeedU P L (.node band arity children) wx wz = 0 := by
+              simp only [peakNeedU, hT, forceN_eq]
+              rw [dite_eq_right h]
+            refine ⟨m1, hm1, fun c => ?_⟩
+            rw [hU]
+            simp only [peakNeedK, hT]
+            rw [hws, dite_eq_right hK]
+
+/-- **`peakNeed` with every piece evaluated once and every step once**, from the rows `L` of the
+policy's bands: `peakNeedK` with an empty memo. -/
+def peakNeedF (P : ShorLoweringPolicy) (L : List TableRows) (t : ShorLoweringTree) (wx wz : ℕ) : ℕ :=
+  peakNeedK P L t wx wz [] fun v _ => v
+
+theorem peakNeedF_eq (P : ShorLoweringPolicy) (t : ShorLoweringTree) :
+    ∀ wx wz, peakNeedF P (litsOf P) t wx wz = peakNeed P t wx wz := by
+  intro wx wz
+  obtain ⟨m', _, h⟩ := peakNeedK_spec P (litsOf P) t wx wz [] (fun e he => by simp at he)
+  rw [← peakNeedU_eq P t wx wz]
+  exact h (fun v _ => v)
 
 /-- The qubit count with `peakNeedF`, the tables' rows forced once: the form a submission's
 numeral is about. -/
