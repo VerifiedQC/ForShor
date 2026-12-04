@@ -287,6 +287,12 @@ def extractCanUnfold (cfg : Meta.Config) (info : ConstantInfo) : CoreM Bool := d
   if extractOpaqueNames.contains info.name then return false
   canUnfoldDefault cfg info
 
+open Lean in
+/-- The environment of `PolicyCheck` (about 4190 modules), imported by the first extraction and kept for
+the rest of the process. An extraction starts from this value each time and never writes back to it, so
+a second attempt sees what the first did. -/
+initialize policyCheckEnv : IO.Ref (Option Environment) ← IO.mkRef none
+
 open Lean Meta in
 /-- The IR, extracted at run time: the same extractor (`Shor.Reflect.buildPolicyDoc`)
 `PolicyCheck.lean` used to run at build time, compiled, with the heartbeat
@@ -298,9 +304,15 @@ private unsafe def runPolicyExtraction (extract : Expr → MetaM α) : IO (Excep
   try
     enableInitializersExecution
     _root_.Shor.Reflect.enableBoundedLookups
-    initSearchPath (← findSysroot)
-    let env ← importModules #[{module := `ForShor.ShorVerification.Submission.PolicyCheck}] {}
-      (trustLevel := 0) (loadExts := true)
+    -- imported once per process: the retry at the full lookup budget reads the same environment
+    let env ← match ← policyCheckEnv.get with
+      | some env => pure env
+      | none =>
+          initSearchPath (← findSysroot)
+          let env ← importModules #[{module := `ForShor.ShorVerification.Submission.PolicyCheck}] {}
+            (trustLevel := 0) (loadExts := true)
+          policyCheckEnv.set (some env)
+          pure env
     let coreCtx : Core.Context :=
       { fileName := "<extract_policy_ir>", fileMap := FileMap.ofString "", maxHeartbeats := 0 }
     let polE := mkApp (mkConst ``_root_.Shor.ShorPolicySubmission.policy)
@@ -410,6 +422,8 @@ unsafe def attempt (s : ShorPolicySubmission) (exact balanced probeOwnRule : Boo
   | .ok (doc, round) =>
     let t1 ← IO.monoMsNow
     let nto ← _root_.Shor.Reflect.lookupTimeouts.get
+    -- no lookup timed out: no retry can follow (`retryCanHelp`), so do not keep the environment through the tiers
+    if nto == 0 then policyCheckEnv.set none
     IO.eprintln s!"forshor_policy_submission: IR extracted at run time in {t1 - t0} ms; bounded registry lookups that timed out: {nto} (budget {budget})"
     if !(_root_.Shor.IR.Doc.wellFormed doc) then
       return .error "extracted IR is NOT well formed"
@@ -446,6 +460,12 @@ unsafe def attempt (s : ShorPolicySubmission) (exact balanced probeOwnRule : Boo
           (base.mergeObj (Json.mkObj (balancedFields s doc sites)))
     else
       return .ok base
+
+/-- Whether the retry at `lookupDefEqBudgetFull` can end differently from the attempt that failed, given how
+many registry comparisons ran out of budget in it. The budget is read only by those comparisons
+(`Shor.Reflect.boundedIsDefEq`), and the extraction is deterministic, so with none timed out the retry would
+redo the same computation and fail the same way. Pure, so `PolicyTests` can pin it. -/
+def retryCanHelp (timedOut : Nat) : Bool := timedOut != 0
 
 /-- The command-line preconditions of the opt-in designs, as `some message` for a refusal (exit 2).
 The declaration-only preconditions (`fullRun_attestable`, `fullRun_primitive_exclusive`,
@@ -550,9 +570,10 @@ abbrev PolicyHybridExt : Type :=
 
 /-- Extract the IR, check it (well-formedness, then the evaluation tier; with
 `--balanced` also the balanced tier), and print only a document that passed.
-The lookups run at `Shor.Reflect.lookupDefEqBudget`; if anything fails there, the
-whole attempt runs once more at `lookupDefEqBudgetFull` (the former budget), so a
-policy accepted at the former budget is never refused at the smaller one.
+The lookups run at `Shor.Reflect.lookupDefEqBudget`; if anything fails there and a bounded lookup timed out
+(`retryCanHelp`), the whole attempt runs once more at `lookupDefEqBudgetFull` (the former budget), so a
+policy accepted at the former budget is never refused at the smaller one. With no timed-out lookup the retry
+could not end differently and is skipped.
 A failing submission prints nothing on stdout and exits 1, so
 `lake build PolicySubmission && lake exe forshor_policy_submission > policy.json`
 produces a document only for a submission that passed every check. -/
@@ -623,6 +644,9 @@ unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO 
     printOutput out
     return 0
   | .error e =>
+    if !retryCanHelp (← _root_.Shor.Reflect.lookupTimeouts.get) then
+      IO.eprintln s!"forshor_policy_submission: {e}; no registry lookup ran out of budget at {_root_.Shor.Reflect.lookupDefEqBudget}, so a larger budget cannot change the result; no policy.json printed"
+      return 1
     IO.eprintln s!"forshor_policy_submission: {e} at lookup budget {_root_.Shor.Reflect.lookupDefEqBudget}; retrying once at {_root_.Shor.Reflect.lookupDefEqBudgetFull}"
     _root_.Shor.Reflect.lookupBudget.set _root_.Shor.Reflect.lookupDefEqBudgetFull
     match ← attempt s exact balanced probeOwnRule measured hybrid with
