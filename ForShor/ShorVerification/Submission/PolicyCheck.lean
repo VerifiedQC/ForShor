@@ -6,6 +6,7 @@ import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.FullRunDesign
 import ForShor.ShorVerification.Framework.ComparatorChoice
 import ForShor.ShorVerification.Framework.AqftDriver
+import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Submission.Correct
 import ForShor.ShorVerification.Submission.BoardCheck
 import ForShor.ShorVerification.Submission.Score
@@ -168,6 +169,14 @@ def resolvedAqftDriver : Option _root_.Shor.AqftDriver := _root_.Shor.AqftDriver
 
 #assert_axioms _root_.PolicySubmission.resolvedAqftDriver
 
+/-- The PhaseProduct leaf, or the default (Ross–Selinger rotations) when the policy declares none. -/
+def resolvedPhaseLeaf : _root_.Shor.PhaseLeaf := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.PhaseLeaf ``_root_.Shor.PhaseLeaf.defaultLeaf
+    (Lean.Name.append `PolicySubmission _root_.Shor.PhaseLeaf.declaration)
+    (some `ForShor.ShorVerification.Submission.PolicyTemplate)
+
+#assert_axioms _root_.PolicySubmission.resolvedPhaseLeaf
+
 /-! ### Opt-in combinations, refused at build time
 
 These are properties of the declarations alone, so the kernel decides them here, as PTP's
@@ -186,9 +195,9 @@ theorem fullRun_primitive_exclusive :
   full_run_exclusive_check
 
 theorem fullRun_semiclassical :
-    _root_.Shor.OptIn.semiclassicalOnly _root_.PolicySubmission.resolvedComparator
+    (_root_.Shor.OptIn.semiclassicalOnly _root_.PolicySubmission.resolvedComparator
       _root_.PolicySubmission.resolvedFullRun
-      _root_.Shor.SubmissionDesign.resolved.readout = true := by
+      _root_.Shor.SubmissionDesign.resolved.readout || _root_.PolicySubmission.resolvedPhaseLeaf.namesSteps) = true := by
   full_run_semiclassical_check
 
 #assert_axioms _root_.PolicySubmission.fullRun_attestable
@@ -357,6 +366,63 @@ theorem aqft_synthesis :
 
 #assert_axioms _root_.PolicySubmission.aqft_catalytic_step
 #assert_axioms _root_.PolicySubmission.aqft_synthesis
+
+/-! The PhaseProduct leaf's rules (`Shor.OptIn`, "The PhaseProduct leaf"). Each holds for an omitted leaf and
+for the default one (`Shor.OptIn.leafRules_default`), so a policy that declares no leaf is decided exactly as
+before. -/
+
+theorem leaf_twice :
+    _root_.Shor.OptIn.leafTwice _root_.PolicySubmission.resolvedPrimitive _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_twice_check
+
+theorem leaf_rest : _root_.Shor.OptIn.leafRest _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_rest_check
+
+theorem leaf_max_leaf_bits : _root_.Shor.OptIn.leafMaxLeafBits _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_max_leaf_bits_check
+
+theorem leaf_uniform_cma_step :
+    _root_.Shor.OptIn.leafUniformCmaStep _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_uniform_cma_step_check
+
+theorem leaf_attestable :
+    _root_.Shor.OptIn.leafAttestable _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_attestable_check
+
+theorem leaf_aqft :
+    _root_.Shor.OptIn.leafAqft _root_.PolicySubmission.resolvedAqftDriver _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_aqft_check
+
+theorem leaf_aqft_synthesis :
+    _root_.Shor.OptIn.leafAqftSynthesis _root_.PolicySubmission.resolvedComparator _root_.PolicySubmission.resolvedAqftDriver
+      _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_aqft_synthesis_check
+#assert_axioms _root_.PolicySubmission.leaf_twice
+#assert_axioms _root_.PolicySubmission.leaf_rest
+#assert_axioms _root_.PolicySubmission.leaf_max_leaf_bits
+#assert_axioms _root_.PolicySubmission.leaf_uniform_cma_step
+#assert_axioms _root_.PolicySubmission.leaf_attestable
+#assert_axioms _root_.PolicySubmission.leaf_aqft
+#assert_axioms _root_.PolicySubmission.leaf_aqft_synthesis
+
+theorem leaf_declared_semiclassical :
+    _root_.Shor.OptIn.leafDeclaredSemiclassical _root_.PolicySubmission.resolvedComparator _root_.PolicySubmission.resolvedFullRun
+      _root_.PolicySubmission.resolvedPhaseLeaf _root_.Shor.SubmissionDesign.resolved.readout = true := by
+  leaf_declared_semiclassical_check
+
+theorem leaf_hybrid_step4_field :
+    _root_.Shor.OptIn.leafHybridStep4Field _root_.PolicySubmission.resolvedComparator _root_.PolicySubmission.resolvedFullRun
+      _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  leaf_hybrid_step4_field_check
+
+theorem primitive_default_step :
+    _root_.Shor.OptIn.primitiveDefaultStep _root_.PolicySubmission.resolvedFullRun
+      (_root_.Shor.PhaseLeaf.effectivePrimitive _root_.PolicySubmission.resolvedPrimitive _root_.PolicySubmission.resolvedPhaseLeaf) = true := by
+  primitive_default_step_check
+
+#assert_axioms _root_.PolicySubmission.leaf_declared_semiclassical
+#assert_axioms _root_.PolicySubmission.leaf_hybrid_step4_field
+#assert_axioms _root_.PolicySubmission.primitive_default_step
 
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible

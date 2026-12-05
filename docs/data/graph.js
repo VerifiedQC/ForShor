@@ -522,14 +522,15 @@ window.GRAPH = {
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
     "Framework/NegationMethod.lean",
+    "Framework/PhaseLeaf.lean",
     "Framework/Policy.lean",
     "Framework/PrimitiveSynthesis.lean",
     "Framework/Quantum",
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 456,
-   "fileCount": 25,
+   "declCount": 480,
+   "fileCount": 26,
    "fsPath": "Framework",
    "kind": "folder",
    "name": "Framework",
@@ -1469,7 +1470,8 @@ window.GRAPH = {
    "docstring": "# The full-run design surface\n\nThis mirrors the consumer's design surface field for field, so the *type* is\northogonal: any combination of multiplier, per-family QFT choice, per-family rotation backend\nand per-step phase backend is expressible.\n\nThe *accepted set* is deliberately narrower than the type. `FullRunDesign.qualified` lists the\neight selections that have been qualified, and `FullRunDesign.label?` is `none` for everything\nelse. The policy check (`PolicyCheck.fullRun_attestable`) refuses at build time anything that is\nneither labelled nor serializable by `body?`. Widening the accepted set is a separate change that\nneeds a price path and a per-point witness; it is not done here.",
    "fsPath": "Framework/FullRunDesign.lean",
    "importedBy": [
-    "Framework/FullRunDesignTests.lean"
+    "Framework/FullRunDesignTests.lean",
+    "Framework/PhaseLeaf.lean"
    ],
    "imports": [],
    "kind": "file",
@@ -1911,6 +1913,141 @@ window.GRAPH = {
    "name": "NegationMethod.lean",
    "path": "Framework/NegationMethod.lean"
   },
+  "Framework/PhaseLeaf.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 28,
+     "name": "Shor.PhaseLeaf"
+    },
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.PhaseLeaf.declaration"
+    },
+    {
+     "kind": "def",
+     "line": 40,
+     "name": "Shor.PhaseLeaf.jsonKey"
+    },
+    {
+     "kind": "def",
+     "line": 43,
+     "name": "Shor.PhaseLeaf.defaultLeaf"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.PhaseLeaf.isDefault"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.PhaseLeaf.isUniform"
+    },
+    {
+     "kind": "def",
+     "line": 54,
+     "name": "Shor.PhaseLeaf.isCma"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.PhaseLeaf.rotationMethod?"
+    },
+    {
+     "kind": "def",
+     "line": 67,
+     "name": "Shor.PhaseLeaf.effectivePrimitive"
+    },
+    {
+     "kind": "def",
+     "line": 75,
+     "name": "Shor.PhaseLeaf.stepBackend?"
+    },
+    {
+     "kind": "def",
+     "line": 87,
+     "name": "Shor.PhaseLeaf.json?"
+    },
+    {
+     "kind": "def",
+     "line": 99,
+     "name": "Shor.PhaseLeaf.attest"
+    },
+    {
+     "kind": "def",
+     "line": 107,
+     "name": "Shor.PhaseLeaf.attestWith"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.PhaseLeaf.attestWith_default"
+    },
+    {
+     "kind": "theorem",
+     "line": 115,
+     "name": "Shor.PhaseLeaf.attestWith_uniform"
+    },
+    {
+     "kind": "def",
+     "line": 124,
+     "name": "Shor.FullRunDesign.withLeaf"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.PhaseLeaf.namesSteps"
+    },
+    {
+     "kind": "def",
+     "line": 136,
+     "name": "Shor.FullRunDesign.rossSelingerStepEntries"
+    },
+    {
+     "kind": "def",
+     "line": 145,
+     "name": "Shor.FullRunDesign.bodyBesideLeaf?"
+    },
+    {
+     "kind": "theorem",
+     "line": 154,
+     "name": "Shor.FullRunDesign.bodyBesideLeaf?_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 159,
+     "name": "Shor.FullRunDesign.withLeaf_default"
+    },
+    {
+     "kind": "theorem",
+     "line": 161,
+     "name": "Shor.FullRunDesign.withLeaf_uniform"
+    },
+    {
+     "kind": "theorem",
+     "line": 164,
+     "name": "Shor.FullRunDesign.withLeaf_steps_only"
+    },
+    {
+     "kind": "theorem",
+     "line": 169,
+     "name": "Shor.FullRunDesign.withLeaf_override"
+    }
+   ],
+   "docstring": "# The PhaseProduct leaf\n\nOne declaration, `submittedPhaseLeaf : Shor.PhaseLeaf`, chooses how every PhaseProduct leaf phase of\nthe run is realised: the leaves of the reference multiplier's Step 1, 2, 4 and 5 products, the native\nQFT twiddle products, and the HRS-PP-hybrid's product rows (its `qft`, `scaled_qft`, `approx_qft`,\n`(c)phase_product` and balanced product rows). These are the sites `catalyticB2` covers.\n\n* `rotations m`: synthesised rotations by the method `m`; `rotations .rossSelinger` is the default\n  and is the same submission as omitting the declaration.\n* `uniform`: `catalyticB2`'s rule (an automatic gradient width, worst-case carry). It is the same\n  submission as `submittedPrimitive := .catalyticB2` and prints the same document.\n* `cma ceiling maxLeafBits rest`: constant-multiply-accumulate leaves within the declared absolute\n  error `ceiling`; with `maxLeafBits` only leaves of at most that many bits are catalytic and the\n  wider ones keep rotations synthesised by `rest`.\n\nThe full-run design's `stepN` fields keep their meaning and override the leaf on their step\n(`FullRunDesign.withLeaf`). The leaf is a declaration, as the other selectors are: nothing here proves\nthe price.",
+   "fsPath": "Framework/PhaseLeaf.lean",
+   "importedBy": [],
+   "imports": [
+    "Framework/FullRunDesign.lean",
+    "Framework/PrimitiveSynthesis.lean"
+   ],
+   "kind": "file",
+   "lines": 178,
+   "name": "PhaseLeaf.lean",
+   "path": "Framework/PhaseLeaf.lean"
+  },
   "Framework/Policy.lean": {
    "declarations": [
     {
@@ -2280,7 +2417,8 @@ window.GRAPH = {
    "docstring": null,
    "fsPath": "Framework/PrimitiveSynthesis.lean",
    "importedBy": [
-    "Framework/ComparatorChoice.lean"
+    "Framework/ComparatorChoice.lean",
+    "Framework/PhaseLeaf.lean"
    ],
    "imports": [],
    "kind": "file",
@@ -45530,6 +45668,7 @@ window.GRAPH = {
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
     "Framework/NegationMethod.lean",
+    "Framework/PhaseLeaf.lean",
     "Framework/Policy.lean",
     "Framework/PrimitiveSynthesis.lean",
     "Framework/Quantum",
@@ -45590,6 +45729,17 @@ window.GRAPH = {
      "weight": 1
     },
     {
+     "from": "Framework/FullRunDesign.lean",
+     "pairs": [
+      [
+       "Framework/FullRunDesign.lean",
+       "Framework/PhaseLeaf.lean"
+      ]
+     ],
+     "to": "Framework/PhaseLeaf.lean",
+     "weight": 1
+    },
+    {
      "from": "Framework/NegationMethod.lean",
      "pairs": [
       [
@@ -45642,6 +45792,17 @@ window.GRAPH = {
       ]
      ],
      "to": "Framework/ComparatorChoice.lean",
+     "weight": 1
+    },
+    {
+     "from": "Framework/PrimitiveSynthesis.lean",
+     "pairs": [
+      [
+       "Framework/PrimitiveSynthesis.lean",
+       "Framework/PhaseLeaf.lean"
+      ]
+     ],
+     "to": "Framework/PhaseLeaf.lean",
      "weight": 1
     },
     {

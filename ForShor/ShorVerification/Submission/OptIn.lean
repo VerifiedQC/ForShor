@@ -3,6 +3,7 @@ import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.FullRunDesign
 import ForShor.ShorVerification.Framework.ComparatorChoice
 import ForShor.ShorVerification.Framework.AqftDriver
+import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Submission.Audit
 
 /-!
@@ -10,7 +11,7 @@ import ForShor.ShorVerification.Submission.Audit
 
 The rules every submission's selectors (`submittedDesign`, `submittedFullRunDesign`, `submittedPrimitive`,
 `submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`, `submittedHybridStep3`,
-`submittedAqftDriver`) are held to,
+`submittedAqftDriver`, `submittedPhaseLeaf`) are held to,
 as plain `Bool`s, with the tactics that decide each in the kernel and refuse with its message. They are properties of
 the declarations alone, not of the PhaseProduct construction, so a policy submission (`PolicyCheck.lean`) and a tree
 submission (`TreePolicyCheck.lean`) apply the same rules to their own resolved declarations.
@@ -248,12 +249,31 @@ leaves; the two are not priced together. -/
 def catalyticStepPrimitive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
   p == .rossSelinger || !d.anyCatalyticStep
 
-/-- `R:primitive-global-synthesis`. `catalyticB2` re-synthesises every phase-product leaf rotation of
-the run as a kick into its phase gradient, and the global `synthesis` method names every other rotation
-of the run; the two are not priced together. A method on a QFT family or a phase-product step stays
-admitted: its sites stay Ross-Selinger rotations of the primitive's projection. -/
+/-- `R:primitive-global-synthesis`, lifted for `catalyticB2`. `catalyticB2` (the `uniform` PhaseProduct
+leaf) re-synthesises every phase-product leaf rotation of the run as a kick into its phase gradient, and
+the global `synthesis` method then names every other rotation of the run only (the designed families'
+rotations, the readout's feed-forward phases, the hybrid's own phases), priced from one division of the
+pool. `adaptiveB3` stays refused beside it, as it is beside every full-run design (`exclusive`). Every
+pair the earlier rule (`p == .rossSelinger || !isMethod d.synthesis`) accepted is still accepted
+(`primitiveGlobalSynthesis_of_legacy`). -/
 def primitiveGlobalSynthesis (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p == .rossSelinger || !_root_.Shor.RotationBackend.isMethod d.synthesis
+  p != .adaptiveB3 || !_root_.Shor.RotationBackend.isMethod d.synthesis
+
+theorem primitiveGlobalSynthesis_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : (p == .rossSelinger || !_root_.Shor.RotationBackend.isMethod d.synthesis) = true) :
+    primitiveGlobalSynthesis d p = true := by
+  unfold primitiveGlobalSynthesis; revert h
+  generalize _root_.Shor.RotationBackend.isMethod d.synthesis = b
+  cases b <;> cases p <;> decide
+
+theorem primitiveGlobalSynthesis_catalyticB2 (d : _root_.Shor.FullRunDesign) :
+    primitiveGlobalSynthesis d .catalyticB2 = true := by
+  unfold primitiveGlobalSynthesis
+  generalize _root_.Shor.RotationBackend.isMethod d.synthesis = b
+  cases b <;> decide
+
+#assert_axioms _root_.Shor.OptIn.primitiveGlobalSynthesis_of_legacy
+#assert_axioms _root_.Shor.OptIn.primitiveGlobalSynthesis_catalyticB2
 
 open Lean Elab Tactic in
 elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -265,7 +285,7 @@ elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): the primitive re-synthesises every phase-product leaf rotation of the run, and the global `synthesis` field names every other rotation, so the two are not priced together. Name the QFT families and phase-product steps instead, or remove submittedPrimitive."
+  "submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them."
 
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -409,5 +429,192 @@ elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the reference route's driver transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
+
+/-! ### The PhaseProduct leaf (`submittedPhaseLeaf`)
+
+The leaf applies to every PhaseProduct call of the run: the four steps (except a step the full-run design
+sets, which overrides it: `FullRunDesign.withLeaf`), the native QFT twiddle products and the hybrid's product
+rows. Each rule below is an existing rule read on the leaf's sites, or a property of the leaf alone, and
+each is true for an omitted leaf and for the default one, so a policy that declares nothing is decided
+exactly as before. `uniform` is `catalyticB2`: its effective design is the declared one and its primitive is
+`catalyticB2` (`PhaseLeaf.effectivePrimitive`), so it is decided as `submittedPrimitive := .catalyticB2` is.
+
+Every earlier rule keeps deciding the declared declarations, overrides included (`attestable`,
+`semiclassicalOnly`, the comparator, method and driver rules); the leaf's own sites are decided by the rules
+below. They are not a declared full-run design, so `semiclassicalOnly` does not read them and a leaf takes either
+readout. `exclusive` and `comparatorExclusive` only refuse `adaptiveB3`, which `leafTwice` keeps away from a leaf.
+
+Beside the HRS-PP-hybrid the leaf names every PhaseProduct call by kind, as the global `synthesis` field
+does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorStep4Method`
+(`R:cmp-step4-method`) and `comparatorCatalyticStep` (`R:cmp-catalytic-step`) are rules about the `step4`
+and `stepN` FIELDS, which name the reference multiplier's (and the scratch comparator's) products; they keep
+applying to those fields, and not to the leaf's coverage. -/
+
+/-- `R:leaf-twice`. `submittedPrimitive` is the legacy spelling of the `uniform` leaf, so a non-default
+primitive and a leaf other than the default choose the PhaseProduct leaf twice. The explicit default leaf
+(`.rotations .rossSelinger`) is omission, as every selector's explicit default is. -/
+def leafTwice (p : _root_.Shor.PrimitiveSynthesis) (l : _root_.Shor.PhaseLeaf) : Bool :=
+  p == .rossSelinger || l.isDefault
+
+/-- `R:leaf-rest`. `rest` synthesises the leaves wider than `maxLeafBits`; without a cutoff there are
+none, so a `rest` other than the default names nothing. -/
+def leafRest : _root_.Shor.PhaseLeaf → Bool
+  | .cma _ none r => r == .rossSelinger
+  | _ => true
+
+/-- `R:leaf-max-leaf-bits`. A `cma` leaf's cutoff is at least `1`, as a catalytic step's is
+(`PhaseBackend.bodyAdmissible`); checked on the leaf, which also reaches sites no step names. -/
+def leafMaxLeafBits : _root_.Shor.PhaseLeaf → Bool
+  | .cma _ k _ => k.all (1 ≤ ·)
+  | _ => true
+
+/-- `R:catalytic-step-primitive`, the leaf form (`leafUniformCmaStep`). The `uniform` leaf replaces every
+phase-product leaf rotation by a kick, and a catalytic step override replaces those same leaves of its
+step by constant-multiply-accumulate leaves; the two are not priced together. A `cma` leaf beside a
+catalytic step override is one construction with two ceilings, and is admitted. -/
+def leafUniformCmaStep (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) : Bool :=
+  !l.isUniform || !d.anyCatalyticStep
+
+theorem leafUniformCmaStep_eq (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) :
+    leafUniformCmaStep d l = catalyticStepPrimitive d (_root_.Shor.PhaseLeaf.effectivePrimitive .rossSelinger l) := by
+  cases l <;> rfl
+
+/-- `R:leaf-design`. A `rotations` or `cma` leaf is priced on the reference multiplier topology, and every
+offered step backend overrides it on its step (a method, `.catalytic` with or without `maxLeafBits`, an
+explicit `.rossSelinger`), as a QFT family's rotation backend overrides it on that family's twiddle products.
+Refused: a multiplier topology (`quotientStream`, `splitCompare`, and every qualified profile that sets one)
+and a `selectiveKick` step, neither of which is priced beside a leaf. The declared design must still be
+admissible on its own (`fullRun_attestable`), and the readout rules read the declared design
+(`semiclassicalOnly`): the leaf's own steps are not a declared full-run design, so the leaf takes either
+readout. The default and `uniform` leave the declared design as it is. -/
+def leafAttestable (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) : Bool :=
+  !l.namesSteps || (d.multiplier == .reference &&
+    !([d.step1, d.step2, d.step4, d.step5].any _root_.Shor.PhaseBackend.isSelectiveKick))
+
+/-- `R:leaf-aqft`, the `uniform` and `cma` forms: `aqftExclusive` and `aqftCatalyticStep` read on the leaf's
+sites. The driver rebuilds the work, dataCarry and scratch transforms, whose twiddle
+products the leaf reaches, and divides the pool by its own rule: a `uniform` or `cma` leaf is not priced
+beside it (unchanged policy). -/
+def leafAqft (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf) : Bool :=
+  (aqftRoles a).isEmpty || !(l.isUniform || l.isCma)
+
+/-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method at every
+PhaseProduct call, so on the reference route it is a method beside the driver; on the HRS-PP-hybrid it is
+admitted, as a method is. -/
+def leafAqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (l : _root_.Shor.PhaseLeaf) : Bool :=
+  (aqftRoles a).isEmpty || c == .hrsPPHybrid || l.rotationMethod?.isNone
+
+/-- `R:leaf-design`, beside the hybrid. With the HRS-PP-hybrid a `rotations` or `cma` leaf covers the hybrid's
+own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the
+hybrid removes: beside the leaf the field would read as an override of the hybrid's Step 4, which it is not. So
+any explicit `step4` is refused there. Without a leaf `comparatorStep4Method` decides it as before (an explicit
+Ross-Selinger `step4` stays accepted). -/
+def leafHybridStep4Field (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) : Bool :=
+  c == .scratch || !l.namesSteps || d.step4.isNone
+
+/-- `R:primitive-default-step`. Beside `catalyticB2` (the `uniform` leaf, either spelling) an explicit
+`stepN := some .rossSelinger` cannot be an override: the document must stay the legacy `catalyticB2` one,
+whose catalytic body drops the line. A method override beside the primitive keeps today's meaning (the step
+stays rotations, priced by the method). `p` is the effective primitive (`PhaseLeaf.effectivePrimitive`). -/
+def primitiveDefaultStep (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  p != .catalyticB2 || !(d.steps.any fun (_, b) => b == some .rossSelinger)
+
+/-- `semiclassicalOnly` beside a leaf that names the steps, with its own message: the leaf alone takes either
+readout, and what the readout rule refuses is the declared design. With no such leaf this is `true` and
+`fullRun_semiclassical` decides with its message as before; the two together are `semiclassicalOnly`. -/
+def leafDeclaredSemiclassical (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout) : Bool :=
+  !l.namesSteps || semiclassicalOnly c d r
+
+theorem semiclassicalOnly_split (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout) :
+    ((semiclassicalOnly c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r) = semiclassicalOnly c d r := by
+  unfold leafDeclaredSemiclassical; cases semiclassicalOnly c d r <;> cases l.namesSteps <;> rfl
+
+/-- `uniform` with the default primitive is decided by every rule that reads the primitive, and by the leaf
+rules, exactly as the legacy `submittedPrimitive := .catalyticB2` with no leaf is. -/
+theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _root_.Shor.ComparatorChoice)
+    (a : Option _root_.Shor.AqftDriver) (r : _root_.Shor.SubmissionReadout) :
+    let rules := fun (p : _root_.Shor.PrimitiveSynthesis) (l : _root_.Shor.PhaseLeaf) =>
+      exclusive d p && comparatorExclusive c p && catalyticStepPrimitive d p && primitiveGlobalSynthesis d p
+        && aqftExclusive a p && primitiveDefaultStep d (_root_.Shor.PhaseLeaf.effectivePrimitive p l)
+        && leafTwice p l && leafRest l && leafMaxLeafBits l && leafUniformCmaStep d l && leafAttestable d l
+        && leafAqft a l && leafAqftSynthesis c a l && leafHybridStep4Field c d l
+        && (semiclassicalOnly c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r
+    rules .rossSelinger .uniform = rules .catalyticB2 (.rotations .rossSelinger) := by
+  intro rules
+  simp only [rules, exclusive, comparatorExclusive, catalyticStepPrimitive, primitiveGlobalSynthesis,
+    aqftExclusive, leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable, leafAqft,
+    leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.effectivePrimitive,
+    _root_.Shor.PhaseLeaf.isUniform, _root_.Shor.PhaseLeaf.isCma, _root_.Shor.PhaseLeaf.isDefault,
+    _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?, _root_.Shor.PhaseLeaf.rotationMethod?]
+  have h₁ : (_root_.Shor.PrimitiveSynthesis.rossSelinger != .adaptiveB3) = true := rfl
+  have h₂ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 != .adaptiveB3) = true := rfl
+  have h₃ : (_root_.Shor.PrimitiveSynthesis.rossSelinger == .rossSelinger) = true := rfl
+  have h₄ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 == .rossSelinger) = false := rfl
+  simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.false_or, Bool.or_false, Bool.true_and,
+    Bool.and_true, Bool.not_true, Bool.not_false]
+  cases d.anyCatalyticStep <;> cases (aqftRoles a).isEmpty <;> simp
+
+#assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split
+#assert_axioms _root_.Shor.OptIn.uniform_decides_as_catalyticB2
+
+/-- Every leaf rule holds for the default leaf, whatever the other declarations. -/
+theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.FullRunDesign)
+    (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver) (r : _root_.Shor.SubmissionReadout) :
+    leafTwice p (.rotations .rossSelinger) && leafRest (.rotations .rossSelinger) && leafMaxLeafBits (.rotations .rossSelinger)
+      && leafUniformCmaStep d (.rotations .rossSelinger) && leafAttestable d (.rotations .rossSelinger)
+      && leafAqft a (.rotations .rossSelinger)
+      && leafAqftSynthesis c a (.rotations .rossSelinger) && leafHybridStep4Field c d (.rotations .rossSelinger)
+      && leafDeclaredSemiclassical c d (.rotations .rossSelinger) r = true := by
+  simp [leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable,
+    leafAqft, leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.isUniform,
+    _root_.Shor.PhaseLeaf.isCma, _root_.Shor.PhaseLeaf.isDefault, _root_.Shor.PhaseLeaf.rotationMethod?,
+    _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
+
+#assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_eq
+#assert_axioms _root_.Shor.OptIn.leafRules_default
+
+open Lean Elab Tactic in
+elab "leaf_twice_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedPrimitive and {_root_.Shor.PhaseLeaf.declaration} are both set (Shor.OptIn.leafTwice, R:leaf-twice): each chooses the PhaseProduct leaf of the run, and submittedPrimitive := .catalyticB2 is the legacy spelling of {_root_.Shor.PhaseLeaf.declaration} := .uniform. Keep one of them."
+
+open Lean Elab Tactic in
+elab "leaf_rest_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"{_root_.Shor.PhaseLeaf.declaration} is refused (Shor.OptIn.leafRest, R:leaf-rest): `rest` synthesises the leaves wider than `maxLeafBits`, and without `maxLeafBits` every leaf is catalytic, so `rest` names nothing. Declare `maxLeafBits` (`.cma ceiling (some k) rest`), or drop `rest`."
+
+open Lean Elab Tactic in
+elab "leaf_max_leaf_bits_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"{_root_.Shor.PhaseLeaf.declaration} is refused (Shor.OptIn.leafMaxLeafBits, R:leaf-max-leaf-bits): a cma leaf's `maxLeafBits` must be at least 1."
+
+open Lean Elab Tactic in
+elab "leaf_uniform_cma_step_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"{_root_.Shor.PhaseLeaf.declaration} := .uniform is refused together with a catalytic phase-product step (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): the uniform leaf replaces the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Use {_root_.Shor.PhaseLeaf.declaration} := .cma for the whole run, or remove the catalytic step."
+
+open Lean Elab Tactic in
+elab "leaf_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"{_root_.Shor.PhaseLeaf.declaration} is refused together with this submittedFullRunDesign (Shor.OptIn.leafAttestable, R:leaf-design): a rotations or cma leaf is priced on the reference multiplier topology, and a selectiveKick step is not priced beside it. Remove the multiplier topology (and every profile that sets one) or the selectiveKick step, or the leaf. Every other step backend and every QFT family's rotation backend overrides the leaf on its own sites."
+
+open Lean Elab Tactic in
+elab "leaf_hybrid_step4_field_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedComparator := .hrsPPHybrid is refused together with a `step4` field beside a rotations or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafHybridStep4Field, R:leaf-design): the leaf covers the hybrid's own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the hybrid removes, so it is not an override of the hybrid's Step 4. Remove `step4` from submittedFullRunDesign."
+
+open Lean Elab Tactic in
+elab "primitive_default_step_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedPrimitive := .catalyticB2 (or {_root_.Shor.PhaseLeaf.declaration} := .uniform) is refused together with an explicit `stepN := some .rossSelinger` (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): the document must stay the legacy catalyticB2 one, which drops that line, so it cannot override the primitive on that step. Remove the line; a synthesis-method step override (fallback, mixedFallback, direct) is accepted beside the primitive."
+
+open Lean Elab Tactic in
+elab "leaf_declared_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedFullRunDesign is refused beside {_root_.Shor.PhaseLeaf.declaration} on this readout (Shor.OptIn.leafDeclaredSemiclassical, R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On the coherent readout the exponent QFT family alone, and with submittedComparator := .hrsPPHybrid a methods-only design, are offered."
+
+open Lean Elab Tactic in
+elab "leaf_aqft_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedAqftDriver is refused together with a uniform or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafAqft, R:leaf-aqft): the driver rebuilds the work, dataCarry and scratch transforms and divides the pool by its own rule, and the leaf replaces their phase-product leaves; the two are not priced together. Remove one of them."
+
+open Lean Elab Tactic in
+elab "leaf_aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedAqftDriver is refused together with a rotations {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): the leaf names a synthesis method at every phase-product call, and the reference route's driver transforms have their own rotation inventory and division of the pool. Remove one of them, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
 
 end Shor.OptIn

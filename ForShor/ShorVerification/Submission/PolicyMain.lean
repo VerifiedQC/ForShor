@@ -64,6 +64,10 @@ the IR.
    declaration that cuts nothing, or route A: no key.
    `submittedHybridStep3 := .flagCarry` (only with the hybrid, kernel rule `step3NeedsHybrid`) is
    reported as `submitted_hybrid_step3`; omitted or `.borrowedHelper`: no key.
+ * `submittedPhaseLeaf`: a `rotations` leaf other than the default, or a `cma` leaf, requires
+   `--balanced --readout submitted` and is reported as `submitted_phase_leaf`
+   (`forshor.phase-leaf/v1`); `.uniform` is `submittedPrimitive := .catalyticB2` and prints exactly its
+   `submitted_primitive` object; omitted or the default: no key.
 * `--width-table`: print the compiler's widths per band on the chosen rule
   (not a submission document; no extraction, no checks).
 
@@ -466,6 +470,15 @@ def comparatorOptInRefusal (comparator : _root_.Shor.ComparatorChoice)
     some "the catalytic a = -M route requires --balanced --readout submitted and cannot be used with --width-table"
   else none
 
+/-- The command-line preconditions of the PhaseProduct leaf, as `some message` for a refusal (exit 2). A
+`rotations` or `cma` leaf is a choice on the full run, so it is printed on the readout route, as a full-run
+design is; `uniform` is `catalyticB2` and is held to the primitive's precondition by `optInRefusal`
+(through `PhaseLeaf.effectivePrimitive`). Pure, so `PolicyTests` can pin every refusal. -/
+def leafOptInRefusal (leaf : _root_.Shor.PhaseLeaf) (submitted balanced widthTable : Bool) : Option String :=
+  if !leaf.isDefault && !leaf.isUniform && (!submitted || !balanced || widthTable) then
+    some "a rotations or cma PhaseProduct leaf requires --balanced --readout submitted and cannot be used with --width-table"
+  else none
+
 /-- The approximate-QFT driver is priced on the readout route only, as the hybrid is. -/
 def aqftOptInRefusal (aqft : Option _root_.Shor.AqftDriver) (submitted balanced widthTable : Bool) :
     Option String :=
@@ -478,12 +491,16 @@ empty design object. A qualified selection names its `profile`; an unqualified o
 `design` body. They are alternatives, exactly one, as the consumer requires
 (`evaluation/export_v2/full_run_design.py` `design_of`: both at once is `profile-and-design`).
 On the coherent readout an exponent-only design carries its body too (`FullRunDesign.coherentBody?`,
-the coherent-readout exponent family); `readout` is last and defaulted, so the earlier callers are unchanged. -/
+the coherent-readout exponent family); `readout` is last and defaulted, so the earlier callers are unchanged.
+`besideLeaf` (a declared leaf that names the steps, `PhaseLeaf.namesSteps`) keeps an explicit Ross–Selinger
+step in the body, where it is an override of the leaf (`FullRunDesign.bodyBesideLeaf?`); it is last and
+defaulted, so without a leaf the document is the one printed before. -/
 def attestFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
-    (readout : SubmissionReadout := .semiclassical) : Json :=
+    (readout : SubmissionReadout := .semiclassical) (besideLeaf : Bool := false) : Json :=
   let sel (k : String) (v : Json) := doc.mergeObj (Json.mkObj [("submitted_full_run", Json.mkObj [
     ("schema", Json.str "forshor.full-run-selection/v1"), (k, v)])])
-  let body := fullRun.body? <|> (if readout == .coherent then fullRun.coherentBody? else none)
+  let body := (if besideLeaf then fullRun.bodyBesideLeaf? else fullRun.body?)
+    <|> (if readout == .coherent then fullRun.coherentBody? else none)
   match fullRun.compiledSelection?, fullRun.label?, body with
   | some _, some profile, _ => sel "profile" (Json.str profile)
   | some _, none, some body => sel "design" body
@@ -545,9 +562,13 @@ unsafe def main (args : List String) : IO UInt32 := do
     | _ => saved
   let measured := selected == .semiclassical
   let primitive := _root_.PolicySubmission.resolvedPrimitive
+  let leaf := _root_.PolicySubmission.resolvedPhaseLeaf
   let fullRun := _root_.PolicySubmission.resolvedFullRun
-  if let some msg := optInRefusal fullRun primitive (request == .submitted) balanced exact
-      (args.contains "--width-table") then
+  if let some msg := optInRefusal fullRun (_root_.Shor.PhaseLeaf.effectivePrimitive primitive leaf)
+      (request == .submitted) balanced exact (args.contains "--width-table") then
+    IO.eprintln msg
+    return 2
+  if let some msg := leafOptInRefusal leaf (request == .submitted) balanced (args.contains "--width-table") then
     IO.eprintln msg
     return 2
   let comparator := _root_.PolicySubmission.resolvedComparator
@@ -575,7 +596,7 @@ unsafe def main (args : List String) : IO UInt32 := do
       (_root_.Shor.HybridStep3.attest step3
       (_root_.Shor.ScaledCatalyticRoute.attest route (_root_.Shor.HybridApproxCT.attest approxCT
       (_root_.Shor.ComparatorChoice.attest comparator
-        (_root_.Shor.PrimitiveSynthesis.attest primitive .pp (attestFullRun fullRun doc saved)))))))).compress
+        (_root_.Shor.PhaseLeaf.attestWith leaf primitive .pp (attestFullRun fullRun doc saved leaf.namesSteps)))))))).compress
   -- on the hybrid the driver's roles are realised in their slots: the census is emitted with the
   -- submission's cutoffs and the driver's (`AqftDriver.mergeInto`, disjoint by `aqft_not_stacked`)
   let hybrid := if comparator == .hrsPPHybrid then

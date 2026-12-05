@@ -1643,21 +1643,430 @@ example : comparatorCatalyticStep .hrsPPHybrid step2Cat = true := by comparator_
 #guard_msgs in
 example : catalyticStepPrimitive step2Cat .catalyticB2 = true := by catalytic_step_primitive_check
 
--- catalyticB2 beside the global synthesis method is refused; beside a family or step method, or the
--- explicit Ross-Selinger default, it is admitted
+-- catalyticB2 beside the global synthesis method is admitted (the lift: the method then names the rotations
+-- outside the phase-product leaves); adaptiveB3 stays refused, by this rule and by `exclusive`
 #guard FullRunDesign.qualified.all fun p => primitiveGlobalSynthesis p.1 .catalyticB2
 #guard primitiveGlobalSynthesis { synthesis := some .fallback } .rossSelinger
 #guard primitiveGlobalSynthesis { synthesis := some .rossSelinger } .catalyticB2
 #guard primitiveGlobalSynthesis { dataRotations := some .fallback, step2 := some .mixedFallback } .catalyticB2
-#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { synthesis := some .fallback }
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { synthesis := some .fallback }
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { dataRotations := some .fallback }
-example : primitiveGlobalSynthesis { synthesis := some .fallback } .catalyticB2 = false := by decide +kernel
-example : primitiveGlobalSynthesis { synthesis := some .mixedFallback } .catalyticB2 = false := by decide +kernel
-example : primitiveGlobalSynthesis { synthesis := some .direct } .catalyticB2 = false := by decide +kernel
-
-/-- error: submittedPrimitive is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): the primitive re-synthesises every phase-product leaf rotation of the run, and the global `synthesis` field names every other rotation, so the two are not priced together. Name the QFT families and phase-product steps instead, or remove submittedPrimitive. -/
-#guard_msgs in
+#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 { synthesis := some .fallback }
 example : primitiveGlobalSynthesis { synthesis := some .fallback } .catalyticB2 = true := by
+  primitive_global_synthesis_check
+example : primitiveGlobalSynthesis { synthesis := some .mixedFallback } .catalyticB2 = true := by
+  primitive_global_synthesis_check
+example : primitiveGlobalSynthesis { synthesis := some .direct } .catalyticB2 = true := by
+  primitive_global_synthesis_check
+example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = false := by decide +kernel
+example : primitiveGlobalSynthesis { synthesis := some .rossSelinger } .adaptiveB3 = true := by decide +kernel
+
+/-- error: submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them. -/
+#guard_msgs in
+example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = true := by
   primitive_global_synthesis_check
 
 end Shor.CatalyticStepSeamTests
+
+/-! ## The PhaseProduct leaf (`submittedPhaseLeaf`)
+
+The declaration is read by `resolveOptional` (absent is the default leaf, and declaring the default is
+omission). Pinned here: the printed shapes (the default prints nothing; `uniform` prints exactly the
+`submitted_primitive` object `catalyticB2` prints; the other forms print `submitted_phase_leaf`), the
+effective design (`FullRunDesign.withLeaf`), every leaf rule accepting and refusing with its own message,
+the lift of `primitiveGlobalSynthesis`, and the verdicts of the offered leaf menu. -/
+
+namespace Shor.PhaseLeafTests
+
+open Shor.OptIn
+open Shor.ComparatorTests (allRules)
+
+def c25e5 : ErrorCeiling := ⟨25, 5, by decide, by decide, by decide⟩
+def c250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by decide⟩
+def cma25 : PhaseLeaf := .cma c25e5
+def cma25k24 : PhaseLeaf := .cma c25e5 (some 24)
+def cma25k24fb : PhaseLeaf := .cma c25e5 (some 24) .fallback
+
+/-! ### Resolution -/
+
+def explicitLeaf : PhaseLeaf := .rotations .fallback
+def explicitDefaultLeaf : PhaseLeaf := .rotations
+
+private def noLeaf : PhaseLeaf := by_elab
+  resolveOptional ``Shor.PhaseLeaf ``Shor.PhaseLeaf.defaultLeaf `Shor.PhaseLeafTests.absent
+private def someLeaf : PhaseLeaf := by_elab
+  resolveOptional ``Shor.PhaseLeaf ``Shor.PhaseLeaf.defaultLeaf `Shor.PhaseLeafTests.explicitLeaf
+private def someDefaultLeaf : PhaseLeaf := by_elab
+  resolveOptional ``Shor.PhaseLeaf ``Shor.PhaseLeaf.defaultLeaf `Shor.PhaseLeafTests.explicitDefaultLeaf
+
+#guard noLeaf.isDefault
+#guard someLeaf == .rotations .fallback
+-- `.rotations` is the default leaf: declaring it is omission
+#guard someDefaultLeaf == noLeaf && someDefaultLeaf.isDefault
+-- the qualified spelling is the same leaf
+#guard (Shor.PhaseLeaf.rotations Shor.RotationBackend.fallback) == someLeaf
+example : (PhaseLeaf.rotations : PhaseLeaf) = .rotations .rossSelinger := rfl
+example : PhaseLeaf.declaration = `submittedPhaseLeaf := rfl
+example : Lean.Name.append `PolicySubmission PhaseLeaf.declaration = `PolicySubmission.submittedPhaseLeaf := rfl
+
+private def hiddenLeaf : PhaseLeaf := .uniform
+def wrongLeafType : PrimitiveSynthesis := .catalyticB2
+
+/-- error: optional declaration 'Shor.PhaseLeafTests.hiddenLeaf' must be public; remove 'private' to opt in -/
+#guard_msgs in
+example : PhaseLeaf := by_elab
+  resolveOptional ``Shor.PhaseLeaf ``Shor.PhaseLeaf.defaultLeaf `Shor.PhaseLeafTests.hiddenLeaf
+
+/-- error: optional declaration 'Shor.PhaseLeafTests.wrongLeafType' must have type Shor.PhaseLeaf -/
+#guard_msgs in
+example : PhaseLeaf := by_elab
+  resolveOptional ``Shor.PhaseLeaf ``Shor.PhaseLeaf.defaultLeaf `Shor.PhaseLeafTests.wrongLeafType
+
+-- the shipped template declares no leaf
+#guard PolicySubmission.resolvedPhaseLeaf.isDefault
+
+/-! ### The printed shapes -/
+
+private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base")]
+private def prims : List PrimitiveSynthesis := [.rossSelinger, .catalyticB2, .adaptiveB3]
+
+-- the default prints exactly what the primitive alone printed, for every primitive and every qualified
+-- profile (`PhaseLeaf.attestWith_default` is the general statement)
+#guard FullRunDesign.qualified.all fun p => prims.all fun q =>
+  (PhaseLeaf.attestWith .rotations q .pp (attestFullRun p.1 base)).compress
+    == (PrimitiveSynthesis.attest q .pp (attestFullRun p.1 base)).compress
+#guard (PhaseLeaf.attestWith .rotations .rossSelinger .pp base).compress == base.compress
+-- `uniform` is the legacy `catalyticB2`, byte for byte, on both scopes and beside a design
+#guard (PhaseLeaf.attestWith .uniform .rossSelinger .pp base).compress
+  == (PrimitiveSynthesis.attest .catalyticB2 .pp base).compress
+#guard (PhaseLeaf.attestWith .uniform .rossSelinger .ptp base).compress
+  == (PrimitiveSynthesis.attest .catalyticB2 .ptp base).compress
+#guard (PhaseLeaf.attestWith .uniform .rossSelinger .pp (attestFullRun { synthesis := some .fallback } base)).compress
+  == (PrimitiveSynthesis.attest .catalyticB2 .pp (attestFullRun { synthesis := some .fallback } base)).compress
+#guard (PhaseLeaf.attestWith .uniform .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_primitive\":{\"backend\":\"catalytic-b2\",\"schema\":\"forshor.primitive-selection/v1\",\"scope\":\"pp\"}}"
+#guard (PhaseLeaf.attestWith (.rotations .fallback) .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"fallback\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith (.rotations .mixedFallback) .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"mixed_fallback\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith (.rotations .direct) .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"direct\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith cma25 .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"cma\",\"max_error\":\"25e-5\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith cma25k24 .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"cma\",\"max_error\":\"25e-5\",\"max_leaf_bits\":24,\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith cma25k24fb .rossSelinger .pp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"cma\",\"max_error\":\"25e-5\",\"max_leaf_bits\":24,\"rest\":\"fallback\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+-- the ceiling in lowest terms, and an explicit default `rest` is omission
+#guard (PhaseLeaf.attest (.cma c250e6) base).compress == (PhaseLeaf.attest cma25 base).compress
+#guard (PhaseLeaf.attest (.cma c25e5 (some 24) .rossSelinger) base).compress == (PhaseLeaf.attest cma25k24 base).compress
+#guard (PhaseLeaf.attest (.cma c25e5 none .rossSelinger) base).compress == (PhaseLeaf.attest cma25 base).compress
+-- `max_error` is the catalytic step's exact form
+#guard ((PhaseLeaf.json? cma25k24).getD .null).getObjValD "max_error"
+  == ((((FullRunDesign.json { step2 := some (.catalytic c25e5 (some 24)) }).getObjValD "phase_product").getObjValD
+      "step2").getObjValD "max_error")
+-- a leaf beside a design body: both keys, the per-step override under `submitted_full_run` as before
+#guard (PhaseLeaf.attestWith cma25 .rossSelinger .pp (attestFullRun { synthesis := some .fallback } base)).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{},\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"fallback\"}},\"schema\":\"forshor.full-run-selection/v1\"},\"submitted_phase_leaf\":{\"form\":\"cma\",\"max_error\":\"25e-5\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith (.rotations .fallback) .rossSelinger .pp (attestFullRun { step2 := some (.catalytic c25e5) } base)).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"25e-5\"}},\"qft\":{},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"},\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"fallback\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+
+-- an explicit Ross-Selinger step beside a leaf that names the steps is an override: kept in the effective
+-- design and in the body. Without a leaf (or beside `uniform`) the body is the one printed before.
+private def rsStep2 : FullRunDesign := { step2 := some .rossSelinger }
+#guard (attestFullRun rsStep2 base).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"}}"
+#guard (attestFullRun rsStep2 base .semiclassical cma25.namesSteps).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"phase_product\":{\"step2\":{\"backend\":\"ross_selinger\"}},\"qft\":{},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"}}"
+#guard (attestFullRun { step1 := some (.catalytic c25e5), step2 := some .rossSelinger } base .semiclassical true).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"phase_product\":{\"step1\":{\"backend\":\"catalytic\",\"max_error\":\"25e-5\"},\"step2\":{\"backend\":\"ross_selinger\"}},\"qft\":{},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"}}"
+#guard !PhaseLeaf.uniform.namesSteps && !PhaseLeaf.defaultLeaf.namesSteps
+#guard (PhaseLeaf.rotations .fallback).namesSteps && cma25k24fb.namesSteps
+-- the synthesis body and every qualified profile print the same with or without the leaf
+#guard (attestFullRun { step2 := some .rossSelinger, synthesis := some .fallback } base .semiclassical true).compress
+  == (attestFullRun { step2 := some .rossSelinger, synthesis := some .fallback } base).compress
+#guard FullRunDesign.qualified.all fun p =>
+  (attestFullRun p.1 base .semiclassical true).compress == (attestFullRun p.1 base).compress
+#guard (rsStep2.withLeaf cma25).step2 == some .rossSelinger && (rsStep2.withLeaf (.rotations .fallback)).step2 == some .rossSelinger
+#guard leafAttestable rsStep2 cma25 && leafAttestable rsStep2 (.rotations .direct)
+
+/-! ### The effective design -/
+
+#guard FullRunDesign.reference.withLeaf (.rotations .fallback)
+  == { step1 := some .fallback, step2 := some .fallback, step4 := some .fallback, step5 := some .fallback }
+#guard FullRunDesign.reference.withLeaf (.rotations .direct)
+  == { step1 := some .direct, step2 := some .direct, step4 := some .direct, step5 := some .direct }
+#guard FullRunDesign.reference.withLeaf (.rotations .mixedFallback)
+  == { step1 := some .mixedFallback, step2 := some .mixedFallback, step4 := some .mixedFallback, step5 := some .mixedFallback }
+-- a step the design sets overrides the leaf
+#guard ({ step2 := some .direct, synthesis := some .fallback } : FullRunDesign).withLeaf (.rotations .mixedFallback)
+  == { step1 := some .mixedFallback, step2 := some .direct, step4 := some .mixedFallback, step5 := some .mixedFallback,
+       synthesis := some .fallback }
+#guard ({ step4 := some (.catalytic c250e6 (some 12)) } : FullRunDesign).withLeaf cma25k24fb
+  == { step1 := some (.catalytic c25e5 (some 24)), step2 := some (.catalytic c25e5 (some 24)),
+       step4 := some (.catalytic c250e6 (some 12)), step5 := some (.catalytic c25e5 (some 24)) }
+-- the default and `uniform` leave every design as declared
+#guard FullRunDesign.qualified.all fun p => p.1.withLeaf .rotations == p.1 && p.1.withLeaf .uniform == p.1
+
+/-! ### The rules: each accepts what it should and refuses with its own message -/
+
+-- leaf_twice_check
+#guard leafTwice .rossSelinger cma25 && leafTwice .catalyticB2 .rotations && leafTwice .rossSelinger .uniform
+#guard !leafTwice .catalyticB2 .uniform && !leafTwice .catalyticB2 (.rotations .fallback)
+#guard !leafTwice .adaptiveB3 cma25
+example : leafTwice .catalyticB2 .rotations = true := by leaf_twice_check
+/-- error: submittedPrimitive and submittedPhaseLeaf are both set (Shor.OptIn.leafTwice, R:leaf-twice): each chooses the PhaseProduct leaf of the run, and submittedPrimitive := .catalyticB2 is the legacy spelling of submittedPhaseLeaf := .uniform. Keep one of them. -/
+#guard_msgs in
+example : leafTwice .catalyticB2 .uniform = true := by leaf_twice_check
+
+-- leaf_rest_check
+#guard leafRest cma25 && leafRest cma25k24fb && leafRest (.cma c25e5 none .rossSelinger) && leafRest .uniform
+#guard !leafRest (.cma c25e5 none .fallback)
+example : leafRest cma25k24fb = true := by leaf_rest_check
+/-- error: submittedPhaseLeaf is refused (Shor.OptIn.leafRest, R:leaf-rest): `rest` synthesises the leaves wider than `maxLeafBits`, and without `maxLeafBits` every leaf is catalytic, so `rest` names nothing. Declare `maxLeafBits` (`.cma ceiling (some k) rest`), or drop `rest`. -/
+#guard_msgs in
+example : leafRest (.cma c25e5 none .direct) = true := by leaf_rest_check
+
+-- leaf_max_leaf_bits_check
+#guard leafMaxLeafBits cma25 && leafMaxLeafBits (.cma c25e5 (some 1)) && !leafMaxLeafBits (.cma c25e5 (some 0))
+example : leafMaxLeafBits cma25k24 = true := by leaf_max_leaf_bits_check
+/-- error: submittedPhaseLeaf is refused (Shor.OptIn.leafMaxLeafBits, R:leaf-max-leaf-bits): a cma leaf's `maxLeafBits` must be at least 1. -/
+#guard_msgs in
+example : leafMaxLeafBits (.cma c25e5 (some 0)) = true := by leaf_max_leaf_bits_check
+
+-- leaf_uniform_cma_step_check: the legacy rule, through the effective primitive
+private def step2Cat : FullRunDesign := { step2 := some (.catalytic c25e5) }
+#guard leafUniformCmaStep step2Cat cma25 && leafUniformCmaStep step2Cat (.rotations .fallback)
+#guard leafUniformCmaStep { step2 := some .fallback } .uniform
+#guard !leafUniformCmaStep step2Cat .uniform && !catalyticStepPrimitive step2Cat .catalyticB2
+example : leafUniformCmaStep step2Cat cma25 = true := by leaf_uniform_cma_step_check
+/-- error: submittedPhaseLeaf := .uniform is refused together with a catalytic phase-product step (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): the uniform leaf replaces the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Use submittedPhaseLeaf := .cma for the whole run, or remove the catalytic step. -/
+#guard_msgs in
+example : leafUniformCmaStep step2Cat .uniform = true := by leaf_uniform_cma_step_check
+
+-- leaf_attestable_check: every offered override beside either leaf form; a topology and a kick are refused
+#guard leafAttestable .reference (.rotations .fallback) && leafAttestable .reference cma25k24fb
+#guard leafAttestable { synthesis := some .direct, step2 := some .fallback } (.rotations .mixedFallback)
+#guard leafAttestable { data := some ⟨.catalytic, .approximate c25e5⟩ } (.rotations .fallback)
+#guard leafAttestable { data := some ⟨.catalytic, .approximate c25e5⟩ } cma25
+#guard leafAttestable step2Cat cma25 && leafAttestable { step2 := some .rossSelinger } cma25
+#guard leafAttestable { synthesis := some .fallback } cma25
+#guard leafAttestable step2Cat (.rotations .fallback) && leafAttestable { step2 := some .fallback } cma25
+#guard leafAttestable { step2 := some (.catalytic c25e5 (some 24)) } (.rotations .direct)
+#guard leafAttestable { dataRotations := some .direct } cma25 && leafAttestable { workRotations := some .fallback } (.rotations .direct)
+#guard !leafAttestable { step4 := some .selectiveKick } cma25 && !leafAttestable { step2 := some .selectiveKick } (.rotations .fallback)
+#guard !leafAttestable FullRunDesign.quotientExact (.rotations .fallback) && !leafAttestable FullRunDesign.quotientExact cma25
+#guard !leafAttestable FullRunDesign.splitStep4Kicks cma25 && !leafAttestable { multiplier := .splitCompare } (.rotations .direct)
+#guard FullRunDesign.qualified.all fun p => leafAttestable p.1 .uniform && leafAttestable p.1 .rotations
+#guard FullRunDesign.qualified.all fun p => p.1 == .reference || !leafAttestable p.1 cma25
+example : leafAttestable { step2 := some .fallback } cma25 = true := by leaf_attestable_check
+/-- error: submittedPhaseLeaf is refused together with this submittedFullRunDesign (Shor.OptIn.leafAttestable, R:leaf-design): a rotations or cma leaf is priced on the reference multiplier topology, and a selectiveKick step is not priced beside it. Remove the multiplier topology (and every profile that sets one) or the selectiveKick step, or the leaf. Every other step backend and every QFT family's rotation backend overrides the leaf on its own sites. -/
+#guard_msgs in
+example : leafAttestable FullRunDesign.quotientCatalytic cma25 = true := by leaf_attestable_check
+
+-- the readout: the leaf's own steps are not a declared full-run design, so `semiclassicalOnly` reads the
+-- declared design (read on the leaf-filled design it would refuse the coherent readout)
+#guard semiclassicalOnly .scratch .reference .coherent && semiclassicalOnly .hrsPPHybrid .reference .coherent
+#guard !semiclassicalOnly .scratch (FullRunDesign.reference.withLeaf cma25) .coherent
+#guard !semiclassicalOnly .scratch { step2 := some .fallback } .coherent
+
+-- beside the HRS-PP-hybrid the leaf covers the hybrid's own products, Step 4 included; the field rules
+-- keep applying to the fields
+#guard comparatorStep4Method .hrsPPHybrid .reference && comparatorCatalyticStep .hrsPPHybrid .reference
+#guard !comparatorStep4Method .hrsPPHybrid { step4 := some .fallback }
+#guard !comparatorCatalyticStep .hrsPPHybrid step2Cat
+
+-- leaf_hybrid_step4_field_check: beside the hybrid and a leaf that names the steps, no `step4` field
+#guard leafHybridStep4Field .scratch { step4 := some .fallback } cma25
+#guard leafHybridStep4Field .hrsPPHybrid { step4 := some .rossSelinger } .uniform
+#guard leafHybridStep4Field .hrsPPHybrid { step4 := some .rossSelinger } .rotations
+#guard leafHybridStep4Field .hrsPPHybrid { step2 := some .direct } (.rotations .fallback)
+#guard !leafHybridStep4Field .hrsPPHybrid { step4 := some .rossSelinger } (.rotations .fallback)
+#guard !leafHybridStep4Field .hrsPPHybrid { step4 := some (.catalytic c25e5) } cma25
+example : leafHybridStep4Field .hrsPPHybrid { step2 := some .direct } cma25 = true := by leaf_hybrid_step4_field_check
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a `step4` field beside a rotations or cma submittedPhaseLeaf (Shor.OptIn.leafHybridStep4Field, R:leaf-design): the leaf covers the hybrid's own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the hybrid removes, so it is not an override of the hybrid's Step 4. Remove `step4` from submittedFullRunDesign. -/
+#guard_msgs in
+example : leafHybridStep4Field .hrsPPHybrid { step4 := some .rossSelinger } cma25 = true := by
+  leaf_hybrid_step4_field_check
+
+-- primitive_default_step_check: catalyticB2 (either spelling) beside an explicit Ross-Selinger step
+#guard primitiveDefaultStep rsStep2 .rossSelinger && primitiveDefaultStep { step2 := some .fallback } .catalyticB2
+#guard primitiveDefaultStep .reference .catalyticB2 && primitiveDefaultStep step2Cat .catalyticB2
+#guard !primitiveDefaultStep rsStep2 .catalyticB2 && !primitiveDefaultStep { step5 := some .rossSelinger } .catalyticB2
+#guard !primitiveDefaultStep rsStep2 (PhaseLeaf.effectivePrimitive .rossSelinger .uniform)
+#guard primitiveDefaultStep rsStep2 (PhaseLeaf.effectivePrimitive .rossSelinger cma25)
+#guard FullRunDesign.qualified.all fun p => primitiveDefaultStep p.1 .catalyticB2
+example : primitiveDefaultStep { step2 := some .mixedFallback } .catalyticB2 = true := by primitive_default_step_check
+/-- error: submittedPrimitive := .catalyticB2 (or submittedPhaseLeaf := .uniform) is refused together with an explicit `stepN := some .rossSelinger` (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): the document must stay the legacy catalyticB2 one, which drops that line, so it cannot override the primitive on that step. Remove the line; a synthesis-method step override (fallback, mixedFallback, direct) is accepted beside the primitive. -/
+#guard_msgs in
+example : primitiveDefaultStep rsStep2 .catalyticB2 = true := by primitive_default_step_check
+
+-- leaf_declared_semiclassical_check: beside a leaf, the readout refusal names the declared design
+#guard leafDeclaredSemiclassical .scratch .reference cma25 .coherent
+#guard leafDeclaredSemiclassical .scratch { step2 := some .fallback } .uniform .coherent
+#guard leafDeclaredSemiclassical .scratch { step2 := some .fallback } cma25 .semiclassical
+#guard leafDeclaredSemiclassical .hrsPPHybrid { synthesis := some .fallback } cma25 .coherent
+#guard !leafDeclaredSemiclassical .scratch { step2 := some .fallback } cma25 .coherent
+example : leafDeclaredSemiclassical .scratch .reference (.rotations .direct) .coherent = true := by
+  leaf_declared_semiclassical_check
+/-- error: submittedFullRunDesign is refused beside submittedPhaseLeaf on this readout (Shor.OptIn.leafDeclaredSemiclassical, R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On the coherent readout the exponent QFT family alone, and with submittedComparator := .hrsPPHybrid a methods-only design, are offered. -/
+#guard_msgs in
+example : leafDeclaredSemiclassical .scratch step2Cat cma25 .coherent = true := by leaf_declared_semiclassical_check
+-- without a leaf that names the steps the old message decides: the disjunct is false, so `fullRun_semiclassical`
+-- is `semiclassicalOnly` exactly
+#guard (semiclassicalOnly .scratch step2Cat .coherent || PhaseLeaf.uniform.namesSteps) == semiclassicalOnly .scratch step2Cat .coherent
+
+-- leaf_aqft_check and leaf_aqft_synthesis_check
+private def driver : Option AqftDriver := some { work := .directCT 85 }
+#guard leafAqft none .uniform && leafAqft (some {}) cma25 && leafAqft driver (.rotations .fallback)
+#guard !leafAqft driver .uniform && !leafAqft driver cma25 && !aqftExclusive driver .catalyticB2
+#guard leafAqftSynthesis .scratch none (.rotations .fallback) && leafAqftSynthesis .hrsPPHybrid driver (.rotations .fallback)
+#guard leafAqftSynthesis .scratch driver .rotations && !leafAqftSynthesis .scratch driver (.rotations .direct)
+#guard !aqftSynthesis .scratch driver (FullRunDesign.reference.withLeaf (.rotations .direct))
+example : leafAqft driver (.rotations .fallback) = true := by leaf_aqft_check
+/-- error: submittedAqftDriver is refused together with a uniform or cma submittedPhaseLeaf (Shor.OptIn.leafAqft, R:leaf-aqft): the driver rebuilds the work, dataCarry and scratch transforms and divides the pool by its own rule, and the leaf replaces their phase-product leaves; the two are not priced together. Remove one of them. -/
+#guard_msgs in
+example : leafAqft driver .uniform = true := by leaf_aqft_check
+example : leafAqftSynthesis .hrsPPHybrid driver (.rotations .direct) = true := by leaf_aqft_synthesis_check
+/-- error: submittedAqftDriver is refused together with a rotations submittedPhaseLeaf (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): the leaf names a synthesis method at every phase-product call, and the reference route's driver transforms have their own rotation inventory and division of the pool. Remove one of them, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. -/
+#guard_msgs in
+example : leafAqftSynthesis .scratch driver (.rotations .fallback) = true := by leaf_aqft_synthesis_check
+
+/-! ### The offered leaf menu
+
+`leafAllRules` is every build-time rule `PolicyCheck` decides on a policy with a leaf, with the declared
+primitive, comparator, readout, driver and design (`allRules` and the method rules on the declared design,
+then the leaf's rules). The menu is the leaf forms beside the shipped template's other defaults, and each
+cell's verdict is written down before it is checked. -/
+
+def leafAllRules (p : PrimitiveSynthesis) (l : Option PhaseLeaf) (c : ComparatorChoice)
+    (r : SubmissionReadout) (a : Option AqftDriver) (d : FullRunDesign) : Bool :=
+  let leaf := l.getD .rotations
+  allRules c none .inPlaceMultiply r .oneQubit p d && fallbackExponent d && fallbackNotCatalytic d &&
+    comparatorStep4Method c d && aqftExclusive a p && aqftCatalyticStep a d && aqftSynthesis c a d &&
+    leafTwice p leaf && leafRest leaf && leafMaxLeafBits leaf && leafUniformCmaStep d leaf &&
+    leafAttestable d leaf && leafAqft a leaf && leafAqftSynthesis c a leaf &&
+    leafHybridStep4Field c d leaf && primitiveDefaultStep d (PhaseLeaf.effectivePrimitive p leaf) &&
+    leafDeclaredSemiclassical c d leaf r
+
+/-- (primitive, leaf, comparator, readout, design, predicted verdict). -/
+def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice × SubmissionReadout × FullRunDesign × Bool) := [
+    -- the shipped defaults, the semiclassical readout
+    (.rossSelinger, none, .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, .reference, true),
+    (.catalyticB2, none, .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some (.rotations .mixedFallback), .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some (.rotations .direct), .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some cma25k24, .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some cma25k24fb, .scratch, .semiclassical, .reference, true),
+    -- the coherent readout: every leaf form; a declared full-run override is still held to the readout rule
+    (.rossSelinger, some .uniform, .scratch, .coherent, .reference, true),
+    (.catalyticB2, none, .scratch, .coherent, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .coherent, .reference, true),
+    (.rossSelinger, some (.rotations .direct), .scratch, .coherent, .reference, true),
+    (.rossSelinger, some cma25, .scratch, .coherent, .reference, true),
+    (.rossSelinger, some cma25k24fb, .scratch, .coherent, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .coherent, { step2 := some .fallback }, false),
+    (.rossSelinger, some cma25, .scratch, .coherent, step2Cat, false),
+    -- beside the HRS-PP-hybrid
+    (.rossSelinger, some .uniform, .hrsPPHybrid, .semiclassical, .reference, true),
+    (.rossSelinger, some .uniform, .hrsPPHybrid, .coherent, .reference, true),
+    (.catalyticB2, none, .hrsPPHybrid, .semiclassical, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .semiclassical, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, false),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, false),
+    (.rossSelinger, none, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, true),
+    (.rossSelinger, some .uniform, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, false),
+    (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .semiclassical, { step2 := some .rossSelinger }, true),
+    -- the lift beside the hybrid, on both readouts
+    (.catalyticB2, none, .hrsPPHybrid, .semiclassical, { synthesis := some .fallback }, true),
+    (.rossSelinger, some .uniform, .hrsPPHybrid, .semiclassical, { synthesis := some .fallback }, true),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, { synthesis := some .fallback }, true),
+    (.catalyticB2, none, .hrsPPHybrid, .coherent, { synthesis := some .fallback }, true),
+    (.rossSelinger, some .uniform, .hrsPPHybrid, .coherent, { synthesis := some .fallback }, true),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .coherent, { synthesis := some .fallback }, true),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, .reference, true),
+    (.rossSelinger, some cma25k24fb, .hrsPPHybrid, .semiclassical, .reference, true),
+    (.rossSelinger, some (.rotations .direct), .hrsPPHybrid, .semiclassical, { step4 := some .fallback }, false),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, step2Cat, false),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .coherent, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .coherent, .reference, true),
+    (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .coherent, { step2 := some .direct }, true),
+    -- the lift, and the per-step overrides
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, { synthesis := some .fallback }, true),
+    (.catalyticB2, none, .scratch, .semiclassical, { synthesis := some .fallback }, true),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, { synthesis := some .fallback }, true),
+    (.adaptiveB3, none, .scratch, .semiclassical, { synthesis := some .fallback }, false),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { synthesis := some .direct, step2 := some .mixedFallback }, true),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some (.catalytic c250e6 (some 12)) }, true),
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some (.catalytic c25e5) }, false),
+    -- an explicit Ross-Selinger step beside catalyticB2 / uniform is refused; a method override is not
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some .rossSelinger }, false),
+    (.catalyticB2, none, .scratch, .semiclassical, { step2 := some .rossSelinger }, false),
+    (.catalyticB2, none, .scratch, .semiclassical, { dataRotations := some .fallback, step5 := some .rossSelinger }, false),
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some .fallback }, true),
+    (.catalyticB2, none, .scratch, .semiclassical, { step1 := some .direct }, true),
+    (.rossSelinger, none, .scratch, .semiclassical, { step2 := some .rossSelinger }, true),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some .fallback }, true),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { step2 := some (.catalytic c25e5) }, true),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, { dataRotations := some .direct }, true),
+    (.rossSelinger, some (.rotations .direct), .scratch, .semiclassical, { workRotations := some .fallback }, true),
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, FullRunDesign.quotientExact, true),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, FullRunDesign.quotientExact, false),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, FullRunDesign.quotientExact, false),
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, true),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, false),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some .selectiveKick }, false),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { dataRotations := some .fallback, step2 := some (.catalytic c25e5) }, false),
+    -- declared twice, and the leaf's own parameters
+    (.catalyticB2, some .uniform, .scratch, .semiclassical, .reference, false),
+    (.catalyticB2, some .rotations, .scratch, .semiclassical, .reference, true),
+    (.adaptiveB3, some cma25, .scratch, .semiclassical, .reference, false),
+    (.rossSelinger, some (.cma c25e5 none .fallback), .scratch, .semiclassical, .reference, false),
+    (.rossSelinger, some (.cma c25e5 (some 0)), .scratch, .semiclassical, .reference, false)]
+
+#guard leafMenu.all fun (p, l, c, r, d, v) => leafAllRules p l c r none d == v
+-- beside the approximate-QFT driver: refused on the reference route, a rotations leaf admitted on the hybrid
+#guard !leafAllRules .rossSelinger (some .uniform) .scratch .semiclassical driver .reference
+#guard !leafAllRules .rossSelinger (some cma25) .scratch .semiclassical driver .reference
+#guard !leafAllRules .rossSelinger (some (.rotations .fallback)) .scratch .semiclassical driver .reference
+#guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver .reference
+#guard !leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver { step4 := some .rossSelinger }
+-- with no leaf, `leafAllRules` is the earlier rules and `primitiveDefaultStep`: the only refusal a policy without a
+-- leaf gains is catalyticB2 beside an explicit Ross-Selinger step
+#guard leafMenu.all fun (p, _, c, r, d, _) =>
+  leafAllRules p none c r none d == (allRules c none .inPlaceMultiply r .oneQubit p d && fallbackExponent d &&
+    fallbackNotCatalytic d && comparatorStep4Method c d && primitiveDefaultStep d p)
+
+-- `uniform` is decided as the legacy `submittedPrimitive := .catalyticB2` is, for every design, comparator,
+-- driver and readout: `Shor.OptIn.uniform_decides_as_catalyticB2` (a theorem)
+example (d : FullRunDesign) (c : ComparatorChoice) (a : Option AqftDriver) (r : SubmissionReadout) :=
+  uniform_decides_as_catalyticB2 d c a r
+
+/-! ### The command-line preconditions -/
+
+-- args: leaf submitted balanced widthTable
+#guard (leafOptInRefusal .rotations false false false).isNone
+#guard (leafOptInRefusal .uniform false false false).isNone
+#guard (leafOptInRefusal (.rotations .fallback) true true false).isNone
+#guard (leafOptInRefusal cma25 true true false).isNone
+#guard (leafOptInRefusal cma25 false true false).isSome
+#guard (leafOptInRefusal (.rotations .direct) true false false).isSome
+#guard (leafOptInRefusal cma25k24fb true true true).isSome
+-- `uniform` is held to the primitive's precondition, as catalyticB2 is
+#guard (optInRefusal .reference (PhaseLeaf.effectivePrimitive .rossSelinger .uniform) false false false false).isSome
+#guard (optInRefusal .reference (PhaseLeaf.effectivePrimitive .rossSelinger .uniform) false true true false).isNone
+
+/-! ### PhaseTripleProduct refuses the declaration -/
+
+def submittedPhaseLeaf : PhaseLeaf := .uniform
+
+/-- error: submittedPhaseLeaf is not a PhaseTripleProduct option (deferred, R:leaf-ptp): the PhaseProduct leaf is priced on the PhaseProduct and full order-finding boards only. Use submittedPrimitive on a PhaseTripleProduct policy. -/
+#guard_msgs in
+run_cmd (refuseOptional (Lean.Name.append `Shor.PhaseLeafTests PhaseLeaf.declaration)
+  `ForShor.ShorVerification.Submission.PolicyTests
+  s!"{PhaseLeaf.declaration} is not a PhaseTripleProduct option (deferred, R:leaf-ptp): the PhaseProduct leaf is priced on the PhaseProduct and full order-finding boards only. Use submittedPrimitive on a PhaseTripleProduct policy.")
+
+end Shor.PhaseLeafTests

@@ -129,7 +129,7 @@ The output then carries `submitted_full_run` (`profile`, or `design` for a body,
 `submitted_primitive`. These are **declarations**, not Lean-certified claims: this repository attests
 the typed choice, and the circuit and its price are checked by the consumer (the results engine), which
 refuses any combination it cannot price. PhaseTripleProduct policies take `submittedPrimitive` only;
-`PTPPolicyCheck.lean` refuses `submittedFullRunDesign` at build time.
+`PTPPolicyCheck.lean` refuses `submittedFullRunDesign` and `submittedPhaseLeaf` at build time.
 
 ### Comparator opt-in (declared; refused as unpriced for now)
 
@@ -186,7 +186,7 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
 | `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic phase-product step: the step is priced on the reference multiplier's products, which the hybrid replaces |
 | `catalyticStepPrimitive` | a catalytic phase-product step with a non-default `submittedPrimitive`, with any comparator |
-| `primitiveGlobalSynthesis` | a non-default `submittedPrimitive` with a global `synthesis` method (family and step methods stay admitted) |
+| `primitiveGlobalSynthesis` | `.adaptiveB3` with a global `synthesis` method. Lifted for `.catalyticB2` (and the `uniform` and `cma` leaves): the global method then names the rotations outside the phase-product leaves only |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
 `--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
@@ -232,6 +232,61 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftExclusive` | a driver with a non-default `submittedPrimitive` |
 | `aqftCatalyticStep` | a driver with a catalytic phase-product step (each divides the synthesis pool by its own rule) |
 | `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site, with the scratch comparator (with `.hrsPPHybrid` the driver's cuts and the methods are priced from the one pool) |
+
+### The PhaseProduct leaf (`submittedPhaseLeaf`)
+
+One optional declaration chooses how every PhaseProduct leaf phase of the run is realised
+(`Framework/PhaseLeaf.lean`):
+
+```lean
+def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback   -- or .mixedFallback, .direct; .rotations = the default
+def submittedPhaseLeaf : Shor.PhaseLeaf := .uniform               -- catalyticB2's rule
+def submittedPhaseLeaf : Shor.PhaseLeaf := .cma ⟨25, 5, by decide, by decide, by decide⟩ (some 24) .fallback
+```
+
+* `.rotations m`: the leaves are synthesised rotations by the method `m` (`Shor.RotationBackend`).
+  `.rotations` (`.rossSelinger`) is the default, the same submission as omitting the declaration.
+* `.uniform`: `catalyticB2`'s rule (an automatic gradient width, worst-case carry). It is the same submission
+  as `submittedPrimitive := .catalyticB2`, decided by the same rules and printed as the same document.
+* `.cma ceiling maxLeafBits rest`: constant-multiply-accumulate leaves within the absolute error `ceiling`
+  (an `ErrorCeiling`, compared as a number). With `maxLeafBits := some k` only leaves of at most `k` bits are
+  catalytic, and the wider ones keep rotations synthesised by `rest` (default `.rossSelinger`).
+
+The leaf applies to every PhaseProduct call of the run: the reference multiplier's Step 1, 2, 4 and 5 products,
+the native QFT twiddle products and the HRS-PP-hybrid's product rows. A step that `submittedFullRunDesign` sets
+(`stepN := some …`) overrides it on that step. `FullRunDesign.withLeaf` states that inheritance (the effective
+design a pricer reads: the leaf on every step the design leaves unset), and the tests exercise it; the rules do
+not evaluate it. Every rule above keeps deciding the *declared* declarations, overrides included, exactly as
+without a leaf, and the leaf adds its own rules below on its own sites. So the declared design is still held to
+`fullRun_attestable` and the readout rule, and the leaf alone takes either readout. Beside the HRS-PP-hybrid the
+leaf covers the hybrid's own products, Step 4 included, as the global `synthesis` method does;
+`comparatorStep4Method` and `comparatorCatalyticStep` keep applying to the `step4` and `stepN` fields. The document carries `submitted_phase_leaf` for a `rotations` leaf other than the default and
+for a `cma` leaf:
+
+```json
+{"form": "rotations", "method": "fallback", "schema": "forshor.phase-leaf/v1"}
+{"form": "cma", "max_error": "25e-5", "max_leaf_bits": 24, "rest": "fallback", "schema": "forshor.phase-leaf/v1"}
+```
+
+`method` and `rest` are the full-run design's method labels, `max_error` the catalytic step's exact form in
+lowest terms; `max_leaf_bits` and a default `rest` are omitted. `.uniform` prints the `submitted_primitive`
+object `.catalyticB2` prints, and no `submitted_phase_leaf`; the default prints nothing. A leaf takes either readout: its own sites are not a declared full-run design (`semiclassicalOnly`
+reads the declared design). A `rotations` or `cma`
+leaf requires `--balanced --readout submitted` (`leafOptInRefusal`); `.uniform` takes the primitive's
+precondition. `PTPPolicyCheck.lean` refuses the declaration (deferred, `R:leaf-ptp`).
+
+| Rule | Refuses |
+|---|---|
+| `leafTwice` (`R:leaf-twice`) | a non-default `submittedPrimitive` together with a `submittedPhaseLeaf` other than the default (declaring the default is omission) |
+| `leafRest` (`R:leaf-rest`) | a `cma` leaf with a `rest` other than the default and no `maxLeafBits` |
+| `leafMaxLeafBits` (`R:leaf-max-leaf-bits`) | a `cma` leaf with `maxLeafBits := some 0` |
+| `leafUniformCmaStep` | `.uniform` with a catalytic step override (`R:catalytic-step-primitive`); a `cma` leaf beside one is admitted |
+| `leafAttestable` (`R:leaf-design`) | a `rotations` or `cma` leaf beside a multiplier topology (and every qualified profile that sets one) or a `selectiveKick` step. Every other step backend (a method, `.catalytic`, an explicit `.rossSelinger`) and every QFT family's rotation backend overrides the leaf on its own sites; the declared design is still held to the rules above |
+| `leafHybridStep4Field` (`R:leaf-design`) | a `rotations` or `cma` leaf beside `.hrsPPHybrid` with any `step4` field: the field names the scratch comparator's product, which the hybrid removes, so it is no override of the hybrid's Step 4 (without a leaf an explicit Ross–Selinger `step4` stays accepted) |
+| `primitiveDefaultStep` (`R:primitive-default-step`) | `.uniform` or `submittedPrimitive := .catalyticB2` with an explicit `stepN := some .rossSelinger`: the document stays the legacy one, which drops the line, so it cannot be an override. A method step override stays accepted |
+| `leafDeclaredSemiclassical` (`R:semiclassical`) | beside a `rotations` or `cma` leaf, a declared full-run design on a readout `semiclassicalOnly` refuses it on; the message says the declared design, not the leaf, is what the readout rule refuses |
+| `leafAqft` (`R:leaf-aqft`) | a `uniform` or `cma` leaf beside `submittedAqftDriver` |
+| `leafAqftSynthesis` (`R:leaf-aqft`) | a `rotations` leaf beside `submittedAqftDriver`, with the scratch comparator |
 
 ## PhaseTripleProduct policy submissions
 
@@ -301,7 +356,7 @@ the check is there so that the tree that is priced is the tree that was submitte
 A tree is one implementation of the PhaseProduct interface (`Implementation/Lowerer/Statement.lean`), so a tree
 submission takes every design selector a policy submission takes (`submittedDesign`, `submittedFullRunDesign`,
 `submittedPrimitive`, `submittedComparator`, `submittedHybridApproxCT`, `submittedScaledCatalyticRoute`,
-`submittedHybridStep3`, `submittedAqftDriver`), declared in `TreePolicyTemplate.lean` under `TreePolicySubmission`. `TreePolicyCheck.lean`
+`submittedHybridStep3`, `submittedAqftDriver`, `submittedPhaseLeaf`), declared in `TreePolicyTemplate.lean` under `TreePolicySubmission`. `TreePolicyCheck.lean`
 resolves them as `PolicyCheck.lean` does and decides the same rules (`OptIn.lean`, shared by both), with the same
 messages; `TreePolicyMain.lean` appends the selections to the document in the keys a policy's export uses, and with
 the HRS-PP-hybrid comparator the `hybrid` block, whose census and pools are on the tree's own reserve function
