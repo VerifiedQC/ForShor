@@ -297,6 +297,7 @@ a PhaseProduct policy, with its own three files:
 |---|---|---|
 | `PTPPolicyTemplate.lean` | the submitter | the tables (`k`, `3 k - 2` points, the program), their point counts (`by decide`) and `PTPPolicySubmission.policy : PTP.PTPPolicy` |
 | `PTPPolicyCheck.lean` | this repository | `lean_lib PTPPolicySubmission` is rooted here: `PTPPolicy.check` (thresholds strictly decrease, every table passes the contract) and `chainContractsTight 2048` (the exact-width threshold rule) by `decide +kernel`, an axiom audit, and `correct_exact`, `thresholds_at_target`, `peak_exact` stated at the policy |
+| `PolicyMainShared.lean`, `PolicyMain.lean`, `PolicyMainCore.lean` | this repository | the policy executable in three modules: `PolicyMainShared` is everything but the hybrid (`policyMain` takes the hybrid block as an argument); `PolicyMain` is `lean_exe forshor_policy_submission`, which imports the HRS hybrid and passes it; `PolicyMainCore` is `lean_exe forshor_policy_submission_core`, which does not import it, prints the same document byte for byte for every submission that does not declare `submittedComparator := .hrsPPHybrid`, and refuses one that does (exit 2). The tree executable is split the same way (`TreePolicyMainShared`, `TreePolicyMain`, `TreePolicyMainCore`, `lean_exe forshor_tree_policy_submission_core`) |
 | `PTPPolicyMain.lean` | this repository | `lean_exe forshor_ptp_policy_submission` prints the bands (`threshold`, `k`, `points`, `ops`, in the PhaseProduct document's spelling), the negation method and the benchmark width |
 
 ```bash

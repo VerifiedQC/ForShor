@@ -1,5 +1,6 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Unsigned
 import ForShor.ShorVerification.Implementation.QFT.Statement
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the QFT

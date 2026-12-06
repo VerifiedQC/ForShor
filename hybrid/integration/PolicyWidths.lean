@@ -1,5 +1,6 @@
 import PolicyCore
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Arith
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Site fit by widths only (adapter lemma 14)

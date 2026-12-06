@@ -1,4 +1,5 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PhaseProduct
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the unsigned phase-product wrapper

@@ -6,7 +6,7 @@ import ForShor.Emit.Lower.Qft
 # Emitter acceptance tests: the measurement-language document
 
 Tests of `forshor.mlowgate/v1` (`Emit/Json/MLowGateJson.lean`) and of the
-`readout` entry point's circuit (`Emit/Lower/Readout.lean`). Like `Emit/Tests.lean`
+`readout` entry point's circuit (`Emit/Lower/Readout.lean`). Like the `Emit/Tests` modules
 these are acceptance tests, not part of the verified core. They are `#guard`s
 (evaluated by the interpreter at build time, so a failing check fails the build)
 plus one kernel-checked `theorem`; nothing here uses `native_decide`.

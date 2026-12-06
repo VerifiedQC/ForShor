@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Implementation.Lowerer.Readout.Peak
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Arith
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedUL
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the band policy's budgets are the lowerer's

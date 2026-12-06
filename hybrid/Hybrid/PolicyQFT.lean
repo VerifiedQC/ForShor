@@ -1,6 +1,7 @@
 import Hybrid.PolicyMiddle
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Lowering
 import ForShor.ShorVerification.Implementation.Compiler.Statement
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # The hybrid's Fourier transform with the policy middle is ForShor's QFT lowering (adapter lemma 10)

@@ -1,5 +1,6 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.QFT
 import ForShor.ShorVerification.Implementation.Compiler.Statement
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Qubit count: the walk of `Policy.lowerGate`

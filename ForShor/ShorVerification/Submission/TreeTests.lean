@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Submission.TreePolicyTemplate
 import ForShor.ShorVerification.Submission.TreeCorrect
 import ForShor.ShorVerification.Submission.TreePolicyCheck
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubitsFast
 
 /-!
 # Worked examples on the shipped tree
@@ -65,6 +66,58 @@ example {qs : QSemantics} [RegEncoding qs.Basis] [GateSemanticsCore qs] [LowerGa
     {P : ShorLoweringPolicy} {n : ℕ} {U : Gate} (plan : PhaseLoweringPlan P n U) (ψ : qs.State)
     (h : PhaseLoweringReady qs plan ψ) : PhaseLoweringOffersReady qs plan ψ :=
   PhaseLoweringReady.offers qs plan ψ h
+
+/-! ## The rows the kernel reads from a table (`TreeQubitsFast`)
+
+`Tree.TableRows.ofTable` lists the start state's rows and the one row each executed operation
+writes: `k` plus the number of operations that write a register, not `k` times the number of
+visited states. Band 0 is `k = 3` with 21 operations of which 5 are `phaseProduct` (3 + 16 rows),
+band 1 is `k = 2` with 9 operations of which 3 are (2 + 6 rows). The listed rows are, as a set, the rows
+of every visited state, and the widths read from them are the exact widths (`widthL_ofTable`,
+`demandL_ofTable`: proved for every table, so not evaluated again here). The row count is not a theorem, so
+it is pinned here: a list that repeated rows would keep every theorem true and fail only the first example
+(checked by mutation). The second example is the member-set statement at the shipped bands. -/
+
+example : (policy.policy.bands.map fun b =>
+    (Shor.Tree.TableRows.ofTableF b.table).rows.length) = [19, 8] := by
+  decide +kernel
+
+example : policy.policy.bands.all (fun b =>
+    let old := (Shor.exactReachRows b.table.ops).map Shor.Tree.rowList
+    let new := (Shor.Tree.TableRows.ofTable b.table).rows
+    old.all (fun r => new.contains r) && new.all (fun r => old.contains r)) = true := by
+  decide +kernel
+
+/-! ## The box bounds, once per widths (`TreeQubitsFast`)
+
+`demandL` and `cpsL` read the limb box of each operand from a list computed once per pair of
+widths, not once per entry of every row. Same numbers as the per-entry bounds, widths 0 and 7
+included (`rowDemandL_boxL` proves it for all widths; the edge cases are kept because they cost nothing).
+The `demandL` and `cpsL` equalities are `demandL_ofTable` and `cpsL_ofTable`, proved for every table. -/
+
+example : policy.policy.bands.all (fun b =>
+    (Shor.Tree.TableRows.ofTableF b.table).rows.all fun r =>
+      [(64, 3), (2048, 682), (0, 0), (7, 1)].all fun p =>
+        Shor.Tree.rowDemandL (Shor.Tree.boxL b.table.k p.1 p.2) r
+          == Shor.exactRowDemand p.1 p.2 (Shor.Tree.rowFn b.table.k r)) = true := by
+  decide +kernel
+
+/-! ## One step per `(band, wx, wz)` (`TreeQubitsFast`)
+
+`peakNeedF` threads a memo of the steps through one traversal. That it equals `peakNeedU` (the traversal
+without the memo) and `peakNeed` is `peakNeedF_eq`, proved for every tree and widths, so it is not evaluated
+again here. What a theorem cannot show is that the memo is *hit*: a memo that never matches keeps every
+theorem true. `peakNeedK`'s final memo length is the number of distinct `(band, wx, wz)` keys a traversal
+met. The tree `dup` has a Toom-3 root whose checkpoints 1 to 4 are Toom-3 nodes; at `(2048, 2048)` the
+checkpoint widths are `[683, 685, 685, 687, 687]`, so checkpoints 1 and 2, and 3 and 4, are two visits of one
+key each: the memo holds 3 steps for 5 visits (a memo that is never hit holds 5; checked by mutation). -/
+
+example : (let P := policy.policy
+    let a : ShorLoweringTree := .node 0 5 ![.bands, .bands, .bands, .bands, .bands]
+    let dup : ShorLoweringTree := .node 0 5 ![.leaf, a, a, a, a]
+    Shor.Tree.forceTables (Shor.Tree.litsOfF P) fun L =>
+      Shor.Tree.peakNeedK P L dup 2048 2048 [] fun _ m => m.length) = 3 := by
+  decide +kernel
 
 end TreePolicySubmission
 

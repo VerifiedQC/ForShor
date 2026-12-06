@@ -277,6 +277,14 @@ run_cmd (refuseOptional `Shor.OptInTests.declared
 run_cmd (refuseOptional `Shor.OptInTests.declaredPrivately
   `ForShor.ShorVerification.Submission.PolicyTests "refused")
 
+/-! ### The retry at the full lookup budget
+
+Only a registry comparison that ran out of budget can come out differently at a larger one. -/
+
+#guard !retryCanHelp 0
+#guard retryCanHelp 1
+#guard retryCanHelp 308
+
 /-! ### `optInRefusal`: every refusal, and the combinations that pass -/
 
 -- args: fullRun primitive submitted balanced exact widthTable

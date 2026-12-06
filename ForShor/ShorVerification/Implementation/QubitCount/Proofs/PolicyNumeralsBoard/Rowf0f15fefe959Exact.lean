@@ -1,6 +1,7 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PolicyNumerals.Basic
 import ForShor.ShorVerification.Submission.Policies.BoardPP.Rowf0f15fefe959
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PolicyNumeralsBoard.Rowf4aff955f16bExact
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PolicyNumerals.Forced
 
 /-!
 # Qubit count: kernel-evaluated peaks of board row `f0f15fefe959` (forshor_sub10), width rule `exact`
@@ -39,6 +40,7 @@ theorem numerals_exact :
     Policy.orderFindingPeakU (under .exact .oneQubit) Balanced.defaultRule 4095 2048 2347 4398 = 770 ∧
     Policy.orderFindingPeakU (under .exact .scratch) Balanced.defaultRule 4096 2048 2347 4398 = 4400 ∧
     Policy.orderFindingPeakU (under .exact .scratch) Balanced.defaultRule 4095 2048 2347 4398 = 4400 := by
+  simp only [_root_.Shor.Tree.orderFindingPeak_forced, _root_.Shor.Tree.orderFindingPeakU_forced]
   decide +kernel
 
 -- the same eight numerals, by the compiled interpreter (independent of the kernel run above)

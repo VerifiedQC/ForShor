@@ -3,6 +3,7 @@ import ApproxQFT.Model.Bridge
 import ForShor.ShorVerification.Implementation.Readout.Proofs.Approx
 import ForShor.ShorVerification.Implementation.Readout.Proofs.LowerPeak
 import ForShor.ShorVerification.Implementation.PhaseProduct.Proofs.Lowering.EvalL
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # The measured-readout loop with `LowGate` multipliers

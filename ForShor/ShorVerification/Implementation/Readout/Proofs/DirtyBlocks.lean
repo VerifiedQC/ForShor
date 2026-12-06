@@ -5,6 +5,7 @@ import ForShor.ShorVerification.Implementation.QFT.Statement
 import ForShor.ShorVerification.Implementation.Compiler.Proofs.ConstArithmetic
 import ForShor.ShorVerification.Implementation.Readout.Proofs.LowLocality
 import ForShor.ShorVerification.Implementation.QFT.Main
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Dirty reserves: lowered blocks on arbitrary input (low-gate level)

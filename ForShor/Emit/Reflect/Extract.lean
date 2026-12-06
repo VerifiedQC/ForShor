@@ -156,7 +156,7 @@ exhausted budget is a non-match anyway, so the extraction's time is roughly
 (timed-out lookups) × (budget). At `2·10⁵` the board's policies extract
 3.5–12× faster than at the former `2·10⁷`, with byte-identical documents
 (every PhaseProduct policy on the boards, 2026-11-18). If a run at this budget
-fails (extraction error, ill-formed IR, or a failed tier),
+fails (extraction error, ill-formed IR, or a failed tier) after a lookup timed out,
 `forshor_policy_submission` retries once at `lookupDefEqBudgetFull`, so no
 policy accepted at the former budget is refused at this one. -/
 def lookupDefEqBudget : Nat := 200000

@@ -203,7 +203,7 @@ tabulated rather than defined: a consumer cannot compute them without
 reimplementing the compiler's width analysis. They are published in the
 bundle's `width`, `split_width` and `qft_plan` sections, and
 `Shor.tableOpaqueW` (`Symbolic/Width.lean`) is the oracle built from those
-rows alone — `Emit/Tests.lean`'s `TableOracle` section instantiates
+rows alone — `Emit/Tests/Qft.lean`'s `TableOracle` section instantiates
 `qft` at odd widths through it, which is the check that the published tables
 really are sufficient.
 

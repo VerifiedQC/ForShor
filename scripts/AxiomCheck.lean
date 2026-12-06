@@ -187,6 +187,23 @@ open Shor.Audit
 #assert_axioms Shor.Tree.cSignedPhaseProductPeak
 #assert_axioms Shor.tree_submission_correct_balanced
 #assert_axioms Shor.tree_submission_correct_semiclassical_balanced
+-- The tree route's kernel path. The submissions verifier closes each qubit count, width code and full-board
+-- peak by `decide +kernel` over the forced forms (`peakNeedF`, `widthCodeF`, `fullPeakF`, `forceTables`, `litsOfF`)
+-- and states the claim about the specification through these equalities, so they carry the claim. Each ends in a
+-- trailing `#print axioms` at its definition, which is an info message and cannot fail a build; these can.
+#assert_axioms Shor.Tree.litsOfF_eq
+#assert_axioms Shor.Tree.forceTables_eq
+#assert_axioms Shor.Tree.peakNeedF_eq
+#assert_axioms Shor.Tree.widthCodeF_eq
+#assert_axioms Shor.Tree.orderFindingPeakUL_tree_eq
+#assert_axioms Shor.QubitCount.treeReferenceBalancedPeakIs_of
+-- The remaining names the verifier reads an axiom report for (`CHECK_OBLIGATIONS`); `TreePolicyCheck` asserts them
+-- at the shipped submission, this asserts the generic theorems they instantiate.
+#assert_axioms Shor.Tree.lowerSignedPhaseProduct_preserves_clean
+#assert_axioms Shor.Tree.submission_correct
+#assert_axioms Shor.Tree.lowerCSignedPhaseProduct_preserves_clean
+#assert_axioms Shor.Tree.csubmission_correct
+#assert_axioms Shor.Tree.stepLayout_spec
 -- What a tree's `hybrid` block cites (`Extensions/HRSHybrid/Block.lean`, `TreeProofs`): the lowerer instance and
 -- its facts at a tree, and the whole-circuit theorems of the balanced and stacked providers, stated for any lowerer.
 #assert_axioms Shor.PhaseProductLowerer.ofTree_angleFree

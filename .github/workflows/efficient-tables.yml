@@ -3,8 +3,20 @@
 # build the Lean projects: those are separate Lake projects with their own
 # toolchains (efficient_tables/REPRODUCING.md), the library is ~8k jobs, and
 # lean_hardness compiles ~2.3k complexitylib modules. ForShor's main CI
-# (ci.yml) does not touch this directory either.
+# (ci.yml) does not touch this directory either: its `static` job classifies
+# efficient_tables/ as not needing the Lean build.
+#
+# So no CI kernel-checks efficient_tables/. What a build would cost, from
+# REPRODUCING.md (the authors' figures, not measured on a runner): the library
+# needs Lean 4.28.0 and a second Mathlib pin, about 16 GB of RAM (the whole
+# hosted runner) and 8241 jobs; lean_hardness pins Lean 4.35.0-rc3, about 2.3k
+# complexitylib modules and about 20 minutes before any of its own. That is not
+# a small addition to every run, so it is left out; a measured, manually
+# started or weekly build job is the way to add it.
 name: efficient-tables
+
+permissions:
+  contents: read
 
 on:
   push:
@@ -15,10 +27,12 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Layer order of the Lean projects
         # A file may import only from its own layer or an earlier one of the same
@@ -34,3 +48,6 @@ jobs:
                --exclude-dir=vendor --exclude-dir=.lake; then
             echo "::error::found sorry/axiom/native_decide in efficient_tables"; exit 1
           fi
+
+      - name: Heartbeat limits stay finite
+        run: bash scripts/check_finite_heartbeats.sh efficient_tables/lean efficient_tables/lean_hardness

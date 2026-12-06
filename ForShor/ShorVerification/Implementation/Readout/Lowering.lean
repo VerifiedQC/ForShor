@@ -2,6 +2,7 @@ import ForShor.ShorVerification.Framework.AbstractMachine.MLowGate
 import ForShor.ShorVerification.Implementation.Readout.Cost
 import ForShor.ShorVerification.Implementation.Readout.Support
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Walk
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Readout: lowering the measurement language, and the claims about it

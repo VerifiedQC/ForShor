@@ -49,18 +49,6 @@ variable [MeasureClass qs]
 variable [GateSemanticsFacts qs]
 variable [LowerGateClass qs]
 
-/-- Lowered approximate order finding with balanced phase-product sites. -/
-def orderFindingApproxLowBalanced
-    (P : ShorLoweringPolicy) (R : Rule)
-    (a N : ℕ) (x y work scratch : ExtReg) (flag : ℕ)
-    (hmodWorkspace : ModMulCircuitWorkspaceOK y work)
-    (hstep4 : CmpLtNWWorkspace N (y.grow 1) work scratch flag)
-    (hLowerWorkspace : Policy.GateWorkspaceOK P
-      (orderFindingApprox a N x y work scratch flag hmodWorkspace hstep4)) : LowGate :=
-  Policy.lowerGate P
-    (balance P R (orderFindingApprox a N x y work scratch flag hmodWorkspace hstep4))
-    (balance_ok P R _ hLowerWorkspace)
-
 /-- Balancing changes no success probability: the balanced lowering has the
 source circuit's success probability. -/
 theorem probability_of_success_balance_eq
@@ -126,16 +114,6 @@ theorem Shor_correct_approx_lowered_balanced_of_modExp_bound
   rw [probability_of_success_balance_eq (qs := qs) P hP R T _ _ _ _ _ hready.workspace (qs.ket b0)
     (hready.workspace_clean hP)]
   exact h
-
-/-- Lowered approximate order finding with every phase-product site split. -/
-def orderFindingApproxLowBalancedU (P : ShorLoweringPolicy) (R : Rule)
-    (a N : ℕ) (x y work scratch : ExtReg) (flag : ℕ)
-    (hmod : ModMulCircuitWorkspaceOK y work)
-    (hstep4 : CmpLtNWWorkspace N (y.grow 1) work scratch flag)
-    (hws : Policy.GateWorkspaceOK P (orderFindingApprox a N x y work scratch flag hmod hstep4))
-    (hf : Fits P R (orderFindingApprox a N x y work scratch flag hmod hstep4)) : LowGate :=
-  Policy.lowerGate P (balanceU R (orderFindingApprox a N x y work scratch flag hmod hstep4))
-    (balanceU_ok P R _ hws hf)
 
 /-! ## The reference circuit, balanced -/
 

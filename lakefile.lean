@@ -60,6 +60,14 @@ lean_exe forshor_policy_submission where
   -- drop-in: the IR is extracted at run time (MetaM over the imported environment)
   supportInterpreter := true
 
+-- The same program without the HRS hybrid in its import closure (about half of `forshor_policy_submission`'s build).
+-- Both run `policyMain` (`Submission/PolicyMainShared.lean`), so for a submission that does not declare
+-- `submittedComparator := .hrsPPHybrid` they print the same document byte for byte; this one refuses that declaration
+-- (exit 2) and the caller runs `forshor_policy_submission` for it. The hybrid libraries are not built for it.
+lean_exe forshor_policy_submission_core where
+  root := `ForShor.ShorVerification.Submission.PolicyMainCore
+  supportInterpreter := true
+
 -- The PhaseProduct board's exact ladder of a policy with a non-dyadic interpolation point, as a literal
 -- the kernel checks equal to `Shor.Board.ladder` (`Submission/PolicyBoardLadder.lean`). The submissions
 -- verifier writes that file for such a policy and builds this after `PolicySubmission`, whose
@@ -100,11 +108,27 @@ lean_lib «TreePolicySubmission» where
 lean_exe forshor_tree_policy_submission where
   root := `ForShor.ShorVerification.Submission.TreePolicyMain
 
+-- The same program without the HRS hybrid in its import closure, as `forshor_policy_submission_core` is for
+-- `forshor_policy_submission`: both run `treePolicyMain` (`Submission/TreePolicyMainShared.lean`); this one refuses a
+-- tree that declares `submittedComparator := .hrsPPHybrid` (exit 2).
+lean_exe forshor_tree_policy_submission_core where
+  root := `ForShor.ShorVerification.Submission.TreePolicyMainCore
+
 -- Worked examples on the shipped tree template (siblings of different arity, `wellFormed`
 -- refusals, policies as trees). Kept out of `TreePolicySubmission` for the reason `PolicyTests`
 -- is kept out of `PolicySubmission`.
 lean_lib «TreeTests» where
   roots := #[`ForShor.ShorVerification.Submission.TreeTests]
+
+-- Canary for the tree route's kernel path (`Submission/TreeRouteCanary.lean`): the verifier's generated modules
+-- (`TreePolicyAudit`, `TreePolicyQubits`, `TreePolicyWidths`) copied at n = 16 and 32 for the shipped tree and
+-- closed by `decide +kernel`, the forced forms compared with the earlier forms of the same numbers, and an
+-- interface lock on every name the generated text mentions. Imports the closure, is imported by nothing, and is in
+-- no verifier target: the same reason `TreeTests` is kept out of `TreePolicySubmission`. CI builds it in a step of
+-- its own; its generated block is re-derived from the submissions repository's generator by
+-- `scripts/gen_tree_route_canary.py --check` at every pin move.
+lean_lib «TreeRouteCanary» where
+  roots := #[`ForShor.ShorVerification.Submission.TreeRouteCanary]
 
 -- The unconditionally balanced IR (Emit/BalancedU/): the `--balanced` path of
 -- forshor_policy_submission for `Shor.Balanced.balanceU`, which splits every site.
@@ -118,6 +142,12 @@ lean_exe forshor_balanced_u where
 -- hold for any admissible policy, not only the shipped one.
 lean_lib «PolicyTests» where
   roots := #[`ForShor.ShorVerification.Submission.PolicyTests]
+
+-- The compiled tier of `PhaseProduct/Statement.lean` (the two `@[implemented_by]` memos behind the `@[csimp]`
+-- lemmas) against its specification on the shipped template, pinned to the verifier's Python mirror. Evaluation
+-- only (`#guard`, `#eval`, no theorem), imported by nothing.
+lean_lib «CompiledTierCanary» where
+  roots := #[`ForShor.ShorVerification.Submission.CompiledTierCanary]
 
 -- Kernel-evaluated order-finding peaks of the sister-repository policies under the `exact` width rule.
 -- Each module peaks at 9-12 GB, so they are NOT in the `ForShor` umbrella: they form an import chain (one
@@ -147,6 +177,13 @@ lean_lib «PolicyNumeralsSC» where
 -- Drop-in: exact-width worked instances and fault challenge (not part of PolicySubmission).
 lean_lib «ExactWidthTests» where
   roots := #[`ForShor.ShorVerification.Submission.ExactWidthTests]
+
+-- The kernel-evaluability rule (specification form, fuel-based kernel form, equality theorem) and small-n kernel
+-- checks of `Shor.exactLeastExp` against an independent reference (`Nat.log2` is not a kernel primitive: measured,
+-- so no large-literal `Nat.log2` example is kept). Never in a verifier build. Imports `PhaseProduct/Statement`,
+-- is imported by nothing.
+lean_lib «KernelRulesCanary» where
+  roots := #[`ForShor.ShorVerification.Submission.KernelRulesCanary]
 
 -- Merged from the balanced-split work (ForShor-split): balanced phase products for unequal
 -- operands, new leaf modules only (Implementation/Reference/Balanced/). The roots are its

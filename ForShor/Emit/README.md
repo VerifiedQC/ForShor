@@ -259,7 +259,7 @@ a table that recurses later is checked later. See `Reflect/Verify.lean`.
 | `Lower/` | Concrete-width instances (`pp`/`cpp`/`qft`/`shor`), the `Decidable` instances that let the emitter discharge workspace preconditions on the fly, and shared register construction. | [`Lower/README.md`](Lower/README.md) |
 | `Main.lean` | The `forshor_emit` executable: argument parsing and subcommand dispatch only — no logic of its own lives here, everything is a call into one of the folders above. | — |
 | `MTests.lean` (`lean_lib EmitTests`) | `#guard` checks of `forshor.mlowgate/v1`: an old `forshor.lowgate/v2` document byte-equal to its pre-`MLowGateJson` capture, new nodes round-tripped through `Json.parse` (hand-built and the lowered semiclassical circuit at `a = 2, N = 3`, one and two rounds), the new schema string differs from the old. | — |
-| `Tests.lean` (`lean_lib EmitTests`) | Acceptance anchors: `native_decide` on the pure functions the folders above export, the extraction checks listed below, the `TopChunkReserve` regression tables and the `TableOracle` consumer check. | [below](#what-testslean-checks) |
+| `Tests.lean` (`lean_lib EmitTests`) | Thin root of the acceptance suite, which lives in `Tests/` (`Common`, `Core`, `Qft`, `ShorGate`, `ShorCircuit`, `Genericity`, `TopChunk`; one module per group of sections so Lake can build them in parallel). Acceptance anchors: `native_decide` on the pure functions the folders above export, the extraction checks listed below, the `TopChunkReserve` regression tables and the `TableOracle` consumer check. | [below](#what-testslean-checks) |
 
 Internal import order is mostly `Json → Table → IR → Reflect → Symbolic →
 Lower → Main`, but not a strict per-folder layering: `Lower/Registers.lean`
@@ -273,10 +273,15 @@ own `instantiate_eq_real` check, without an import cycle (see
 Outside `Emit/`, only `ShorVerification/Submission/` imports from here:
 `Check.lean` and `PolicyCheck.lean` import `Reflect/Driver.lean`,
 `Reflect/Verify.lean` (or `Reflect/PolicyVerify.lean`) and `IR/Json.lean`;
-`Main.lean` and `PolicyMain.lean` import `Json/Common.lean`. Nothing in
+`Main.lean`, `PolicyMainShared.lean` and `PTPPolicyMain.lean` import `Json/Common.lean`. Nothing in
 `Implementation/` or `Framework/` imports anything here.
 
 ## What `Tests.lean` checks
+
+`Tests.lean` itself only imports the modules of `Tests/`: `Core` (the header checks, `pp_body`, `naive_leaf`, `phase_product`,
+`naive_cleaf`, `cphase_product`), `Qft` (`qft`, `TableOracle`), `ShorGate` (`shor_gate`), `ShorCircuit` (`shor`, the
+comparison contract), `Genericity` and `TopChunk` (`TopChunkReserve`); `Common` holds the shared instances. All declarations keep
+their `Shor.Emit.Tests.*` names.
 
 Beyond `native_decide` checks on the pure JSON builders (`buildBundleCore`,
 `buildSection`, `buildPhases`, the `coeff_poly` checks at `k = 2, 3, 5`),

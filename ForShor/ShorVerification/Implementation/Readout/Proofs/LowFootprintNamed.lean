@@ -1,5 +1,6 @@
 import ForShor.ShorVerification.Implementation.Readout.LowLocality
 import ForShor.ShorVerification.Implementation.PhaseProduct.Proofs.Lowering.PlanReadiness.PlanValid
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # Readout: the lowered QFT and phase-product blocks name only their operands' qubits

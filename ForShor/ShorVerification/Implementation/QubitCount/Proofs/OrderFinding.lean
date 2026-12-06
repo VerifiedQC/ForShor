@@ -1,4 +1,5 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.ModMul
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.BudgetsReference
 
 /-!
 # Qubit count: the order-finding circuit

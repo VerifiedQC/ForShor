@@ -1,4 +1,5 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Statement
+import ForShor.ShorVerification.Implementation.Reference.Balanced.Main
 
 /-!
 # The live-qubit peak of a primitive-only gate
