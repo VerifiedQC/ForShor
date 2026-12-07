@@ -1553,9 +1553,14 @@ example : aqftHybridScratch .hrsPPHybrid (some { scratch := .directCT 3 }) = tru
 
 -- aqft_exclusive_check
 example : aqftExclusive (some { work := .classic 3 }) .rossSelinger = true := by aqft_exclusive_check
-/-- error: submittedAqftDriver and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): remove one of them. -/
-#guard_msgs in
 example : aqftExclusive (some { work := .classic 3 }) .catalyticB2 = true := by aqft_exclusive_check
+#guard aqftExclusive none .adaptiveB3 && aqftExclusive (some {}) .adaptiveB3
+example (a : Option AqftDriver) (p : PrimitiveSynthesis) (h : ((aqftRoles a).isEmpty || p == .rossSelinger) = true) :=
+  aqftExclusive_of_legacy a p h
+example (a : Option AqftDriver) : aqftExclusive a .catalyticB2 = true := aqftExclusive_catalyticB2 a
+/-- error: submittedAqftDriver and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
+#guard_msgs in
+example : aqftExclusive (some { work := .classic 3 }) .adaptiveB3 = true := by aqft_exclusive_check
 
 /-! The driver beside a catalytic phase-product step and beside a synthesis method: each pair is refused
 by its own rule; the defaults, every offered driver design and a driver beside a QFT design on another
@@ -1945,14 +1950,13 @@ example : leafDeclaredSemiclassical .scratch step2Cat cma25 .coherent = true := 
 -- leaf_aqft_check and leaf_aqft_synthesis_check
 private def driver : Option AqftDriver := some { work := .directCT 85 }
 #guard leafAqft none .uniform && leafAqft (some {}) cma25 && leafAqft driver (.rotations .fallback)
-#guard !leafAqft driver .uniform && !leafAqft driver cma25 && !aqftExclusive driver .catalyticB2
+#guard leafAqft driver .uniform && leafAqft driver cma25 && aqftExclusive driver .catalyticB2 && !aqftExclusive driver .adaptiveB3
 #guard leafAqftSynthesis .scratch none (.rotations .fallback) && leafAqftSynthesis .hrsPPHybrid driver (.rotations .fallback)
 #guard leafAqftSynthesis .scratch driver .rotations && !leafAqftSynthesis .scratch driver (.rotations .direct)
 #guard !aqftSynthesis .scratch driver (FullRunDesign.reference.withLeaf (.rotations .direct))
 example : leafAqft driver (.rotations .fallback) = true := by leaf_aqft_check
-/-- error: submittedAqftDriver is refused together with a uniform or cma submittedPhaseLeaf (Shor.OptIn.leafAqft, R:leaf-aqft): the driver rebuilds the work, dataCarry and scratch transforms and divides the pool by its own rule, and the leaf replaces their phase-product leaves; the two are not priced together. Remove one of them. -/
-#guard_msgs in
 example : leafAqft driver .uniform = true := by leaf_aqft_check
+example : leafAqft driver cma25 = true := by leaf_aqft_check
 example : leafAqftSynthesis .hrsPPHybrid driver (.rotations .direct) = true := by leaf_aqft_synthesis_check
 /-- error: submittedAqftDriver is refused together with a rotations submittedPhaseLeaf (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): the leaf names a synthesis method at every phase-product call, and the reference route's driver transforms have their own rotation inventory and division of the pool. Remove one of them, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. -/
 #guard_msgs in
@@ -2056,8 +2060,11 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
 
 #guard leafMenu.all fun (p, l, c, r, d, v) => leafAllRules p l c r none d == v
 -- beside the approximate-QFT driver: refused on the reference route, a rotations leaf admitted on the hybrid
-#guard !leafAllRules .rossSelinger (some .uniform) .scratch .semiclassical driver .reference
-#guard !leafAllRules .rossSelinger (some cma25) .scratch .semiclassical driver .reference
+-- the driver beside a uniform or cma leaf is accepted; adaptiveB3 is still refused beside it
+#guard leafAllRules .rossSelinger (some .uniform) .scratch .semiclassical driver .reference
+#guard leafAllRules .rossSelinger (some cma25) .scratch .semiclassical driver .reference
+#guard leafAllRules .catalyticB2 none .scratch .semiclassical driver .reference
+#guard !leafAllRules .adaptiveB3 none .scratch .semiclassical driver .reference
 #guard !leafAllRules .rossSelinger (some (.rotations .fallback)) .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver .reference
 #guard !leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver { step4 := some .rossSelinger }

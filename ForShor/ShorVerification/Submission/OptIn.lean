@@ -390,9 +390,23 @@ transform there. -/
 def aqftHybridScratch (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver) : Bool :=
   c == .scratch || (aqftRoles a).all fun (role, _) => role != "scratch"
 
-/-- `R:exclusive`, the driver form: a standalone primitive is a separate, non-publishing route. -/
+/-- `R:exclusive`, the driver form, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic worst-case T and
+is priced on the full order-finding board beside the driver; `adaptiveB3` stays a standalone-board primitive.
+Every pair the earlier rule (`(aqftRoles a).isEmpty || p == .rossSelinger`) accepted is still accepted
+(`aqftExclusive_of_legacy`). -/
 def aqftExclusive (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  (aqftRoles a).isEmpty || p == .rossSelinger
+  (aqftRoles a).isEmpty || p != .adaptiveB3
+
+theorem aqftExclusive_of_legacy (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : ((aqftRoles a).isEmpty || p == .rossSelinger) = true) : aqftExclusive a p = true := by
+  unfold aqftExclusive; revert h
+  generalize (aqftRoles a).isEmpty = b; cases b <;> cases p <;> decide
+
+theorem aqftExclusive_catalyticB2 (a : Option _root_.Shor.AqftDriver) : aqftExclusive a .catalyticB2 = true := by
+  unfold aqftExclusive; generalize (aqftRoles a).isEmpty = b; cases b <;> decide
+
+#assert_axioms _root_.Shor.OptIn.aqftExclusive_of_legacy
+#assert_axioms _root_.Shor.OptIn.aqftExclusive_catalyticB2
 
 /-- The design names a synthesis method somewhere: the global `synthesis` field, a QFT family's
 rotation field, or a step's method (the explicit Ross-Selinger default is not a method). -/
@@ -440,7 +454,7 @@ elab "aqft_hybrid_scratch_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): remove one of them."
+  "submittedAqftDriver and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -512,11 +526,15 @@ def leafAttestable (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) :
     !([d.step1, d.step2, d.step4, d.step5].any _root_.Shor.PhaseBackend.isSelectiveKick))
 
 /-- `R:leaf-aqft`, the `uniform` and `cma` forms: `aqftExclusive` and `aqftCatalyticStep` read on the leaf's
-sites. The driver rebuilds the work, dataCarry and scratch transforms, whose twiddle
-products the leaf reaches, and divides the pool by its own rule: a `uniform` or `cma` leaf is not priced
-beside it (unchanged policy). -/
-def leafAqft (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf) : Bool :=
-  (aqftRoles a).isEmpty || !(l.isUniform || l.isCma)
+sites. Both are accepted now (the driver's cutoffs and the leaf's phase-product leaves are disjoint
+ledgers; `adaptiveB3` is still refused beside the driver by `aqftExclusive` on the effective primitive), so this
+rule holds for every leaf (`leafAqft_of_legacy`). -/
+def leafAqft (_a : Option _root_.Shor.AqftDriver) (_l : _root_.Shor.PhaseLeaf) : Bool := true
+
+theorem leafAqft_of_legacy (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf)
+    (_h : ((aqftRoles a).isEmpty || !(l.isUniform || l.isCma)) = true) : leafAqft a l = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.leafAqft_of_legacy
 
 /-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method at every
 PhaseProduct call, so on the reference route it is a method beside the driver; on the HRS-PP-hybrid it is
@@ -568,7 +586,7 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
   simp only [rules, exclusive, comparatorExclusive, catalyticStepPrimitive, primitiveGlobalSynthesis,
     aqftExclusive, leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable, leafAqft,
     leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.effectivePrimitive,
-    _root_.Shor.PhaseLeaf.isUniform, _root_.Shor.PhaseLeaf.isCma, _root_.Shor.PhaseLeaf.isDefault,
+    _root_.Shor.PhaseLeaf.isUniform, _root_.Shor.PhaseLeaf.isDefault,
     _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?, _root_.Shor.PhaseLeaf.rotationMethod?]
   have h₁ : (_root_.Shor.PrimitiveSynthesis.rossSelinger != .adaptiveB3) = true := rfl
   have h₂ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 != .adaptiveB3) = true := rfl
@@ -591,7 +609,7 @@ theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.
       && leafDeclaredSemiclassical c d (.rotations .rossSelinger) r = true := by
   simp [leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable,
     leafAqft, leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.isUniform,
-    _root_.Shor.PhaseLeaf.isCma, _root_.Shor.PhaseLeaf.isDefault, _root_.Shor.PhaseLeaf.rotationMethod?,
+    _root_.Shor.PhaseLeaf.isDefault, _root_.Shor.PhaseLeaf.rotationMethod?,
     _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
 
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_eq
