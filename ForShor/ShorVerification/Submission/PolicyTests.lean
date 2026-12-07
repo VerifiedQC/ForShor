@@ -986,25 +986,33 @@ example : approxCTNotStacked .hrsPPHybrid none { data := some ⟨.rossSelinger, 
 #guard approxCTNotStacked .scratch (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
 example : approxCTNotStacked .scratch (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by approx_ct_stacked_check
 #guard !(approxCTNotStacked .hrsPPHybrid (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ })
-/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
+/-- error: submittedHybridApproxCT is refused together with an approximate QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so an approximate QftChoice on the same family would build them twice. Use an exact QftChoice on that family (Ross-Selinger or catalytic), or drop its approximate choice or its cutoffs; across families the two combine. -/
 #guard_msgs in
 example : approxCTNotStacked .hrsPPHybrid (some ct85) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by
   approx_ct_stacked_check
 #guard !(approxCTNotStacked .hrsPPHybrid (some ct85) { work := some ⟨.catalytic, .approximate ceil25e5⟩ })
-/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
+/-- error: submittedHybridApproxCT is refused together with an approximate QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so an approximate QftChoice on the same family would build them twice. Use an exact QftChoice on that family (Ross-Selinger or catalytic), or drop its approximate choice or its cutoffs; across families the two combine. -/
 #guard_msgs in
 example : approxCTNotStacked .hrsPPHybrid (some ct85) { work := some ⟨.catalytic, .approximate ceil25e5⟩ } = true := by
   approx_ct_stacked_check
-#guard !(approxCTNotStacked .hrsPPHybrid (some { t2 := some (.leadingBit 12) }) { data := some ⟨.catalytic, .exact⟩ })
-/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
-#guard_msgs in
+#guard (approxCTNotStacked .hrsPPHybrid (some { t2 := some (.leadingBit 12) }) { data := some ⟨.catalytic, .exact⟩ })
 example : approxCTNotStacked .hrsPPHybrid (some { t2 := some (.leadingBit 12) }) { data := some ⟨.catalytic, .exact⟩ } = true := by
   approx_ct_stacked_check
-#guard !(approxCTNotStacked .hrsPPHybrid (some { low := some 40 }) { comparator := some ⟨.catalytic, .exact⟩ })
-/-- error: submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine. -/
-#guard_msgs in
+#guard (approxCTNotStacked .hrsPPHybrid (some { low := some 40 }) { comparator := some ⟨.catalytic, .exact⟩ })
 example : approxCTNotStacked .hrsPPHybrid (some { low := some 40 }) { comparator := some ⟨.catalytic, .exact⟩ } = true := by
   approx_ct_stacked_check
+-- the slot's cut wins: an exact choice (Ross-Selinger or catalytic) beside a cut on the same family is accepted, an
+-- approximate one (catalytic or not) is refused
+#guard approxCTNotStacked .hrsPPHybrid (some ct85) { work := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩, comparator := some ⟨.rossSelinger, .exact⟩ }
+#guard !approxCTNotStacked .hrsPPHybrid (some { low := some 40 }) { comparator := some ⟨.catalytic, .approximate ceil25e5⟩ }
+#guard !approxCTNotStacked .hrsPPHybrid (some { t2 := some (.leadingBit 12) }) { data := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+example (c : ComparatorChoice) (a : Option HybridApproxCT) (d : FullRunDesign)
+    (h : (c == .scratch || a.all fun a =>
+      (!a.cutsWork || leavesFamily d.work) && (!a.cutsData || leavesFamily d.data) &&
+        (!a.cutsComparator || leavesFamily d.comparator)) = true) :=
+  approxCTNotStacked_of_legacy c a d h
+-- the driver's own rule still reads `leavesFamily`
+#guard !aqftNotStacked (some { work := .directCT 4 }) { work := some ⟨.catalytic, .exact⟩ } none
 
 -- scaled_route_check
 #guard scaledRouteNeedsCatalytic .inPlaceMultiply .reference
@@ -1180,7 +1188,7 @@ theorem comparatorRules_of_exponentOnly {d : FullRunDesign} (h : d.exponentOnly 
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp [comparatorScratchFamily, comparatorFamilyNeedsHybrid, comparatorFamilyExact,
       comparatorMultiplier, comparatorSelectiveKick, selectiveKickSteps, selectiveKickGradientBits,
-      scaledRouteNeedsCatalytic, approxCTNotStacked, leavesFamily, exclusive,
+      scaledRouteNeedsCatalytic, approxCTNotStacked, leavesFamily, exactTarget, exclusive,
       PhaseBackend.isSelectiveKick, PhaseBackend.kickBitsOffered, hm, hd, hw, hs, hc, hsr, h1, h2,
       h4, h5, hcr, beq_routeA, bne_rs_b3]
 

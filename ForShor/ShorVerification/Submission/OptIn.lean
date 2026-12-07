@@ -170,15 +170,55 @@ collapses to the default). -/
 def leavesFamily (q : Option _root_.Shor.QftChoice) : Bool :=
   q.all fun q => q.backend == .rossSelinger && q.target == .exact
 
-/-- `R:cmp-approx-stacked`, within one family only. A family whose transforms carry a
-cutoff is built by that cutoff, so a catalytic or approximate `QftChoice` on the same family would be a
-second construction of the same transforms. Across families (say `t1`/`t5` cut and a `data` choice)
-the two are priced together and admitted. -/
+/-- A family's `QftChoice` has the exact target (Ross–Selinger or catalytic, no approximation). -/
+def exactTarget (q : Option _root_.Shor.QftChoice) : Bool :=
+  q.all fun q => q.target == .exact
+
+theorem exactTarget_of_leavesFamily (q : Option _root_.Shor.QftChoice) (h : leavesFamily q = true) :
+    exactTarget q = true := by
+  cases q with
+  | none => rfl
+  | some q =>
+    obtain ⟨b, t⟩ := q
+    simp only [leavesFamily, exactTarget, Option.all_some, Bool.and_eq_true] at h ⊢
+    exact h.2
+
+/-- `R:cmp-approx-stacked`, within one family only. A family whose transforms carry a cutoff is built by that
+cutoff, so an APPROXIMATE `QftChoice` on the same family would be a second, different construction of the same
+transforms and stays refused. An exact choice (Ross–Selinger or catalytic exact) on a cut family changes
+nothing of the cutoff's construction (the slot's cut wins; an exact catalytic family's kept phases are exact
+additions into the shared gradient), and is admitted. Across families the two are priced together and admitted.
+(`aqftNotStacked` is a separate rule and keeps `leavesFamily`.) Every triple the earlier rule accepted is still
+accepted (`approxCTNotStacked_of_legacy`). -/
 def approxCTNotStacked (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.HybridApproxCT)
     (d : _root_.Shor.FullRunDesign) : Bool :=
   c == .scratch || a.all fun a =>
-    (!a.cutsWork || leavesFamily d.work) && (!a.cutsData || leavesFamily d.data) &&
-      (!a.cutsComparator || leavesFamily d.comparator)
+    (!a.cutsWork || exactTarget d.work) && (!a.cutsData || exactTarget d.data) &&
+      (!a.cutsComparator || exactTarget d.comparator)
+
+theorem approxCTNotStacked_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.HybridApproxCT)
+    (d : _root_.Shor.FullRunDesign)
+    (h : (c == .scratch || a.all fun a =>
+      (!a.cutsWork || leavesFamily d.work) && (!a.cutsData || leavesFamily d.data) &&
+        (!a.cutsComparator || leavesFamily d.comparator)) = true) :
+    approxCTNotStacked c a d = true := by
+  cases c
+  · rfl
+  · have e : (_root_.Shor.ComparatorChoice.hrsPPHybrid == _root_.Shor.ComparatorChoice.scratch) = false := rfl
+    unfold approxCTNotStacked
+    rw [e, Bool.false_or] at h ⊢
+    cases a with
+    | none => rfl
+    | some a =>
+      simp only [Option.all_some, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+      obtain ⟨⟨h1, h2⟩, h3⟩ := h
+      refine ⟨⟨?_, ?_⟩, ?_⟩
+      · exact h1.imp id (exactTarget_of_leavesFamily _)
+      · exact h2.imp id (exactTarget_of_leavesFamily _)
+      · exact h3.imp id (exactTarget_of_leavesFamily _)
+
+#assert_axioms _root_.Shor.OptIn.exactTarget_of_leavesFamily
+#assert_axioms _root_.Shor.OptIn.approxCTNotStacked_of_legacy
 
 /-- `R:cmp-route-without-catalytic`. The route builds the comparator's `a = −M` transform under a
 catalytic `comparator` family; without one it names nothing. -/
@@ -363,7 +403,7 @@ elab "approx_ct_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "approx_ct_stacked_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine."
+  "submittedHybridApproxCT is refused together with an approximate QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so an approximate QftChoice on the same family would build them twice. Use an exact QftChoice on that family (Ross-Selinger or catalytic), or drop its approximate choice or its cutoffs; across families the two combine."
 
 open Lean Elab Tactic in
 elab "scaled_route_check" : tactic => _root_.Shor.kernelOrRefuse
