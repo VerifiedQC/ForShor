@@ -1571,9 +1571,17 @@ private def ceil1e3 : ErrorCeiling := ‚ü®1, 3, by decide, by decide, by decide‚ü
 #guard aqftCatalyticStep none { step2 := some (.catalytic ceil1e3) } && aqftSynthesis .scratch none { synthesis := some .fallback }
 #guard aqftSynthesis .scratch (some workClassic) { step2 := some .rossSelinger, dataRotations := some .rossSelinger }
 example : aqftCatalyticStep (some workClassic) { step2 := some (.catalytic ceil1e3) } = true := by decide +kernel
-example : aqftSynthesis .scratch (some workClassic) { synthesis := some .mixedFallback } = false := by decide +kernel
-example : aqftSynthesis .scratch (some workClassic) { dataRotations := some .direct } = false := by decide +kernel
-example : aqftSynthesis .scratch (some workClassic) { step5 := some .fallback } = false := by decide +kernel
+-- accepted beside the driver on the reference route: the global method, the steps' methods, the other families' rotations
+example : aqftSynthesis .scratch (some workClassic) { synthesis := some .mixedFallback } = true := by decide +kernel
+example : aqftSynthesis .scratch (some workClassic) { dataRotations := some .direct, comparatorRotations := some .fallback } = true := by decide +kernel
+-- refused: a method on the family of a role the driver approximates
+example : aqftSynthesis .scratch (some workClassic) { workRotations := some .direct } = false := by decide +kernel
+example : aqftSynthesis .scratch (some { dataCarry := .directCT 9 }) { dataRotations := some .fallback } = false := by decide +kernel
+example : aqftSynthesis .scratch (some { scratch := .classic 7 }) { scratchRotations := some .mixedFallback } = false := by decide +kernel
+example : aqftSynthesis .scratch (some { work := .classic 5 }) { scratchRotations := some .mixedFallback } = true := by decide +kernel
+example (c : ComparatorChoice) (a : Option AqftDriver) (d : FullRunDesign)
+    (h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d) = true) := aqftSynthesis_of_legacy c a d h
+example : aqftSynthesis .scratch (some workClassic) { step5 := some .fallback } = true := by decide +kernel
 example : aqftSynthesis .scratch (some {}) { synthesis := some .fallback } = true := by decide +kernel
 example : aqftSynthesis .hrsPPHybrid (some workClassic) { synthesis := some .mixedFallback } = true := by decide +kernel
 example : aqftSynthesis .hrsPPHybrid (some workClassic) { dataRotations := some .direct } = true := by decide +kernel
@@ -1581,7 +1589,8 @@ example : aqftSynthesis .hrsPPHybrid (some workClassic) { step5 := some .fallbac
 -- the driver beside a catalytic step is accepted, on either route
 #guard allAqftRules .scratch (some workClassic) .semiclassical { step2 := some (.catalytic ceil1e3) } none .rossSelinger
 #guard allAqftRules .scratch (some workClassic) .semiclassical { step1 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3 (some 24)) } none .rossSelinger
-#guard !allAqftRules .scratch (some workClassic) .semiclassical { step2 := some .fallback } none .rossSelinger
+#guard allAqftRules .scratch (some workClassic) .semiclassical { step2 := some .fallback } none .rossSelinger
+#guard !allAqftRules .scratch (some workClassic) .semiclassical { workRotations := some .fallback } none .rossSelinger
 #guard allAqftRules .hrsPPHybrid (some workClassic) .semiclassical { step2 := some .fallback } none .rossSelinger
 #guard allAqftRules .hrsPPHybrid (some workClassic) .semiclassical { step2 := some (.catalytic ceil1e3) } none .rossSelinger
 
@@ -1589,8 +1598,9 @@ example : aqftCatalyticStep (some workClassic) { step4 := some (.catalytic ceil1
 example (a : Option AqftDriver) (d : FullRunDesign) (h : ((aqftRoles a).isEmpty || !d.anyCatalyticStep) = true) :=
   aqftCatalyticStep_of_legacy a d h
 
-/-- error: submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the reference route's driver transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. -/
+/-- error: submittedAqftDriver is refused together with a synthesis method on a family it approximates (Shor.OptIn.aqftSynthesis): a method on the `workRotations`, `dataRotations` or `scratchRotations` field of a role the driver approximates (work, dataCarry, scratch) would synthesise the transforms the driver rebuilds a second time. Remove that rotation method, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. The global `synthesis` field, the steps' methods and the other families' rotation fields are accepted beside the driver. -/
 #guard_msgs in
+example : aqftSynthesis .scratch (some workClassic) { workRotations := some .direct } = true := by aqft_synthesis_check
 example : aqftSynthesis .scratch (some workClassic) { synthesis := some .direct } = true := by aqft_synthesis_check
 
 end Shor.AqftTests
@@ -1953,7 +1963,7 @@ private def driver : Option AqftDriver := some { work := .directCT 85 }
 #guard leafAqft driver .uniform && leafAqft driver cma25 && aqftExclusive driver .catalyticB2 && !aqftExclusive driver .adaptiveB3
 #guard leafAqftSynthesis .scratch none (.rotations .fallback) && leafAqftSynthesis .hrsPPHybrid driver (.rotations .fallback)
 #guard leafAqftSynthesis .scratch driver .rotations && leafAqftSynthesis .scratch driver (.rotations .direct)
-#guard !aqftSynthesis .scratch driver (FullRunDesign.reference.withLeaf (.rotations .direct))
+#guard aqftSynthesis .scratch driver (FullRunDesign.reference.withLeaf (.rotations .direct))
 example : leafAqft driver (.rotations .fallback) = true := by leaf_aqft_check
 example : leafAqft driver .uniform = true := by leaf_aqft_check
 example : leafAqft driver cma25 = true := by leaf_aqft_check

@@ -427,14 +427,53 @@ theorem aqftCatalyticStep_of_legacy (a : Option _root_.Shor.AqftDriver) (d : _ro
 
 #assert_axioms _root_.Shor.OptIn.aqftCatalyticStep_of_legacy
 
-/-- `R:aqft-synthesis`. A synthesis method re-synthesises the run's rotation sites at the run's
-per-rotation budget; the reference route's driver has its own rotation inventory, priced at the
-Ross-Selinger rate inside the driver's own division of the pool, so the two are not priced together.
-On the HRS-PP-hybrid comparator the driver is a set of cutoffs on the hybrid's own slots, whose
-rotation sites the methods price from the one pool, so a method is admitted beside it. -/
+/-- The synthesis method named on the family of the driver's role (`work`, `dataCarry`, `scratch`) is absent
+(`workRotations`, `dataRotations`, `scratchRotations`). -/
+def aqftRoleMethodFree (d : _root_.Shor.FullRunDesign) (role : String) : Bool :=
+  if role == "work" then !_root_.Shor.RotationBackend.isMethod d.workRotations
+  else if role == "dataCarry" then !_root_.Shor.RotationBackend.isMethod d.dataRotations
+  else !_root_.Shor.RotationBackend.isMethod d.scratchRotations
+
+/-- `R:aqft-synthesis`. A synthesis method on the rotation field of a family whose role the driver approximates
+would synthesise the transforms the driver rebuilds a second time, as `aqftNotStacked` refuses a second QFT choice
+there. The global `synthesis` field, the steps' methods and the rotation fields of the other families name other
+sites and are priced beside the driver from one division of the pool. On the HRS-PP-hybrid the driver is a set of
+cutoffs on the hybrid's own slots, whose rotation sites the methods price from the one pool, so every method is
+admitted beside it. Every triple the earlier rule (`(aqftRoles a).isEmpty || c == .hrsPPHybrid ||
+!anySynthesisMethod d`) accepted is still accepted (`aqftSynthesis_of_legacy`). -/
 def aqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
     (d : _root_.Shor.FullRunDesign) : Bool :=
-  (aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d
+  c == .hrsPPHybrid || (aqftRoles a).all fun (role, _) => aqftRoleMethodFree d role
+
+theorem aqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (d : _root_.Shor.FullRunDesign)
+    (h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d) = true) :
+    aqftSynthesis c a d = true := by
+  unfold aqftSynthesis
+  cases c
+  · change (((aqftRoles a).isEmpty || false) || !anySynthesisMethod d) = true at h
+    rw [Bool.or_false] at h
+    show (false || _) = true
+    rw [Bool.false_or]
+    rcases Bool.or_eq_true_iff.mp h with h1 | h1
+    · have : aqftRoles a = [] := List.isEmpty_iff.mp h1
+      simp [this]
+    · have h2 : anySynthesisMethod d = false := by simpa using h1
+      simp only [anySynthesisMethod, Bool.or_eq_false_iff, _root_.Shor.FullRunDesign.rotationFamilies,
+        List.any_cons, List.any_nil] at h2
+      obtain ⟨⟨_, hd, hw, hs, _⟩, _⟩ := h2
+      simp only [List.all_eq_true]
+      intro x _
+      obtain ⟨role, _⟩ := x
+      simp only [aqftRoleMethodFree]
+      split
+      · simp [hw]
+      · split
+        · simp [hd]
+        · simp [hs]
+  · rfl
+
+#assert_axioms _root_.Shor.OptIn.aqftSynthesis_of_legacy
 
 open Lean Elab Tactic in
 elab "aqft_parameter_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -462,7 +501,7 @@ elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the reference route's driver transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
+  "submittedAqftDriver is refused together with a synthesis method on a family it approximates (Shor.OptIn.aqftSynthesis): a method on the `workRotations`, `dataRotations` or `scratchRotations` field of a role the driver approximates (work, dataCarry, scratch) would synthesise the transforms the driver rebuilds a second time. Remove that rotation method, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. The global `synthesis` field, the steps' methods and the other families' rotation fields are accepted beside the driver."
 
 /-! ### The PhaseProduct leaf (`submittedPhaseLeaf`)
 
