@@ -566,6 +566,18 @@ byte-equal (`body?_of_old`). -/
 -- a catalytic step makes the design unlabelled
 #guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).label? == none
 
+-- a catalytic step beside a family's rotation backend now has the combined body (the earlier none-guards of §13 for
+-- `dataRotations`, `comparatorRotations` and `scratchRotations` are replaced by these)
+#guard (({ step2 := some (.catalytic ceil1e3), dataRotations := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"data\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step2 := some (.catalytic ceil1e3), comparatorRotations := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"comparator\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step2 := some (.catalytic ceil1e3), scratchRotations := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"scratch\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+
 /-! ## 14. The coherent readout's synthesis body
 
 `coherentSynthesisBody?` is the synthesis body of a methods design beside the coherent readout, the exponent family
