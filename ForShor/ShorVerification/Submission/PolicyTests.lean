@@ -1059,7 +1059,7 @@ example : scaledRouteOn .scratch .leafY .reference = true := by scaled_route_on_
 def allRulesOn (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCatalyticRoute)
     (r : SubmissionReadout) (n : NegationMethod) (p : PrimitiveSynthesis) (d : FullRunDesign) : Bool :=
   attestableOn d r && exclusive d p && semiclassicalOnly c d r && comparatorScratchFamily c d &&
-    comparatorFamilyNeedsHybrid c d && comparatorFamilyExact c d && comparatorMultiplier c d &&
+    comparatorFamilyNeedsHybrid c d && comparatorFamilyExactOn c rt d && comparatorMultiplier c d &&
     comparatorNegation c n && comparatorExclusive c p && comparatorSelectiveKick c d &&
     selectiveKickSteps d && selectiveKickGradientBits d && approxCTNeedsHybrid c a &&
     approxCTNotStacked c a d && scaledRouteOn c rt d &&
@@ -1069,6 +1069,27 @@ def allRulesOn (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCa
 #guard allRulesOn .hrsPPHybrid none .extendedHalf .semiclassical .oneQubit .rossSelinger { comparator := some ⟨.rossSelinger, .exact⟩ }
 #guard !allRulesOn .scratch none .leafY .semiclassical .oneQubit .rossSelinger .reference
 #guard !allRules .hrsPPHybrid none .leafY .semiclassical .oneQubit .rossSelinger .reference
+-- comparatorFamilyExactOn: an approximate comparator-family choice on route A (the default, or an explicit route A)
+-- is accepted, with either target backend; on routes B it stays refused; exact choices are accepted on every route
+#guard comparatorFamilyExactOn .hrsPPHybrid .inPlaceMultiply { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+#guard comparatorFamilyExactOn .hrsPPHybrid explicitRouteA { comparator := some ⟨.catalytic, .approximate ceil25e5⟩ }
+#guard !comparatorFamilyExactOn .hrsPPHybrid .leafY { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+#guard !comparatorFamilyExactOn .hrsPPHybrid .extendedHalf { comparator := some ⟨.catalytic, .approximate ceil25e5⟩ }
+#guard !comparatorFamilyExactOn .hrsPPHybrid .partialProductKicks { comparator := some ⟨.catalytic, .approximate ceil25e5⟩ }
+#guard comparatorFamilyExactOn .hrsPPHybrid .leafY { comparator := some ⟨.catalytic, .exact⟩ }
+#guard comparatorFamilyExactOn .scratch .leafY .reference
+example : comparatorFamilyExactOn .hrsPPHybrid .inPlaceMultiply { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by
+  comparator_family_exact_on_check
+example (c : ComparatorChoice) (r : ScaledCatalyticRoute) (d : FullRunDesign) (h : comparatorFamilyExact c d = true) :=
+  comparatorFamilyExactOn_of_legacy c r d h
+example (c : ComparatorChoice) (d : FullRunDesign) := comparatorFamilyExactOn_routeA c d
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExactOn): beside a catalytic route B-Y, B-ext or B-pp the comparator's a = -M transform is built from the `comparator` QFT family, which is exact only, so a QftChoice on that family needs `target := .exact` there. Use `target := .exact` on the comparator family, or keep route A (the default), and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low. -/
+#guard_msgs in
+example : comparatorFamilyExactOn .hrsPPHybrid .leafY { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ } = true := by
+  comparator_family_exact_on_check
+#guard allRulesOn .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+#guard !allRulesOn .hrsPPHybrid none .leafY .semiclassical .oneQubit .rossSelinger { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
+#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { comparator := some ⟨.rossSelinger, .approximate ceil25e5⟩ }
 -- on the earlier routes `allRulesOn` is `allRules`
 #guard offeredHybridMenu.all fun (a, rt, r, d) => allRulesOn .hrsPPHybrid a rt r .oneQubit .rossSelinger d == allRules .hrsPPHybrid a rt r .oneQubit .rossSelinger d
 

@@ -89,6 +89,43 @@ to every comparator member, the `a = −M` transform on lowWork included, and th
 def comparatorFamilyExact (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
   c == .scratch || d.comparator.all (fun q => q.target == .exact)
 
+/-- `R:cmp-approx-inside`, widened (the `On` twin of `comparatorFamilyExact`, which stays as the earlier rule). On
+route A (`inPlaceMultiply`, the default) the `a = -M` transform is built in place and is not a member the
+`comparator` family's choice reaches as an approximate transform, so an approximate choice on the family is
+named; the other routes (B-Y, B-ext, B-pp) build the `a = -M` transform from the family and keep the exact-only
+requirement. Every triple the earlier rule accepted is still accepted (`comparatorFamilyExactOn_of_legacy`). -/
+def comparatorFamilyExactOn (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || d.comparator.all (fun q => q.target == .exact || r == .inPlaceMultiply)
+
+theorem comparatorFamilyExactOn_of_legacy (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) (h : comparatorFamilyExact c d = true) : comparatorFamilyExactOn c r d = true := by
+  cases c
+  · rfl
+  · have e : (_root_.Shor.ComparatorChoice.hrsPPHybrid == _root_.Shor.ComparatorChoice.scratch) = false := rfl
+    unfold comparatorFamilyExact at h; unfold comparatorFamilyExactOn
+    rw [e, Bool.false_or] at h ⊢
+    cases hc : d.comparator with
+    | none => rfl
+    | some q =>
+      rw [hc] at h
+      simp only [Option.all_some] at h ⊢
+      rw [h]; rfl
+
+theorem comparatorFamilyExactOn_routeA (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) :
+    comparatorFamilyExactOn c .inPlaceMultiply d = true := by
+  unfold comparatorFamilyExactOn
+  cases c
+  · rfl
+  · cases d.comparator with
+    | none => rfl
+    | some q =>
+      have e : (_root_.Shor.ScaledCatalyticRoute.inPlaceMultiply == _root_.Shor.ScaledCatalyticRoute.inPlaceMultiply) = true := rfl
+      simp only [Option.all_some, e, Bool.or_true, Bool.or_self]
+
+#assert_axioms _root_.Shor.OptIn.comparatorFamilyExactOn_of_legacy
+#assert_axioms _root_.Shor.OptIn.comparatorFamilyExactOn_routeA
+
 /-- `R:cmp-multiplier`. The hybrid replaces the reference multiplier's Steps 3 and 4; it is a
 different construction from `quotientStream` and from `splitCompare`. -/
 def comparatorMultiplier (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
@@ -392,6 +429,10 @@ elab "comparator_family_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "comparator_family_exact_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExact): a QftChoice on the `comparator` family applies to every comparator member, including the a = -M transform on lowWork, which is exact only. Use `target := .exact` on the comparator family, and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low."
+
+open Lean Elab Tactic in
+elab "comparator_family_exact_on_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExactOn): beside a catalytic route B-Y, B-ext or B-pp the comparator's a = -M transform is built from the `comparator` QFT family, which is exact only, so a QftChoice on that family needs `target := .exact` there. Use `target := .exact` on the comparator family, or keep route A (the default), and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low."
 
 open Lean Elab Tactic in
 elab "comparator_multiplier_check" : tactic => _root_.Shor.kernelOrRefuse

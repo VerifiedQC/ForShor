@@ -231,9 +231,9 @@ theorem comparator_family :
   comparator_family_check
 
 theorem comparator_family_exact :
-    _root_.Shor.OptIn.comparatorFamilyExact _root_.TreePolicySubmission.resolvedComparator
-      _root_.TreePolicySubmission.resolvedFullRun = true := by
-  comparator_family_exact_check
+    _root_.Shor.OptIn.comparatorFamilyExactOn _root_.TreePolicySubmission.resolvedComparator
+      _root_.TreePolicySubmission.resolvedScaledCatalyticRoute _root_.TreePolicySubmission.resolvedFullRun = true := by
+  comparator_family_exact_on_check
 
 theorem comparator_multiplier :
     _root_.Shor.OptIn.comparatorMultiplier _root_.TreePolicySubmission.resolvedComparator
