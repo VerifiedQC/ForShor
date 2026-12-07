@@ -238,10 +238,24 @@ products, with the semiclassical readout and the QFT families on one catalyst re
 below refuse the two opt-ins that act on those same products and are not composed with it. Each holds
 for the defaults and for every qualified profile (no profile has a catalytic step). -/
 
-/-- `R:cmp-catalytic-step`. The HRS-PP-hybrid builds its own Step 1, 2, 4 and 5 phase products; a
-catalytic step names the reference multiplier's products, which the hybrid does not run. -/
+/-- `R:cmp-catalytic-step`. Beside the HRS-PP-hybrid a catalytic phase-product step names the Step 1, 2 or 5
+product, which the hybrid runs as the reference multiplier's own; Step 4 is the hybrid's streamed comparator,
+whose products are a different inventory, so a catalytic `step4` is refused there. Every pair the earlier
+rule (`c == .scratch || !d.anyCatalyticStep`) accepted is still accepted
+(`comparatorCatalyticStep_of_legacy`). -/
 def comparatorCatalyticStep (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .scratch || !d.anyCatalyticStep
+  c == .scratch || !_root_.Shor.PhaseBackend.isCatalytic d.step4
+
+theorem comparatorCatalyticStep_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (h : (c == .scratch || !d.anyCatalyticStep) = true) : comparatorCatalyticStep c d = true := by
+  cases c
+  · rfl
+  · change (!d.anyCatalyticStep) = true at h
+    change (!_root_.Shor.PhaseBackend.isCatalytic d.step4) = true
+    simp [_root_.Shor.FullRunDesign.anyCatalyticStep] at h ⊢
+    exact h.2.2.1
+
+#assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_of_legacy
 
 /-- `R:catalytic-step-primitive`. `catalyticB2` re-synthesises every phase-product leaf rotation of the
 run, and a catalytic step replaces those same leaves of its step by constant-multiply-accumulate
@@ -277,7 +291,8 @@ theorem primitiveGlobalSynthesis_catalyticB2 (d : _root_.Shor.FullRunDesign) :
 
 open Lean Elab Tactic in
 elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a catalytic phase-product step (Shor.OptIn.comparatorCatalyticStep): a catalytic step is priced on the reference multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own. Remove the catalytic step from submittedFullRunDesign, or keep the scratch comparator."
+  "submittedComparator := .hrsPPHybrid is refused together with a catalytic `step4` (Shor.OptIn.comparatorCatalyticStep): beside the hybrid a catalytic phase-product step names its Step 1, 2 or 5 product, and Step 4 is the streamed comparator's own product, which a catalytic step does not name. Remove the catalytic `step4` from submittedFullRunDesign, or keep the scratch comparator."
+
 
 open Lean Elab Tactic in
 elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse

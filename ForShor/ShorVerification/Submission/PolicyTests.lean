@@ -1625,6 +1625,9 @@ open Shor.ComparatorTests (allRules)
 
 private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
 def step2Cat : FullRunDesign := { step2 := some (.catalytic ceil1e3) }
+def step1Cat : FullRunDesign := { step1 := some (.catalytic ceil1e3) }
+def step5Cat : FullRunDesign := { step5 := some (.catalytic ceil1e3) }
+def step4Cat : FullRunDesign := { step4 := some (.catalytic ceil1e3) }
 
 #guard step2Cat.anyCatalyticStep && !FullRunDesign.reference.anyCatalyticStep
 #guard !(({ step2 := some .fallback, step4 := some .selectiveKick } : FullRunDesign)).anyCatalyticStep
@@ -1633,19 +1636,32 @@ def step2Cat : FullRunDesign := { step2 := some (.catalytic ceil1e3) }
 #guard comparatorCatalyticStep .scratch step2Cat && catalyticStepPrimitive step2Cat .rossSelinger
 -- accepted with the defaults: the scratch comparator, the Ross-Selinger primitive, the semiclassical readout
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
--- refused beside the hybrid, beside either primitive, and on the coherent readout
-#guard !comparatorCatalyticStep .hrsPPHybrid step2Cat
+-- accepted beside the hybrid on Steps 1, 2 and 5 (the hybrid runs the reference multiplier's own products there);
+-- a catalytic Step 4 is the streamed comparator's product and stays refused
+#guard comparatorCatalyticStep .hrsPPHybrid step1Cat && comparatorCatalyticStep .hrsPPHybrid step2Cat
+  && comparatorCatalyticStep .hrsPPHybrid step5Cat && !comparatorCatalyticStep .hrsPPHybrid step4Cat
+#guard comparatorCatalyticStep .hrsPPHybrid ({ step1 := some (.catalytic ceil1e3), step2 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3 (some 24)) } : FullRunDesign)
+#guard !comparatorCatalyticStep .hrsPPHybrid { step2 := some (.catalytic ceil1e3), step4 := some (.catalytic ceil1e3) }
+#guard comparatorCatalyticStep .hrsPPHybrid { step2 := some (.catalytic ceil1e3), step4 := some .rossSelinger }
+#guard comparatorCatalyticStep .scratch step4Cat
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step1Cat
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step5Cat
+#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step4Cat
+-- the earlier rule's accepted pairs stay accepted
+example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.anyCatalyticStep) = true) :=
+  comparatorCatalyticStep_of_legacy c d h
+-- refused beside either primitive, and on the coherent readout
 #guard !catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
-#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
 #guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
 #guard !allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger step2Cat
 -- beside a rotation backend there is no body
 #guard !attestable { step2Cat with dataRotations := some .fallback }
 #guard !attestable { step2Cat with comparatorRotations := some .fallback }
 
-/-- error: submittedComparator := .hrsPPHybrid is refused together with a catalytic phase-product step (Shor.OptIn.comparatorCatalyticStep): a catalytic step is priced on the reference multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own. Remove the catalytic step from submittedFullRunDesign, or keep the scratch comparator. -/
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a catalytic `step4` (Shor.OptIn.comparatorCatalyticStep): beside the hybrid a catalytic phase-product step names its Step 1, 2 or 5 product, and Step 4 is the streamed comparator's own product, which a catalytic step does not name. Remove the catalytic `step4` from submittedFullRunDesign, or keep the scratch comparator. -/
 #guard_msgs in
-example : comparatorCatalyticStep .hrsPPHybrid step2Cat = true := by comparator_catalytic_step_check
+example : comparatorCatalyticStep .hrsPPHybrid step4Cat = true := by comparator_catalytic_step_check
 
 /-- error: submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step. -/
 #guard_msgs in
@@ -1882,7 +1898,7 @@ example : leafAttestable FullRunDesign.quotientCatalytic cma25 = true := by leaf
 -- keep applying to the fields
 #guard comparatorStep4Method .hrsPPHybrid .reference && comparatorCatalyticStep .hrsPPHybrid .reference
 #guard !comparatorStep4Method .hrsPPHybrid { step4 := some .fallback }
-#guard !comparatorCatalyticStep .hrsPPHybrid step2Cat
+#guard comparatorCatalyticStep .hrsPPHybrid step2Cat && !comparatorCatalyticStep .hrsPPHybrid { step4 := some (.catalytic c25e5) }
 
 -- leaf_hybrid_step4_field_check: beside the hybrid and a leaf that names the steps, no `step4` field
 #guard leafHybridStep4Field .scratch { step4 := some .fallback } cma25
@@ -1998,7 +2014,8 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, .reference, true),
     (.rossSelinger, some cma25k24fb, .hrsPPHybrid, .semiclassical, .reference, true),
     (.rossSelinger, some (.rotations .direct), .hrsPPHybrid, .semiclassical, { step4 := some .fallback }, false),
-    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, step2Cat, false),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, step2Cat, true),
+    (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, { step4 := some (.catalytic c25e5) }, false),
     (.rossSelinger, some cma25, .hrsPPHybrid, .coherent, .reference, true),
     (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .coherent, .reference, true),
     (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .coherent, { step2 := some .direct }, true),
