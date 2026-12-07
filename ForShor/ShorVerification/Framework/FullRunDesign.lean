@@ -473,11 +473,63 @@ def FullRunDesign.jsonWithSynthesis (d : FullRunDesign) : Json :=
       (FullRunDesign.familyJson q r).map fun v => (name, v)))]
     ++ (if steps.isEmpty then [] else [("phase_product", Json.mkObj steps)]) ++ global)
 
-/-- The body to declare for an unlabelled selection, or `none` when the design sets an axis
-    neither `json` nor `jsonWithSynthesis` serializes. The caller refuses on `none`; it must never
-    serialize the design anyway, and must never fall back to the reference price. -/
-def FullRunDesign.body? (d : FullRunDesign) : Option Json :=
+/-! ## The combined body
+
+A catalytic phase-product step beside a synthesis method (the global `synthesis`, a family's rotation backend,
+or another step's method) is serialized as the synthesis body with the catalytic steps' entries merged under the
+same `phase_product` object: `{"phase_product": {"step2": {"backend": "catalytic", "max_error": ...,
+"max_leaf_bits": ...}, "step5": {"backend": "<method>"}}, "qft": {...}, "synthesis": {"global": "<method>"}}`.
+It is reached only when neither `json` nor `jsonWithSynthesis` serializes the design, so every earlier body is
+unchanged (`body?_of_old`). A QFT family that is catalytic and carries a rotation method stays refused by
+`Shor.OptIn.fallbackNotCatalytic`. -/
+
+/-- A step the combined body can carry: unset, a synthesis method, or a catalytic step with an admissible
+leaf-width cutoff. -/
+def PhaseBackend.combinedAdmissible (b : Option PhaseBackend) : Bool :=
+  PhaseBackend.bodyAdmissible b || PhaseBackend.synthesisAdmissible b
+
+/-- The design combines catalytic phase-product steps with synthesis methods and nothing the body cannot carry:
+the reference topology, no `exponent` family, no exponent rotations, every set step a synthesis method or an
+admissible catalytic step, and some catalytic step. -/
+def FullRunDesign.synthesisWithCatalytic (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference && d.exponent.isNone && d.exponentRotations.isNone
+    && PhaseBackend.combinedAdmissible d.step1 && PhaseBackend.combinedAdmissible d.step2
+    && PhaseBackend.combinedAdmissible d.step4 && PhaseBackend.combinedAdmissible d.step5
+    && d.anyCatalyticStep
+
+/-- The combined body: the synthesis body with the catalytic steps' entries (ceiling in lowest terms, and
+`max_leaf_bits` when declared) merged under the one `phase_product` object, in step order. -/
+def FullRunDesign.jsonWithSynthesisAndSteps (d : FullRunDesign) : Json :=
+  let steps : List (String × Json) := d.steps.filterMap fun (name, b) => match b with
+    | some (.catalytic e cutoff) => some (name, Json.mkObj ([("backend", Json.str "catalytic"),
+        ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")]
+        ++ (cutoff.map fun k => [("max_leaf_bits", (k : Json))]).getD []))
+    | _ => (b.bind PhaseBackend.method?).map fun m => (name, Json.mkObj [("backend", Json.str m.label)])
+  let global : List (String × Json) := match d.synthesis with
+    | some m => [("synthesis", Json.mkObj [("global", Json.str m.label)])]
+    | none => []
+  Json.mkObj ([("schema", Json.str "forshor.design-local/v1"),
+    ("qft", Json.mkObj (d.rotationFamilies.filterMap fun (name, q, r) =>
+      (FullRunDesign.familyJson q r).map fun v => (name, v)))]
+    ++ (if steps.isEmpty then [] else [("phase_product", Json.mkObj steps)]) ++ global)
+
+/-- The body of the designs `json` and `jsonWithSynthesis` serialize: the serializer before the combined body. -/
+def FullRunDesign.bodyOld? (d : FullRunDesign) : Option Json :=
   if d.bodyAdmissible then some d.json else if d.synthesisOnly then some d.jsonWithSynthesis else none
+
+/-- The body to declare for an unlabelled selection, or `none` when the design sets an axis
+    no serializer carries (`json`, `jsonWithSynthesis`, and for a catalytic step beside a synthesis method
+    `jsonWithSynthesisAndSteps`). The caller refuses on `none`; it must never serialize the design anyway, and
+    must never fall back to the reference price. -/
+def FullRunDesign.body? (d : FullRunDesign) : Option Json :=
+  if d.bodyAdmissible then some d.json else if d.synthesisOnly then some d.jsonWithSynthesis
+  else if d.synthesisWithCatalytic then some d.jsonWithSynthesisAndSteps else none
+
+/-- A design the earlier serializer accepted is serialized exactly as before. -/
+theorem FullRunDesign.body?_of_old (d : FullRunDesign) (h : d.bodyOld?.isSome = true) :
+    d.body? = d.bodyOld? := by
+  unfold FullRunDesign.body? FullRunDesign.bodyOld? at *
+  split <;> simp_all
 
 /-- With no rotation backend and no phase-product step set, the rotation body is the QFT body, byte
 for byte. -/
@@ -513,12 +565,14 @@ theorem FullRunDesign.multiplier_of_body?_isSome (d : FullRunDesign) (h : d.body
     have hq : d.bodyAdmissible = false := by
       unfold FullRunDesign.bodyAdmissible FullRunDesign.qftOnlyExceptSteps; rw [hm]; rfl
     have hf : d.synthesisOnly = false := by unfold FullRunDesign.synthesisOnly; rw [hm]; rfl
-    simp [FullRunDesign.body?, hq, hf] at h
+    have hc : d.synthesisWithCatalytic = false := by unfold FullRunDesign.synthesisWithCatalytic; rw [hm]; rfl
+    simp [FullRunDesign.body?, hq, hf, hc] at h
   | quotientStream =>
     have hq : d.bodyAdmissible = false := by
       unfold FullRunDesign.bodyAdmissible FullRunDesign.qftOnlyExceptSteps; rw [hm]; rfl
     have hf : d.synthesisOnly = false := by unfold FullRunDesign.synthesisOnly; rw [hm]; rfl
-    simp [FullRunDesign.body?, hq, hf] at h
+    have hc : d.synthesisWithCatalytic = false := by unfold FullRunDesign.synthesisWithCatalytic; rw [hm]; rfl
+    simp [FullRunDesign.body?, hq, hf, hc] at h
 
 /-- No body carries a Step 2 construction other than a catalytic step (`selectiveKick`), so such a
 step backend is never serialized and never priced as if it were absent. A Step 2 synthesis method
@@ -528,14 +582,15 @@ theorem FullRunDesign.body?_eq_none_of_step2 (d : FullRunDesign) (v : PhaseBacke
     (hm : v.method? = none) :
     d.body? = none := by
   simp [FullRunDesign.body?, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
-    FullRunDesign.synthesisOnly, PhaseBackend.synthesisAdmissible, hv, h, hm]
+    FullRunDesign.synthesisOnly, FullRunDesign.synthesisWithCatalytic, PhaseBackend.combinedAdmissible,
+    PhaseBackend.synthesisAdmissible, hv, h, hm]
 
 /-- No body carries an exponent rotation backend (the full run has no exponent QFT). -/
 theorem FullRunDesign.body?_eq_none_of_exponentRotations (d : FullRunDesign)
     (h : d.exponentRotations.isSome = true) : d.body? = none := by
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp h
   simp [FullRunDesign.body?, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
-    FullRunDesign.synthesisOnly, hv]
+    FullRunDesign.synthesisOnly, FullRunDesign.synthesisWithCatalytic, hv]
 
 /-- The design sets the `exponent` QFT family and nothing else: the reference multiplier topology,
     no other family, no rotation backend, no phase step. On the coherent readout the exponent

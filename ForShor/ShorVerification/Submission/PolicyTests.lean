@@ -455,19 +455,19 @@ example : attestableOn { exponent := some ⟨.catalytic, .exact⟩ } .coherent =
 example : semiclassicalOnly .scratch { exponent := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_semiclassical_check
 
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology, selective kicks and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestable { exponent := some ⟨.rossSelinger, .exact⟩ } = true := by
   full_run_attestable_check
 
 -- The exponent family beside the semiclassical readout stays refused, with the same rule
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology, selective kicks and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestableOn { exponent := some ⟨.rossSelinger, .exact⟩ } .semiclassical = true := by
   full_run_attestable_check
 
 -- Beside the coherent readout, the exponent family with another family is not exponent-only
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology, selective kicks and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else. -/
 #guard_msgs in
 example : attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_attestable_check
@@ -1672,9 +1672,18 @@ example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.any
 #guard !catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
 #guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
 #guard !allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger step2Cat
--- beside a rotation backend there is no body
-#guard !attestable { step2Cat with dataRotations := some .fallback }
-#guard !attestable { step2Cat with comparatorRotations := some .fallback }
+-- beside a rotation backend or a global method the combined body carries it
+#guard attestable { step2Cat with dataRotations := some .fallback }
+#guard attestable { step2Cat with comparatorRotations := some .fallback }
+#guard attestable { step2Cat with synthesis := some .mixedFallback, step5 := some .direct }
+-- a kick, a topology, and the exponent family beside either stay refused
+#guard !attestable { step2Cat with step4 := some .selectiveKick, synthesis := some .fallback }
+#guard !attestable { step2Cat with exponentRotations := some .fallback }
+#guard !attestable { step2Cat with multiplier := .quotientStream, synthesis := some .fallback }
+-- a catalytic step with a method is accepted by every rule beside the scratch comparator and beside the hybrid
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step2Cat with synthesis := some .fallback }
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step2Cat with synthesis := some .fallback, step5 := some .direct }
+#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step4Cat with synthesis := some .fallback }
 
 /-- error: submittedComparator := .hrsPPHybrid is refused together with a catalytic `step4` (Shor.OptIn.comparatorCatalyticStep): beside the hybrid a catalytic phase-product step names its Step 1, 2 or 5 product, and Step 4 is the streamed comparator's own product, which a catalytic step does not name. Remove the catalytic `step4` from submittedFullRunDesign, or keep the scratch comparator. -/
 #guard_msgs in
@@ -2058,7 +2067,7 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some .uniform, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, true),
     (.rossSelinger, some cma25, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, false),
     (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some .selectiveKick }, false),
-    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { dataRotations := some .fallback, step2 := some (.catalytic c25e5) }, false),
+    (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { dataRotations := some .fallback, step2 := some (.catalytic c25e5) }, true),
     -- declared twice, and the leaf's own parameters
     (.catalyticB2, some .uniform, .scratch, .semiclassical, .reference, false),
     (.catalyticB2, some .rotations, .scratch, .semiclassical, .reference, true),
