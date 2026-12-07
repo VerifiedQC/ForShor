@@ -164,7 +164,7 @@ theorem comparatorFamilyExactOn_routeA (c : _root_.Shor.ComparatorChoice) (d : _
     | none => rfl
     | some q =>
       have e : (_root_.Shor.ScaledCatalyticRoute.inPlaceMultiply == _root_.Shor.ScaledCatalyticRoute.inPlaceMultiply) = true := rfl
-      simp only [Option.all_some, e, Bool.or_true, Bool.or_self]
+      simp only [Option.all_some, e, Bool.or_true]
 
 #assert_axioms _root_.Shor.OptIn.comparatorFamilyExactOn_of_legacy
 #assert_axioms _root_.Shor.OptIn.comparatorFamilyExactOn_routeA
@@ -840,15 +840,13 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
   simp only [rules, exclusive, comparatorExclusive, catalyticStepPrimitive, primitiveGlobalSynthesis,
     aqftExclusive, leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable, leafAqft,
     leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.effectivePrimitive,
-    _root_.Shor.PhaseLeaf.isUniform, _root_.Shor.PhaseLeaf.isDefault,
-    _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?, _root_.Shor.PhaseLeaf.rotationMethod?]
+    _root_.Shor.PhaseLeaf.isDefault,
+    _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
   have h₁ : (_root_.Shor.PrimitiveSynthesis.rossSelinger != .adaptiveB3) = true := rfl
   have h₂ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 != .adaptiveB3) = true := rfl
   have h₃ : (_root_.Shor.PrimitiveSynthesis.rossSelinger == .rossSelinger) = true := rfl
   have h₄ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 == .rossSelinger) = false := rfl
-  simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.false_or, Bool.or_false, Bool.true_and,
-    Bool.and_true, Bool.not_true, Bool.not_false]
-  try (cases d.anyCatalyticStep <;> cases (aqftRoles a).isEmpty <;> simp)
+  simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.or_false, Bool.true_and, Bool.and_true]
 
 #assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split
 #assert_axioms _root_.Shor.OptIn.uniform_decides_as_catalyticB2
@@ -862,8 +860,8 @@ theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.
       && leafAqftSynthesis c a (.rotations .rossSelinger) && leafHybridStep4Field c d (.rotations .rossSelinger)
       && leafDeclaredSemiclassical c d (.rotations .rossSelinger) r = true := by
   simp [leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable,
-    leafAqft, leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.isUniform,
-    _root_.Shor.PhaseLeaf.isDefault, _root_.Shor.PhaseLeaf.rotationMethod?,
+    leafAqft, leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical,
+    _root_.Shor.PhaseLeaf.isDefault,
     _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
 
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_of_legacy

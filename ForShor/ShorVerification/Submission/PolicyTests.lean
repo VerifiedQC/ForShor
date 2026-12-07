@@ -1251,7 +1251,7 @@ theorem comparatorRules_of_exponentOnly {d : FullRunDesign} (h : d.exponentOnly 
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp [comparatorScratchFamily, comparatorFamilyNeedsHybrid, comparatorFamilyExact,
       comparatorMultiplier, comparatorSelectiveKick, selectiveKickSteps, selectiveKickGradientBits,
-      scaledRouteNeedsCatalytic, approxCTNotStacked, leavesFamily, exactTarget, exclusive,
+      scaledRouteNeedsCatalytic, approxCTNotStacked, exactTarget, exclusive,
       PhaseBackend.isSelectiveKick, PhaseBackend.kickBitsOffered, hm, hd, hw, hs, hc, hsr, h1, h2,
       h4, h5, hcr, beq_routeA, bne_rs_b3]
 
