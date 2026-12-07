@@ -89,7 +89,7 @@ What `lake build PolicySubmission` refuses, as kernel-checked theorems in `Polic
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
 design body on the reference topology (the QFT backend axis, catalytic phase-product steps
 `stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design (or the HRS-PP-hybrid comparator)
-together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
+together with `.adaptiveB3`, a standalone-board primitive that the full order-finding board does not take (`.catalyticB2`, a
 deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
 gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
 a full run is priced on the semiclassical readout, which has no exponent register. With `submittedComparator := .hrsPPHybrid`

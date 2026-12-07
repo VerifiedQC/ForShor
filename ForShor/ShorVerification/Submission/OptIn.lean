@@ -36,7 +36,7 @@ def attestableOn (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionRead
 
 /-- `R:exclusive`, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic
 worst-case T, so it is priced on the full order-finding board beside a full-run design, sharing the
-run's one phase gradient. `adaptiveB3`'s T is an expected count, which no ranked board takes: it stays
+run's one phase gradient. `adaptiveB3` is a standalone-board primitive that the full order-finding board does not take: it stays
 a standalone-board primitive and is refused together with a full-run design. Every pair the earlier
 rule (`d == .reference || p == .rossSelinger`) accepted is still accepted (`exclusive_of_legacy`). -/
 def exclusive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
@@ -57,7 +57,7 @@ elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3 is a standalone-board primitive, priced on the standalone PhaseProduct board, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -285,7 +285,7 @@ elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them."
+  "submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them."
 
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -309,7 +309,7 @@ elab "comparator_negation_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "comparator_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3's T is an expected count, and the hybrid is priced on ranked boards, which take deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3 is a standalone-board primitive, and the hybrid is priced on the full order-finding board, which does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "comparator_selective_kick_check" : tactic => _root_.Shor.kernelOrRefuse

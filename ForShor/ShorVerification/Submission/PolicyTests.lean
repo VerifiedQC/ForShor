@@ -474,7 +474,7 @@ example : attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some
 
 example : exclusive FullRunDesign.quotientExact .catalyticB2 = true := by full_run_exclusive_check
 
-/-- error: submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
+/-- error: submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3 is a standalone-board primitive, priced on the standalone PhaseProduct board, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
 #guard_msgs in
 example : exclusive FullRunDesign.quotientExact .adaptiveB3 = true := by
   full_run_exclusive_check
@@ -876,7 +876,7 @@ example : comparatorExclusive .scratch .catalyticB2 = true := by comparator_excl
 #guard comparatorExclusive .hrsPPHybrid .catalyticB2
 example : comparatorExclusive .hrsPPHybrid .catalyticB2 = true := by comparator_exclusive_check
 #guard !(comparatorExclusive .hrsPPHybrid .adaptiveB3)
-/-- error: submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3's T is an expected count, and the hybrid is priced on ranked boards, which take deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
+/-- error: submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3 is a standalone-board primitive, and the hybrid is priced on the full order-finding board, which does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
 #guard_msgs in
 example : comparatorExclusive .hrsPPHybrid .adaptiveB3 = true := by
   comparator_exclusive_check
@@ -1669,7 +1669,7 @@ example : primitiveGlobalSynthesis { synthesis := some .direct } .catalyticB2 = 
 example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = false := by decide +kernel
 example : primitiveGlobalSynthesis { synthesis := some .rossSelinger } .adaptiveB3 = true := by decide +kernel
 
-/-- error: submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them. -/
+/-- error: submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them. -/
 #guard_msgs in
 example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = true := by
   primitive_global_synthesis_check
