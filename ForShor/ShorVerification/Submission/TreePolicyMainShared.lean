@@ -53,7 +53,7 @@ def attestTreeFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
   let sel (k : String) (v : Json) := doc.mergeObj (Json.mkObj [("submitted_full_run", Json.mkObj [
     ("schema", Json.str "forshor.full-run-selection/v1"), (k, v)])])
   let body := (if besideLeaf then fullRun.bodyBesideLeaf? else fullRun.body?)
-    <|> (if readout == .coherent then fullRun.coherentBody? else none)
+    <|> (if readout == .coherent then fullRun.coherentBody? <|> fullRun.coherentSynthesisBody? else none)
   match fullRun.compiledSelection?, fullRun.label?, body with
   | some _, some profile, _ => sel "profile" (Json.str profile)
   | some _, none, some body => sel "design" body

@@ -2211,3 +2211,62 @@ run_cmd (refuseOptional (Lean.Name.append `Shor.PhaseLeafTests PhaseLeaf.declara
   s!"{PhaseLeaf.declaration} is not a PhaseTripleProduct option (deferred, R:leaf-ptp): the PhaseProduct leaf is priced on the PhaseProduct and full order-finding boards only. Use submittedPrimitive on a PhaseTripleProduct policy.")
 
 end Shor.PhaseLeafTests
+
+/-! ## The coherent readout's wide offer (`attestableOnWide`, `semiclassicalOnlyWide`, `fallbackExponentOn`)
+
+The twins decide beside the coherent readout what the originals refuse: a synthesis-method design, the exponent
+family's rotation backend included. The originals keep their definitions and their tests (above). -/
+
+namespace Shor.CoherentWideTests
+
+open Shor.OptIn
+
+private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base")]
+
+def expRot : FullRunDesign := { exponentRotations := some .fallback }
+def expBoth : FullRunDesign := { exponent := some ⟨.rossSelinger, .exact⟩, exponentRotations := some .mixedFallback }
+
+/-- The rules `PolicyCheck` decides on the declared design that the twins change or that guard a method. -/
+def coherentRules (c : ComparatorChoice) (d : FullRunDesign) (r : SubmissionReadout) : Bool :=
+  attestableOnWide d r && semiclassicalOnlyWide c d r && fallbackExponentOn d r && fallbackNotCatalytic d
+
+-- accepted beside the coherent readout, with either comparator
+#guard coherentRules .scratch expRot .coherent && coherentRules .hrsPPHybrid expRot .coherent
+#guard coherentRules .scratch expBoth .coherent && coherentRules .hrsPPHybrid expBoth .coherent
+#guard coherentRules .scratch { exponentRotations := some .direct, synthesis := some .fallback, step2 := some .direct } .coherent
+-- refused beside the semiclassical readout (no exponent QFT there)
+#guard !coherentRules .scratch expRot .semiclassical && !coherentRules .hrsPPHybrid expBoth .semiclassical
+#guard !fallbackExponentOn expRot .semiclassical && !attestableOnWide expRot .semiclassical
+-- the originals still refuse (their completeness theorems stay true)
+#guard !attestableOn expRot .coherent && !semiclassicalOnly .scratch expRot .coherent && !fallbackExponent expRot
+-- a catalytic exponent family with a rotation method, a kick and a topology are not offered
+#guard !coherentRules .scratch { exponent := some ⟨.catalytic, .exact⟩, exponentRotations := some .fallback } .coherent
+#guard !coherentRules .scratch { exponentRotations := some .fallback, step4 := some .selectiveKick } .coherent
+#guard !coherentRules .scratch { exponentRotations := some .fallback, multiplier := .quotientStream } .coherent
+-- the twins are the originals on the semiclassical readout, and extend them
+example (d : FullRunDesign) := attestableOnWide_semiclassical d
+example (c : ComparatorChoice) (d : FullRunDesign) := semiclassicalOnlyWide_semiclassical c d
+example (d : FullRunDesign) := fallbackExponentOn_semiclassical d
+example (d : FullRunDesign) (r : SubmissionReadout) (h : attestableOn d r = true) := attestableOnWide_of_legacy d r h
+example (c : ComparatorChoice) (d : FullRunDesign) (r : SubmissionReadout) (h : semiclassicalOnly c d r = true) :=
+  semiclassicalOnlyWide_of_legacy c d r h
+example (d : FullRunDesign) (r : SubmissionReadout) (h : fallbackExponent d = true) := fallbackExponentOn_of_legacy d r h
+-- exponent-only and the earlier coherent designs are unchanged
+#guard coherentRules .scratch { exponent := some ⟨.catalytic, .exact⟩ } .coherent
+#guard FullRunDesign.qualified.all fun p => !coherentOffered p.1
+-- the print: the design body beside the coherent readout, nothing beside the semiclassical one
+#guard (attestFullRun expRot base .coherent).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{\"exponent\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"}}"
+#guard (attestFullRun expRot base .semiclassical).compress == base.compress
+#guard (attestFullRun expBoth base .coherent).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"qft\":{\"exponent\":{\"backend\":\"ross_selinger\",\"rotation_backend\":\"mixed_fallback\",\"target\":\"exact\"}},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"}}"
+-- every earlier design prints the same on both readouts (the new body is a trailing alternative)
+#guard FullRunDesign.qualified.all fun p => (attestFullRun p.1 base .coherent).compress == (attestFullRun p.1 base).compress
+#guard (attestFullRun { exponent := some ⟨.catalytic, .exact⟩ } base .coherent).compress
+  == (attestFullRun { exponent := some ⟨.catalytic, .exact⟩ } base .coherent).compress
+example : fallbackExponentOn expRot .coherent = true := by fallback_exponent_on_check
+/-- error: submittedFullRunDesign is refused (Shor.OptIn.fallbackExponentOn): on the semiclassical readout a full run has no exponent QFT, so a synthesis method on `exponentRotations` names no rotation. Set `readout := .coherent` in submittedDesign, where the exponent register's inverse QFT is a site of the run, or remove it. -/
+#guard_msgs in
+example : fallbackExponentOn expRot .semiclassical = true := by fallback_exponent_on_check
+
+end Shor.CoherentWideTests

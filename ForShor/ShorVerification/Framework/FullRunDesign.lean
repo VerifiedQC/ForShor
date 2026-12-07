@@ -612,4 +612,25 @@ def FullRunDesign.exponentOnly (d : FullRunDesign) : Bool :=
 def FullRunDesign.coherentBody? (d : FullRunDesign) : Option Json :=
   if d.exponentOnly then some d.json else none
 
+/-! ## The coherent readout's synthesis body
+
+On the coherent readout the exponent register's inverse QFT is a site of the run, so the exponent family's rotation
+backend names a rotation there (on the semiclassical readout it names none: `Shor.OptIn.fallbackExponent`). A design
+that chooses synthesis methods on the reference topology, with the exponent family and its rotation backend allowed,
+is serialized by `jsonWithSynthesis` (which already carries the `exponent` family through `rotationFamilies`),
+declared beside the coherent readout only. It is disjoint from `body?` (`synthesisOnly` refuses the exponent
+family and its rotations), so a design serializable before is serialized exactly as before. -/
+
+/-- Methods on the reference topology, exponent family and exponent rotations allowed: every set step a
+synthesis method, and some synthesis field set. -/
+def FullRunDesign.coherentSynthesisOnly (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference
+    && PhaseBackend.synthesisAdmissible d.step1 && PhaseBackend.synthesisAdmissible d.step2
+    && PhaseBackend.synthesisAdmissible d.step4 && PhaseBackend.synthesisAdmissible d.step5
+    && d.anySynthesis
+
+/-- The body of a methods design beside the coherent readout (the caller passes the readout). -/
+def FullRunDesign.coherentSynthesisBody? (d : FullRunDesign) : Option Json :=
+  if d.coherentSynthesisOnly then some d.jsonWithSynthesis else none
+
 end Shor

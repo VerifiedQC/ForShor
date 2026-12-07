@@ -566,4 +566,27 @@ byte-equal (`body?_of_old`). -/
 -- a catalytic step makes the design unlabelled
 #guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).label? == none
 
+/-! ## 14. The coherent readout's synthesis body
+
+`coherentSynthesisBody?` is the synthesis body of a methods design beside the coherent readout, the exponent family
+and its rotation backend included; `body?` stays `none` for those (§9), so the earlier bodies are unchanged. -/
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+  == some "{\"qft\":{\"exponent\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}"
+#guard (({ exponent := some exactDirect, exponentRotations := some .mixedFallback, synthesis := some .direct } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+  == some ("{\"qft\":{\"exponent\":{\"backend\":\"ross_selinger\",\"rotation_backend\":\"mixed_fallback\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"direct\"}}")
+-- where the synthesis body already exists the two agree
+#guard (({ synthesis := some .fallback, step2 := some .direct } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+  == (({ synthesis := some .fallback, step2 := some .direct } : FullRunDesign)).body?.map Lean.Json.compress
+-- still none: a kick, a catalytic step, a topology, and a design with no synthesis field
+#guard (({ exponentRotations := some .fallback, step4 := some .selectiveKick } : FullRunDesign)).coherentSynthesisBody? == none
+#guard (({ exponentRotations := some .fallback, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentSynthesisBody? == none
+#guard (({ exponentRotations := some .fallback, multiplier := .splitCompare } : FullRunDesign)).coherentSynthesisBody? == none
+#guard (({ exponent := some exactDirect } : FullRunDesign)).coherentSynthesisBody? == none
+#guard FullRunDesign.reference.coherentSynthesisBody? == none
+#guard FullRunDesign.qualified.all fun p => p.1.coherentSynthesisBody?.isNone
+-- the earlier exponent guards are unchanged
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentBody? == none
+
 end Shor

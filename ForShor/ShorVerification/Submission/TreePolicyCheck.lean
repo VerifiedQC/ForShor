@@ -178,7 +178,7 @@ message that says which rule. Only the checks that depend on command-line flags 
 `PolicyMain.lean`. The rules are plain `Bool`s so that `PolicyTests` can pin each refusal. -/
 
 theorem fullRun_attestable :
-    _root_.Shor.OptIn.attestableOn _root_.TreePolicySubmission.resolvedFullRun
+    _root_.Shor.OptIn.attestableOnWide _root_.TreePolicySubmission.resolvedFullRun
       _root_.TreePolicySubmission.resolvedDesign.readout = true := by
   full_run_attestable_check
 
@@ -188,7 +188,7 @@ theorem fullRun_primitive_exclusive :
   full_run_exclusive_check
 
 theorem fullRun_semiclassical :
-    (_root_.Shor.OptIn.semiclassicalOnly _root_.TreePolicySubmission.resolvedComparator
+    (_root_.Shor.OptIn.semiclassicalOnlyWide _root_.TreePolicySubmission.resolvedComparator
       _root_.TreePolicySubmission.resolvedFullRun
       _root_.TreePolicySubmission.resolvedDesign.readout || _root_.TreePolicySubmission.resolvedPhaseLeaf.namesSteps) = true := by
   full_run_semiclassical_check
@@ -200,8 +200,9 @@ theorem fullRun_semiclassical :
 /-! The synthesis-method rules. Each holds for `reference` and for every qualified profile. -/
 
 theorem fallback_exponent :
-    _root_.Shor.OptIn.fallbackExponent _root_.TreePolicySubmission.resolvedFullRun = true := by
-  fallback_exponent_check
+    _root_.Shor.OptIn.fallbackExponentOn _root_.TreePolicySubmission.resolvedFullRun
+      _root_.TreePolicySubmission.resolvedDesign.readout = true := by
+  fallback_exponent_on_check
 
 theorem fallback_not_catalytic :
     _root_.Shor.OptIn.fallbackNotCatalytic _root_.TreePolicySubmission.resolvedFullRun = true := by

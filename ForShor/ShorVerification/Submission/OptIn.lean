@@ -51,6 +51,47 @@ def semiclassicalOnly (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRu
   d == .reference || r == .semiclassical || d.exponentOnly
     || (c == .hrsPPHybrid && r == .coherent && d.methodsOnly)
 
+/-! ### The coherent readout's wide offer (twins of `attestableOn` and `semiclassicalOnly`)
+
+`attestableOn` and `semiclassicalOnly` keep their definitions, and the four completeness theorems of `PolicyTests`
+that read them (`attestableOn_of_exponent_none`, `semiclassicalOnly_of_exponent_none`, `coherent_only_exponentOnly`,
+`coherent_only_hybrid`) stay true; `PolicyCheck` and `TreePolicyCheck` decide the `Wide` twins. On the
+semiclassical readout a twin is its original. Beside the coherent readout the twins also pass the designs
+`coherentOffered` names; which of them a board prices is decided before Lean (the harness gate). -/
+
+/-- The designs offered beside the coherent readout, besides the exponent-only and (with the HRS-PP-hybrid)
+methods-only designs of `attestableOn` / `semiclassicalOnly`: the synthesis-method designs of
+`FullRunDesign.coherentSynthesisOnly`, the exponent family and its rotation backend included. -/
+def coherentOffered (d : _root_.Shor.FullRunDesign) : Bool := d.coherentSynthesisOnly
+
+def attestableOnWide (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
+  attestableOn d r || (r == .coherent && coherentOffered d)
+
+def semiclassicalOnlyWide (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (r : _root_.Shor.SubmissionReadout) : Bool :=
+  semiclassicalOnly c d r || (r == .coherent && coherentOffered d)
+
+theorem attestableOnWide_of_legacy (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout)
+    (h : attestableOn d r = true) : attestableOnWide d r = true := by
+  unfold attestableOnWide; rw [h]; rfl
+
+theorem attestableOnWide_semiclassical (d : _root_.Shor.FullRunDesign) :
+    attestableOnWide d .semiclassical = attestableOn d .semiclassical := by
+  unfold attestableOnWide; cases attestableOn d .semiclassical <;> rfl
+
+theorem semiclassicalOnlyWide_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (r : _root_.Shor.SubmissionReadout) (h : semiclassicalOnly c d r = true) : semiclassicalOnlyWide c d r = true := by
+  unfold semiclassicalOnlyWide; rw [h]; rfl
+
+theorem semiclassicalOnlyWide_semiclassical (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) :
+    semiclassicalOnlyWide c d .semiclassical = semiclassicalOnly c d .semiclassical := by
+  unfold semiclassicalOnlyWide; cases semiclassicalOnly c d .semiclassical <;> rfl
+
+#assert_axioms _root_.Shor.OptIn.attestableOnWide_of_legacy
+#assert_axioms _root_.Shor.OptIn.attestableOnWide_semiclassical
+#assert_axioms _root_.Shor.OptIn.semiclassicalOnlyWide_of_legacy
+#assert_axioms _root_.Shor.OptIn.semiclassicalOnlyWide_semiclassical
+
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology, selective kicks and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else."
@@ -303,6 +344,22 @@ def fallbackNotCatalytic (d : _root_.Shor.FullRunDesign) : Bool :=
   d.rotationFamilies.all fun (_, q, r) =>
     !(_root_.Shor.RotationBackend.isMethod r && q.any (·.backend == .catalytic))
 
+/-- `R:fallback-exponent`, widened. The exponent family's rotation backend names a rotation only where the exponent
+register's inverse QFT is a site of the run: the coherent readout. -/
+def fallbackExponentOn (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
+  fallbackExponent d || r == .coherent
+
+theorem fallbackExponentOn_of_legacy (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout)
+    (h : fallbackExponent d = true) : fallbackExponentOn d r = true := by
+  unfold fallbackExponentOn; rw [h]; rfl
+
+theorem fallbackExponentOn_semiclassical (d : _root_.Shor.FullRunDesign) :
+    fallbackExponentOn d .semiclassical = fallbackExponent d := by
+  unfold fallbackExponentOn; cases fallbackExponent d <;> rfl
+
+#assert_axioms _root_.Shor.OptIn.fallbackExponentOn_of_legacy
+#assert_axioms _root_.Shor.OptIn.fallbackExponentOn_semiclassical
+
 /-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid names the hybrid's own Step 4
 products (the streamed comparator's two halves), as the step methods on Steps 1, 2 and 5 name its own products
 there. Every pair is accepted (`comparatorStep4Method_of_legacy`); a catalytic or kick `step4` is refused by
@@ -318,6 +375,10 @@ theorem comparatorStep4Method_of_legacy (c : _root_.Shor.ComparatorChoice) (d : 
 open Lean Elab Tactic in
 elab "comparator_step4_method_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedComparator := .hrsPPHybrid and a synthesis method on `step4` are accepted together (Shor.OptIn.comparatorStep4Method): beside the hybrid a Step 4 method names the hybrid's own streamed-comparator products."
+
+open Lean Elab Tactic in
+elab "fallback_exponent_on_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.fallbackExponentOn): on the semiclassical readout a full run has no exponent QFT, so a synthesis method on `exponentRotations` names no rotation. Set `readout := .coherent` in submittedDesign, where the exponent register's inverse QFT is a site of the run, or remove it."
 
 open Lean Elab Tactic in
 elab "fallback_exponent_check" : tactic => _root_.Shor.kernelOrRefuse
