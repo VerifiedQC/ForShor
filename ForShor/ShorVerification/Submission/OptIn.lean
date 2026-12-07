@@ -61,7 +61,7 @@ elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered (a design that sets `exponent` and nothing else), and with submittedComparator := .hrsPPHybrid a design that chooses synthesis methods only (no QFT family, no catalytic or kick step, no exponent rotations, no step4 method)."
+  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered (a design that sets `exponent` and nothing else), and with submittedComparator := .hrsPPHybrid a design that chooses synthesis methods only (no QFT family, no catalytic or kick step, no exponent rotations)."
 
 /-! ### The comparator choice
 
@@ -206,18 +206,21 @@ def fallbackNotCatalytic (d : _root_.Shor.FullRunDesign) : Bool :=
   d.rotationFamilies.all fun (_, q, r) =>
     !(_root_.Shor.RotationBackend.isMethod r && q.any (·.backend == .catalytic))
 
-/-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid. The hybrid removes the
-scratch comparator's work x scratch product, which is the Step 4 phase product a step method names on the
-reference multiplier; the hybrid's own Step 4 products (the streamed comparator's two halves) are a
-different inventory, and wave 1 offers step methods beside the hybrid on Steps 1, 2 and 5 only. The
-explicit Ross-Selinger default is accepted; the global `synthesis` field and the QFT families' rotation
-fields are not step fields and are unaffected. -/
-def comparatorStep4Method (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .scratch || !_root_.Shor.RotationBackend.isMethod (d.step4.bind _root_.Shor.PhaseBackend.method?)
+/-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid names the hybrid's own Step 4
+products (the streamed comparator's two halves), as the step methods on Steps 1, 2 and 5 name its own products
+there. Every pair is accepted (`comparatorStep4Method_of_legacy`); a catalytic or kick `step4` is refused by
+`comparatorCatalyticStep` and `comparatorSelectiveKick`. -/
+def comparatorStep4Method (_c : _root_.Shor.ComparatorChoice) (_d : _root_.Shor.FullRunDesign) : Bool := true
+
+theorem comparatorStep4Method_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (_h : (c == .scratch || !_root_.Shor.RotationBackend.isMethod (d.step4.bind _root_.Shor.PhaseBackend.method?)) = true) :
+    comparatorStep4Method c d = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.comparatorStep4Method_of_legacy
 
 open Lean Elab Tactic in
 elab "comparator_step4_method_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a synthesis method on `step4` (Shor.OptIn.comparatorStep4Method): a Step 4 method names the scratch comparator's work x scratch product, which the hybrid removes, and the hybrid's own Step 4 products are a different inventory. Beside the hybrid, step methods take Steps 1, 2 and 5; the QFT families' rotations and the global `synthesis` field take a method too."
+  "submittedComparator := .hrsPPHybrid and a synthesis method on `step4` are accepted together (Shor.OptIn.comparatorStep4Method): beside the hybrid a Step 4 method names the hybrid's own streamed-comparator products."
 
 open Lean Elab Tactic in
 elab "fallback_exponent_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -608,13 +611,26 @@ theorem leafAqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Opti
 #assert_axioms _root_.Shor.OptIn.leafAqftSynthesis_of_legacy
 
 /-- `R:leaf-design`, beside the hybrid. With the HRS-PP-hybrid a `rotations` or `cma` leaf covers the hybrid's
-own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the
-hybrid removes: beside the leaf the field would read as an override of the hybrid's Step 4, which it is not. So
-any explicit `step4` is refused there. Without a leaf `comparatorStep4Method` decides it as before (an explicit
-Ross-Selinger `step4` stays accepted). -/
+own Step 4 products. A `step4` field that names a synthesis method (an explicit Ross-Selinger `step4` included)
+overrides the leaf on those products; a catalytic or kick `step4` is a construction that
+`comparatorCatalyticStep` and `comparatorSelectiveKick` refuse beside the hybrid, and stays refused here. Every
+declaration the earlier rule (no `step4` at all) accepted is still accepted (`leafHybridStep4Field_of_legacy`). -/
 def leafHybridStep4Field (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) : Bool :=
-  c == .scratch || !l.namesSteps || d.step4.isNone
+  c == .scratch || !l.namesSteps || d.step4.all fun b => b.method?.isSome
+
+theorem leafHybridStep4Field_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) (h : (c == .scratch || !l.namesSteps || d.step4.isNone) = true) :
+    leafHybridStep4Field c d l = true := by
+  unfold leafHybridStep4Field
+  cases hs : d.step4 with
+  | none => simp
+  | some v =>
+    rw [hs] at h
+    simp only [Option.isNone_some, Bool.or_false] at h
+    simp [h]
+
+#assert_axioms _root_.Shor.OptIn.leafHybridStep4Field_of_legacy
 
 /-- `R:primitive-default-step`. Beside `catalyticB2` (the `uniform` leaf, either spelling) an explicit
 `stepN := some .rossSelinger` cannot be an override: the document must stay the legacy `catalyticB2` one,
@@ -702,7 +718,7 @@ elab "leaf_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "leaf_hybrid_step4_field_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedComparator := .hrsPPHybrid is refused together with a `step4` field beside a rotations or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafHybridStep4Field, R:leaf-design): the leaf covers the hybrid's own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the hybrid removes, so it is not an override of the hybrid's Step 4. Remove `step4` from submittedFullRunDesign."
+  s!"submittedComparator := .hrsPPHybrid is refused together with a catalytic or kick `step4` beside a rotations or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafHybridStep4Field, R:leaf-design): the leaf covers the hybrid's own Step 4 products, and only a synthesis method on `step4` overrides it there. Use a synthesis method on `step4`, or remove `step4` from submittedFullRunDesign."
 
 open Lean Elab Tactic in
 elab "primitive_default_step_check" : tactic => _root_.Shor.kernelOrRefuse

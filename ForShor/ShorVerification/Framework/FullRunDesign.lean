@@ -444,16 +444,17 @@ def FullRunDesign.synthesisOnly (d : FullRunDesign) : Bool :=
     && d.anySynthesis
 
 /-- The design chooses synthesis methods and nothing else: the reference topology, no QFT-family
-choice (`data`, `work`, `scratch`, `comparator`, `exponent`), no catalytic or kick step, no `scratch`
-or exponent rotations, and no Step 4 method. What remains is the global method, the data, work and
-comparator rotations, and the Step 1, 2 and 5 methods. These are the sites a method prices beside the
+choice (`data`, `work`, `scratch`, `comparator`, `exponent`), no catalytic or kick step, and no `scratch`
+or exponent rotations. What remains is the global method, the data, work and
+comparator rotations, and the Step 1, 2, 4 and 5 methods (beside the HRS-PP-hybrid the Step 4 method names the
+hybrid's own streamed-comparator products). These are the sites a method prices beside the
 HRS-PP-hybrid on the coherent readout, where the exponent register's inverse QFT is priced from the
 global method. -/
 def FullRunDesign.methodsOnly (d : FullRunDesign) : Bool :=
   d.multiplier == .reference && d.data.isNone && d.work.isNone && d.scratch.isNone
     && d.comparator.isNone && d.exponent.isNone && d.scratchRotations.isNone
     && d.exponentRotations.isNone && PhaseBackend.synthesisAdmissible d.step1
-    && PhaseBackend.synthesisAdmissible d.step2 && d.step4.isNone
+    && PhaseBackend.synthesisAdmissible d.step2 && PhaseBackend.synthesisAdmissible d.step4
     && PhaseBackend.synthesisAdmissible d.step5
 
 /-- The steps, in the consumer's key order. -/
