@@ -536,12 +536,20 @@ theorem leafAqft_of_legacy (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.
 
 #assert_axioms _root_.Shor.OptIn.leafAqft_of_legacy
 
-/-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method at every
-PhaseProduct call, so on the reference route it is a method beside the driver; on the HRS-PP-hybrid it is
-admitted, as a method is. -/
-def leafAqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
-    (l : _root_.Shor.PhaseLeaf) : Bool :=
-  (aqftRoles a).isEmpty || c == .hrsPPHybrid || l.rotationMethod?.isNone
+/-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method
+at every PhaseProduct call; beside the driver that is accepted on both routes (the leaf's calls are the
+phase-product products and the twiddle products the leaf reaches, whose rotations are synthesised by the method;
+a method on the family of a role the driver approximates stays refused by `aqftSynthesis`). Holds for every leaf
+(`leafAqftSynthesis_of_legacy`). -/
+def leafAqftSynthesis (_c : _root_.Shor.ComparatorChoice) (_a : Option _root_.Shor.AqftDriver)
+    (_l : _root_.Shor.PhaseLeaf) : Bool := true
+
+theorem leafAqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (l : _root_.Shor.PhaseLeaf)
+    (_h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || l.rotationMethod?.isNone) = true) :
+    leafAqftSynthesis c a l = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.leafAqftSynthesis_of_legacy
 
 /-- `R:leaf-design`, beside the hybrid. With the HRS-PP-hybrid a `rotations` or `cma` leaf covers the hybrid's
 own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the

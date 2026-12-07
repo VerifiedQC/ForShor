@@ -1952,14 +1952,12 @@ private def driver : Option AqftDriver := some { work := .directCT 85 }
 #guard leafAqft none .uniform && leafAqft (some {}) cma25 && leafAqft driver (.rotations .fallback)
 #guard leafAqft driver .uniform && leafAqft driver cma25 && aqftExclusive driver .catalyticB2 && !aqftExclusive driver .adaptiveB3
 #guard leafAqftSynthesis .scratch none (.rotations .fallback) && leafAqftSynthesis .hrsPPHybrid driver (.rotations .fallback)
-#guard leafAqftSynthesis .scratch driver .rotations && !leafAqftSynthesis .scratch driver (.rotations .direct)
+#guard leafAqftSynthesis .scratch driver .rotations && leafAqftSynthesis .scratch driver (.rotations .direct)
 #guard !aqftSynthesis .scratch driver (FullRunDesign.reference.withLeaf (.rotations .direct))
 example : leafAqft driver (.rotations .fallback) = true := by leaf_aqft_check
 example : leafAqft driver .uniform = true := by leaf_aqft_check
 example : leafAqft driver cma25 = true := by leaf_aqft_check
 example : leafAqftSynthesis .hrsPPHybrid driver (.rotations .direct) = true := by leaf_aqft_synthesis_check
-/-- error: submittedAqftDriver is refused together with a rotations submittedPhaseLeaf (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): the leaf names a synthesis method at every phase-product call, and the reference route's driver transforms have their own rotation inventory and division of the pool. Remove one of them, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. -/
-#guard_msgs in
 example : leafAqftSynthesis .scratch driver (.rotations .fallback) = true := by leaf_aqft_synthesis_check
 
 /-! ### The offered leaf menu
@@ -2059,13 +2057,13 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some (.cma c25e5 (some 0)), .scratch, .semiclassical, .reference, false)]
 
 #guard leafMenu.all fun (p, l, c, r, d, v) => leafAllRules p l c r none d == v
--- beside the approximate-QFT driver: refused on the reference route, a rotations leaf admitted on the hybrid
+-- beside the approximate-QFT driver: every leaf form is admitted on the reference route and on the hybrid
 -- the driver beside a uniform or cma leaf is accepted; adaptiveB3 is still refused beside it
 #guard leafAllRules .rossSelinger (some .uniform) .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some cma25) .scratch .semiclassical driver .reference
 #guard leafAllRules .catalyticB2 none .scratch .semiclassical driver .reference
 #guard !leafAllRules .adaptiveB3 none .scratch .semiclassical driver .reference
-#guard !leafAllRules .rossSelinger (some (.rotations .fallback)) .scratch .semiclassical driver .reference
+#guard leafAllRules .rossSelinger (some (.rotations .fallback)) .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver .reference
 #guard !leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver { step4 := some .rossSelinger }
 -- with no leaf, `leafAllRules` is the earlier rules and `primitiveDefaultStep`: the only refusal a policy without a
