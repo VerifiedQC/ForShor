@@ -257,11 +257,27 @@ theorem comparatorCatalyticStep_of_legacy (c : _root_.Shor.ComparatorChoice) (d 
 
 #assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_of_legacy
 
-/-- `R:catalytic-step-primitive`. `catalyticB2` re-synthesises every phase-product leaf rotation of the
-run, and a catalytic step replaces those same leaves of its step by constant-multiply-accumulate
-leaves; the two are not priced together. -/
+/-- `R:catalytic-step-primitive`, narrowed to `adaptiveB3`. `catalyticB2` (the `uniform` PhaseProduct leaf)
+re-synthesises the phase-product leaf rotations of the run as kicks into the run's phase gradient; a catalytic step
+replaces the leaves of its step by constant-multiply-accumulate leaves, which are not synthesised rotations, so the two
+name disjoint leaves and are priced together. `adaptiveB3` stays refused beside a catalytic step (and beside every
+full-run design: `exclusive`). Every pair the earlier rule (`p == .rossSelinger || !d.anyCatalyticStep`)
+accepted is still accepted (`catalyticStepPrimitive_of_legacy`). -/
 def catalyticStepPrimitive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p == .rossSelinger || !d.anyCatalyticStep
+  p != .adaptiveB3 || !d.anyCatalyticStep
+
+theorem catalyticStepPrimitive_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : (p == .rossSelinger || !d.anyCatalyticStep) = true) : catalyticStepPrimitive d p = true := by
+  unfold catalyticStepPrimitive; revert h
+  generalize d.anyCatalyticStep = b
+  cases b <;> cases p <;> decide
+
+theorem catalyticStepPrimitive_catalyticB2 (d : _root_.Shor.FullRunDesign) :
+    catalyticStepPrimitive d .catalyticB2 = true := by
+  unfold catalyticStepPrimitive; generalize d.anyCatalyticStep = b; cases b <;> decide
+
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_of_legacy
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_catalyticB2
 
 /-- `R:primitive-global-synthesis`, lifted for `catalyticB2`. `catalyticB2` (the `uniform` PhaseProduct
 leaf) re-synthesises every phase-product leaf rotation of the run as a kick into its phase gradient, and
@@ -296,7 +312,7 @@ elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step."
+  "submittedPrimitive := .adaptiveB3 is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which is priced beside a catalytic step, or remove one of them."
 
 open Lean Elab Tactic in
 elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -541,12 +557,13 @@ def leafMaxLeafBits : _root_.Shor.PhaseLeaf → Bool
   | .cma _ k _ => k.all (1 ≤ ·)
   | _ => true
 
-/-- `R:catalytic-step-primitive`, the leaf form (`leafUniformCmaStep`). The `uniform` leaf replaces every
-phase-product leaf rotation by a kick, and a catalytic step override replaces those same leaves of its
-step by constant-multiply-accumulate leaves; the two are not priced together. A `cma` leaf beside a
-catalytic step override is one construction with two ceilings, and is admitted. -/
-def leafUniformCmaStep (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) : Bool :=
-  !l.isUniform || !d.anyCatalyticStep
+/-- `R:catalytic-step-primitive`, the leaf form (`leafUniformCmaStep`). The `uniform` leaf and a catalytic step
+override name disjoint leaves (see `catalyticStepPrimitive`), so they are priced together, and a `cma` leaf beside
+a catalytic step override is one construction with two ceilings; the rule holds for every leaf. -/
+def leafUniformCmaStep (_d : _root_.Shor.FullRunDesign) (_l : _root_.Shor.PhaseLeaf) : Bool := true
+
+theorem leafUniformCmaStep_of_legacy (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf)
+    (_h : (!l.isUniform || !d.anyCatalyticStep) = true) : leafUniformCmaStep d l = true := rfl
 
 theorem leafUniformCmaStep_eq (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) :
     leafUniformCmaStep d l = catalyticStepPrimitive d (_root_.Shor.PhaseLeaf.effectivePrimitive .rossSelinger l) := by
@@ -641,7 +658,7 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
   have h₄ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 == .rossSelinger) = false := rfl
   simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.false_or, Bool.or_false, Bool.true_and,
     Bool.and_true, Bool.not_true, Bool.not_false]
-  cases d.anyCatalyticStep <;> cases (aqftRoles a).isEmpty <;> simp
+  try (cases d.anyCatalyticStep <;> cases (aqftRoles a).isEmpty <;> simp)
 
 #assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split
 #assert_axioms _root_.Shor.OptIn.uniform_decides_as_catalyticB2
@@ -659,6 +676,7 @@ theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.
     _root_.Shor.PhaseLeaf.isDefault, _root_.Shor.PhaseLeaf.rotationMethod?,
     _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
 
+#assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_of_legacy
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_eq
 #assert_axioms _root_.Shor.OptIn.leafRules_default
 

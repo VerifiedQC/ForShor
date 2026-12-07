@@ -1669,8 +1669,14 @@ def step4Cat : FullRunDesign := { step4 := some (.catalytic ceil1e3) }
 example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.anyCatalyticStep) = true) :=
   comparatorCatalyticStep_of_legacy c d h
 -- refused beside either primitive, and on the coherent readout
-#guard !catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
-#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
+-- catalyticB2 is accepted beside a catalytic step (disjoint leaves); adaptiveB3 is not
+#guard catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
+#guard FullRunDesign.qualified.all fun p => catalyticStepPrimitive p.1 .catalyticB2 && catalyticStepPrimitive p.1 .adaptiveB3
+example (d : FullRunDesign) (p : PrimitiveSynthesis) (h : (p == .rossSelinger || !d.anyCatalyticStep) = true) :=
+  catalyticStepPrimitive_of_legacy d p h
+example (d : FullRunDesign) : catalyticStepPrimitive d .catalyticB2 = true := catalyticStepPrimitive_catalyticB2 d
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
+#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 step2Cat
 #guard !allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger step2Cat
 -- beside a rotation backend or a global method the combined body carries it
 #guard attestable { step2Cat with dataRotations := some .fallback }
@@ -1689,9 +1695,10 @@ example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.any
 #guard_msgs in
 example : comparatorCatalyticStep .hrsPPHybrid step4Cat = true := by comparator_catalytic_step_check
 
-/-- error: submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step. -/
-#guard_msgs in
 example : catalyticStepPrimitive step2Cat .catalyticB2 = true := by catalytic_step_primitive_check
+/-- error: submittedPrimitive := .adaptiveB3 is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which is priced beside a catalytic step, or remove one of them. -/
+#guard_msgs in
+example : catalyticStepPrimitive step2Cat .adaptiveB3 = true := by catalytic_step_primitive_check
 
 -- catalyticB2 beside the global synthesis method is admitted (the lift: the method then names the rotations
 -- outside the phase-product leaves); adaptiveB3 stays refused, by this rule and by `exclusive`
@@ -1888,10 +1895,8 @@ example : leafMaxLeafBits (.cma c25e5 (some 0)) = true := by leaf_max_leaf_bits_
 private def step2Cat : FullRunDesign := { step2 := some (.catalytic c25e5) }
 #guard leafUniformCmaStep step2Cat cma25 && leafUniformCmaStep step2Cat (.rotations .fallback)
 #guard leafUniformCmaStep { step2 := some .fallback } .uniform
-#guard !leafUniformCmaStep step2Cat .uniform && !catalyticStepPrimitive step2Cat .catalyticB2
+#guard leafUniformCmaStep step2Cat .uniform && catalyticStepPrimitive step2Cat .catalyticB2
 example : leafUniformCmaStep step2Cat cma25 = true := by leaf_uniform_cma_step_check
-/-- error: submittedPhaseLeaf := .uniform is refused together with a catalytic phase-product step (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): the uniform leaf replaces the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Use submittedPhaseLeaf := .cma for the whole run, or remove the catalytic step. -/
-#guard_msgs in
 example : leafUniformCmaStep step2Cat .uniform = true := by leaf_uniform_cma_step_check
 
 -- leaf_attestable_check: every offered override beside either leaf form; a topology and a kick are refused
@@ -2049,7 +2054,7 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.adaptiveB3, none, .scratch, .semiclassical, { synthesis := some .fallback }, false),
     (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { synthesis := some .direct, step2 := some .mixedFallback }, true),
     (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some (.catalytic c250e6 (some 12)) }, true),
-    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some (.catalytic c25e5) }, false),
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some (.catalytic c25e5) }, true),
     -- an explicit Ross-Selinger step beside catalyticB2 / uniform is refused; a method override is not
     (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some .rossSelinger }, false),
     (.catalyticB2, none, .scratch, .semiclassical, { step2 := some .rossSelinger }, false),
