@@ -589,4 +589,35 @@ and its rotation backend included; `body?` stays `none` for those (§9), so the 
 #guard (({ exponentRotations := some .fallback } : FullRunDesign)).body? == none
 #guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentBody? == none
 
+/-! ## 15. The coherent readout's wide body
+
+`coherentWideBody?` carries the exponent family or its rotation backend beside the other families, catalytic steps and
+methods (the combined body's serializer). Disjoint from `body?`, which stays `none` for these designs. -/
+#guard (({ exponent := some exactDirect, data := some exactDirect } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == some ("{\"qft\":{\"data\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"},"
+     ++ "\"exponent\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ exponent := some exactDirect, step2 := some (.catalytic ceil1e3 (some 40)), step5 := some .fallback,
+           synthesis := some .direct } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\",\"max_leaf_bits\":40},"
+     ++ "\"step5\":{\"backend\":\"fallback\"}},"
+     ++ "\"qft\":{\"exponent\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"direct\"}}")
+#guard (({ exponentRotations := some .fallback, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"exponent\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+-- where the methods body already serializes the design, the wide body is byte-equal
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == (({ exponentRotations := some .fallback } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+#guard (({ exponent := some exactDirect, exponentRotations := some .mixedFallback, synthesis := some .direct } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == (({ exponent := some exactDirect, exponentRotations := some .mixedFallback, synthesis := some .direct } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+-- and where the exponent-only body exists
+#guard (({ exponent := some exactDirect } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == (({ exponent := some exactDirect } : FullRunDesign)).coherentBody?.map Lean.Json.compress
+-- none: a kick, a topology, no exponent field
+#guard (({ exponent := some exactDirect, step4 := some .selectiveKick } : FullRunDesign)).coherentWideBody? == none
+#guard (({ exponent := some exactDirect, multiplier := .quotientStream } : FullRunDesign)).coherentWideBody? == none
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentWideBody? == none
+#guard FullRunDesign.reference.coherentWideBody? == none
+#guard (({ exponent := some exactDirect, data := some exactDirect } : FullRunDesign)).body? == none
+
 end Shor

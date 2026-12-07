@@ -61,8 +61,10 @@ semiclassical readout a twin is its original. Beside the coherent readout the tw
 
 /-- The designs offered beside the coherent readout, besides the exponent-only and (with the HRS-PP-hybrid)
 methods-only designs of `attestableOn` / `semiclassicalOnly`: the synthesis-method designs of
-`FullRunDesign.coherentSynthesisOnly`, the exponent family and its rotation backend included. -/
-def coherentOffered (d : _root_.Shor.FullRunDesign) : Bool := d.coherentSynthesisOnly
+`FullRunDesign.coherentSynthesisOnly`, and the designs of `FullRunDesign.coherentWideOnly` (the exponent family or its
+rotation backend with the other families, catalytic steps and methods), the exponent register's QFT being a site of
+that run. -/
+def coherentOffered (d : _root_.Shor.FullRunDesign) : Bool := d.coherentSynthesisOnly || d.coherentWideOnly
 
 def attestableOnWide (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
   attestableOn d r || (r == .coherent && coherentOffered d)
@@ -94,7 +96,7 @@ theorem semiclassicalOnlyWide_semiclassical (c : _root_.Shor.ComparatorChoice) (
 
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology, selective kicks and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else."
+  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: set `readout := .coherent` in submittedDesign to declare them."
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse

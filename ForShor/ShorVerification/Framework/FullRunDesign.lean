@@ -633,4 +633,23 @@ def FullRunDesign.coherentSynthesisOnly (d : FullRunDesign) : Bool :=
 def FullRunDesign.coherentSynthesisBody? (d : FullRunDesign) : Option Json :=
   if d.coherentSynthesisOnly then some d.jsonWithSynthesis else none
 
+/-! ## The coherent readout's wide body
+
+On the coherent readout the exponent register's inverse QFT is a site of the run, so the exponent family and its
+rotation backend can accompany anything the combined body carries: the other QFT families, catalytic phase-product
+steps, synthesis methods, or catalytic steps beside methods. The body is `jsonWithSynthesisAndSteps`, which serializes
+the exponent family through `rotationFamilies`. It is the last alternative of the coherent print path, so a design
+that an earlier body serializes is serialized exactly as before. -/
+
+/-- The reference topology with the exponent family or its rotation backend set, every set step a synthesis method
+or an admissible catalytic step. -/
+def FullRunDesign.coherentWideOnly (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference && (d.exponent.isSome || d.exponentRotations.isSome)
+    && PhaseBackend.combinedAdmissible d.step1 && PhaseBackend.combinedAdmissible d.step2
+    && PhaseBackend.combinedAdmissible d.step4 && PhaseBackend.combinedAdmissible d.step5
+
+/-- The body of a wide design beside the coherent readout (the caller passes the readout). -/
+def FullRunDesign.coherentWideBody? (d : FullRunDesign) : Option Json :=
+  if d.coherentWideOnly then some d.jsonWithSynthesisAndSteps else none
+
 end Shor
