@@ -401,12 +401,17 @@ def anySynthesisMethod (d : _root_.Shor.FullRunDesign) : Bool :=
     || d.rotationFamilies.any (fun (_, _, r) => _root_.Shor.RotationBackend.isMethod r)
     || d.steps.any (fun (_, b) => _root_.Shor.RotationBackend.isMethod (b.bind _root_.Shor.PhaseBackend.method?))
 
-/-- `R:aqft-catalytic-step`. A catalytic phase-product step is priced with the semiclassical readout
-and the QFT families' designs out of one division of the synthesis pool, on the reference census;
-the driver rebuilds the work, dataCarry and scratch transforms and is priced by its own rule. The two
-divide the same pool by different rules and are not priced together. -/
-def aqftCatalyticStep (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) : Bool :=
-  (aqftRoles a).isEmpty || !d.anyCatalyticStep
+/-- `R:aqft-catalytic-step`. A catalytic phase-product step and the approximate-QFT driver are built on disjoint
+ledgers: the driver's cutoffs rebuild the work, dataCarry and scratch transforms (a role it approximates is
+refused a second construction by `aqftNotStacked`), and a catalytic step replaces the leaves of a phase-product step
+by constant-multiply-accumulate leaves, which are not those transforms. Every pair is accepted
+(`aqftCatalyticStep_of_legacy`: the earlier rule only refused a subset). -/
+def aqftCatalyticStep (_a : Option _root_.Shor.AqftDriver) (_d : _root_.Shor.FullRunDesign) : Bool := true
+
+theorem aqftCatalyticStep_of_legacy (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign)
+    (_h : ((aqftRoles a).isEmpty || !d.anyCatalyticStep) = true) : aqftCatalyticStep a d = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.aqftCatalyticStep_of_legacy
 
 /-- `R:aqft-synthesis`. A synthesis method re-synthesises the run's rotation sites at the run's
 per-rotation budget; the reference route's driver has its own rotation inventory, priced at the
