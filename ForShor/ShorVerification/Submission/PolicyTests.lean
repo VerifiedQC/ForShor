@@ -2,6 +2,7 @@ import ForShor.ShorVerification.Submission.PolicyTemplate
 import ForShor.ShorVerification.Submission.PolicyDecide
 import ForShor.ShorVerification.Submission.PolicyMain
 import ForShor.ShorVerification.Framework.Gatecount.PolicyModel
+import ForShor.ShorVerification.Submission.PTPLeafRule
 
 /-!
 # Worked examples on the shipped policy
@@ -2329,3 +2330,52 @@ def wideRules (c : ComparatorChoice) (d : FullRunDesign) (r : SubmissionReadout)
 example : attestableOnWide expStep .semiclassical = true := by full_run_attestable_check
 
 end Shor.CoherentWideTests2
+
+/-! ## The PhaseTripleProduct policy's leaf (`ptpLeafForm`, `ptpLeafTwice`)
+
+A `rotations` leaf is a PhaseTripleProduct option and prints through `PhaseLeaf.attestWith` with the `ptp` scope;
+a `uniform` or `cma` leaf stays refused there. A policy that declares no leaf prints as before. -/
+
+namespace Shor.PTPLeafTests
+
+open Shor.OptIn
+
+private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base")]
+private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
+
+#guard ptpLeafForm .defaultLeaf && ptpLeafForm (.rotations .rossSelinger)
+#guard ptpLeafForm (.rotations .direct) && ptpLeafForm (.rotations .fallback) && ptpLeafForm (.rotations .mixedFallback)
+#guard !ptpLeafForm .uniform && !ptpLeafForm (.cma ceil1e3) && !ptpLeafForm (.cma ceil1e3 (some 24) .fallback)
+#guard ptpLeafTwice .rossSelinger (.rotations .fallback) && ptpLeafTwice .catalyticB2 .defaultLeaf
+#guard !ptpLeafTwice .catalyticB2 (.rotations .fallback) && !ptpLeafTwice .adaptiveB3 (.rotations .direct)
+example : ptpLeafForm (.rotations .fallback) = true := by ptp_leaf_form_check
+example : ptpLeafTwice .rossSelinger (.rotations .fallback) = true := by ptp_leaf_twice_check
+/-- error: submittedPhaseLeaf is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform or cma leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove submittedPhaseLeaf. -/
+#guard_msgs in
+example : ptpLeafForm .uniform = true := by ptp_leaf_form_check
+/-- error: submittedPhaseLeaf is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform or cma leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove submittedPhaseLeaf. -/
+#guard_msgs in
+example : ptpLeafForm (.cma ceil1e3) = true := by ptp_leaf_form_check
+/-- error: submittedPrimitive and submittedPhaseLeaf are both set on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafTwice, R:leaf-twice): each chooses the leaf of the run. Keep one of them. -/
+#guard_msgs in
+example : ptpLeafTwice .catalyticB2 (.rotations .fallback) = true := by ptp_leaf_twice_check
+-- the print: the default leaf prints what the primitive alone printed (byte for byte)
+#guard (PhaseLeaf.attestWith .defaultLeaf .rossSelinger .ptp base).compress == base.compress
+#guard (PhaseLeaf.attestWith .defaultLeaf .catalyticB2 .ptp base).compress
+  == (PrimitiveSynthesis.attest .catalyticB2 .ptp base).compress
+#guard (PhaseLeaf.attestWith .defaultLeaf .adaptiveB3 .ptp base).compress
+  == (PrimitiveSynthesis.attest .adaptiveB3 .ptp base).compress
+-- a rotations leaf adds `submitted_phase_leaf` and no `submitted_primitive`
+#guard (PhaseLeaf.attestWith (.rotations .fallback) .rossSelinger .ptp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"fallback\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith (.rotations .mixedFallback) .rossSelinger .ptp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"mixed_fallback\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+#guard (PhaseLeaf.attestWith (.rotations .direct) .rossSelinger .ptp base).compress
+  == "{\"schema\":\"base\",\"submitted_phase_leaf\":{\"form\":\"rotations\",\"method\":\"direct\",\"schema\":\"forshor.phase-leaf/v1\"}}"
+-- the same object the PhaseProduct document prints for that leaf
+#guard (PhaseLeaf.attestWith (.rotations .fallback) .rossSelinger .ptp base).compress
+  == (PhaseLeaf.attestWith (.rotations .fallback) .rossSelinger .pp base).compress
+example : ptpLeafForm .defaultLeaf = true := ptpLeafForm_default
+example (m : RotationBackend) : ptpLeafForm (.rotations m) = true := ptpLeafForm_rotations m
+
+end Shor.PTPLeafTests
