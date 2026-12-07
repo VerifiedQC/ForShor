@@ -96,7 +96,7 @@ theorem semiclassicalOnlyWide_semiclassical (c : _root_.Shor.ComparatorChoice) (
 
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: set `readout := .coherent` in submittedDesign to declare them."
+  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology."
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -104,7 +104,7 @@ elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered (a design that sets `exponent` and nothing else), and with submittedComparator := .hrsPPHybrid a design that chooses synthesis methods only (no QFT family, no catalytic or kick step, no exponent rotations)."
+  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout a design on the reference multiplier topology is offered when it chooses synthesis methods, or sets the exponent QFT family or its rotation backend (beside the other QFT families, catalytic phase-product steps and synthesis methods); a selective kick is not offered."
 
 /-! ### The comparator choice
 
@@ -376,7 +376,7 @@ theorem comparatorStep4Method_of_legacy (c : _root_.Shor.ComparatorChoice) (d : 
 
 open Lean Elab Tactic in
 elab "comparator_step4_method_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid and a synthesis method on `step4` are accepted together (Shor.OptIn.comparatorStep4Method): beside the hybrid a Step 4 method names the hybrid's own streamed-comparator products."
+  s!"submittedComparator := .hrsPPHybrid with this `step4` is refused (Shor.OptIn.comparatorStep4Method, R:cmp-step4-method): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "fallback_exponent_on_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -684,7 +684,7 @@ elab "aqft_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver is refused together with a catalytic phase-product step (Shor.OptIn.aqftCatalyticStep): the catalytic step and the driver each divide the run's synthesis pool by their own rule, and the two are not priced together. Remove the catalytic step, or the driver."
+  s!"submittedAqftDriver with this catalytic step is refused (Shor.OptIn.aqftCatalyticStep, R:aqft-catalytic-step): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -700,15 +700,14 @@ exactly as before. `uniform` is `catalyticB2`: its effective design is the decla
 `catalyticB2` (`PhaseLeaf.effectivePrimitive`), so it is decided as `submittedPrimitive := .catalyticB2` is.
 
 Every earlier rule keeps deciding the declared declarations, overrides included (`attestable`,
-`semiclassicalOnly`, the comparator, method and driver rules); the leaf's own sites are decided by the rules
-below. They are not a declared full-run design, so `semiclassicalOnly` does not read them and a leaf takes either
+`semiclassicalOnlyWide`, the comparator, method and driver rules); the leaf's own sites are decided by the rules
+below. They are not a declared full-run design, so the readout rule does not read them and a leaf takes either
 readout. `exclusive` and `comparatorExclusive` only refuse `adaptiveB3`, which `leafTwice` keeps away from a leaf.
 
 Beside the HRS-PP-hybrid the leaf names every PhaseProduct call by kind, as the global `synthesis` field
-does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorStep4Method`
-(`R:cmp-step4-method`) and `comparatorCatalyticStep` (`R:cmp-catalytic-step`) are rules about the `step4`
-and `stepN` FIELDS, which name the reference multiplier's (and the scratch comparator's) products; they keep
-applying to those fields, and not to the leaf's coverage. -/
+does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorCatalyticStep`
+(`R:cmp-catalytic-step`) refuses a catalytic `step4` beside the hybrid, a field rule that does not read the
+leaf's coverage; a `step4` that names a synthesis method is accepted (`comparatorStep4Method`). -/
 
 /-- `R:leaf-twice`. `submittedPrimitive` is the legacy spelling of the `uniform` leaf, so a non-default
 primitive and a leaf other than the default choose the PhaseProduct leaf twice. The explicit default leaf
@@ -813,17 +812,30 @@ theorem primitiveDefaultStep_of_legacy (d : _root_.Shor.FullRunDesign) (p : _roo
 
 #assert_axioms _root_.Shor.OptIn.primitiveDefaultStep_of_legacy
 
-/-- `semiclassicalOnly` beside a leaf that names the steps, with its own message: the leaf alone takes either
-readout, and what the readout rule refuses is the declared design. With no such leaf this is `true` and
-`fullRun_semiclassical` decides with its message as before; the two together are `semiclassicalOnly`. -/
+/-- The readout rule beside a leaf that names the steps, with its own message: the leaf alone takes either
+readout, and what the readout rule refuses is the declared design. The rule is the wide one
+(`semiclassicalOnlyWide`), the one `fullRun_semiclassical` decides. With no such leaf this is `true` and
+`fullRun_semiclassical` decides with its message as before; the two together are `semiclassicalOnlyWide`. Every
+declaration the earlier rule (`!l.namesSteps || semiclassicalOnly c d r`) accepted is still accepted
+(`leafDeclaredSemiclassical_of_legacy`). -/
 def leafDeclaredSemiclassical (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout) : Bool :=
-  !l.namesSteps || semiclassicalOnly c d r
+  !l.namesSteps || semiclassicalOnlyWide c d r
+
+theorem leafDeclaredSemiclassical_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout)
+    (h : (!l.namesSteps || semiclassicalOnly c d r) = true) : leafDeclaredSemiclassical c d l r = true := by
+  unfold leafDeclaredSemiclassical
+  cases hn : l.namesSteps
+  · rfl
+  · rw [hn] at h
+    have h' : semiclassicalOnly c d r = true := by simpa using h
+    simp [semiclassicalOnlyWide_of_legacy c d r h']
 
 theorem semiclassicalOnly_split (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout) :
-    ((semiclassicalOnly c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r) = semiclassicalOnly c d r := by
-  unfold leafDeclaredSemiclassical; cases semiclassicalOnly c d r <;> cases l.namesSteps <;> rfl
+    ((semiclassicalOnlyWide c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r) = semiclassicalOnlyWide c d r := by
+  unfold leafDeclaredSemiclassical; cases semiclassicalOnlyWide c d r <;> cases l.namesSteps <;> rfl
 
 /-- `uniform` with the default primitive is decided by every rule that reads the primitive, and by the leaf
 rules, exactly as the legacy `submittedPrimitive := .catalyticB2` with no leaf is. -/
@@ -834,7 +846,7 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
         && aqftExclusive a p && primitiveDefaultStep d (_root_.Shor.PhaseLeaf.effectivePrimitive p l)
         && leafTwice p l && leafRest l && leafMaxLeafBits l && leafUniformCmaStep d l && leafAttestable d l
         && leafAqft a l && leafAqftSynthesis c a l && leafHybridStep4Field c d l
-        && (semiclassicalOnly c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r
+        && (semiclassicalOnlyWide c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r
     rules .rossSelinger .uniform = rules .catalyticB2 (.rotations .rossSelinger) := by
   intro rules
   simp only [rules, exclusive, comparatorExclusive, catalyticStepPrimitive, primitiveGlobalSynthesis,
@@ -848,6 +860,7 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
   have h₄ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 == .rossSelinger) = false := rfl
   simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.or_false, Bool.true_and, Bool.and_true]
 
+#assert_axioms _root_.Shor.OptIn.leafDeclaredSemiclassical_of_legacy
 #assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split
 #assert_axioms _root_.Shor.OptIn.uniform_decides_as_catalyticB2
 
@@ -882,7 +895,7 @@ elab "leaf_max_leaf_bits_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "leaf_uniform_cma_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"{_root_.Shor.PhaseLeaf.declaration} := .uniform is refused together with a catalytic phase-product step (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): the uniform leaf replaces the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Use {_root_.Shor.PhaseLeaf.declaration} := .cma for the whole run, or remove the catalytic step."
+  s!"submittedPhaseLeaf with this catalytic step is refused (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "leaf_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -894,18 +907,18 @@ elab "leaf_hybrid_step4_field_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "primitive_default_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedPrimitive := .catalyticB2 (or {_root_.Shor.PhaseLeaf.declaration} := .uniform) is refused together with an explicit `stepN := some .rossSelinger` (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): the document must stay the legacy catalyticB2 one, which drops that line, so it cannot override the primitive on that step. Remove the line; a synthesis-method step override (fallback, mixedFallback, direct) is accepted beside the primitive."
+  s!"submittedPrimitive with this step is refused (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "leaf_declared_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedFullRunDesign is refused beside {_root_.Shor.PhaseLeaf.declaration} on this readout (Shor.OptIn.leafDeclaredSemiclassical, R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On the coherent readout the exponent QFT family alone, and with submittedComparator := .hrsPPHybrid a methods-only design, are offered."
+  s!"submittedFullRunDesign is refused beside {_root_.Shor.PhaseLeaf.declaration} on this readout (Shor.OptIn.leafDeclaredSemiclassical, R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On the coherent readout a design on the reference multiplier topology is offered when it chooses synthesis methods, or sets the exponent QFT family or its rotation backend (beside the other QFT families, catalytic phase-product steps and synthesis methods); a selective kick is not offered."
 
 open Lean Elab Tactic in
 elab "leaf_aqft_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedAqftDriver is refused together with a uniform or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafAqft, R:leaf-aqft): the driver rebuilds the work, dataCarry and scratch transforms and divides the pool by its own rule, and the leaf replaces their phase-product leaves; the two are not priced together. Remove one of them."
+  s!"submittedAqftDriver with this submittedPhaseLeaf is refused (Shor.OptIn.leafAqft, R:leaf-aqft): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "leaf_aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedAqftDriver is refused together with a rotations {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): the leaf names a synthesis method at every phase-product call, and the reference route's driver transforms have their own rotation inventory and division of the pool. Remove one of them, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
+  s!"submittedAqftDriver with this rotations submittedPhaseLeaf is refused (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): this combination is not accepted. See Submission/README.md for the rule."
 
 end Shor.OptIn
