@@ -225,6 +225,26 @@ catalytic `comparator` family; without one it names nothing. -/
 def scaledRouteNeedsCatalytic (r : _root_.Shor.ScaledCatalyticRoute) (d : _root_.Shor.FullRunDesign) : Bool :=
   r == .inPlaceMultiply || d.comparator.any (·.backend == .catalytic)
 
+/-- `R:cmp-route-without-catalytic`, widened (the `On` twin of `scaledRouteNeedsCatalytic`, which stays as the
+earlier rule). The route chooses how the comparator's `a = -M` transform is built; beside the HRS-PP-hybrid
+comparator that transform exists whether or not the `comparator` QFT family is catalytic, so every route is
+named. With the scratch comparator the transform is the `scratch` family's and a non-default route names nothing.
+Every triple the earlier rule accepted is still accepted (`scaledRouteOn_of_legacy`; a scratch comparator with a
+`comparator` family is refused by `comparatorFamilyNeedsHybrid`). -/
+def scaledRouteOn (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .hrsPPHybrid || scaledRouteNeedsCatalytic r d
+
+theorem scaledRouteOn_of_legacy (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) (h : scaledRouteNeedsCatalytic r d = true) : scaledRouteOn c r d = true := by
+  unfold scaledRouteOn; rw [h]; exact Bool.or_true _
+
+theorem scaledRouteOn_scratch (r : _root_.Shor.ScaledCatalyticRoute) (d : _root_.Shor.FullRunDesign) :
+    scaledRouteOn .scratch r d = scaledRouteNeedsCatalytic r d := rfl
+
+#assert_axioms _root_.Shor.OptIn.scaledRouteOn_of_legacy
+#assert_axioms _root_.Shor.OptIn.scaledRouteOn_scratch
+
 /-! ### The synthesis methods
 
 A synthesis method (`RotationBackend`: `fallback`, `mixedFallback`, `direct`) re-synthesises the
@@ -408,6 +428,10 @@ elab "approx_ct_stacked_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "scaled_route_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`."
+
+open Lean Elab Tactic in
+elab "scaled_route_on_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteOn): it chooses how the HRS-PP-hybrid comparator's a = -M transform is built, and this policy keeps the scratch comparator, whose transform is the `scratch` family's. Remove submittedScaledCatalyticRoute (route A is the default), or select submittedComparator := .hrsPPHybrid."
 
 open Lean Elab Tactic in
 elab "step3_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse

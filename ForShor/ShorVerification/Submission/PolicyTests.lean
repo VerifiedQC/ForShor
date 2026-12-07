@@ -1037,6 +1037,41 @@ example : scaledRouteNeedsCatalytic .partialProductKicks { comparator := some �
 example : scaledRouteNeedsCatalytic .extendedHalf { data := some ⟨.catalytic, .exact⟩ } = true := by
   scaled_route_check
 
+-- scaled_route_on_check: the `On` twin (the checks above keep pinning the earlier rule)
+-- beside the HRS-PP-hybrid every route is named, whether or not the `comparator` family is catalytic
+#guard scaledRouteOn .hrsPPHybrid .leafY .reference && scaledRouteOn .hrsPPHybrid .extendedHalf .reference
+  && scaledRouteOn .hrsPPHybrid .partialProductKicks { comparator := some ⟨.rossSelinger, .exact⟩ }
+  && scaledRouteOn .hrsPPHybrid .extendedHalf { data := some ⟨.catalytic, .exact⟩ }
+example : scaledRouteOn .hrsPPHybrid .leafY .reference = true := by scaled_route_on_check
+-- the default route and the earlier rule's accepted triples are accepted for both comparators
+#guard scaledRouteOn .scratch .inPlaceMultiply .reference && scaledRouteOn .hrsPPHybrid .inPlaceMultiply .reference
+#guard scaledRouteOn .scratch .extendedHalf { comparator := some ⟨.catalytic, .exact⟩ }
+example (c : ComparatorChoice) (r : ScaledCatalyticRoute) (d : FullRunDesign) (h : scaledRouteNeedsCatalytic r d = true) :=
+  scaledRouteOn_of_legacy c r d h
+example (r : ScaledCatalyticRoute) (d : FullRunDesign) := scaledRouteOn_scratch r d
+-- with the scratch comparator a non-default route names nothing
+#guard !scaledRouteOn .scratch .leafY .reference && !scaledRouteOn .scratch .partialProductKicks { data := some ⟨.catalytic, .exact⟩ }
+/-- error: submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteOn): it chooses how the HRS-PP-hybrid comparator's a = -M transform is built, and this policy keeps the scratch comparator, whose transform is the `scratch` family's. Remove submittedScaledCatalyticRoute (route A is the default), or select submittedComparator := .hrsPPHybrid. -/
+#guard_msgs in
+example : scaledRouteOn .scratch .leafY .reference = true := by scaled_route_on_check
+
+/-- Every build-time rule `PolicyCheck` decides, with the widened route rule. -/
+def allRulesOn (c : ComparatorChoice) (a : Option HybridApproxCT) (rt : ScaledCatalyticRoute)
+    (r : SubmissionReadout) (n : NegationMethod) (p : PrimitiveSynthesis) (d : FullRunDesign) : Bool :=
+  attestableOn d r && exclusive d p && semiclassicalOnly c d r && comparatorScratchFamily c d &&
+    comparatorFamilyNeedsHybrid c d && comparatorFamilyExact c d && comparatorMultiplier c d &&
+    comparatorNegation c n && comparatorExclusive c p && comparatorSelectiveKick c d &&
+    selectiveKickSteps d && selectiveKickGradientBits d && approxCTNeedsHybrid c a &&
+    approxCTNotStacked c a d && scaledRouteOn c rt d &&
+    comparatorCatalyticStep c d && catalyticStepPrimitive d p && primitiveGlobalSynthesis d p
+-- route B with a non-catalytic hybrid comparator is accepted; with the scratch comparator it is refused
+#guard allRulesOn .hrsPPHybrid none .leafY .semiclassical .oneQubit .rossSelinger .reference
+#guard allRulesOn .hrsPPHybrid none .extendedHalf .semiclassical .oneQubit .rossSelinger { comparator := some ⟨.rossSelinger, .exact⟩ }
+#guard !allRulesOn .scratch none .leafY .semiclassical .oneQubit .rossSelinger .reference
+#guard !allRules .hrsPPHybrid none .leafY .semiclassical .oneQubit .rossSelinger .reference
+-- on the earlier routes `allRulesOn` is `allRules`
+#guard offeredHybridMenu.all fun (a, rt, r, d) => allRulesOn .hrsPPHybrid a rt r .oneQubit .rossSelinger d == allRules .hrsPPHybrid a rt r .oneQubit .rossSelinger d
+
 
 /-! ### The hybrid's Step 3 (`submittedHybridStep3`, opt-in)
 

@@ -273,9 +273,9 @@ theorem approx_ct_not_stacked :
   approx_ct_stacked_check
 
 theorem scaled_route_catalytic :
-    _root_.Shor.OptIn.scaledRouteNeedsCatalytic _root_.PolicySubmission.resolvedScaledCatalyticRoute
+    _root_.Shor.OptIn.scaledRouteOn _root_.PolicySubmission.resolvedComparator _root_.PolicySubmission.resolvedScaledCatalyticRoute
       _root_.PolicySubmission.resolvedFullRun = true := by
-  scaled_route_check
+  scaled_route_on_check
 
 theorem hybrid_step3_needs_hybrid :
     _root_.Shor.OptIn.step3NeedsHybrid _root_.PolicySubmission.resolvedComparator
