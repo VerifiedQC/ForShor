@@ -1951,17 +1951,30 @@ example : leafHybridStep4Field .hrsPPHybrid { step2 := some .direct } cma25 = tr
 example : leafHybridStep4Field .hrsPPHybrid { step4 := some (.catalytic c25e5) } cma25 = true := by
   leaf_hybrid_step4_field_check
 
--- primitive_default_step_check: catalyticB2 (either spelling) beside an explicit Ross-Selinger step
+-- primitive_default_step_check: holds for every pair now; catalyticB2 (either spelling) beside an explicit Ross-Selinger step keeps the line in the document
 #guard primitiveDefaultStep rsStep2 .rossSelinger && primitiveDefaultStep { step2 := some .fallback } .catalyticB2
 #guard primitiveDefaultStep .reference .catalyticB2 && primitiveDefaultStep step2Cat .catalyticB2
-#guard !primitiveDefaultStep rsStep2 .catalyticB2 && !primitiveDefaultStep { step5 := some .rossSelinger } .catalyticB2
-#guard !primitiveDefaultStep rsStep2 (PhaseLeaf.effectivePrimitive .rossSelinger .uniform)
+#guard primitiveDefaultStep rsStep2 .catalyticB2 && primitiveDefaultStep { step5 := some .rossSelinger } .catalyticB2
+#guard primitiveDefaultStep rsStep2 (PhaseLeaf.effectivePrimitive .rossSelinger .uniform)
 #guard primitiveDefaultStep rsStep2 (PhaseLeaf.effectivePrimitive .rossSelinger cma25)
 #guard FullRunDesign.qualified.all fun p => primitiveDefaultStep p.1 .catalyticB2
 example : primitiveDefaultStep { step2 := some .mixedFallback } .catalyticB2 = true := by primitive_default_step_check
-/-- error: submittedPrimitive := .catalyticB2 (or submittedPhaseLeaf := .uniform) is refused together with an explicit `stepN := some .rossSelinger` (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): the document must stay the legacy catalyticB2 one, which drops that line, so it cannot override the primitive on that step. Remove the line; a synthesis-method step override (fallback, mixedFallback, direct) is accepted beside the primitive. -/
-#guard_msgs in
 example : primitiveDefaultStep rsStep2 .catalyticB2 = true := by primitive_default_step_check
+example (d : FullRunDesign) (p : PrimitiveSynthesis)
+    (h : (p != .catalyticB2 || !(d.steps.any fun (_, b) => b == some .rossSelinger)) = true) :=
+  primitiveDefaultStep_of_legacy d p h
+-- the document keeps the explicit Ross-Selinger step beside catalyticB2 and the uniform leaf (a primitive override)
+#guard PhaseLeaf.keepsRossSelingerSteps .catalyticB2 .rotations && PhaseLeaf.keepsRossSelingerSteps .rossSelinger .uniform
+  && PhaseLeaf.keepsRossSelingerSteps .rossSelinger cma25 && !PhaseLeaf.keepsRossSelingerSteps .rossSelinger .rotations
+#guard (PhaseLeaf.attestWith .uniform .rossSelinger .pp
+    (attestFullRun rsStep2 base .semiclassical (PhaseLeaf.keepsRossSelingerSteps .rossSelinger .uniform))).compress
+  == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"phase_product\":{\"step2\":{\"backend\":\"ross_selinger\"}},\"qft\":{},\"schema\":\"forshor.design-local/v1\"},\"schema\":\"forshor.full-run-selection/v1\"},\"submitted_primitive\":{\"backend\":\"catalytic-b2\",\"schema\":\"forshor.primitive-selection/v1\",\"scope\":\"pp\"}}"
+-- no explicit Ross-Selinger step: the document is the legacy catalyticB2 one, byte for byte
+#guard (PhaseLeaf.attestWith .uniform .rossSelinger .pp
+    (attestFullRun { step2 := some (.catalytic c25e5) } base .semiclassical (PhaseLeaf.keepsRossSelingerSteps .rossSelinger .uniform))).compress
+  == (PrimitiveSynthesis.attest .catalyticB2 .pp (attestFullRun { step2 := some (.catalytic c25e5) } base)).compress
+#guard FullRunDesign.qualified.all fun p =>
+  (attestFullRun p.1 base .semiclassical true).compress == (attestFullRun p.1 base).compress
 
 -- leaf_declared_semiclassical_check: beside a leaf, the readout refusal names the declared design
 #guard leafDeclaredSemiclassical .scratch .reference cma25 .coherent
@@ -2038,7 +2051,7 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some cma25, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, true),
     (.rossSelinger, some cma25, .hrsPPHybrid, .coherent, { step4 := some .direct }, true),
     (.rossSelinger, none, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, true),
-    (.rossSelinger, some .uniform, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, false),
+    (.rossSelinger, some .uniform, .hrsPPHybrid, .semiclassical, { step4 := some .rossSelinger }, true),
     (.rossSelinger, some (.rotations .fallback), .hrsPPHybrid, .semiclassical, { step2 := some .rossSelinger }, true),
     -- the lift beside the hybrid, on both readouts
     (.catalyticB2, none, .hrsPPHybrid, .semiclassical, { synthesis := some .fallback }, true),
@@ -2063,10 +2076,10 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { synthesis := some .direct, step2 := some .mixedFallback }, true),
     (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some (.catalytic c250e6 (some 12)) }, true),
     (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some (.catalytic c25e5) }, true),
-    -- an explicit Ross-Selinger step beside catalyticB2 / uniform is refused; a method override is not
-    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some .rossSelinger }, false),
-    (.catalyticB2, none, .scratch, .semiclassical, { step2 := some .rossSelinger }, false),
-    (.catalyticB2, none, .scratch, .semiclassical, { dataRotations := some .fallback, step5 := some .rossSelinger }, false),
+    -- an explicit Ross-Selinger step beside catalyticB2 / uniform is accepted (the document keeps it), as is a method override
+    (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some .rossSelinger }, true),
+    (.catalyticB2, none, .scratch, .semiclassical, { step2 := some .rossSelinger }, true),
+    (.catalyticB2, none, .scratch, .semiclassical, { dataRotations := some .fallback, step5 := some .rossSelinger }, true),
     (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some .fallback }, true),
     (.catalyticB2, none, .scratch, .semiclassical, { step1 := some .direct }, true),
     (.rossSelinger, none, .scratch, .semiclassical, { step2 := some .rossSelinger }, true),

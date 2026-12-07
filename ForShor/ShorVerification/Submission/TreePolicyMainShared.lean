@@ -71,7 +71,8 @@ def attestSelections : Json :=
           (_root_.Shor.PhaseLeaf.attestWith _root_.TreePolicySubmission.resolvedPhaseLeaf
             _root_.TreePolicySubmission.resolvedPrimitive .pp
             (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved
-              _root_.TreePolicySubmission.resolvedPhaseLeaf.namesSteps))))))
+              (_root_.Shor.PhaseLeaf.keepsRossSelingerSteps _root_.TreePolicySubmission.resolvedPrimitive
+                _root_.TreePolicySubmission.resolvedPhaseLeaf)))))))
 
 /-- What `board_tables` (`TreePolicyCheck.lean`) kernel-checked, for every palette (dyadic or not);
 `point_rule` records whether every point is `0`, `∞`, `±2^e`, `±1/2^e`. -/

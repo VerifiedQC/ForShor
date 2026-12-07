@@ -518,8 +518,8 @@ empty design object. A qualified selection names its `profile`; an unqualified o
 (`evaluation/export_v2/full_run_design.py` `design_of`: both at once is `profile-and-design`).
 On the coherent readout an exponent-only design carries its body too (`FullRunDesign.coherentBody?`,
 the coherent-readout exponent family); `readout` is last and defaulted, so the earlier callers are unchanged.
-`besideLeaf` (a declared leaf that names the steps, `PhaseLeaf.namesSteps`) keeps an explicit Ross–Selinger
-step in the body, where it is an override of the leaf (`FullRunDesign.bodyBesideLeaf?`); it is last and
+`besideLeaf` (`PhaseLeaf.keepsRossSelingerSteps`: a declared leaf that names the steps, or the `catalyticB2` primitive) keeps an explicit Ross–Selinger
+step in the body, where it is an override of the leaf or of the primitive (`FullRunDesign.bodyBesideLeaf?`); it is last and
 defaulted, so without a leaf the document is the one printed before. -/
 def attestFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
     (readout : SubmissionReadout := .semiclassical) (besideLeaf : Bool := false) : Json :=
@@ -631,7 +631,7 @@ unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO 
       (_root_.Shor.HybridStep3.attest step3
       (_root_.Shor.ScaledCatalyticRoute.attest route (_root_.Shor.HybridApproxCT.attest approxCT
       (_root_.Shor.ComparatorChoice.attest comparator
-        (_root_.Shor.PhaseLeaf.attestWith leaf primitive .pp (attestFullRun fullRun doc saved leaf.namesSteps)))))))).compress
+        (_root_.Shor.PhaseLeaf.attestWith leaf primitive .pp (attestFullRun fullRun doc saved (_root_.Shor.PhaseLeaf.keepsRossSelingerSteps primitive leaf))))))))).compress
   -- on the hybrid the driver's roles are realised in their slots: the census is emitted with the
   -- submission's cutoffs and the driver's (`AqftDriver.mergeInto`, disjoint by `aqft_not_stacked`)
   if comparator == .hrsPPHybrid && ext?.isNone then

@@ -633,11 +633,17 @@ theorem leafHybridStep4Field_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _
 #assert_axioms _root_.Shor.OptIn.leafHybridStep4Field_of_legacy
 
 /-- `R:primitive-default-step`. Beside `catalyticB2` (the `uniform` leaf, either spelling) an explicit
-`stepN := some .rossSelinger` cannot be an override: the document must stay the legacy `catalyticB2` one,
-whose catalytic body drops the line. A method override beside the primitive keeps today's meaning (the step
-stays rotations, priced by the method). `p` is the effective primitive (`PhaseLeaf.effectivePrimitive`). -/
-def primitiveDefaultStep (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p != .catalyticB2 || !(d.steps.any fun (_, b) => b == some .rossSelinger)
+`stepN := some .rossSelinger` is an override of the primitive on that step: the document keeps the line
+(`PhaseLeaf.keepsRossSelingerSteps`, `FullRunDesign.bodyBesideLeaf?`), where the legacy `catalyticB2` body
+dropped it. A method override beside the primitive keeps its meaning. `p` is the effective primitive
+(`PhaseLeaf.effectivePrimitive`). Holds for every pair (`primitiveDefaultStep_of_legacy`). -/
+def primitiveDefaultStep (_d : _root_.Shor.FullRunDesign) (_p : _root_.Shor.PrimitiveSynthesis) : Bool := true
+
+theorem primitiveDefaultStep_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (_h : (p != .catalyticB2 || !(d.steps.any fun (_, b) => b == some .rossSelinger)) = true) :
+    primitiveDefaultStep d p = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.primitiveDefaultStep_of_legacy
 
 /-- `semiclassicalOnly` beside a leaf that names the steps, with its own message: the leaf alone takes either
 readout, and what the readout rule refuses is the declared design. With no such leaf this is `true` and
