@@ -179,7 +179,7 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
 | `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
 | `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
-| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick`: not priced yet (temporary) |
+| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick` (a synthesis method is taken there) |
 | `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
 | `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
 | `approxCTNeedsHybrid` | `submittedHybridApproxCT` that cuts something, with the scratch comparator |

@@ -224,8 +224,8 @@ theorem comparatorExclusive_adaptiveB3 : comparatorExclusive .hrsPPHybrid .adapt
 #assert_axioms _root_.Shor.OptIn.comparatorExclusive_adaptiveB3
 
 /-- `R:cmp-selective-kick`. `selectiveKick` (definition A) on the hybrid's Step 2 and Step 4 products
-(root R2, P4a/P4b) is not priced yet: it is wired after the phase-step catalysis (CMA) plumbing.
-Steps 1 and 5 are `R:kick-step`, for every comparator. Temporary. -/
+(root R2, P4a/P4b) is refused with the hybrid comparator: Steps 2 and 4 take a synthesis method there.
+Steps 1 and 5 are `R:kick-step`, for every comparator. -/
 def comparatorSelectiveKick (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
   c == .scratch || !(_root_.Shor.PhaseBackend.isSelectiveKick d.step2 || _root_.Shor.PhaseBackend.isSelectiveKick d.step4)
 
@@ -511,7 +511,7 @@ elab "comparator_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "comparator_selective_kick_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign."
+  "submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): the hybrid route takes a synthesis method (rossSelinger, direct, fallback or mixedFallback) on Step 2 and Step 4, and selectiveKick is not one of them. Use a synthesis method on step2 or step4, or remove selectiveKick from submittedFullRunDesign."
 
 open Lean Elab Tactic in
 elab "selective_kick_steps_check" : tactic => _root_.Shor.kernelOrRefuse

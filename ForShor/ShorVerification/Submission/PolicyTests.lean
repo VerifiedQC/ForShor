@@ -899,17 +899,17 @@ example : comparatorSelectiveKick .hrsPPHybrid { step2 := some .fallback } = tru
 #guard comparatorSelectiveKick .hrsPPHybrid { step1 := some .selectiveKick }
 example : comparatorSelectiveKick .hrsPPHybrid { step1 := some .selectiveKick } = true := by comparator_selective_kick_check
 #guard !(comparatorSelectiveKick .hrsPPHybrid { step4 := some .selectiveKick })
-/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign. -/
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): the hybrid route takes a synthesis method (rossSelinger, direct, fallback or mixedFallback) on Step 2 and Step 4, and selectiveKick is not one of them. Use a synthesis method on step2 or step4, or remove selectiveKick from submittedFullRunDesign. -/
 #guard_msgs in
 example : comparatorSelectiveKick .hrsPPHybrid { step4 := some .selectiveKick } = true := by
   comparator_selective_kick_check
 #guard !(comparatorSelectiveKick .hrsPPHybrid FullRunDesign.splitStep2FallbackStep4Kicks)
-/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign. -/
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): the hybrid route takes a synthesis method (rossSelinger, direct, fallback or mixedFallback) on Step 2 and Step 4, and selectiveKick is not one of them. Use a synthesis method on step2 or step4, or remove selectiveKick from submittedFullRunDesign. -/
 #guard_msgs in
 example : comparatorSelectiveKick .hrsPPHybrid FullRunDesign.splitStep2FallbackStep4Kicks = true := by
   comparator_selective_kick_check
 #guard !(comparatorSelectiveKick .hrsPPHybrid { step2 := some (.selectiveKick { maxGradientBits := 8 }) })
-/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign. -/
+/-- error: submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): the hybrid route takes a synthesis method (rossSelinger, direct, fallback or mixedFallback) on Step 2 and Step 4, and selectiveKick is not one of them. Use a synthesis method on step2 or step4, or remove selectiveKick from submittedFullRunDesign. -/
 #guard_msgs in
 example : comparatorSelectiveKick .hrsPPHybrid { step2 := some (.selectiveKick { maxGradientBits := 8 }) } = true := by
   comparator_selective_kick_check
