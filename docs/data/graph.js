@@ -8660,7 +8660,7 @@ window.GRAPH = {
     "PhaseProduct/TreeControlled.lean",
     "PhaseProduct/TreeWidths.lean"
    ],
-   "declCount": 1582,
+   "declCount": 1588,
    "fileCount": 79,
    "fsPath": "Implementation/PhaseProduct",
    "kind": "folder",
@@ -18034,182 +18034,212 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 111,
+     "line": 114,
+     "name": "Shor.Tree.maxNeedOnce"
+    },
+    {
+     "kind": "theorem",
+     "line": 118,
+     "name": "Shor.Tree.maxNeed_eq_maxNeedOnce"
+    },
+    {
+     "kind": "def",
+     "line": 123,
+     "name": "Shor.Tree.nodeNeedOnce"
+    },
+    {
+     "kind": "theorem",
+     "line": 134,
+     "name": "Shor.Tree.nodeNeed_eq_nodeNeedOnce"
+    },
+    {
+     "kind": "def",
+     "line": 140,
      "name": "Shor.Tree.reserveNeed"
     },
     {
+     "kind": "def",
+     "line": 167,
+     "name": "Shor.Tree.reserveNeedMemo"
+    },
+    {
+     "kind": "theorem",
+     "line": 170,
+     "name": "Shor.Tree.reserveNeed_eq_memo"
+    },
+    {
      "kind": "structure",
-     "line": 118,
+     "line": 175,
      "name": "Shor.Tree.WorkspaceOK"
     },
     {
      "kind": "theorem",
-     "line": 127,
+     "line": 184,
      "name": "Shor.Tree.workspaceOK_bands_iff"
     },
     {
      "kind": "def",
-     "line": 137,
+     "line": 194,
      "name": "Shor.Tree.childReserve"
     },
     {
      "kind": "def",
-     "line": 144,
+     "line": 201,
      "name": "Shor.Tree.stepLayout"
     },
     {
      "kind": "structure",
-     "line": 155,
+     "line": 212,
      "name": "Shor.Tree.StepSpec"
     },
     {
      "kind": "theorem",
-     "line": 182,
+     "line": 239,
      "name": "Shor.Tree.stepLayout_spec"
     },
     {
      "kind": "def",
-     "line": 335,
+     "line": 392,
      "name": "Shor.Tree.nodePlan"
     },
     {
      "kind": "def",
-     "line": 365,
+     "line": 422,
      "name": "Shor.Tree.signedPlanOf"
     },
     {
      "kind": "def",
-     "line": 375,
+     "line": 432,
      "name": "Shor.Tree.signedPlan"
     },
     {
      "kind": "def",
-     "line": 380,
+     "line": 437,
      "name": "Shor.Tree.lowerSignedPhaseProd"
     },
     {
      "kind": "theorem",
-     "line": 385,
+     "line": 442,
      "name": "Shor.Tree.lowerSignedPhaseProd_bands"
     },
     {
      "kind": "def",
-     "line": 402,
+     "line": 459,
      "name": "Shor.PhaseLoweringPlan.StepsOK"
     },
     {
      "kind": "theorem",
-     "line": 431,
+     "line": 488,
      "name": "Shor.PhaseLoweringPlan.Valid.stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 456,
+     "line": 513,
      "name": "Shor.PhaseLoweringOffersReady.zero_of_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 509,
+     "line": 566,
      "name": "Shor.PhaseLoweringPlan.StepsOK.cast_gate_mpr"
     },
     {
      "kind": "lemma",
-     "line": 521,
+     "line": 578,
      "name": "Shor.planCompileAnnotatedOpsToSignedGateAuxL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 552,
+     "line": 609,
      "name": "Shor.planCompileAnnotatedOpsToCSignedGateAuxL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 584,
+     "line": 641,
      "name": "Shor.Tree.stepPlanL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 605,
+     "line": 662,
      "name": "Shor.Tree.cStepPlanL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 642,
+     "line": 699,
      "name": "Shor.Tree.stepPlanL_ready_ket"
     },
     {
      "kind": "lemma",
-     "line": 747,
+     "line": 804,
      "name": "Shor.Tree.cStepPlanL_ready_ket"
     },
     {
      "kind": "structure",
-     "line": 873,
+     "line": 930,
      "name": "Shor.Tree.ChildOK"
     },
     {
      "kind": "theorem",
-     "line": 882,
+     "line": 939,
      "name": "Shor.Tree.node_step"
     },
     {
      "kind": "theorem",
-     "line": 903,
+     "line": 960,
      "name": "Shor.Tree.checkpointWidth_le_slot"
     },
     {
      "kind": "theorem",
-     "line": 919,
+     "line": 976,
      "name": "Shor.Tree.childOK_of_stepSpec"
     },
     {
      "kind": "theorem",
-     "line": 943,
+     "line": 1000,
      "name": "Shor.Tree.nodePlan_stepsOK"
     },
     {
      "kind": "theorem",
-     "line": 970,
+     "line": 1027,
      "name": "Shor.Tree.nodePlan_ready_ket"
     },
     {
      "kind": "theorem",
-     "line": 1036,
+     "line": 1093,
      "name": "Shor.Tree.workspaceOK_of_childOK"
     },
     {
      "kind": "theorem",
-     "line": 1043,
+     "line": 1100,
      "name": "Shor.Tree.signedPlanOf_stepsOK"
     },
     {
      "kind": "theorem",
-     "line": 1063,
+     "line": 1120,
      "name": "Shor.Tree.signedPlanOf_ready_ket"
     },
     {
      "kind": "theorem",
-     "line": 1092,
+     "line": 1149,
      "name": "Shor.Tree.signedPlanOf_ready"
     },
     {
      "kind": "structure",
-     "line": 1112,
+     "line": 1169,
      "name": "Shor.Tree.WorkspaceStateOK"
     },
     {
      "kind": "theorem",
-     "line": 1123,
+     "line": 1180,
      "name": "Shor.Tree.lowerSignedPhaseProduct_correct"
     },
     {
      "kind": "theorem",
-     "line": 1138,
+     "line": 1195,
      "name": "Shor.Tree.lowerSignedPhaseProduct_preserves_clean"
     },
     {
      "kind": "theorem",
-     "line": 1154,
+     "line": 1211,
      "name": "Shor.Tree.submission_correct"
     }
    ],
@@ -18228,7 +18258,7 @@ window.GRAPH = {
     "PhaseProduct/TreeWidths.lean"
    ],
    "kind": "file",
-   "lines": 1167,
+   "lines": 1224,
    "name": "Tree.lean",
    "path": "PhaseProduct/Tree.lean"
   },
