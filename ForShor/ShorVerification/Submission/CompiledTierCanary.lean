@@ -1,8 +1,9 @@
 import ForShor.ShorVerification.Submission.TreePolicyTemplate
 import ForShor.ShorVerification.Implementation.PhaseProduct.Statement
+import ForShor.ShorVerification.Implementation.PhaseProduct.Tree
 
 /-!
-# Canary for the compiled tier of `PhaseProduct/Statement.lean`
+# Canary for the compiled tier of `PhaseProduct/Statement.lean` and `PhaseProduct/Tree.lean`
 
 Repo-owned; `lean_lib CompiledTierCanary` (lakefile). Nothing imports it.
 
@@ -24,6 +25,10 @@ comments there rely on declaration order: each memo implementation must be compi
   them) must give the specification's answer on the hit as on the miss, programs of different arity and
   unequal operand widths must not collide, and the cache must grow by exactly the number of distinct keys
   (a key that is not stable, such as an address that moves, shows as extra entries).
+* **The tree's `reserveNeed`.** `Tree.lean` carries two more `@[csimp]` rewrites (each child evaluated once) and a
+  memo of `Tree.reserveNeed` keyed on the addresses of the policy and the tree. The canary compares it with a copy of the
+  original recursion on the template's tree, on repeated and distinct widths (the cache grows by the distinct keys), on
+  a different tree object and on a policy copy with the other width rule (neither may read the first one's entries).
 * **Order.** A memo implementation that calls itself overflows the stack at the first call, which fails the
   build. The textual order is also guarded outside Lean by `scripts/check_compiled_tier.py`.
 
@@ -110,5 +115,67 @@ read its entries: a copy of the policy with the other width rule gives the speci
   let memo := ws.map fun w => Policy.reserveNeed scan w w
   let spec := ws.map fun w => reserveNeedRef scan (w + 1) w w
   unless memo == spec do throw <| IO.userError s!"scan-rule reserveNeed {memo} differs from the specification {spec}"
+
+/-! ### `Tree.reserveNeed` -/
+
+/-- `Tree.reserveNeed` as it was before the compiled tier: every child evaluated twice per component, no cache. A
+different constant, so `@[csimp]` does not rewrite it. Small trees only. -/
+partial def treeReserveRef (P : ShorLoweringPolicy) : ShorLoweringTree → ℕ → ℕ → ℕ × ℕ
+  | .leaf, _, _ => (0, 0)
+  | .bands, wx, wz => Policy.reserveNeed P wx wz
+  | .node band arity children, wx, wz =>
+    match P.tableAt band with
+    | none => (0, 0)
+    | some T =>
+      if arity = q T.k ∧ RecursivePhaseWorkspace.nextWidthBy P.widthRule T.ops wx wz < max wx wz then
+        let child := fun (l : Fin arity) =>
+          let w := checkpointWidth P.widthRule T wx wz l.val
+          treeReserveRef P (children l) w w
+        (RecursivePhaseWorkspace.immediateXNeedBy P.widthRule T.ops wx wz
+            + T.k * (((List.finRange arity).map fun l => (child l).1).foldr max 0),
+         RecursivePhaseWorkspace.immediateZNeedBy P.widthRule T.ops wx wz
+            + T.k * (((List.finRange arity).map fun l => (child l).2).foldr max 0))
+      else (0, 0)
+
+/-- The template's tree, as one object (so the address that keys the cache is stable). -/
+@[noinline] def canaryTree : ShorLoweringTree := TreePolicySubmission.tree
+
+/-- Another tree object (the template's second child), to see that entries are keyed on the tree too. -/
+@[noinline] def canaryOtherTree : ShorLoweringTree := .node 1 3 ![.bands, .leaf, .bands]
+
+/- `Tree.reserveNeed` (compiled through `@[csimp]` to the memo) agrees with the original recursion on repeated and
+distinct widths, and the cache grows by the distinct keys. -/
+#eval show IO Unit from do
+  let before := (← Tree.treeReserveNeedCache.get).size
+  let ws := [before + 700, before + 800, before + 700, before + 700, before + 800]
+  let memo := ws.map fun w => Tree.reserveNeed canaryPolicy canaryTree w w
+  let spec := ws.map fun w => treeReserveRef canaryPolicy canaryTree w w
+  unless memo == spec do throw <| IO.userError s!"Tree.reserveNeed {memo} differs from the original {spec}"
+  let after := (← Tree.treeReserveNeedCache.get).size
+  unless after - before == 2 do
+    throw <| IO.userError s!"Tree.reserveNeed cache grew by {after - before} for 2 distinct keys"
+
+/- A different tree object, unequal operand widths and a width where nothing is needed do not read the first
+tree's entries. -/
+#eval show IO Unit from do
+  let before := (← Tree.treeReserveNeedCache.get).size
+  let cases : List (ShorLoweringTree × ℕ × ℕ) :=
+    [(canaryTree, 900, 900), (canaryOtherTree, 900, 900), (canaryOtherTree, 900, 450), (canaryTree, 450, 900),
+     (.leaf, 900, 900), (.bands, 900, 900), (canaryTree, 1, 1), (canaryOtherTree, 900, 900)]
+  let memo := cases.map fun (t, x, z) => Tree.reserveNeed canaryPolicy t x z
+  let spec := cases.map fun (t, x, z) => treeReserveRef canaryPolicy t x z
+  unless memo == spec do throw <| IO.userError s!"Tree.reserveNeed {memo} differs from the original {spec}"
+  -- the repeated key (canaryOtherTree, 900, 900) is one entry: 7 distinct keys
+  let after := (← Tree.treeReserveNeedCache.get).size
+  unless after - before == 7 do
+    throw <| IO.userError s!"Tree.reserveNeed cache grew by {after - before} for 7 distinct keys"
+
+/- A policy that is not the cached object (the other width rule) gives the original's answer. -/
+#eval show IO Unit from do
+  let scan : ShorLoweringPolicy := { canaryPolicy with widthRule := .scan }
+  let ws := [64, 90, 64]
+  let memo := ws.map fun w => Tree.reserveNeed scan canaryTree w w
+  let spec := ws.map fun w => treeReserveRef scan canaryTree w w
+  unless memo == spec do throw <| IO.userError s!"scan-rule Tree.reserveNeed {memo} differs from the original {spec}"
 
 end CompiledTierCanary

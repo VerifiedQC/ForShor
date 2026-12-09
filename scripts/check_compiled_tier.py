@@ -9,7 +9,9 @@ calls to the memo, or the implementation calls itself and recurses until the sta
 
   1. the exact sequence of these declarations in `Statement.lean` (kind, name), so a move, a split of the file, a
      deletion or an addition is a reviewed edit of `EXPECTED` here;
-  2. that `@[csimp]` occurs nowhere else under `ForShor/`, `hybrid/`, `scripts/`, `initialize` only where
+  2. the same for `PhaseProduct/Tree.lean` (`EXPECTED_TREE`: two `@[csimp]` rewrites that evaluate each child once, and the
+     tree's `reserveNeed` memo, in the same order rule: `reserveNeedMemoImpl` before `reserveNeed_eq_memo`);
+  3. that `@[csimp]` occurs nowhere else under `ForShor/`, `hybrid/`, `scripts/`, `initialize` only where
      `INITIALIZE_OK` says (the run-time extractor) and `@[implemented_by]` only where `IMPLEMENTED_BY_OK` says (the
      audit's and the tests' own examples).
 
@@ -49,6 +51,7 @@ def strip_comments(text: str) -> list[str]:
 
 ROOT = Path(__file__).resolve().parents[1]
 STATEMENT = "ForShor/ShorVerification/Implementation/PhaseProduct/Statement.lean"
+TREE = "ForShor/ShorVerification/Implementation/PhaseProduct/Tree.lean"
 #: The sequence in `Statement.lean`, as of ca93410. Each memo implementation precedes the csimp lemma of the function
 #: it calls (`exactWidthMemoImpl` < `neededWidthsBy_eq_fast`, `reserveNeedMemoImpl` < `reserveNeed_eq_fast`).
 EXPECTED = (
@@ -64,16 +67,28 @@ EXPECTED = (
     ("implemented_by", "reserveNeedMemoImpl -> reserveNeedMemo"),
     ("csimp", "reserveNeed_eq_fast"),
 )
+#: The sequence in `Tree.lean`. `maxNeed_eq_maxNeedOnce` and `nodeNeed_eq_nodeNeedOnce` come before `reserveNeed` (so its
+#: compiled code evaluates each child once); the memo implementation precedes the csimp lemma of `reserveNeed`.
+EXPECTED_TREE = (
+    ("csimp", "maxNeed_eq_maxNeedOnce"),
+    ("csimp", "nodeNeed_eq_nodeNeedOnce"),
+    ("initialize", "treeReserveNeedCache"),
+    ("unsafe def", "reserveNeedMemoImpl"),
+    ("implemented_by", "reserveNeedMemoImpl -> reserveNeedMemo"),
+    ("csimp", "reserveNeed_eq_memo"),
+)
+FROZEN = {STATEMENT: EXPECTED, TREE: EXPECTED_TREE}
 SCAN = ("ForShor", "hybrid", "scripts")
 IMPLEMENTED_BY_OK = {
     STATEMENT,
+    TREE,
     "ForShor/ShorVerification/Submission/Audit.lean",        # the audit's self-test of the attribute
     "ForShor/ShorVerification/Submission/PolicyTests.lean",  # the refusal tests
 }
 
 #: Other files with an `initialize` (the run-time extractor's lookup caches: the evaluation tier, no kernel claim; and the policy
 #: executable's once-per-process `PolicyCheck` environment, I-30: the same mechanism, in `PolicyMainShared.lean` since I-11).
-INITIALIZE_OK = {STATEMENT, "ForShor/Emit/Reflect/Extract.lean", "ForShor/ShorVerification/Submission/PolicyMainShared.lean"}
+INITIALIZE_OK = {STATEMENT, TREE, "ForShor/Emit/Reflect/Extract.lean", "ForShor/ShorVerification/Submission/PolicyMainShared.lean"}
 
 CSIMP = re.compile(r"@\[[^\]]*\bcsimp\b[^\]]*\]\s*(?:private\s+)?theorem\s+(\S+)")
 CSIMP_ANY = re.compile(r"@\[[^\]]*\bcsimp\b")
@@ -107,23 +122,24 @@ def sequence(lines: list[str]) -> list[tuple[str, str]]:
 
 def check(root: Path = ROOT) -> list[str]:
     problems = []
-    statement = root / STATEMENT
-    if not statement.is_file():
-        return [f"{STATEMENT} is missing: the compiled tier moved (update EXPECTED and the canary together)"]
-    have = sequence(strip_comments(statement.read_text(encoding="utf-8")))
-    if tuple(have) != EXPECTED:
-        problems.append(f"{STATEMENT}: compiled-tier declarations differ from the frozen sequence")
-        problems.append("  expected: " + "; ".join(f"{k} {n}" for k, n in EXPECTED))
-        problems.append("  found:    " + "; ".join(f"{k} {n}" for k, n in have))
+    for rel, expected in FROZEN.items():
+        frozen = root / rel
+        if not frozen.is_file():
+            return [f"{rel} is missing: the compiled tier moved (update EXPECTED and the canary together)"]
+        have = sequence(strip_comments(frozen.read_text(encoding="utf-8")))
+        if tuple(have) != expected:
+            problems.append(f"{rel}: compiled-tier declarations differ from the frozen sequence")
+            problems.append("  expected: " + "; ".join(f"{k} {n}" for k, n in expected))
+            problems.append("  found:    " + "; ".join(f"{k} {n}" for k, n in have))
     for top in SCAN:
         base = root / top
         for path in sorted(base.rglob("*.lean")) if base.is_dir() else []:
             rel = path.relative_to(root).as_posix()
-            if rel == STATEMENT:
+            if rel in FROZEN:
                 continue
             for number, line in enumerate(strip_comments(path.read_text(encoding="utf-8")), 1):
                 if CSIMP_ANY.search(line):
-                    problems.append(f"{rel}:{number}: @[csimp] outside {STATEMENT}")
+                    problems.append(f"{rel}:{number}: @[csimp] outside {STATEMENT} and {TREE}")
                 if ANY_INIT.match(line) and rel not in INITIALIZE_OK:
                     problems.append(f"{rel}:{number}: initialize outside the frozen list")
                 if ANY_IMPL.search(line) and rel not in IMPLEMENTED_BY_OK:
@@ -134,10 +150,10 @@ def check(root: Path = ROOT) -> list[str]:
 def main() -> int:
     problems = check()
     if problems:
-        print("compiled-tier freeze violated (see Statement.lean:466-472, 1125-1134 and CompiledTierCanary.lean):")
+        print("compiled-tier freeze violated (see Statement.lean:466-472, 1125-1134, Tree.lean's compiled-tier block and CompiledTierCanary.lean):")
         print("\n".join("  " + p for p in problems))
         return 1
-    print(f"compiled-tier freeze: {len(EXPECTED)} declarations in order, none elsewhere")
+    print(f"compiled-tier freeze: {len(EXPECTED)} + {len(EXPECTED_TREE)} declarations in order, none elsewhere")
     return 0
 
 

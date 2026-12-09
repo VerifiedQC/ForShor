@@ -106,6 +106,35 @@ def nodeNeed (R : WidthRule) (arity : ℕ) (child : Fin arity → ℕ → ℕ ×
       else
         (0, 0)
 
+/-! The two functions above evaluate each child twice per component, so the recursion below
+re-evaluates a tree's children `4 ^ depth` times. The compiler is given the same functions with each
+child evaluated once (`@[csimp]`); the kernel and every statement keep the definitions above. -/
+
+/-- `maxNeed` with `f` evaluated once per slot. -/
+def maxNeedOnce (arity : ℕ) (f : Fin arity → ℕ × ℕ) : ℕ × ℕ :=
+  let rs := (List.finRange arity).map f
+  (rs.foldr (fun r a => max r.1 a) 0, rs.foldr (fun r a => max r.2 a) 0)
+
+@[csimp] theorem maxNeed_eq_maxNeedOnce : @maxNeed = @maxNeedOnce := by
+  funext arity f
+  simp [maxNeed, maxNeedOnce, List.foldr_map]
+
+/-- `nodeNeed` with the maximum over the children taken once. -/
+def nodeNeedOnce (R : WidthRule) (arity : ℕ) (child : Fin arity → ℕ → ℕ × ℕ) (wx wz : ℕ) :
+    Option ToomCookTable → ℕ × ℕ
+  | none => (0, 0)
+  | some T =>
+      if arity = q T.k ∧ nextWidthBy R T.ops wx wz < max wx wz then
+        let m := maxNeed arity fun l => child l (checkpointWidth R T wx wz l.val)
+        (immediateXNeedBy R T.ops wx wz + T.k * m.1,
+         immediateZNeedBy R T.ops wx wz + T.k * m.2)
+      else
+        (0, 0)
+
+@[csimp] theorem nodeNeed_eq_nodeNeedOnce : @nodeNeed = @nodeNeedOnce := by
+  funext R arity child wx wz o
+  cases o <;> simp [nodeNeed, nodeNeedOnce]
+
 /-- Reserve `(x side, z side)` for the whole recursion a tree describes on
 operands of widths `wx`, `wz`. -/
 def reserveNeed (P : ShorLoweringPolicy) : ShorLoweringTree → ℕ → ℕ → ℕ × ℕ
@@ -113,6 +142,34 @@ def reserveNeed (P : ShorLoweringPolicy) : ShorLoweringTree → ℕ → ℕ → 
   | .bands, wx, wz => Policy.reserveNeed P wx wz
   | .node band arity children, wx, wz =>
       nodeNeed P.widthRule arity (fun l w => reserveNeed P (children l) w w) wx wz (P.tableAt band)
+
+/-! Evaluation-only memo of `reserveNeed`, as `Policy.reserveNeed` has one. The lowerer asks for the same
+`(P, t, wx, wz)` once per site of a run, so a compiled caller recomputes the whole recursion each time. The
+cache is keyed on the addresses of the policy and the tree (it holds both objects) and the widths
+(`reserveNeedMemo`, `@[implemented_by]`); `@[csimp]` routes compiled callers through it. Trusted for compiled
+evaluation only, never for a kernel proof. -/
+
+initialize treeReserveNeedCache :
+    IO.Ref (Std.HashMap (USize × USize × ℕ × ℕ) (NonScalar × NonScalar × (ℕ × ℕ))) ← IO.mkRef {}
+
+private unsafe def reserveNeedMemoImpl (P : ShorLoweringPolicy) (t : ShorLoweringTree) (wx wz : ℕ) : ℕ × ℕ :=
+  unsafeBaseIO do
+    let key := (ptrAddrUnsafe P, ptrAddrUnsafe t, wx, wz)
+    match (← treeReserveNeedCache.get)[key]? with
+    | some (_, _, v) => return v
+    | none =>
+      let v := reserveNeed P t wx wz
+      treeReserveNeedCache.modify (·.insert key (unsafeCast P, unsafeCast t, v))
+      return v
+
+/-- `reserveNeed`, memoised in compiled code (see above). -/
+@[implemented_by reserveNeedMemoImpl]
+def reserveNeedMemo (P : ShorLoweringPolicy) (t : ShorLoweringTree) (wx wz : ℕ) : ℕ × ℕ :=
+  reserveNeed P t wx wz
+
+@[csimp] theorem reserveNeed_eq_memo : @reserveNeed = @reserveNeedMemo := by
+  funext P t wx wz
+  rfl
 
 /-- `Policy.WorkspaceOK` with the tree's reserve recurrence. -/
 structure WorkspaceOK (P : ShorLoweringPolicy) (t : ShorLoweringTree) (x z : ExtReg) : Prop where
