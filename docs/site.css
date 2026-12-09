@@ -344,3 +344,9 @@ figure.layers-figure figcaption { float: none; max-width: 55%; margin: 0.8rem 0 
   .code-arrow { padding: 0.4rem 0; }
   figure.layers-figure figcaption { max-width: none; }
 }
+
+/* narrow screens: long display math scrolls inside its own box, and long
+   identifiers in running text may break, instead of widening the page */
+mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.math-cell { min-width: 0; }
+@media (max-width: 760px) { article p code { overflow-wrap: anywhere; } }
