@@ -451,19 +451,74 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
      ++ "\"step5\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
      ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
 
--- refusals that must stay (a step synthesis method is the synthesis body's, §9b)
+-- refusals that must stay (a step synthesis method is the synthesis body's, §9b; a catalytic step beside a
+-- method is the combined body's, §13b)
 #guard (({ step2 := some .fallback } : FullRunDesign)).body?.isSome
 #guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
-#guard (({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), step4 := some .selectiveKick } : FullRunDesign)).body? == none
-#guard (({ step2 := some (.catalytic ceil1e3), step1 := some .fallback } : FullRunDesign)).body? == none
 #guard (({ multiplier := .splitCompare, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
 #guard (({ multiplier := .quotientStream, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
-#guard (({ step2 := some (.catalytic ceil1e3), dataRotations := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect } : FullRunDesign)).body? == none
-#guard (({ step2 := some (.catalytic ceil1e3), comparatorRotations := some .fallback } : FullRunDesign)).body? == none
-#guard (({ step2 := some (.catalytic ceil1e3), scratchRotations := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect } : FullRunDesign)).coherentBody? == none
+
+/-! ## 13b. The combined body: a catalytic step beside a synthesis method
+
+`jsonWithSynthesisAndSteps`: the synthesis body with the catalytic steps merged under the one `phase_product`
+object. Reached only when neither `json` nor `jsonWithSynthesis` serializes the design, so every earlier body is
+byte-equal (`body?_of_old`). -/
+-- a catalytic step beside the global method
+#guard (({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"fallback\"}}")
+-- the leaf-width cutoff beside a method on another step and a family's rotation backend: both survive
+#guard (({ step2 := some (.catalytic ceil1e3 (some 40)), step5 := some .fallback, dataRotations := some .direct,
+           synthesis := some .mixedFallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\",\"max_leaf_bits\":40},"
+     ++ "\"step5\":{\"backend\":\"fallback\"}},"
+     ++ "\"qft\":{\"data\":{\"rotation_backend\":\"direct\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"mixed_fallback\"}}")
+-- all four steps in step order, two catalytic and two methods (an explicit Ross-Selinger step is kept, as in the synthesis body)
+#guard (({ step1 := some .direct, step2 := some (.catalytic ceil250e6), step4 := some .rossSelinger,
+           step5 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step1\":{\"backend\":\"direct\"},"
+     ++ "\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"25e-5\"},"
+     ++ "\"step4\":{\"backend\":\"ross_selinger\"},"
+     ++ "\"step5\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+-- the comparator family's rotation backend beside a catalytic step
+#guard (({ step1 := some (.catalytic ceil1e3), comparatorRotations := some .fallback } : FullRunDesign)).body?.isSome
+-- a QFT family choice beside a catalytic step and a method on another family
+#guard (({ data := some apxCatalytic, step2 := some (.catalytic ceil1e3), workRotations := some .fallback } :
+    FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"data\":{\"backend\":\"catalytic\",\"max_error\":\"25e-5\",\"target\":\"approximate\"},"
+     ++ "\"work\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+-- still no body: a kick, a topology, the exponent family or its rotations beside either
+#guard (({ step2 := some (.catalytic ceil1e3), step4 := some .selectiveKick, synthesis := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), step1 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body? == none
+#guard (({ multiplier := .quotientStream, step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).body? == none
+#guard (({ multiplier := .splitCompare, step2 := some (.catalytic ceil1e3), step1 := some .direct } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), exponentRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), exponent := some exactDirect, synthesis := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3 (some 0)), synthesis := some .fallback } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).coherentBody? == none
+-- the earlier bodies are byte-equal (`body?_of_old`): catalytic only, synthesis only, qft only, reference
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
+  == (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).bodyOld?.map Lean.Json.compress
+#guard (({ step1 := some .fallback, synthesis := some .direct } : FullRunDesign)).body?.map Lean.Json.compress
+  == some (({ step1 := some .fallback, synthesis := some .direct } : FullRunDesign)).jsonWithSynthesis.compress
+#guard (({ data := some apxCatalytic, work := some exactDirect } : FullRunDesign)).body?.map Lean.Json.compress
+  == some (FullRunDesign.json { data := some apxCatalytic, work := some exactDirect }).compress
+-- the combined body of a design without a catalytic step is never reached: the synthesis body serializes it
+#guard !(({ step1 := some .fallback, synthesis := some .direct } : FullRunDesign)).synthesisWithCatalytic
+#guard (({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).synthesisWithCatalytic
+#guard !(({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).bodyAdmissible
+#guard !(({ step2 := some (.catalytic ceil1e3), synthesis := some .fallback } : FullRunDesign)).synthesisOnly
+-- with no method the combined body is the catalytic body, byte for byte
+#guard (({ step2 := some (.catalytic ceil1e3 (some 40)) } : FullRunDesign)).jsonWithSynthesisAndSteps.compress
+  == (({ step2 := some (.catalytic ceil1e3 (some 40)) } : FullRunDesign)).json.compress
+-- every qualified profile is untouched
+#guard FullRunDesign.qualified.all fun p => !p.1.synthesisWithCatalytic
 
 -- the `comparator` family and a catalytic step serialize side by side (the hybrid refuses the step:
 -- `PolicyCheck`'s `comparatorCatalyticStep`)
@@ -510,5 +565,71 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
 #guard !((PhaseBackend.catalytic ceil1e3) == .rossSelinger)
 -- a catalytic step makes the design unlabelled
 #guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).label? == none
+
+-- a catalytic step beside a family's rotation backend now has the combined body (the earlier none-guards of §13 for
+-- `dataRotations`, `comparatorRotations` and `scratchRotations` are replaced by these)
+#guard (({ step2 := some (.catalytic ceil1e3), dataRotations := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"data\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step2 := some (.catalytic ceil1e3), comparatorRotations := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"comparator\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step2 := some (.catalytic ceil1e3), scratchRotations := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"scratch\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+
+/-! ## 14. The coherent readout's synthesis body
+
+`coherentSynthesisBody?` is the synthesis body of a methods design beside the coherent readout, the exponent family
+and its rotation backend included; `body?` stays `none` for those (§9), so the earlier bodies are unchanged. -/
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+  == some "{\"qft\":{\"exponent\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}"
+#guard (({ exponent := some exactDirect, exponentRotations := some .mixedFallback, synthesis := some .direct } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+  == some ("{\"qft\":{\"exponent\":{\"backend\":\"ross_selinger\",\"rotation_backend\":\"mixed_fallback\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"direct\"}}")
+-- where the synthesis body already exists the two agree
+#guard (({ synthesis := some .fallback, step2 := some .direct } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+  == (({ synthesis := some .fallback, step2 := some .direct } : FullRunDesign)).body?.map Lean.Json.compress
+-- still none: a kick, a catalytic step, a topology, and a design with no synthesis field
+#guard (({ exponentRotations := some .fallback, step4 := some .selectiveKick } : FullRunDesign)).coherentSynthesisBody? == none
+#guard (({ exponentRotations := some .fallback, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentSynthesisBody? == none
+#guard (({ exponentRotations := some .fallback, multiplier := .splitCompare } : FullRunDesign)).coherentSynthesisBody? == none
+#guard (({ exponent := some exactDirect } : FullRunDesign)).coherentSynthesisBody? == none
+#guard FullRunDesign.reference.coherentSynthesisBody? == none
+#guard FullRunDesign.qualified.all fun p => p.1.coherentSynthesisBody?.isNone
+-- the earlier exponent guards are unchanged
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).body? == none
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentBody? == none
+
+/-! ## 15. The coherent readout's wide body
+
+`coherentWideBody?` carries the exponent family or its rotation backend beside the other families, catalytic steps and
+methods (the combined body's serializer). Disjoint from `body?`, which stays `none` for these designs. -/
+#guard (({ exponent := some exactDirect, data := some exactDirect } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == some ("{\"qft\":{\"data\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"},"
+     ++ "\"exponent\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ exponent := some exactDirect, step2 := some (.catalytic ceil1e3 (some 40)), step5 := some .fallback,
+           synthesis := some .direct } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\",\"max_leaf_bits\":40},"
+     ++ "\"step5\":{\"backend\":\"fallback\"}},"
+     ++ "\"qft\":{\"exponent\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},"
+     ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"direct\"}}")
+#guard (({ exponentRotations := some .fallback, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
+     ++ "\"qft\":{\"exponent\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"}")
+-- where the methods body already serializes the design, the wide body is byte-equal
+#guard (({ exponentRotations := some .fallback } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == (({ exponentRotations := some .fallback } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+#guard (({ exponent := some exactDirect, exponentRotations := some .mixedFallback, synthesis := some .direct } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == (({ exponent := some exactDirect, exponentRotations := some .mixedFallback, synthesis := some .direct } : FullRunDesign)).coherentSynthesisBody?.map Lean.Json.compress
+-- and where the exponent-only body exists
+#guard (({ exponent := some exactDirect } : FullRunDesign)).coherentWideBody?.map Lean.Json.compress
+  == (({ exponent := some exactDirect } : FullRunDesign)).coherentBody?.map Lean.Json.compress
+-- none: a kick, a topology, no exponent field
+#guard (({ exponent := some exactDirect, step4 := some .selectiveKick } : FullRunDesign)).coherentWideBody? == none
+#guard (({ exponent := some exactDirect, multiplier := .quotientStream } : FullRunDesign)).coherentWideBody? == none
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentWideBody? == none
+#guard FullRunDesign.reference.coherentWideBody? == none
+#guard (({ exponent := some exactDirect, data := some exactDirect } : FullRunDesign)).body? == none
 
 end Shor

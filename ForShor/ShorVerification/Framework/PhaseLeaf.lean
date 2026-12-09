@@ -131,6 +131,15 @@ def FullRunDesign.withLeaf (d : FullRunDesign) (l : PhaseLeaf) : FullRunDesign :
 `cma` leaf. Beside such a leaf an explicit `stepN := some .rossSelinger` is an override, not omission. -/
 def PhaseLeaf.namesSteps (l : PhaseLeaf) : Bool := l.stepBackend?.isSome
 
+/-- The document keeps an explicit Ross–Selinger step in the design body: beside a leaf that names the steps (it
+overrides the leaf on its step), and beside the `uniform` leaf or `catalyticB2` (it overrides the primitive on its
+step: the body does not drop the line, `FullRunDesign.bodyBesideLeaf?`). `p` is the declared primitive. With the
+default leaf and the default primitive this is `false`, so the document is the one printed before. -/
+def PhaseLeaf.keepsRossSelingerSteps (p : PrimitiveSynthesis) (l : PhaseLeaf) : Bool :=
+  l.namesSteps || (PhaseLeaf.effectivePrimitive p l == .catalyticB2)
+
+theorem PhaseLeaf.keepsRossSelingerSteps_default : PhaseLeaf.keepsRossSelingerSteps .rossSelinger (.rotations .rossSelinger) = false := rfl
+
 /-- The steps the design sets to the Ross–Selinger default, as `phase_product` entries in the synthesis
 body's spelling (`{"backend": "ross_selinger"}`). -/
 def FullRunDesign.rossSelingerStepEntries (d : FullRunDesign) : List (String × Json) :=

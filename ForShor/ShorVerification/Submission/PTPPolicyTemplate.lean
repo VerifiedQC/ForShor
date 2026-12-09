@@ -12,7 +12,7 @@ reversible operations). The shipped content is the board's baseline policy `fors
 
 | Edit | What |
 |---|---|
-| `t0K`, `t0Pts`, `t0Ops`, `t0Hpts` (one set per distinct table) | `k` is the number of limb registers, `2 ≤ k ≤ 8`; `3 k - 2` points; the program over `Fin k` registers |
+| `t0K`, `t0Pts`, `t0Ops`, `t0Hpts` (one set per distinct table) | `k` is the number of limb registers (within the range the table contract admits); `3 k - 2` points; the program over `Fin k` registers |
 | `policy.bands` | the bands, widest first: `⟨threshold, table⟩`; thresholds strictly decrease |
 | `policy.negation` (optional) | `.scratch` instead of the default `.oneQubit`; the boards price `oneQubit` only |
 

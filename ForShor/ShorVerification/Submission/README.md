@@ -89,13 +89,15 @@ What `lake build PolicySubmission` refuses, as kernel-checked theorems in `Polic
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
 design body on the reference topology (the QFT backend axis, catalytic phase-product steps
 `stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design (or the HRS-PP-hybrid comparator)
-together with `.adaptiveB3`, whose T is an expected count that no ranked board takes (`.catalyticB2`, a
+together with `.adaptiveB3`, a standalone-board primitive that the full order-finding board does not take (`.catalyticB2`, a
 deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
-gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family is not accepted, since
-a full run is priced on the semiclassical readout, which has no exponent register. With `submittedComparator := .hrsPPHybrid`
-the coherent readout also takes a methods-only design (`FullRunDesign.methodsOnly`: the global method, the data, work and
-comparator rotations, and the Step 1, 2 and 5 methods; no QFT family, no catalytic or kick step, no exponent rotations, no
-Step 4 method); the exponent register's inverse QFT is then priced from the global method. A ceiling is compared
+gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
+run on the semiclassical readout has no exponent register. On the coherent readout the exponent register's inverse QFT is a
+site of the run, and the design may set the exponent family or its rotation backend beside the other QFT families, catalytic
+phase-product steps and synthesis methods (`FullRunDesign.coherentWideOnly`, `FullRunDesign.coherentSynthesisOnly`). With
+`submittedComparator := .hrsPPHybrid` the coherent readout also takes a methods-only design (`FullRunDesign.methodsOnly`: the global method, the
+data, work and comparator rotations, and the Step 1, 2, 4 and 5 methods; no QFT family, no catalytic or kick step, no
+exponent rotations); the exponent register's inverse QFT is then priced from the global method. A ceiling is compared
 as a number and printed in lowest terms: `250e-6` is `25e-5`. What the executable refuses, because it depends on flags: a full-run
 design needs `--balanced --readout submitted`; a non-default primitive needs `--balanced` or `--exact-widths`;
 neither works with `--width-table`.
@@ -128,8 +130,8 @@ the printed selection differ from the one the build-time rules judged.
 The output then carries `submitted_full_run` (`profile`, or `design` for a body, never both) and
 `submitted_primitive`. These are **declarations**, not Lean-certified claims: this repository attests
 the typed choice, and the circuit and its price are checked by the consumer (the results engine), which
-refuses any combination it cannot price. PhaseTripleProduct policies take `submittedPrimitive` only;
-`PTPPolicyCheck.lean` refuses `submittedFullRunDesign` and `submittedPhaseLeaf` at build time.
+refuses any combination it cannot price. PhaseTripleProduct policies take `submittedPrimitive` and a `rotations` `submittedPhaseLeaf`;
+`PTPPolicyCheck.lean` refuses `submittedFullRunDesign`, and a `uniform` or `cma` leaf, at build time.
 
 ### Comparator opt-in (declared; refused as unpriced for now)
 
@@ -173,19 +175,19 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 |---|---|
 | `comparatorScratchFamily` | `.hrsPPHybrid` with any `scratch` or `scratchRotations` value, exact Ross-Selinger included |
 | `comparatorFamilyNeedsHybrid` | a `comparator` QFT family with the scratch comparator |
-| `comparatorFamilyExact` | an approximate target on the `comparator` family: it would approximate the a = -M member, which is exact only |
+| `comparatorFamilyExactOn` | an approximate target on the `comparator` family with `.hrsPPHybrid` and a route other than the default A (B-Y, B-ext and B-pp build the a = -M member from the family, which is exact only); with the scratch comparator the family itself is refused by `comparatorFamilyNeedsHybrid` |
 | `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
 | `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
 | `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
-| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick`: not priced yet (temporary) |
+| `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick` (a synthesis method is taken there) |
 | `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
 | `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
 | `approxCTNeedsHybrid` | `submittedHybridApproxCT` that cuts something, with the scratch comparator |
-| `approxCTNotStacked` | a cutoff on a family together with a catalytic or approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); across families the two combine |
-| `scaledRouteNeedsCatalytic` | a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family |
+| `approxCTNotStacked` | a cutoff on a family together with an approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); an exact choice, Ross-Selinger or catalytic, and a choice on another family combine with the cutoff |
+| `scaledRouteOn` | with the scratch comparator, a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family; with `.hrsPPHybrid` every route is named |
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
-| `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic phase-product step: the step is priced on the reference multiplier's products, which the hybrid replaces |
-| `catalyticStepPrimitive` | a catalytic phase-product step with a non-default `submittedPrimitive`, with any comparator |
+| `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic Step 4: Step 4 is the hybrid's streamed comparator, whose products are a different inventory; a catalytic Step 1, 2 or 5 is priced on the reference multiplier's products the hybrid runs as its own |
+| `catalyticStepPrimitive` | a catalytic phase-product step with `submittedPrimitive := .adaptiveB3`, with any comparator (`.catalyticB2` is priced beside it: the two name disjoint leaves) |
 | `primitiveGlobalSynthesis` | `.adaptiveB3` with a global `synthesis` method. Lifted for `.catalyticB2` (and the `uniform` and `cma` leaves): the global method then names the rotations outside the phase-product leaves only |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
@@ -229,9 +231,9 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftMultiplier` | a driver with `quotientStream` or `splitCompare` |
 | `aqftNotStacked` | a driver role together with a catalytic or approximate `QftChoice` on its family, or a hybrid cutoff on its slots |
 | `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
-| `aqftExclusive` | a driver with a non-default `submittedPrimitive` |
-| `aqftCatalyticStep` | a driver with a catalytic phase-product step (each divides the synthesis pool by its own rule) |
-| `aqftSynthesis` | a driver with a synthesis method (fallback, mixedFallback or direct) on any site, with the scratch comparator (with `.hrsPPHybrid` the driver's cuts and the methods are priced from the one pool) |
+| `aqftExclusive` | a driver with `submittedPrimitive := .adaptiveB3` |
+| `aqftCatalyticStep` | nothing: a driver and a catalytic phase-product step are built on disjoint ledgers |
+| `aqftSynthesis` | with the scratch comparator, a synthesis method on the family of a role the driver approximates (the global method, the steps' methods and the other families' rotation backends are priced beside the driver from one pool; with `.hrsPPHybrid` every method is) |
 
 ### The PhaseProduct leaf (`submittedPhaseLeaf`)
 
@@ -273,24 +275,24 @@ lowest terms; `max_leaf_bits` and a default `rest` are omitted. `.uniform` print
 object `.catalyticB2` prints, and no `submitted_phase_leaf`; the default prints nothing. A leaf takes either readout: its own sites are not a declared full-run design (`semiclassicalOnly`
 reads the declared design). A `rotations` or `cma`
 leaf requires `--balanced --readout submitted` (`leafOptInRefusal`); `.uniform` takes the primitive's
-precondition. `PTPPolicyCheck.lean` refuses the declaration (deferred, `R:leaf-ptp`).
+precondition. A PhaseTripleProduct policy takes the default and `rotations` leaves, printed through the same `PhaseLeaf.attestWith` with the `ptp` scope; `PTPPolicyCheck.lean` refuses a `uniform` or `cma` leaf (`R:leaf-ptp`, `Shor.OptIn.ptpLeafForm`) and a leaf beside a non-default `submittedPrimitive` (`R:leaf-twice`, `Shor.OptIn.ptpLeafTwice`).
 
 | Rule | Refuses |
 |---|---|
 | `leafTwice` (`R:leaf-twice`) | a non-default `submittedPrimitive` together with a `submittedPhaseLeaf` other than the default (declaring the default is omission) |
 | `leafRest` (`R:leaf-rest`) | a `cma` leaf with a `rest` other than the default and no `maxLeafBits` |
 | `leafMaxLeafBits` (`R:leaf-max-leaf-bits`) | a `cma` leaf with `maxLeafBits := some 0` |
-| `leafUniformCmaStep` | `.uniform` with a catalytic step override (`R:catalytic-step-primitive`); a `cma` leaf beside one is admitted |
+| `leafUniformCmaStep` | nothing: a `uniform` or `cma` leaf and a catalytic step override name disjoint leaves and are priced together |
 | `leafAttestable` (`R:leaf-design`) | a `rotations` or `cma` leaf beside a multiplier topology (and every qualified profile that sets one) or a `selectiveKick` step. Every other step backend (a method, `.catalytic`, an explicit `.rossSelinger`) and every QFT family's rotation backend overrides the leaf on its own sites; the declared design is still held to the rules above |
-| `leafHybridStep4Field` (`R:leaf-design`) | a `rotations` or `cma` leaf beside `.hrsPPHybrid` with any `step4` field: the field names the scratch comparator's product, which the hybrid removes, so it is no override of the hybrid's Step 4 (without a leaf an explicit Ross–Selinger `step4` stays accepted) |
-| `primitiveDefaultStep` (`R:primitive-default-step`) | `.uniform` or `submittedPrimitive := .catalyticB2` with an explicit `stepN := some .rossSelinger`: the document stays the legacy one, which drops the line, so it cannot be an override. A method step override stays accepted |
+| `leafHybridStep4Field` (`R:leaf-design`) | a `rotations` or `cma` leaf beside `.hrsPPHybrid` with a catalytic or kick `step4` (a `step4` that names a synthesis method, an explicit Ross-Selinger one included, overrides the leaf on the hybrid's own Step 4 products) |
+| `primitiveDefaultStep` (`R:primitive-default-step`) | nothing: beside `.uniform` or `submittedPrimitive := .catalyticB2` an explicit `stepN := some .rossSelinger` is kept in the document as an override |
 | `leafDeclaredSemiclassical` (`R:semiclassical`) | beside a `rotations` or `cma` leaf, a declared full-run design on a readout `semiclassicalOnly` refuses it on; the message says the declared design, not the leaf, is what the readout rule refuses |
-| `leafAqft` (`R:leaf-aqft`) | a `uniform` or `cma` leaf beside `submittedAqftDriver` |
-| `leafAqftSynthesis` (`R:leaf-aqft`) | a `rotations` leaf beside `submittedAqftDriver`, with the scratch comparator |
+| `leafAqft` (`R:leaf-aqft`) | nothing: the driver's cutoffs and the leaf's phase-product leaves are disjoint ledgers (`adaptiveB3` is still refused beside the driver by `aqftExclusive`) |
+| `leafAqftSynthesis` (`R:leaf-aqft`) | nothing: a `rotations` leaf beside the driver is accepted on both routes |
 
 ## PhaseTripleProduct policy submissions
 
-A PhaseTripleProduct policy (a width-indexed list of `Shor.PTP.PTPTable`s, `2 ≤ k ≤ 8` per band) is submitted the same way as
+A PhaseTripleProduct policy (a width-indexed list of `Shor.PTP.PTPTable`s, each `k` within the range the table contract admits) is submitted the same way as
 a PhaseProduct policy, with its own three files:
 
 | File | Owner | What |
@@ -298,7 +300,7 @@ a PhaseProduct policy, with its own three files:
 | `PTPPolicyTemplate.lean` | the submitter | the tables (`k`, `3 k - 2` points, the program), their point counts (`by decide`) and `PTPPolicySubmission.policy : PTP.PTPPolicy` |
 | `PTPPolicyCheck.lean` | this repository | `lean_lib PTPPolicySubmission` is rooted here: `PTPPolicy.check` (thresholds strictly decrease, every table passes the contract) and `chainContractsTight 2048` (the exact-width threshold rule) by `decide +kernel`, an axiom audit, and `correct_exact`, `thresholds_at_target`, `peak_exact` stated at the policy |
 | `PolicyMainShared.lean`, `PolicyMain.lean`, `PolicyMainCore.lean` | this repository | the policy executable in three modules: `PolicyMainShared` is everything but the hybrid (`policyMain` takes the hybrid block as an argument); `PolicyMain` is `lean_exe forshor_policy_submission`, which imports the HRS hybrid and passes it; `PolicyMainCore` is `lean_exe forshor_policy_submission_core`, which does not import it, prints the same document byte for byte for every submission that does not declare `submittedComparator := .hrsPPHybrid`, and refuses one that does (exit 2). The tree executable is split the same way (`TreePolicyMainShared`, `TreePolicyMain`, `TreePolicyMainCore`, `lean_exe forshor_tree_policy_submission_core`) |
-| `PTPPolicyMain.lean` | this repository | `lean_exe forshor_ptp_policy_submission` prints the bands (`threshold`, `k`, `points`, `ops`, in the PhaseProduct document's spelling), the negation method and the benchmark width |
+| `PTPPolicyMain.lean` | this repository | `lean_exe forshor_ptp_policy_submission` prints the bands (`threshold`, `k`, `points`, `ops`, in the PhaseProduct document's spelling), the negation method and the benchmark width, and `submitted_phase_leaf` for a `rotations` leaf other than the default |
 
 ```bash
 bash scripts/check_template_lexical.sh ForShor/ShorVerification/Submission/PTPPolicyTemplate.lean   # the lexical gate, step 1

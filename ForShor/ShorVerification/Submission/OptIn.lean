@@ -36,7 +36,7 @@ def attestableOn (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionRead
 
 /-- `R:exclusive`, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic
 worst-case T, so it is priced on the full order-finding board beside a full-run design, sharing the
-run's one phase gradient. `adaptiveB3`'s T is an expected count, which no ranked board takes: it stays
+run's one phase gradient. `adaptiveB3` is a standalone-board primitive that the full order-finding board does not take: it stays
 a standalone-board primitive and is refused together with a full-run design. Every pair the earlier
 rule (`d == .reference || p == .rossSelinger`) accepted is still accepted (`exclusive_of_legacy`). -/
 def exclusive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
@@ -51,17 +51,60 @@ def semiclassicalOnly (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRu
   d == .reference || r == .semiclassical || d.exponentOnly
     || (c == .hrsPPHybrid && r == .coherent && d.methodsOnly)
 
+/-! ### The coherent readout's wide offer (twins of `attestableOn` and `semiclassicalOnly`)
+
+`attestableOn` and `semiclassicalOnly` keep their definitions, and the four completeness theorems of `PolicyTests`
+that read them (`attestableOn_of_exponent_none`, `semiclassicalOnly_of_exponent_none`, `coherent_only_exponentOnly`,
+`coherent_only_hybrid`) stay true; `PolicyCheck` and `TreePolicyCheck` decide the `Wide` twins. On the
+semiclassical readout a twin is its original. Beside the coherent readout the twins also pass the designs
+`coherentOffered` names; which of them a board prices is decided before Lean (the harness gate). -/
+
+/-- The designs offered beside the coherent readout, besides the exponent-only and (with the HRS-PP-hybrid)
+methods-only designs of `attestableOn` / `semiclassicalOnly`: the synthesis-method designs of
+`FullRunDesign.coherentSynthesisOnly`, and the designs of `FullRunDesign.coherentWideOnly` (the exponent family or its
+rotation backend with the other families, catalytic steps and methods), the exponent register's QFT being a site of
+that run. -/
+def coherentOffered (d : _root_.Shor.FullRunDesign) : Bool := d.coherentSynthesisOnly || d.coherentWideOnly
+
+def attestableOnWide (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
+  attestableOn d r || (r == .coherent && coherentOffered d)
+
+def semiclassicalOnlyWide (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (r : _root_.Shor.SubmissionReadout) : Bool :=
+  semiclassicalOnly c d r || (r == .coherent && coherentOffered d)
+
+theorem attestableOnWide_of_legacy (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout)
+    (h : attestableOn d r = true) : attestableOnWide d r = true := by
+  unfold attestableOnWide; rw [h]; rfl
+
+theorem attestableOnWide_semiclassical (d : _root_.Shor.FullRunDesign) :
+    attestableOnWide d .semiclassical = attestableOn d .semiclassical := by
+  unfold attestableOnWide; cases attestableOn d .semiclassical <;> rfl
+
+theorem semiclassicalOnlyWide_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (r : _root_.Shor.SubmissionReadout) (h : semiclassicalOnly c d r = true) : semiclassicalOnlyWide c d r = true := by
+  unfold semiclassicalOnlyWide; rw [h]; rfl
+
+theorem semiclassicalOnlyWide_semiclassical (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) :
+    semiclassicalOnlyWide c d .semiclassical = semiclassicalOnly c d .semiclassical := by
+  unfold semiclassicalOnlyWide; cases semiclassicalOnly c d .semiclassical <;> rfl
+
+#assert_axioms _root_.Shor.OptIn.attestableOnWide_of_legacy
+#assert_axioms _root_.Shor.OptIn.attestableOnWide_semiclassical
+#assert_axioms _root_.Shor.OptIn.semiclassicalOnlyWide_of_legacy
+#assert_axioms _root_.Shor.OptIn.semiclassicalOnlyWide_semiclassical
+
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with either catalytic phase-product steps or synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), on the reference multiplier topology: remove the multiplier topology, selective kicks, synthesis methods beside a catalytic step, and the exponent family and its rotations (a full run has no exponent register), or use a qualified profile. On the coherent readout the exponent family alone is offered: a design that sets `exponent` and nothing else."
+  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology."
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3 is a standalone-board primitive, priced on the standalone PhaseProduct board, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout only the exponent QFT family is offered (a design that sets `exponent` and nothing else), and with submittedComparator := .hrsPPHybrid a design that chooses synthesis methods only (no QFT family, no catalytic or kick step, no exponent rotations, no step4 method)."
+  "submittedFullRunDesign is refused: a full run is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign. On the coherent readout a design on the reference multiplier topology is offered when it chooses synthesis methods, or sets the exponent QFT family or its rotation backend (beside the other QFT families, catalytic phase-product steps and synthesis methods); a selective kick is not offered."
 
 /-! ### The comparator choice
 
@@ -88,6 +131,43 @@ to every comparator member, the `a = −M` transform on lowWork included, and th
 `submittedHybridApproxCT`'s comparator cutoffs instead. -/
 def comparatorFamilyExact (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
   c == .scratch || d.comparator.all (fun q => q.target == .exact)
+
+/-- `R:cmp-approx-inside`, widened (the `On` twin of `comparatorFamilyExact`, which stays as the earlier rule). On
+route A (`inPlaceMultiply`, the default) the `a = -M` transform is built in place and is not a member the
+`comparator` family's choice reaches as an approximate transform, so an approximate choice on the family is
+named; the other routes (B-Y, B-ext, B-pp) build the `a = -M` transform from the family and keep the exact-only
+requirement. Every triple the earlier rule accepted is still accepted (`comparatorFamilyExactOn_of_legacy`). -/
+def comparatorFamilyExactOn (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .scratch || d.comparator.all (fun q => q.target == .exact || r == .inPlaceMultiply)
+
+theorem comparatorFamilyExactOn_of_legacy (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) (h : comparatorFamilyExact c d = true) : comparatorFamilyExactOn c r d = true := by
+  cases c
+  · rfl
+  · have e : (_root_.Shor.ComparatorChoice.hrsPPHybrid == _root_.Shor.ComparatorChoice.scratch) = false := rfl
+    unfold comparatorFamilyExact at h; unfold comparatorFamilyExactOn
+    rw [e, Bool.false_or] at h ⊢
+    cases hc : d.comparator with
+    | none => rfl
+    | some q =>
+      rw [hc] at h
+      simp only [Option.all_some] at h ⊢
+      rw [h]; rfl
+
+theorem comparatorFamilyExactOn_routeA (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) :
+    comparatorFamilyExactOn c .inPlaceMultiply d = true := by
+  unfold comparatorFamilyExactOn
+  cases c
+  · rfl
+  · cases d.comparator with
+    | none => rfl
+    | some q =>
+      have e : (_root_.Shor.ScaledCatalyticRoute.inPlaceMultiply == _root_.Shor.ScaledCatalyticRoute.inPlaceMultiply) = true := rfl
+      simp only [Option.all_some, e, Bool.or_true]
+
+#assert_axioms _root_.Shor.OptIn.comparatorFamilyExactOn_of_legacy
+#assert_axioms _root_.Shor.OptIn.comparatorFamilyExactOn_routeA
 
 /-- `R:cmp-multiplier`. The hybrid replaces the reference multiplier's Steps 3 and 4; it is a
 different construction from `quotientStream` and from `splitCompare`. -/
@@ -144,8 +224,8 @@ theorem comparatorExclusive_adaptiveB3 : comparatorExclusive .hrsPPHybrid .adapt
 #assert_axioms _root_.Shor.OptIn.comparatorExclusive_adaptiveB3
 
 /-- `R:cmp-selective-kick`. `selectiveKick` (definition A) on the hybrid's Step 2 and Step 4 products
-(root R2, P4a/P4b) is not priced yet: it is wired after the phase-step catalysis (CMA) plumbing.
-Steps 1 and 5 are `R:kick-step`, for every comparator. Temporary. -/
+(root R2, P4a/P4b) is refused with the hybrid comparator: Steps 2 and 4 take a synthesis method there.
+Steps 1 and 5 are `R:kick-step`, for every comparator. -/
 def comparatorSelectiveKick (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
   c == .scratch || !(_root_.Shor.PhaseBackend.isSelectiveKick d.step2 || _root_.Shor.PhaseBackend.isSelectiveKick d.step4)
 
@@ -170,20 +250,80 @@ collapses to the default). -/
 def leavesFamily (q : Option _root_.Shor.QftChoice) : Bool :=
   q.all fun q => q.backend == .rossSelinger && q.target == .exact
 
-/-- `R:cmp-approx-stacked`, within one family only. A family whose transforms carry a
-cutoff is built by that cutoff, so a catalytic or approximate `QftChoice` on the same family would be a
-second construction of the same transforms. Across families (say `t1`/`t5` cut and a `data` choice)
-the two are priced together and admitted. -/
+/-- A family's `QftChoice` has the exact target (Ross–Selinger or catalytic, no approximation). -/
+def exactTarget (q : Option _root_.Shor.QftChoice) : Bool :=
+  q.all fun q => q.target == .exact
+
+theorem exactTarget_of_leavesFamily (q : Option _root_.Shor.QftChoice) (h : leavesFamily q = true) :
+    exactTarget q = true := by
+  cases q with
+  | none => rfl
+  | some q =>
+    obtain ⟨b, t⟩ := q
+    simp only [leavesFamily, exactTarget, Option.all_some, Bool.and_eq_true] at h ⊢
+    exact h.2
+
+/-- `R:cmp-approx-stacked`, within one family only. A family whose transforms carry a cutoff is built by that
+cutoff, so an APPROXIMATE `QftChoice` on the same family would be a second, different construction of the same
+transforms and stays refused. An exact choice (Ross–Selinger or catalytic exact) on a cut family changes
+nothing of the cutoff's construction (the slot's cut wins; an exact catalytic family's kept phases are exact
+additions into the shared gradient), and is admitted. Across families the two are priced together and admitted.
+(`aqftNotStacked` is a separate rule and keeps `leavesFamily`.) Every triple the earlier rule accepted is still
+accepted (`approxCTNotStacked_of_legacy`). -/
 def approxCTNotStacked (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.HybridApproxCT)
     (d : _root_.Shor.FullRunDesign) : Bool :=
   c == .scratch || a.all fun a =>
-    (!a.cutsWork || leavesFamily d.work) && (!a.cutsData || leavesFamily d.data) &&
-      (!a.cutsComparator || leavesFamily d.comparator)
+    (!a.cutsWork || exactTarget d.work) && (!a.cutsData || exactTarget d.data) &&
+      (!a.cutsComparator || exactTarget d.comparator)
+
+theorem approxCTNotStacked_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.HybridApproxCT)
+    (d : _root_.Shor.FullRunDesign)
+    (h : (c == .scratch || a.all fun a =>
+      (!a.cutsWork || leavesFamily d.work) && (!a.cutsData || leavesFamily d.data) &&
+        (!a.cutsComparator || leavesFamily d.comparator)) = true) :
+    approxCTNotStacked c a d = true := by
+  cases c
+  · rfl
+  · have e : (_root_.Shor.ComparatorChoice.hrsPPHybrid == _root_.Shor.ComparatorChoice.scratch) = false := rfl
+    unfold approxCTNotStacked
+    rw [e, Bool.false_or] at h ⊢
+    cases a with
+    | none => rfl
+    | some a =>
+      simp only [Option.all_some, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+      obtain ⟨⟨h1, h2⟩, h3⟩ := h
+      refine ⟨⟨?_, ?_⟩, ?_⟩
+      · exact h1.imp id (exactTarget_of_leavesFamily _)
+      · exact h2.imp id (exactTarget_of_leavesFamily _)
+      · exact h3.imp id (exactTarget_of_leavesFamily _)
+
+#assert_axioms _root_.Shor.OptIn.exactTarget_of_leavesFamily
+#assert_axioms _root_.Shor.OptIn.approxCTNotStacked_of_legacy
 
 /-- `R:cmp-route-without-catalytic`. The route builds the comparator's `a = −M` transform under a
 catalytic `comparator` family; without one it names nothing. -/
 def scaledRouteNeedsCatalytic (r : _root_.Shor.ScaledCatalyticRoute) (d : _root_.Shor.FullRunDesign) : Bool :=
   r == .inPlaceMultiply || d.comparator.any (·.backend == .catalytic)
+
+/-- `R:cmp-route-without-catalytic`, widened (the `On` twin of `scaledRouteNeedsCatalytic`, which stays as the
+earlier rule). The route chooses how the comparator's `a = -M` transform is built; beside the HRS-PP-hybrid
+comparator that transform exists whether or not the `comparator` QFT family is catalytic, so every route is
+named. With the scratch comparator the transform is the `scratch` family's and a non-default route names nothing.
+Every triple the earlier rule accepted is still accepted (`scaledRouteOn_of_legacy`; a scratch comparator with a
+`comparator` family is refused by `comparatorFamilyNeedsHybrid`). -/
+def scaledRouteOn (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) : Bool :=
+  c == .hrsPPHybrid || scaledRouteNeedsCatalytic r d
+
+theorem scaledRouteOn_of_legacy (c : _root_.Shor.ComparatorChoice) (r : _root_.Shor.ScaledCatalyticRoute)
+    (d : _root_.Shor.FullRunDesign) (h : scaledRouteNeedsCatalytic r d = true) : scaledRouteOn c r d = true := by
+  unfold scaledRouteOn; rw [h]; exact Bool.or_true _
+
+theorem scaledRouteOn_scratch (r : _root_.Shor.ScaledCatalyticRoute) (d : _root_.Shor.FullRunDesign) :
+    scaledRouteOn .scratch r d = scaledRouteNeedsCatalytic r d := rfl
+
+#assert_axioms _root_.Shor.OptIn.scaledRouteOn_of_legacy
+#assert_axioms _root_.Shor.OptIn.scaledRouteOn_scratch
 
 /-! ### The synthesis methods
 
@@ -206,18 +346,41 @@ def fallbackNotCatalytic (d : _root_.Shor.FullRunDesign) : Bool :=
   d.rotationFamilies.all fun (_, q, r) =>
     !(_root_.Shor.RotationBackend.isMethod r && q.any (·.backend == .catalytic))
 
-/-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid. The hybrid removes the
-scratch comparator's work x scratch product, which is the Step 4 phase product a step method names on the
-reference multiplier; the hybrid's own Step 4 products (the streamed comparator's two halves) are a
-different inventory, and wave 1 offers step methods beside the hybrid on Steps 1, 2 and 5 only. The
-explicit Ross-Selinger default is accepted; the global `synthesis` field and the QFT families' rotation
-fields are not step fields and are unaffected. -/
-def comparatorStep4Method (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .scratch || !_root_.Shor.RotationBackend.isMethod (d.step4.bind _root_.Shor.PhaseBackend.method?)
+/-- `R:fallback-exponent`, widened. The exponent family's rotation backend names a rotation only where the exponent
+register's inverse QFT is a site of the run: the coherent readout. -/
+def fallbackExponentOn (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
+  fallbackExponent d || r == .coherent
+
+theorem fallbackExponentOn_of_legacy (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout)
+    (h : fallbackExponent d = true) : fallbackExponentOn d r = true := by
+  unfold fallbackExponentOn; rw [h]; rfl
+
+theorem fallbackExponentOn_semiclassical (d : _root_.Shor.FullRunDesign) :
+    fallbackExponentOn d .semiclassical = fallbackExponent d := by
+  unfold fallbackExponentOn; cases fallbackExponent d <;> rfl
+
+#assert_axioms _root_.Shor.OptIn.fallbackExponentOn_of_legacy
+#assert_axioms _root_.Shor.OptIn.fallbackExponentOn_semiclassical
+
+/-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid names the hybrid's own Step 4
+products (the streamed comparator's two halves), as the step methods on Steps 1, 2 and 5 name its own products
+there. Every pair is accepted (`comparatorStep4Method_of_legacy`); a catalytic or kick `step4` is refused by
+`comparatorCatalyticStep` and `comparatorSelectiveKick`. -/
+def comparatorStep4Method (_c : _root_.Shor.ComparatorChoice) (_d : _root_.Shor.FullRunDesign) : Bool := true
+
+theorem comparatorStep4Method_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (_h : (c == .scratch || !_root_.Shor.RotationBackend.isMethod (d.step4.bind _root_.Shor.PhaseBackend.method?)) = true) :
+    comparatorStep4Method c d = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.comparatorStep4Method_of_legacy
 
 open Lean Elab Tactic in
 elab "comparator_step4_method_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a synthesis method on `step4` (Shor.OptIn.comparatorStep4Method): a Step 4 method names the scratch comparator's work x scratch product, which the hybrid removes, and the hybrid's own Step 4 products are a different inventory. Beside the hybrid, step methods take Steps 1, 2 and 5; the QFT families' rotations and the global `synthesis` field take a method too."
+  s!"submittedComparator := .hrsPPHybrid with this `step4` is refused (Shor.OptIn.comparatorStep4Method, R:cmp-step4-method): this combination is not accepted. See Submission/README.md for the rule."
+
+open Lean Elab Tactic in
+elab "fallback_exponent_on_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.fallbackExponentOn): on the semiclassical readout a full run has no exponent QFT, so a synthesis method on `exponentRotations` names no rotation. Set `readout := .coherent` in submittedDesign, where the exponent register's inverse QFT is a site of the run, or remove it."
 
 open Lean Elab Tactic in
 elab "fallback_exponent_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -238,16 +401,46 @@ products, with the semiclassical readout and the QFT families on one catalyst re
 below refuse the two opt-ins that act on those same products and are not composed with it. Each holds
 for the defaults and for every qualified profile (no profile has a catalytic step). -/
 
-/-- `R:cmp-catalytic-step`. The HRS-PP-hybrid builds its own Step 1, 2, 4 and 5 phase products; a
-catalytic step names the reference multiplier's products, which the hybrid does not run. -/
+/-- `R:cmp-catalytic-step`. Beside the HRS-PP-hybrid a catalytic phase-product step names the Step 1, 2 or 5
+product, which the hybrid runs as the reference multiplier's own; Step 4 is the hybrid's streamed comparator,
+whose products are a different inventory, so a catalytic `step4` is refused there. Every pair the earlier
+rule (`c == .scratch || !d.anyCatalyticStep`) accepted is still accepted
+(`comparatorCatalyticStep_of_legacy`). -/
 def comparatorCatalyticStep (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .scratch || !d.anyCatalyticStep
+  c == .scratch || !_root_.Shor.PhaseBackend.isCatalytic d.step4
 
-/-- `R:catalytic-step-primitive`. `catalyticB2` re-synthesises every phase-product leaf rotation of the
-run, and a catalytic step replaces those same leaves of its step by constant-multiply-accumulate
-leaves; the two are not priced together. -/
+theorem comparatorCatalyticStep_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (h : (c == .scratch || !d.anyCatalyticStep) = true) : comparatorCatalyticStep c d = true := by
+  cases c
+  · rfl
+  · change (!d.anyCatalyticStep) = true at h
+    change (!_root_.Shor.PhaseBackend.isCatalytic d.step4) = true
+    simp [_root_.Shor.FullRunDesign.anyCatalyticStep] at h ⊢
+    exact h.2.2.1
+
+#assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_of_legacy
+
+/-- `R:catalytic-step-primitive`, narrowed to `adaptiveB3`. `catalyticB2` (the `uniform` PhaseProduct leaf)
+re-synthesises the phase-product leaf rotations of the run as kicks into the run's phase gradient; a catalytic step
+replaces the leaves of its step by constant-multiply-accumulate leaves, which are not synthesised rotations, so the two
+name disjoint leaves and are priced together. `adaptiveB3` stays refused beside a catalytic step (and beside every
+full-run design: `exclusive`). Every pair the earlier rule (`p == .rossSelinger || !d.anyCatalyticStep`)
+accepted is still accepted (`catalyticStepPrimitive_of_legacy`). -/
 def catalyticStepPrimitive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p == .rossSelinger || !d.anyCatalyticStep
+  p != .adaptiveB3 || !d.anyCatalyticStep
+
+theorem catalyticStepPrimitive_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : (p == .rossSelinger || !d.anyCatalyticStep) = true) : catalyticStepPrimitive d p = true := by
+  unfold catalyticStepPrimitive; revert h
+  generalize d.anyCatalyticStep = b
+  cases b <;> cases p <;> decide
+
+theorem catalyticStepPrimitive_catalyticB2 (d : _root_.Shor.FullRunDesign) :
+    catalyticStepPrimitive d .catalyticB2 = true := by
+  unfold catalyticStepPrimitive; generalize d.anyCatalyticStep = b; cases b <;> decide
+
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_of_legacy
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_catalyticB2
 
 /-- `R:primitive-global-synthesis`, lifted for `catalyticB2`. `catalyticB2` (the `uniform` PhaseProduct
 leaf) re-synthesises every phase-product leaf rotation of the run as a kick into its phase gradient, and
@@ -277,15 +470,16 @@ theorem primitiveGlobalSynthesis_catalyticB2 (d : _root_.Shor.FullRunDesign) :
 
 open Lean Elab Tactic in
 elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a catalytic phase-product step (Shor.OptIn.comparatorCatalyticStep): a catalytic step is priced on the reference multiplier's Step 1, 2, 4 and 5 products, and the HRS streamed comparator builds its own. Remove the catalytic step from submittedFullRunDesign, or keep the scratch comparator."
+  "submittedComparator := .hrsPPHybrid is refused together with a catalytic `step4` (Shor.OptIn.comparatorCatalyticStep): beside the hybrid a catalytic phase-product step names its Step 1, 2 or 5 product, and Step 4 is the streamed comparator's own product, which a catalytic step does not name. Remove the catalytic `step4` from submittedFullRunDesign, or keep the scratch comparator."
+
 
 open Lean Elab Tactic in
 elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): the primitive re-synthesises the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Remove submittedPrimitive, or the catalytic step."
+  "submittedPrimitive := .adaptiveB3 is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which is priced beside a catalytic step, or remove one of them."
 
 open Lean Elab Tactic in
 elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3's T is an expected count, and the full order-finding board ranks deterministic T only. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them."
+  "submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them."
 
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -300,6 +494,10 @@ elab "comparator_family_exact_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExact): a QftChoice on the `comparator` family applies to every comparator member, including the a = -M transform on lowWork, which is exact only. Use `target := .exact` on the comparator family, and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low."
 
 open Lean Elab Tactic in
+elab "comparator_family_exact_on_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedFullRunDesign is refused (Shor.OptIn.comparatorFamilyExactOn): beside a catalytic route B-Y, B-ext or B-pp the comparator's a = -M transform is built from the `comparator` QFT family, which is exact only, so a QftChoice on that family needs `target := .exact` there. Use `target := .exact` on the comparator family, or keep route A (the default), and approximate the a = 1 members with submittedHybridApproxCT's cutoffs wide, carry, accum and low."
+
+open Lean Elab Tactic in
 elab "comparator_multiplier_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedComparator := .hrsPPHybrid is refused together with a multiplier topology (Shor.OptIn.comparatorMultiplier): the hybrid replaces Steps 3 and 4 of the reference multiplier and is a different construction from quotientStream and splitCompare. Remove the multiplier topology (and every profile that sets one) from submittedFullRunDesign."
 
@@ -309,11 +507,11 @@ elab "comparator_negation_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "comparator_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3's T is an expected count, and the hybrid is priced on ranked boards, which take deterministic T only. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3 is a standalone-board primitive, and the hybrid is priced on the full order-finding board, which does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "comparator_selective_kick_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): selectiveKick on the hybrid's Step 2 and Step 4 products is not priced yet; it is wired after the phase-step catalysis (CMA) plumbing. Remove it from submittedFullRunDesign."
+  "submittedComparator := .hrsPPHybrid is refused together with a selectiveKick phase step (Shor.OptIn.comparatorSelectiveKick): the hybrid route takes a synthesis method (rossSelinger, direct, fallback or mixedFallback) on Step 2 and Step 4, and selectiveKick is not one of them. Use a synthesis method on step2 or step4, or remove selectiveKick from submittedFullRunDesign."
 
 open Lean Elab Tactic in
 elab "selective_kick_steps_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -329,11 +527,15 @@ elab "approx_ct_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "approx_ct_stacked_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedHybridApproxCT is refused together with a QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so a catalytic or approximate QftChoice on the same family would build them twice. Drop that family's QftChoice (or make it Ross-Selinger exact), or its cutoffs; across families the two combine."
+  "submittedHybridApproxCT is refused together with an approximate QFT choice on a family it cuts (Shor.OptIn.approxCTNotStacked): a family whose transforms carry a cutoff (t1, t5: work; t2: data; wide, carry, accum, low: comparator) is built by that cutoff, so an approximate QftChoice on the same family would build them twice. Use an exact QftChoice on that family (Ross-Selinger or catalytic), or drop its approximate choice or its cutoffs; across families the two combine."
 
 open Lean Elab Tactic in
 elab "scaled_route_check" : tactic => _root_.Shor.kernelOrRefuse
   "submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteNeedsCatalytic): it chooses how the comparator's a = -M transform is built under a catalytic `comparator` QFT family, and this design has none. Remove submittedScaledCatalyticRoute (route A is the default), or set the comparator family's backend to `.catalytic`."
+
+open Lean Elab Tactic in
+elab "scaled_route_on_check" : tactic => _root_.Shor.kernelOrRefuse
+  "submittedScaledCatalyticRoute is refused (Shor.OptIn.scaledRouteOn): it chooses how the HRS-PP-hybrid comparator's a = -M transform is built, and this policy keeps the scratch comparator, whose transform is the `scratch` family's. Remove submittedScaledCatalyticRoute (route A is the default), or select submittedComparator := .hrsPPHybrid."
 
 open Lean Elab Tactic in
 elab "step3_hybrid_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -375,9 +577,23 @@ transform there. -/
 def aqftHybridScratch (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver) : Bool :=
   c == .scratch || (aqftRoles a).all fun (role, _) => role != "scratch"
 
-/-- `R:exclusive`, the driver form: a standalone primitive is a separate, non-publishing route. -/
+/-- `R:exclusive`, the driver form, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic worst-case T and
+is priced on the full order-finding board beside the driver; `adaptiveB3` stays a standalone-board primitive.
+Every pair the earlier rule (`(aqftRoles a).isEmpty || p == .rossSelinger`) accepted is still accepted
+(`aqftExclusive_of_legacy`). -/
 def aqftExclusive (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  (aqftRoles a).isEmpty || p == .rossSelinger
+  (aqftRoles a).isEmpty || p != .adaptiveB3
+
+theorem aqftExclusive_of_legacy (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis)
+    (h : ((aqftRoles a).isEmpty || p == .rossSelinger) = true) : aqftExclusive a p = true := by
+  unfold aqftExclusive; revert h
+  generalize (aqftRoles a).isEmpty = b; cases b <;> cases p <;> decide
+
+theorem aqftExclusive_catalyticB2 (a : Option _root_.Shor.AqftDriver) : aqftExclusive a .catalyticB2 = true := by
+  unfold aqftExclusive; generalize (aqftRoles a).isEmpty = b; cases b <;> decide
+
+#assert_axioms _root_.Shor.OptIn.aqftExclusive_of_legacy
+#assert_axioms _root_.Shor.OptIn.aqftExclusive_catalyticB2
 
 /-- The design names a synthesis method somewhere: the global `synthesis` field, a QFT family's
 rotation field, or a step's method (the explicit Ross-Selinger default is not a method). -/
@@ -386,21 +602,65 @@ def anySynthesisMethod (d : _root_.Shor.FullRunDesign) : Bool :=
     || d.rotationFamilies.any (fun (_, _, r) => _root_.Shor.RotationBackend.isMethod r)
     || d.steps.any (fun (_, b) => _root_.Shor.RotationBackend.isMethod (b.bind _root_.Shor.PhaseBackend.method?))
 
-/-- `R:aqft-catalytic-step`. A catalytic phase-product step is priced with the semiclassical readout
-and the QFT families' designs out of one division of the synthesis pool, on the reference census;
-the driver rebuilds the work, dataCarry and scratch transforms and is priced by its own rule. The two
-divide the same pool by different rules and are not priced together. -/
-def aqftCatalyticStep (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) : Bool :=
-  (aqftRoles a).isEmpty || !d.anyCatalyticStep
+/-- `R:aqft-catalytic-step`. A catalytic phase-product step and the approximate-QFT driver are built on disjoint
+ledgers: the driver's cutoffs rebuild the work, dataCarry and scratch transforms (a role it approximates is
+refused a second construction by `aqftNotStacked`), and a catalytic step replaces the leaves of a phase-product step
+by constant-multiply-accumulate leaves, which are not those transforms. Every pair is accepted
+(`aqftCatalyticStep_of_legacy`: the earlier rule only refused a subset). -/
+def aqftCatalyticStep (_a : Option _root_.Shor.AqftDriver) (_d : _root_.Shor.FullRunDesign) : Bool := true
 
-/-- `R:aqft-synthesis`. A synthesis method re-synthesises the run's rotation sites at the run's
-per-rotation budget; the reference route's driver has its own rotation inventory, priced at the
-Ross-Selinger rate inside the driver's own division of the pool, so the two are not priced together.
-On the HRS-PP-hybrid comparator the driver is a set of cutoffs on the hybrid's own slots, whose
-rotation sites the methods price from the one pool, so a method is admitted beside it. -/
+theorem aqftCatalyticStep_of_legacy (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign)
+    (_h : ((aqftRoles a).isEmpty || !d.anyCatalyticStep) = true) : aqftCatalyticStep a d = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.aqftCatalyticStep_of_legacy
+
+/-- The synthesis method named on the family of the driver's role (`work`, `dataCarry`, `scratch`) is absent
+(`workRotations`, `dataRotations`, `scratchRotations`). -/
+def aqftRoleMethodFree (d : _root_.Shor.FullRunDesign) (role : String) : Bool :=
+  if role == "work" then !_root_.Shor.RotationBackend.isMethod d.workRotations
+  else if role == "dataCarry" then !_root_.Shor.RotationBackend.isMethod d.dataRotations
+  else !_root_.Shor.RotationBackend.isMethod d.scratchRotations
+
+/-- `R:aqft-synthesis`. A synthesis method on the rotation field of a family whose role the driver approximates
+would synthesise the transforms the driver rebuilds a second time, as `aqftNotStacked` refuses a second QFT choice
+there. The global `synthesis` field, the steps' methods and the rotation fields of the other families name other
+sites and are priced beside the driver from one division of the pool. On the HRS-PP-hybrid the driver is a set of
+cutoffs on the hybrid's own slots, whose rotation sites the methods price from the one pool, so every method is
+admitted beside it. Every triple the earlier rule (`(aqftRoles a).isEmpty || c == .hrsPPHybrid ||
+!anySynthesisMethod d`) accepted is still accepted (`aqftSynthesis_of_legacy`). -/
 def aqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
     (d : _root_.Shor.FullRunDesign) : Bool :=
-  (aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d
+  c == .hrsPPHybrid || (aqftRoles a).all fun (role, _) => aqftRoleMethodFree d role
+
+theorem aqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (d : _root_.Shor.FullRunDesign)
+    (h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d) = true) :
+    aqftSynthesis c a d = true := by
+  unfold aqftSynthesis
+  cases c
+  · change (((aqftRoles a).isEmpty || false) || !anySynthesisMethod d) = true at h
+    rw [Bool.or_false] at h
+    show (false || _) = true
+    rw [Bool.false_or]
+    rcases Bool.or_eq_true_iff.mp h with h1 | h1
+    · have : aqftRoles a = [] := List.isEmpty_iff.mp h1
+      simp [this]
+    · have h2 : anySynthesisMethod d = false := by simpa using h1
+      simp only [anySynthesisMethod, Bool.or_eq_false_iff, _root_.Shor.FullRunDesign.rotationFamilies,
+        List.any_cons, List.any_nil] at h2
+      obtain ⟨⟨_, hd, hw, hs, _⟩, _⟩ := h2
+      simp only [List.all_eq_true]
+      intro x _
+      obtain ⟨role, _⟩ := x
+      simp only [aqftRoleMethodFree]
+      split
+      · simp [hw]
+      · split
+        · simp [hd]
+        · simp [hs]
+  · rfl
+
+#assert_axioms _root_.Shor.OptIn.aqftSynthesis_of_legacy
 
 open Lean Elab Tactic in
 elab "aqft_parameter_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -420,15 +680,15 @@ elab "aqft_hybrid_scratch_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): remove one of them."
+  "submittedAqftDriver and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
 
 open Lean Elab Tactic in
 elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver is refused together with a catalytic phase-product step (Shor.OptIn.aqftCatalyticStep): the catalytic step and the driver each divide the run's synthesis pool by their own rule, and the two are not priced together. Remove the catalytic step, or the driver."
+  s!"submittedAqftDriver with this catalytic step is refused (Shor.OptIn.aqftCatalyticStep, R:aqft-catalytic-step): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver is refused together with a synthesis method (Shor.OptIn.aqftSynthesis): a method (fallback, mixedFallback or direct, on the global `synthesis` field, a QFT family's rotations or a step) re-synthesises the run's rotation sites, and the reference route's driver transforms have their own rotation inventory and division of the pool; the two are not priced together. Remove the methods, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
+  "submittedAqftDriver is refused together with a synthesis method on a family it approximates (Shor.OptIn.aqftSynthesis): a method on the `workRotations`, `dataRotations` or `scratchRotations` field of a role the driver approximates (work, dataCarry, scratch) would synthesise the transforms the driver rebuilds a second time. Remove that rotation method, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. The global `synthesis` field, the steps' methods and the other families' rotation fields are accepted beside the driver."
 
 /-! ### The PhaseProduct leaf (`submittedPhaseLeaf`)
 
@@ -440,15 +700,14 @@ exactly as before. `uniform` is `catalyticB2`: its effective design is the decla
 `catalyticB2` (`PhaseLeaf.effectivePrimitive`), so it is decided as `submittedPrimitive := .catalyticB2` is.
 
 Every earlier rule keeps deciding the declared declarations, overrides included (`attestable`,
-`semiclassicalOnly`, the comparator, method and driver rules); the leaf's own sites are decided by the rules
-below. They are not a declared full-run design, so `semiclassicalOnly` does not read them and a leaf takes either
+`semiclassicalOnlyWide`, the comparator, method and driver rules); the leaf's own sites are decided by the rules
+below. They are not a declared full-run design, so the readout rule does not read them and a leaf takes either
 readout. `exclusive` and `comparatorExclusive` only refuse `adaptiveB3`, which `leafTwice` keeps away from a leaf.
 
 Beside the HRS-PP-hybrid the leaf names every PhaseProduct call by kind, as the global `synthesis` field
-does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorStep4Method`
-(`R:cmp-step4-method`) and `comparatorCatalyticStep` (`R:cmp-catalytic-step`) are rules about the `step4`
-and `stepN` FIELDS, which name the reference multiplier's (and the scratch comparator's) products; they keep
-applying to those fields, and not to the leaf's coverage. -/
+does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorCatalyticStep`
+(`R:cmp-catalytic-step`) refuses a catalytic `step4` beside the hybrid, a field rule that does not read the
+leaf's coverage; a `step4` that names a synthesis method is accepted (`comparatorStep4Method`). -/
 
 /-- `R:leaf-twice`. `submittedPrimitive` is the legacy spelling of the `uniform` leaf, so a non-default
 primitive and a leaf other than the default choose the PhaseProduct leaf twice. The explicit default leaf
@@ -468,12 +727,13 @@ def leafMaxLeafBits : _root_.Shor.PhaseLeaf → Bool
   | .cma _ k _ => k.all (1 ≤ ·)
   | _ => true
 
-/-- `R:catalytic-step-primitive`, the leaf form (`leafUniformCmaStep`). The `uniform` leaf replaces every
-phase-product leaf rotation by a kick, and a catalytic step override replaces those same leaves of its
-step by constant-multiply-accumulate leaves; the two are not priced together. A `cma` leaf beside a
-catalytic step override is one construction with two ceilings, and is admitted. -/
-def leafUniformCmaStep (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) : Bool :=
-  !l.isUniform || !d.anyCatalyticStep
+/-- `R:catalytic-step-primitive`, the leaf form (`leafUniformCmaStep`). The `uniform` leaf and a catalytic step
+override name disjoint leaves (see `catalyticStepPrimitive`), so they are priced together, and a `cma` leaf beside
+a catalytic step override is one construction with two ceilings; the rule holds for every leaf. -/
+def leafUniformCmaStep (_d : _root_.Shor.FullRunDesign) (_l : _root_.Shor.PhaseLeaf) : Bool := true
+
+theorem leafUniformCmaStep_of_legacy (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf)
+    (_h : (!l.isUniform || !d.anyCatalyticStep) = true) : leafUniformCmaStep d l = true := rfl
 
 theorem leafUniformCmaStep_eq (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) :
     leafUniformCmaStep d l = catalyticStepPrimitive d (_root_.Shor.PhaseLeaf.effectivePrimitive .rossSelinger l) := by
@@ -492,46 +752,90 @@ def leafAttestable (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) :
     !([d.step1, d.step2, d.step4, d.step5].any _root_.Shor.PhaseBackend.isSelectiveKick))
 
 /-- `R:leaf-aqft`, the `uniform` and `cma` forms: `aqftExclusive` and `aqftCatalyticStep` read on the leaf's
-sites. The driver rebuilds the work, dataCarry and scratch transforms, whose twiddle
-products the leaf reaches, and divides the pool by its own rule: a `uniform` or `cma` leaf is not priced
-beside it (unchanged policy). -/
-def leafAqft (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf) : Bool :=
-  (aqftRoles a).isEmpty || !(l.isUniform || l.isCma)
+sites. Both are accepted now (the driver's cutoffs and the leaf's phase-product leaves are disjoint
+ledgers; `adaptiveB3` is still refused beside the driver by `aqftExclusive` on the effective primitive), so this
+rule holds for every leaf (`leafAqft_of_legacy`). -/
+def leafAqft (_a : Option _root_.Shor.AqftDriver) (_l : _root_.Shor.PhaseLeaf) : Bool := true
 
-/-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method at every
-PhaseProduct call, so on the reference route it is a method beside the driver; on the HRS-PP-hybrid it is
-admitted, as a method is. -/
-def leafAqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
-    (l : _root_.Shor.PhaseLeaf) : Bool :=
-  (aqftRoles a).isEmpty || c == .hrsPPHybrid || l.rotationMethod?.isNone
+theorem leafAqft_of_legacy (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf)
+    (_h : ((aqftRoles a).isEmpty || !(l.isUniform || l.isCma)) = true) : leafAqft a l = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.leafAqft_of_legacy
+
+/-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method
+at every PhaseProduct call; beside the driver that is accepted on both routes (the leaf's calls are the
+phase-product products and the twiddle products the leaf reaches, whose rotations are synthesised by the method;
+a method on the family of a role the driver approximates stays refused by `aqftSynthesis`). Holds for every leaf
+(`leafAqftSynthesis_of_legacy`). -/
+def leafAqftSynthesis (_c : _root_.Shor.ComparatorChoice) (_a : Option _root_.Shor.AqftDriver)
+    (_l : _root_.Shor.PhaseLeaf) : Bool := true
+
+theorem leafAqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (l : _root_.Shor.PhaseLeaf)
+    (_h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || l.rotationMethod?.isNone) = true) :
+    leafAqftSynthesis c a l = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.leafAqftSynthesis_of_legacy
 
 /-- `R:leaf-design`, beside the hybrid. With the HRS-PP-hybrid a `rotations` or `cma` leaf covers the hybrid's
-own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the
-hybrid removes: beside the leaf the field would read as an override of the hybrid's Step 4, which it is not. So
-any explicit `step4` is refused there. Without a leaf `comparatorStep4Method` decides it as before (an explicit
-Ross-Selinger `step4` stays accepted). -/
+own Step 4 products. A `step4` field that names a synthesis method (an explicit Ross-Selinger `step4` included)
+overrides the leaf on those products; a catalytic or kick `step4` is a construction that
+`comparatorCatalyticStep` and `comparatorSelectiveKick` refuse beside the hybrid, and stays refused here. Every
+declaration the earlier rule (no `step4` at all) accepted is still accepted (`leafHybridStep4Field_of_legacy`). -/
 def leafHybridStep4Field (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) : Bool :=
-  c == .scratch || !l.namesSteps || d.step4.isNone
+  c == .scratch || !l.namesSteps || d.step4.all fun b => b.method?.isSome
+
+theorem leafHybridStep4Field_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) (h : (c == .scratch || !l.namesSteps || d.step4.isNone) = true) :
+    leafHybridStep4Field c d l = true := by
+  unfold leafHybridStep4Field
+  cases hs : d.step4 with
+  | none => simp
+  | some v =>
+    rw [hs] at h
+    simp only [Option.isNone_some, Bool.or_false] at h
+    simp [h]
+
+#assert_axioms _root_.Shor.OptIn.leafHybridStep4Field_of_legacy
 
 /-- `R:primitive-default-step`. Beside `catalyticB2` (the `uniform` leaf, either spelling) an explicit
-`stepN := some .rossSelinger` cannot be an override: the document must stay the legacy `catalyticB2` one,
-whose catalytic body drops the line. A method override beside the primitive keeps today's meaning (the step
-stays rotations, priced by the method). `p` is the effective primitive (`PhaseLeaf.effectivePrimitive`). -/
-def primitiveDefaultStep (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p != .catalyticB2 || !(d.steps.any fun (_, b) => b == some .rossSelinger)
+`stepN := some .rossSelinger` is an override of the primitive on that step: the document keeps the line
+(`PhaseLeaf.keepsRossSelingerSteps`, `FullRunDesign.bodyBesideLeaf?`), where the legacy `catalyticB2` body
+dropped it. A method override beside the primitive keeps its meaning. `p` is the effective primitive
+(`PhaseLeaf.effectivePrimitive`). Holds for every pair (`primitiveDefaultStep_of_legacy`). -/
+def primitiveDefaultStep (_d : _root_.Shor.FullRunDesign) (_p : _root_.Shor.PrimitiveSynthesis) : Bool := true
 
-/-- `semiclassicalOnly` beside a leaf that names the steps, with its own message: the leaf alone takes either
-readout, and what the readout rule refuses is the declared design. With no such leaf this is `true` and
-`fullRun_semiclassical` decides with its message as before; the two together are `semiclassicalOnly`. -/
+theorem primitiveDefaultStep_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (_h : (p != .catalyticB2 || !(d.steps.any fun (_, b) => b == some .rossSelinger)) = true) :
+    primitiveDefaultStep d p = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.primitiveDefaultStep_of_legacy
+
+/-- The readout rule beside a leaf that names the steps, with its own message: the leaf alone takes either
+readout, and what the readout rule refuses is the declared design. The rule is the wide one
+(`semiclassicalOnlyWide`), the one `fullRun_semiclassical` decides. With no such leaf this is `true` and
+`fullRun_semiclassical` decides with its message as before; the two together are `semiclassicalOnlyWide`. Every
+declaration the earlier rule (`!l.namesSteps || semiclassicalOnly c d r`) accepted is still accepted
+(`leafDeclaredSemiclassical_of_legacy`). -/
 def leafDeclaredSemiclassical (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout) : Bool :=
-  !l.namesSteps || semiclassicalOnly c d r
+  !l.namesSteps || semiclassicalOnlyWide c d r
+
+theorem leafDeclaredSemiclassical_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout)
+    (h : (!l.namesSteps || semiclassicalOnly c d r) = true) : leafDeclaredSemiclassical c d l r = true := by
+  unfold leafDeclaredSemiclassical
+  cases hn : l.namesSteps
+  · rfl
+  · rw [hn] at h
+    have h' : semiclassicalOnly c d r = true := by simpa using h
+    simp [semiclassicalOnlyWide_of_legacy c d r h']
 
 theorem semiclassicalOnly_split (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) (r : _root_.Shor.SubmissionReadout) :
-    ((semiclassicalOnly c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r) = semiclassicalOnly c d r := by
-  unfold leafDeclaredSemiclassical; cases semiclassicalOnly c d r <;> cases l.namesSteps <;> rfl
+    ((semiclassicalOnlyWide c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r) = semiclassicalOnlyWide c d r := by
+  unfold leafDeclaredSemiclassical; cases semiclassicalOnlyWide c d r <;> cases l.namesSteps <;> rfl
 
 /-- `uniform` with the default primitive is decided by every rule that reads the primitive, and by the leaf
 rules, exactly as the legacy `submittedPrimitive := .catalyticB2` with no leaf is. -/
@@ -542,22 +846,21 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
         && aqftExclusive a p && primitiveDefaultStep d (_root_.Shor.PhaseLeaf.effectivePrimitive p l)
         && leafTwice p l && leafRest l && leafMaxLeafBits l && leafUniformCmaStep d l && leafAttestable d l
         && leafAqft a l && leafAqftSynthesis c a l && leafHybridStep4Field c d l
-        && (semiclassicalOnly c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r
+        && (semiclassicalOnlyWide c d r || l.namesSteps) && leafDeclaredSemiclassical c d l r
     rules .rossSelinger .uniform = rules .catalyticB2 (.rotations .rossSelinger) := by
   intro rules
   simp only [rules, exclusive, comparatorExclusive, catalyticStepPrimitive, primitiveGlobalSynthesis,
     aqftExclusive, leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable, leafAqft,
     leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.effectivePrimitive,
-    _root_.Shor.PhaseLeaf.isUniform, _root_.Shor.PhaseLeaf.isCma, _root_.Shor.PhaseLeaf.isDefault,
-    _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?, _root_.Shor.PhaseLeaf.rotationMethod?]
+    _root_.Shor.PhaseLeaf.isDefault,
+    _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
   have h₁ : (_root_.Shor.PrimitiveSynthesis.rossSelinger != .adaptiveB3) = true := rfl
   have h₂ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 != .adaptiveB3) = true := rfl
   have h₃ : (_root_.Shor.PrimitiveSynthesis.rossSelinger == .rossSelinger) = true := rfl
   have h₄ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 == .rossSelinger) = false := rfl
-  simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.false_or, Bool.or_false, Bool.true_and,
-    Bool.and_true, Bool.not_true, Bool.not_false]
-  cases d.anyCatalyticStep <;> cases (aqftRoles a).isEmpty <;> simp
+  simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.or_false, Bool.true_and, Bool.and_true]
 
+#assert_axioms _root_.Shor.OptIn.leafDeclaredSemiclassical_of_legacy
 #assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split
 #assert_axioms _root_.Shor.OptIn.uniform_decides_as_catalyticB2
 
@@ -570,10 +873,11 @@ theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.
       && leafAqftSynthesis c a (.rotations .rossSelinger) && leafHybridStep4Field c d (.rotations .rossSelinger)
       && leafDeclaredSemiclassical c d (.rotations .rossSelinger) r = true := by
   simp [leafTwice, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable,
-    leafAqft, leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.isUniform,
-    _root_.Shor.PhaseLeaf.isCma, _root_.Shor.PhaseLeaf.isDefault, _root_.Shor.PhaseLeaf.rotationMethod?,
+    leafAqft, leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical,
+    _root_.Shor.PhaseLeaf.isDefault,
     _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
 
+#assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_of_legacy
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_eq
 #assert_axioms _root_.Shor.OptIn.leafRules_default
 
@@ -591,7 +895,7 @@ elab "leaf_max_leaf_bits_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "leaf_uniform_cma_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"{_root_.Shor.PhaseLeaf.declaration} := .uniform is refused together with a catalytic phase-product step (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): the uniform leaf replaces the phase-product leaf rotations that the catalytic step replaces, and the two are not priced together. Use {_root_.Shor.PhaseLeaf.declaration} := .cma for the whole run, or remove the catalytic step."
+  s!"submittedPhaseLeaf with this catalytic step is refused (Shor.OptIn.leafUniformCmaStep, R:catalytic-step-primitive): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "leaf_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -599,22 +903,22 @@ elab "leaf_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "leaf_hybrid_step4_field_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedComparator := .hrsPPHybrid is refused together with a `step4` field beside a rotations or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafHybridStep4Field, R:leaf-design): the leaf covers the hybrid's own Step 4 products, and the `step4` field names the scratch comparator's work x scratch product, which the hybrid removes, so it is not an override of the hybrid's Step 4. Remove `step4` from submittedFullRunDesign."
+  s!"submittedComparator := .hrsPPHybrid is refused together with a catalytic or kick `step4` beside a rotations or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafHybridStep4Field, R:leaf-design): the leaf covers the hybrid's own Step 4 products, and only a synthesis method on `step4` overrides it there. Use a synthesis method on `step4`, or remove `step4` from submittedFullRunDesign."
 
 open Lean Elab Tactic in
 elab "primitive_default_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedPrimitive := .catalyticB2 (or {_root_.Shor.PhaseLeaf.declaration} := .uniform) is refused together with an explicit `stepN := some .rossSelinger` (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): the document must stay the legacy catalyticB2 one, which drops that line, so it cannot override the primitive on that step. Remove the line; a synthesis-method step override (fallback, mixedFallback, direct) is accepted beside the primitive."
+  s!"submittedPrimitive with this step is refused (Shor.OptIn.primitiveDefaultStep, R:primitive-default-step): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "leaf_declared_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedFullRunDesign is refused beside {_root_.Shor.PhaseLeaf.declaration} on this readout (Shor.OptIn.leafDeclaredSemiclassical, R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On the coherent readout the exponent QFT family alone, and with submittedComparator := .hrsPPHybrid a methods-only design, are offered."
+  s!"submittedFullRunDesign is refused beside {_root_.Shor.PhaseLeaf.declaration} on this readout (Shor.OptIn.leafDeclaredSemiclassical, R:semiclassical): the leaf alone is accepted on the coherent readout, but the declared submittedFullRunDesign (its step overrides, QFT families or rotation backends) is a full-run design, which is priced on the semiclassical readout. Set `readout := .semiclassical` in submittedDesign, or remove submittedFullRunDesign and keep the leaf. On the coherent readout a design on the reference multiplier topology is offered when it chooses synthesis methods, or sets the exponent QFT family or its rotation backend (beside the other QFT families, catalytic phase-product steps and synthesis methods); a selective kick is not offered."
 
 open Lean Elab Tactic in
 elab "leaf_aqft_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedAqftDriver is refused together with a uniform or cma {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafAqft, R:leaf-aqft): the driver rebuilds the work, dataCarry and scratch transforms and divides the pool by its own rule, and the leaf replaces their phase-product leaves; the two are not priced together. Remove one of them."
+  s!"submittedAqftDriver with this submittedPhaseLeaf is refused (Shor.OptIn.leafAqft, R:leaf-aqft): this combination is not accepted. See Submission/README.md for the rule."
 
 open Lean Elab Tactic in
 elab "leaf_aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedAqftDriver is refused together with a rotations {_root_.Shor.PhaseLeaf.declaration} (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): the leaf names a synthesis method at every phase-product call, and the reference route's driver transforms have their own rotation inventory and division of the pool. Remove one of them, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods."
+  s!"submittedAqftDriver with this rotations submittedPhaseLeaf is refused (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): this combination is not accepted. See Submission/README.md for the rule."
 
 end Shor.OptIn

@@ -2,6 +2,7 @@ import ForShor.ShorVerification.Submission.PTPPolicyTemplate
 import ForShor.ShorVerification.Submission.Audit
 import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.PhaseLeaf
+import ForShor.ShorVerification.Submission.PTPLeafRule
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Main
 
 /-!
@@ -60,10 +61,6 @@ run_cmd (_root_.Shor.refuseOptional `PTPPolicySubmission.submittedHybridStep3
   `ForShor.ShorVerification.Submission.PTPPolicyTemplate
   "the hybrid's Step 3 is not a PhaseTripleProduct option: a PhaseTripleProduct policy is used by no modular multiplication")
 
-run_cmd (_root_.Shor.refuseOptional (Lean.Name.append `PTPPolicySubmission _root_.Shor.PhaseLeaf.declaration)
-  `ForShor.ShorVerification.Submission.PTPPolicyTemplate
-  s!"{_root_.Shor.PhaseLeaf.declaration} is not a PhaseTripleProduct option (deferred, R:leaf-ptp): the PhaseProduct leaf is priced on the PhaseProduct and full order-finding boards only. Use submittedPrimitive on a PhaseTripleProduct policy.")
-
 /-- The benchmark width the threshold rule is checked from. -/
 def target : ℕ := 2048
 
@@ -81,6 +78,27 @@ def resolvedPrimitive : _root_.Shor.PrimitiveSynthesis := by_elab
     `PTPPolicySubmission.submittedPrimitive (some `ForShor.ShorVerification.Submission.PTPPolicyTemplate)
 
 #assert_axioms _root_.PTPPolicySubmission.resolvedPrimitive
+
+/-- The leaf of the policy's run, or the default (Ross-Selinger rotations) when the policy declares none. Only a
+`rotations` leaf is a PhaseTripleProduct option (`Shor.OptIn.ptpLeafForm`), and it is declared with no non-default
+`submittedPrimitive` (`Shor.OptIn.ptpLeafTwice`). -/
+def resolvedPhaseLeaf : _root_.Shor.PhaseLeaf := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.PhaseLeaf ``_root_.Shor.PhaseLeaf.defaultLeaf
+    (Lean.Name.append `PTPPolicySubmission _root_.Shor.PhaseLeaf.declaration)
+    (some `ForShor.ShorVerification.Submission.PTPPolicyTemplate)
+
+#assert_axioms _root_.PTPPolicySubmission.resolvedPhaseLeaf
+
+theorem leaf_ptp : _root_.Shor.OptIn.ptpLeafForm _root_.PTPPolicySubmission.resolvedPhaseLeaf = true := by
+  ptp_leaf_form_check
+
+theorem leaf_twice :
+    _root_.Shor.OptIn.ptpLeafTwice _root_.PTPPolicySubmission.resolvedPrimitive
+      _root_.PTPPolicySubmission.resolvedPhaseLeaf = true := by
+  ptp_leaf_twice_check
+
+#assert_axioms _root_.PTPPolicySubmission.leaf_ptp
+#assert_axioms _root_.PTPPolicySubmission.leaf_twice
 #assert_axioms _root_.PTPPolicySubmission.check
 #assert_axioms _root_.PTPPolicySubmission.chain_exact
 

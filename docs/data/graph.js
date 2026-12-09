@@ -531,7 +531,7 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 480,
+   "declCount": 491,
    "fileCount": 26,
    "fsPath": "Framework",
    "kind": "folder",
@@ -1410,63 +1410,108 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 452,
+     "line": 453,
      "name": "Shor.FullRunDesign.methodsOnly"
     },
     {
      "kind": "def",
-     "line": 460,
+     "line": 461,
      "name": "Shor.FullRunDesign.steps"
     },
     {
      "kind": "def",
-     "line": 465,
+     "line": 466,
      "name": "Shor.FullRunDesign.jsonWithSynthesis"
     },
     {
      "kind": "def",
-     "line": 479,
+     "line": 489,
+     "name": "Shor.PhaseBackend.combinedAdmissible"
+    },
+    {
+     "kind": "def",
+     "line": 495,
+     "name": "Shor.FullRunDesign.synthesisWithCatalytic"
+    },
+    {
+     "kind": "def",
+     "line": 503,
+     "name": "Shor.FullRunDesign.jsonWithSynthesisAndSteps"
+    },
+    {
+     "kind": "def",
+     "line": 518,
+     "name": "Shor.FullRunDesign.bodyOld?"
+    },
+    {
+     "kind": "def",
+     "line": 525,
      "name": "Shor.FullRunDesign.body?"
     },
     {
      "kind": "theorem",
-     "line": 484,
+     "line": 530,
+     "name": "Shor.FullRunDesign.body?_of_old"
+    },
+    {
+     "kind": "theorem",
+     "line": 537,
      "name": "Shor.FullRunDesign.jsonWithRotations_eq_json"
     },
     {
      "kind": "theorem",
-     "line": 495,
+     "line": 548,
      "name": "Shor.FullRunDesign.bodyAdmissible_of_qftOnly"
     },
     {
      "kind": "theorem",
-     "line": 503,
+     "line": 556,
      "name": "Shor.FullRunDesign.body?_of_qftOnly"
     },
     {
      "kind": "theorem",
-     "line": 508,
+     "line": 561,
      "name": "Shor.FullRunDesign.multiplier_of_body?_isSome"
     },
     {
      "kind": "theorem",
-     "line": 526,
+     "line": 581,
      "name": "Shor.FullRunDesign.body?_eq_none_of_step2"
     },
     {
      "kind": "theorem",
-     "line": 534,
+     "line": 590,
      "name": "Shor.FullRunDesign.body?_eq_none_of_exponentRotations"
     },
     {
      "kind": "def",
-     "line": 546,
+     "line": 602,
      "name": "Shor.FullRunDesign.exponentOnly"
     },
     {
      "kind": "def",
-     "line": 556,
+     "line": 612,
      "name": "Shor.FullRunDesign.coherentBody?"
+    },
+    {
+     "kind": "def",
+     "line": 626,
+     "name": "Shor.FullRunDesign.coherentSynthesisOnly"
+    },
+    {
+     "kind": "def",
+     "line": 633,
+     "name": "Shor.FullRunDesign.coherentSynthesisBody?"
+    },
+    {
+     "kind": "def",
+     "line": 646,
+     "name": "Shor.FullRunDesign.coherentWideOnly"
+    },
+    {
+     "kind": "def",
+     "line": 652,
+     "name": "Shor.FullRunDesign.coherentWideBody?"
     }
    ],
    "docstring": "# The full-run design surface\n\nThis mirrors the consumer's design surface field for field, so the *type* is\northogonal: any combination of multiplier, per-family QFT choice, per-family rotation backend\nand per-step phase backend is expressible.\n\nThe *accepted set* is deliberately narrower than the type. `FullRunDesign.qualified` lists the\neight selections that have been qualified, and `FullRunDesign.label?` is `none` for everything\nelse. The policy check (`PolicyCheck.fullRun_attestable`) refuses at build time anything that is\nneither labelled nor serializable by `body?`. Widening the accepted set is a separate change that\nneeds a price path and a per-point witness; it is not done here.",
@@ -1477,7 +1522,7 @@ window.GRAPH = {
    ],
    "imports": [],
    "kind": "file",
-   "lines": 559,
+   "lines": 655,
    "name": "FullRunDesign.lean",
    "path": "Framework/FullRunDesign.lean"
   },
@@ -1531,7 +1576,7 @@ window.GRAPH = {
     "Framework/FullRunDesign.lean"
    ],
    "kind": "file",
-   "lines": 514,
+   "lines": 635,
    "name": "FullRunDesignTests.lean",
    "path": "Framework/FullRunDesignTests.lean"
   },
@@ -2004,37 +2049,47 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 136,
-     "name": "Shor.FullRunDesign.rossSelingerStepEntries"
+     "line": 138,
+     "name": "Shor.PhaseLeaf.keepsRossSelingerSteps"
+    },
+    {
+     "kind": "theorem",
+     "line": 141,
+     "name": "Shor.PhaseLeaf.keepsRossSelingerSteps_default"
     },
     {
      "kind": "def",
      "line": 145,
+     "name": "Shor.FullRunDesign.rossSelingerStepEntries"
+    },
+    {
+     "kind": "def",
+     "line": 154,
      "name": "Shor.FullRunDesign.bodyBesideLeaf?"
     },
     {
      "kind": "theorem",
-     "line": 154,
+     "line": 163,
      "name": "Shor.FullRunDesign.bodyBesideLeaf?_eq"
     },
     {
      "kind": "theorem",
-     "line": 159,
+     "line": 168,
      "name": "Shor.FullRunDesign.withLeaf_default"
     },
     {
      "kind": "theorem",
-     "line": 161,
+     "line": 170,
      "name": "Shor.FullRunDesign.withLeaf_uniform"
     },
     {
      "kind": "theorem",
-     "line": 164,
+     "line": 173,
      "name": "Shor.FullRunDesign.withLeaf_steps_only"
     },
     {
      "kind": "theorem",
-     "line": 169,
+     "line": 178,
      "name": "Shor.FullRunDesign.withLeaf_override"
     }
    ],
@@ -2046,7 +2101,7 @@ window.GRAPH = {
     "Framework/PrimitiveSynthesis.lean"
    ],
    "kind": "file",
-   "lines": 178,
+   "lines": 187,
    "name": "PhaseLeaf.lean",
    "path": "Framework/PhaseLeaf.lean"
   },

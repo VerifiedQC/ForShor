@@ -53,7 +53,7 @@ def attestTreeFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
   let sel (k : String) (v : Json) := doc.mergeObj (Json.mkObj [("submitted_full_run", Json.mkObj [
     ("schema", Json.str "forshor.full-run-selection/v1"), (k, v)])])
   let body := (if besideLeaf then fullRun.bodyBesideLeaf? else fullRun.body?)
-    <|> (if readout == .coherent then fullRun.coherentBody? else none)
+    <|> (if readout == .coherent then fullRun.coherentBody? <|> fullRun.coherentSynthesisBody? <|> fullRun.coherentWideBody? else none)
   match fullRun.compiledSelection?, fullRun.label?, body with
   | some _, some profile, _ => sel "profile" (Json.str profile)
   | some _, none, some body => sel "design" body
@@ -71,7 +71,8 @@ def attestSelections : Json :=
           (_root_.Shor.PhaseLeaf.attestWith _root_.TreePolicySubmission.resolvedPhaseLeaf
             _root_.TreePolicySubmission.resolvedPrimitive .pp
             (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved
-              _root_.TreePolicySubmission.resolvedPhaseLeaf.namesSteps))))))
+              (_root_.Shor.PhaseLeaf.keepsRossSelingerSteps _root_.TreePolicySubmission.resolvedPrimitive
+                _root_.TreePolicySubmission.resolvedPhaseLeaf)))))))
 
 /-- What `board_tables` (`TreePolicyCheck.lean`) kernel-checked, for every palette (dyadic or not);
 `point_rule` records whether every point is `0`, `∞`, `±2^e`, `±1/2^e`. -/
