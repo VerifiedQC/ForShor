@@ -23,7 +23,7 @@ class Scratch(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        for rel in (tier.STATEMENT,):
+        for rel in (tier.STATEMENT, tier.TREE):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(REAL / rel, self.root / rel)
 
@@ -70,6 +70,33 @@ class CompiledTier(Scratch):
         self.reset()
         self.edit(self.S, lambda s: s.replace("reserveNeedMemoImpl", "reserveNeedMemoImpl2"))
         self.assertTrue(any("frozen sequence" in p for p in tier.check(self.root)))
+
+    T = tier.TREE
+
+    def test_tree_sequence_found_in_order(self):
+        text = (REAL / self.T).read_text(encoding="utf-8")
+        self.assertEqual(tuple(tier.sequence(tier.strip_comments(text))), tier.EXPECTED_TREE)
+
+    def test_tree_csimp_moved_before_its_memo_is_caught(self):
+        """The order the comments rely on: the csimp lemma of the tree's `reserveNeed` after `reserveNeedMemoImpl`."""
+        def move(s):
+            start = s.index("@[csimp] theorem reserveNeed_eq_memo")
+            lemma = s[start:s.index("rfl\n", start) + len("rfl\n")]
+            s = s.replace(lemma, "")
+            marker = "initialize treeReserveNeedCache"
+            return s.replace(marker, lemma + "\n" + marker, 1)
+        self.edit(self.T, move)
+        self.assertTrue(any("differ from the frozen sequence" in p and "Tree.lean" in p for p in tier.check(self.root)))
+
+    def test_tree_memo_removed_renamed_or_added_to_is_caught(self):
+        self.edit(self.T, lambda s: s.replace("@[implemented_by reserveNeedMemoImpl]", "", 1))
+        self.assertTrue(any("Tree.lean: compiled-tier declarations differ" in p for p in tier.check(self.root)))
+        self.reset()
+        self.edit(self.T, lambda s: s.replace("treeReserveNeedCache", "treeReserveNeedCache2"))
+        self.assertTrue(any("Tree.lean: compiled-tier declarations differ" in p for p in tier.check(self.root)))
+        self.reset()
+        self.append(self.T, "@[csimp] theorem extra : @a = @b := rfl")
+        self.assertTrue(any("Tree.lean: compiled-tier declarations differ" in p for p in tier.check(self.root)))
 
     def test_csimp_elsewhere_is_caught(self):
         other = self.root / "ForShor/ShorVerification/Implementation/Other.lean"
