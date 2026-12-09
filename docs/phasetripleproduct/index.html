@@ -29,7 +29,7 @@
     <article>
       <nav class="site-nav" aria-label="ForShor site"><a href="../">Order finding</a><a href="./" aria-current="page">PhaseTripleProduct</a><span class="nav-out"><a href="https://github.com/VerifiedQC/ForShor">GitHub</a> · <a href="../#cite">Paper</a></span></nav>
 
-      <h1>PhaseTripleProduct</h1>
+      <h1>Phase<wbr>Triple<wbr>Product</h1>
       <p class="subtitle">A recursive Toom-Cook construction for a three-register phase, and what is proved about it</p>
 
       <div class="scope">
@@ -123,7 +123,7 @@
           phase triple products are taken, at \(p=1\) on \(r_1\) and at \(p=0\) on \(r_0\). \(\Pi^{(1)}\) moves the registers to
           \((x_0 - x_1,\ x_1)\), for \(p=-1\) and \(p=\infty\). \(\Pi^{(2)}\) adds \(r_1\) back into \(r_0\), restoring
           \((x_0, x_1)\). Each product has its own angle, \(\varphi\,c_t\), with \(c_t\) the interpolation weight of its point at the
-          limb radix \(B\): for this table \(c = (B+B^2)/2,\ 1-B^2,\ (B^2-B)/2,\ B^3-B\), and
+          limb radix \(B\): for this table \(c = (B+B^2)/2\), \(1-B^2\), \((B^2-B)/2\), \(B^3-B\), and
           <code>node_identity</code> says they combine the four products into \(\varphi\,xyz\). The arithmetic is shared by all three
           operands, so a table operation becomes three gates, one per operand.
         </p>
