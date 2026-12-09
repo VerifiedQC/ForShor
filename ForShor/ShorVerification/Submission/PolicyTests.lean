@@ -1705,9 +1705,11 @@ end Shor.IntegrationSeamTests
 /-! ## Integration seam: catalytic phase-product steps beside the comparator, the primitive and the readout
 
 A catalytic step is priced on the reference multiplier's Step 1/2/4/5 products with the semiclassical readout. Beside
-the HRS-PP-hybrid and beside `catalyticB2` it is refused by its own rule (`R:cmp-catalytic-step`,
-`R:catalytic-step-primitive`); beside a rotation backend it has no body, so `attestable` refuses it; on the coherent
-readout `semiclassicalOnly` refuses it. The defaults and every qualified profile pass both new rules. -/
+the HRS-PP-hybrid only a catalytic Step 4 is refused (`R:cmp-catalytic-step`: Step 4 is the streamed comparator's own
+product; Steps 1, 2 and 5 are priced on the reference multiplier's products the hybrid runs as its own), and beside the
+primitive only `.adaptiveB3` is refused (`R:catalytic-step-primitive`: `.catalyticB2` names a disjoint leaf); beside a
+rotation backend the combined body carries the step; on the coherent readout `semiclassicalOnly` refuses it. The
+defaults and every qualified profile pass both rules. -/
 
 namespace Shor.CatalyticStepSeamTests
 
@@ -1742,7 +1744,7 @@ def step4Cat : FullRunDesign := { step4 := some (.catalytic ceil1e3) }
 -- the earlier rule's accepted pairs stay accepted
 example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.anyCatalyticStep) = true) :=
   comparatorCatalyticStep_of_legacy c d h
--- refused beside either primitive, and on the coherent readout
+-- beside the primitive only adaptiveB3 is refused; the coherent readout refuses a catalytic step
 -- catalyticB2 is accepted beside a catalytic step (disjoint leaves); adaptiveB3 is not
 #guard catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
 #guard FullRunDesign.qualified.all fun p => catalyticStepPrimitive p.1 .catalyticB2 && catalyticStepPrimitive p.1 .adaptiveB3
