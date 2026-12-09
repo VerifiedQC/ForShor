@@ -238,6 +238,9 @@ article { counter-reset: chapter; }
 .post-byline .authors { font-size: 1.35rem; line-height: 1.6; }
 .post-byline .affiliations { font-size: 1.05rem; line-height: 1.6; color: #555; display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
 .post-byline sup { font-size: 0.65em; line-height: 0; }
+/* institution logos, black and white, set beside each affiliation */
+.post-byline .affil-logo { height: 1.35em; width: auto; margin-right: 0.35em; vertical-align: -0.35em; }
+.post-byline .affil-logo-wide { height: 1.6em; vertical-align: -0.45em; }
 .post-details { display: flex; flex-wrap: wrap; gap: 0 2rem; width: 55%; margin: 1.4rem 0 0 0; font-size: 1.05rem; line-height: 1.5; }
 .post-details > div { flex: 1 1 9rem; border-top: 1px solid #111; padding: 0.5rem 0 0.4rem; }
 .post-details dt { font-variant: small-caps; letter-spacing: 0.04em; color: #555; margin: 0; }
