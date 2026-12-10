@@ -204,7 +204,7 @@ jobs:
         # ever saved by a run that passed this gate.
         run: |
           set -o pipefail
-          lake build ForShor EmitTests Submission PolicySubmission PolicyBoardLadder BoardCheckTests PTPPolicySubmission PolicyTests TreePolicySubmission TreeTests Balanced \
+          lake build ForShor EmitTests Submission PolicySubmission PolicyBoardLadder BoardCheckTests PTPPolicySubmission PTPPolicyBoardLadder PolicyTests TreePolicySubmission TreeTests Balanced \
             ForShor.Extensions.HRSHybrid.Tests \
             ForShor.ShorVerification.Model.Standard.Headline \
             ForShor.ShorVerification.Model.Standard.PhaseTripleProductHeadline \
