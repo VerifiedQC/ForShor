@@ -817,6 +817,51 @@ theorem leafHybridStep4Field_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _
 
 #assert_axioms _root_.Shor.OptIn.leafHybridStep4Field_of_legacy
 
+/-! #### The signed-product leaf (`PhaseLeaf.signedProduct`)
+
+The leaf is an additive form: every rule above holds for it as for the default leaf (`leafRules_signedProduct`),
+and two rules of its own refuse the pairs it is not priced beside. `signedProduct` is a PhaseProduct construction
+with no step backend, so a policy that declares it beside a non-default primitive is refused by `leafTwice`
+(`leafTwice_signedProduct`) and a PhaseTripleProduct policy by `ptpLeafForm` (`PTPLeafRule`). -/
+
+/-- `R:signed-product-aqft`. The signed-product leaf is not priced beside an approximate-QFT driver (the driver's
+cutoffs and the leaf's product are two constructions of the same register). Holds for every other leaf. -/
+def signedProductAqft (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf) : Bool :=
+  (_root_.Shor.AqftDriver.canon a).isNone || !l.isSignedProduct
+
+/-- `R:signed-product-design`. The signed-product leaf is priced on the reference multiplication topology and
+beside no catalytic phase-product step (a catalytic step is a construction with its own leaves). Holds for every
+other leaf. -/
+def signedProductDesign (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) : Bool :=
+  !l.isSignedProduct || (d.multiplier == .reference && !d.anyCatalyticStep)
+
+theorem signedProductAqft_of_legacy (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.PhaseLeaf)
+    (h : l.isSignedProduct = false) : signedProductAqft a l = true := by
+  simp [signedProductAqft, h]
+
+theorem signedProductDesign_of_legacy (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf)
+    (h : l.isSignedProduct = false) : signedProductDesign d l = true := by
+  simp [signedProductDesign, h]
+
+theorem signedProductAqft_iff (a : Option _root_.Shor.AqftDriver) :
+    signedProductAqft a .signedProduct = true ↔ (_root_.Shor.AqftDriver.canon a).isNone = true := by
+  simp [signedProductAqft, _root_.Shor.PhaseLeaf.isSignedProduct]
+
+theorem signedProductDesign_iff (d : _root_.Shor.FullRunDesign) :
+    signedProductDesign d .signedProduct = true ↔ (d.multiplier == .reference && !d.anyCatalyticStep) = true := by
+  simp [signedProductDesign, _root_.Shor.PhaseLeaf.isSignedProduct]
+
+/-- A policy that declares `signedProduct` beside a non-default primitive chooses the leaf twice. -/
+theorem leafTwice_signedProduct (p : _root_.Shor.PrimitiveSynthesis) :
+    leafTwice p .signedProduct = true ↔ p = .rossSelinger := by
+  cases p <;> decide
+
+#assert_axioms _root_.Shor.OptIn.signedProductAqft_of_legacy
+#assert_axioms _root_.Shor.OptIn.signedProductDesign_of_legacy
+#assert_axioms _root_.Shor.OptIn.signedProductAqft_iff
+#assert_axioms _root_.Shor.OptIn.signedProductDesign_iff
+#assert_axioms _root_.Shor.OptIn.leafTwice_signedProduct
+
 /-- `R:primitive-default-step`. Beside `catalyticB2` (the `uniform` leaf, either spelling) an explicit
 `stepN := some .rossSelinger` is an override of the primitive on that step: the document keeps the line
 (`PhaseLeaf.keepsRossSelingerSteps`, `FullRunDesign.bodyBesideLeaf?`), where the legacy `catalyticB2` body
@@ -882,6 +927,21 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
 #assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split
 #assert_axioms _root_.Shor.OptIn.uniform_decides_as_catalyticB2
 
+/-- Every rule of the leaf family above, and the two of its own, hold for the signed-product leaf when it is
+declared alone: no catalytic step, the reference topology, no driver, the default primitive, either readout. -/
+theorem leafRules_signedProduct (d : _root_.Shor.FullRunDesign) (c : _root_.Shor.ComparatorChoice)
+    (r : _root_.Shor.SubmissionReadout) (hd : (d.multiplier == .reference && !d.anyCatalyticStep) = true) :
+    leafTwice .rossSelinger .signedProduct && leafRest .signedProduct && leafMaxLeafBits .signedProduct
+      && leafUniformCmaStep d .signedProduct && leafAttestable d .signedProduct
+      && leafAqft none .signedProduct && leafAqftSynthesis c none .signedProduct
+      && leafHybridStep4Field c d .signedProduct && leafDeclaredSemiclassical c d .signedProduct r
+      && signedProductAqft none .signedProduct && signedProductDesign d .signedProduct = true := by
+  have h1 : leafTwice .rossSelinger .signedProduct = true := by decide
+  simp [h1, leafRest, leafMaxLeafBits, leafUniformCmaStep, leafAttestable, leafAqft, leafAqftSynthesis,
+    leafHybridStep4Field, leafDeclaredSemiclassical, signedProductAqft, signedProductDesign,
+    _root_.Shor.AqftDriver.canon, _root_.Shor.PhaseLeaf.isSignedProduct, _root_.Shor.PhaseLeaf.namesSteps,
+    _root_.Shor.PhaseLeaf.stepBackend?, hd]
+
 /-- Every leaf rule holds for the default leaf, whatever the other declarations. -/
 theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.FullRunDesign)
     (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver) (r : _root_.Shor.SubmissionReadout) :
@@ -898,6 +958,7 @@ theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_of_legacy
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_eq
 #assert_axioms _root_.Shor.OptIn.leafRules_default
+#assert_axioms _root_.Shor.OptIn.leafRules_signedProduct
 #assert_axioms _root_.Shor.OptIn.leafAttestable_iff
 #assert_axioms _root_.Shor.OptIn.leafAttestable_of_legacy
 #assert_axioms _root_.Shor.FullRunDesign.body?_eq_none_of_step2
@@ -946,5 +1007,13 @@ elab "leaf_aqft_check" : tactic => _root_.Shor.kernelOrRefuse
 open Lean Elab Tactic in
 elab "leaf_aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
   s!"submittedAqftDriver with this rotations submittedPhaseLeaf is refused (Shor.OptIn.leafAqftSynthesis, R:leaf-aqft): this combination is not accepted. See Submission/README.md for the rule."
+
+open Lean Elab Tactic in
+elab "signed_product_aqft_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"submittedAqftDriver with the signed-product {_root_.Shor.PhaseLeaf.declaration} is refused (Shor.OptIn.signedProductAqft, R:signed-product-aqft): the signed-product leaf is not priced beside an approximate-QFT driver. Remove one of them."
+
+open Lean Elab Tactic in
+elab "signed_product_design_check" : tactic => _root_.Shor.kernelOrRefuse
+  s!"the signed-product {_root_.Shor.PhaseLeaf.declaration} is refused together with this submittedFullRunDesign (Shor.OptIn.signedProductDesign, R:signed-product-design): the signed-product leaf is priced on the reference multiplier topology and beside no catalytic phase-product step."
 
 end Shor.OptIn

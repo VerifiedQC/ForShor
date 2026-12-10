@@ -399,6 +399,16 @@ theorem leaf_aqft_synthesis :
 #assert_axioms _root_.TreePolicySubmission.leaf_aqft
 #assert_axioms _root_.TreePolicySubmission.leaf_aqft_synthesis
 
+theorem signed_product_aqft :
+    _root_.Shor.OptIn.signedProductAqft _root_.TreePolicySubmission.resolvedAqftDriver _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  signed_product_aqft_check
+
+theorem signed_product_design :
+    _root_.Shor.OptIn.signedProductDesign _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  signed_product_design_check
+#assert_axioms _root_.TreePolicySubmission.signed_product_aqft
+#assert_axioms _root_.TreePolicySubmission.signed_product_design
+
 theorem leaf_declared_semiclassical :
     _root_.Shor.OptIn.leafDeclaredSemiclassical _root_.TreePolicySubmission.resolvedComparator _root_.TreePolicySubmission.resolvedFullRun
       _root_.TreePolicySubmission.resolvedPhaseLeaf _root_.TreePolicySubmission.resolvedDesign.readout = true := by

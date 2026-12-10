@@ -406,6 +406,16 @@ theorem leaf_aqft_synthesis :
 #assert_axioms _root_.PolicySubmission.leaf_aqft
 #assert_axioms _root_.PolicySubmission.leaf_aqft_synthesis
 
+theorem signed_product_aqft :
+    _root_.Shor.OptIn.signedProductAqft _root_.PolicySubmission.resolvedAqftDriver _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  signed_product_aqft_check
+
+theorem signed_product_design :
+    _root_.Shor.OptIn.signedProductDesign _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  signed_product_design_check
+#assert_axioms _root_.PolicySubmission.signed_product_aqft
+#assert_axioms _root_.PolicySubmission.signed_product_design
+
 theorem leaf_declared_semiclassical :
     _root_.Shor.OptIn.leafDeclaredSemiclassical _root_.PolicySubmission.resolvedComparator _root_.PolicySubmission.resolvedFullRun
       _root_.PolicySubmission.resolvedPhaseLeaf _root_.Shor.SubmissionDesign.resolved.readout = true := by
