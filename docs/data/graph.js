@@ -18616,8 +18616,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs",
     "PhaseTripleProduct/Statement.lean"
    ],
-   "declCount": 845,
-   "fileCount": 36,
+   "declCount": 848,
+   "fileCount": 37,
    "fsPath": "Implementation/PhaseTripleProduct",
    "kind": "folder",
    "name": "PhaseTripleProduct",
@@ -18628,67 +18628,67 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "theorem",
-     "line": 27,
+     "line": 28,
      "name": "Shor.PTP.ptp_lowerExact_correct"
     },
     {
      "kind": "theorem",
-     "line": 36,
+     "line": 37,
      "name": "Shor.PTP.ptp_ctl_lowerExact_correct"
     },
     {
      "kind": "theorem",
-     "line": 42,
+     "line": 43,
      "name": "Shor.PTP.ptp_pad_lowerExact_correct"
     },
     {
      "kind": "theorem",
-     "line": 49,
+     "line": 50,
      "name": "Shor.PTP.ptp_gateTotal_bound"
     },
     {
      "kind": "theorem",
-     "line": 55,
+     "line": 56,
      "name": "Shor.PTP.ptp_circuit_gateCount_bound"
     },
     {
      "kind": "theorem",
-     "line": 61,
+     "line": 62,
      "name": "Shor.PTP.ptp_qubits_tight"
     },
     {
      "kind": "theorem",
-     "line": 66,
+     "line": 67,
      "name": "Shor.PTP.ptp_qubits_tight_exact"
     },
     {
      "kind": "theorem",
-     "line": 71,
+     "line": 72,
      "name": "Shor.PTP.ptp_qubits_le_ptpQubits"
     },
     {
      "kind": "theorem",
-     "line": 78,
+     "line": 79,
      "name": "Shor.PTP.ptp_peak_qubits"
     },
     {
      "kind": "theorem",
-     "line": 83,
+     "line": 84,
      "name": "Shor.PTP.ptp_peak_qubits_exact"
     },
     {
      "kind": "theorem",
-     "line": 88,
+     "line": 89,
      "name": "Shor.PTP.ptp_peak_qubits_scan"
     },
     {
      "kind": "theorem",
-     "line": 93,
+     "line": 94,
      "name": "Shor.PTP.ptp_peak_le_ptpQubits_add"
     },
     {
      "kind": "theorem",
-     "line": 98,
+     "line": 99,
      "name": "Shor.PTP.ptp_chainContractsTight_iff_reach"
     }
    ],
@@ -18709,12 +18709,13 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Peak/Peak.lean",
     "PhaseTripleProduct/Proofs/QubitsTight.lean",
     "PhaseTripleProduct/Proofs/Surface.lean",
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Threshold.lean",
     "PhaseTripleProduct/Proofs/Unbalanced.lean",
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 103,
+   "lines": 104,
    "name": "Main.lean",
    "path": "PhaseTripleProduct/Main.lean"
   },
@@ -18735,8 +18736,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Values",
     "PhaseTripleProduct/Proofs/Witness"
    ],
-   "declCount": 683,
-   "fileCount": 34,
+   "declCount": 686,
+   "fileCount": 35,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs",
    "kind": "folder",
    "name": "Proofs",
@@ -21595,10 +21596,11 @@ window.GRAPH = {
   "PhaseTripleProduct/Proofs/Table": {
    "children": [
     "PhaseTripleProduct/Proofs/Table/Contract.lean",
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean"
    ],
-   "declCount": 55,
-   "fileCount": 2,
+   "declCount": 58,
+   "fileCount": 3,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table",
    "kind": "folder",
    "name": "Table",
@@ -21696,6 +21698,7 @@ window.GRAPH = {
    "docstring": "# PhaseTripleProduct: the table contract and the banded policy, with their lemmas\n\n`Statement.lean` defines the table (`PTPTable`), its Boolean contract (`PTPTable.contract`), the\nwidth scan (`childWidth3`) and the banded policy (`PTPPolicy`, `check`, `choose`). This file proves\nwhat the rest of the development needs of them.\n\n## Table contract (`PTPTable.contract`)\n\nThe PTP point count is `3 k - 2 = 3 (k - 1) + 1` (`pointCount_eq`): three limb polynomials of\ndegree `\u2264 k - 1` multiply to a polynomial of degree `\u2264 3 (k - 1)`, which `3 (k - 1) + 1` distinct\nprojective points determine. `contract_iff` unfolds the Boolean contract into its parts: the point\nlist is valid (`ValidPTPPoints`: right length, pairwise distinct after normalisation) and the program\npasses the three checks of `CheckedProg` (consumption,\nsafety, round trip). `contract_iff_framework` restates it in the Framework's own language:\n`ProgConsumesPtsSafe` and `run? ops start = some start`.\n\n## Banded policy (`PTPPolicy`)\n\nBands widest first, strictly decreasing thresholds; at width `n` the first band with\n`threshold \u2264 n` is used (ForShor's `choose`), and the node recurses at `childWidth n T.ops` when\nthat is `< n`, else takes the 3-way grid leaf. `choose_mem`, `check_tables` and `check_sorted`\nare the facts about `choose` and `check` that every later proof starts from. The scan-board\nladder (`chainFuel`, `ladderFuel`) is defined here because only reports and proofs use it.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table/Contract.lean",
    "importedBy": [
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean"
    ],
@@ -21707,6 +21710,37 @@ window.GRAPH = {
    "lines": 155,
    "name": "Contract.lean",
    "path": "PhaseTripleProduct/Proofs/Table/Contract.lean"
+  },
+  "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 22,
+     "name": "Shor.PTP.PTPPolicy.allDyadic_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.PTP.PTPPolicy.check_iff_stoContract_of_allDyadic"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.PTP.PTPPolicy.pointRuleLabel_eq_general_iff"
+    }
+   ],
+   "docstring": "# PhaseTripleProduct: which points a policy uses, and what the contract does not ask of them\n\n`PTPTable.contract` names no point (`Contract.lean`). STO's own table contract adds the clause that every point is\none `validPoint?` admits (`PTPTable.stoContract`), and `PTPPolicy.allDyadic` says that every point of every band\nis such a point. This file states how the two checks relate on a policy:\n\n* `allDyadic_iff`: `allDyadic` is exactly \"every band's points all satisfy `validPoint?`\";\n* `check_iff_stoContract_of_allDyadic`: on a policy whose points are all of that form, `PTPPolicy.check` is the\n  threshold order together with STO's per-table contract, so for such a policy nothing changed;\n* `pointRuleLabel_eq_general_iff`: the label `\"general-kernel\"` is exactly the policies that are not all dyadic.",
+   "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
+   "importedBy": [
+    "PhaseTripleProduct/Main.lean"
+   ],
+   "imports": [
+    "PhaseTripleProduct/Proofs/Table/Contract.lean"
+   ],
+   "kind": "file",
+   "lines": 52,
+   "name": "PolicyPoints.lean",
+   "path": "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean"
   },
   "PhaseTripleProduct/Proofs/Table/Width.lean": {
    "declarations": [
@@ -51103,6 +51137,10 @@ window.GRAPH = {
        "PhaseTripleProduct/Main.lean"
       ],
       [
+       "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
+       "PhaseTripleProduct/Main.lean"
+      ],
+      [
        "PhaseTripleProduct/Proofs/Threshold.lean",
        "PhaseTripleProduct/Main.lean"
       ],
@@ -51112,7 +51150,7 @@ window.GRAPH = {
       ]
      ],
      "to": "PhaseTripleProduct/Main.lean",
-     "weight": 8
+     "weight": 9
     },
     {
      "from": "PhaseTripleProduct/Statement.lean",
@@ -51526,7 +51564,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "PhaseTripleProduct/Main.lean",
-      "weight": 8
+      "weight": 9
      }
     ],
     "providers": [
@@ -51894,9 +51932,21 @@ window.GRAPH = {
   "PhaseTripleProduct/Proofs/Table": {
    "children": [
     "PhaseTripleProduct/Proofs/Table/Contract.lean",
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean"
    ],
    "edges": [
+    {
+     "from": "PhaseTripleProduct/Proofs/Table/Contract.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/Table/Contract.lean",
+       "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
+     "weight": 1
+    },
     {
      "from": "PhaseTripleProduct/Proofs/Table/Contract.lean",
      "pairs": [
@@ -51914,6 +51964,10 @@ window.GRAPH = {
      {
       "target": "PhaseTripleProduct/Proofs/Witness",
       "weight": 2
+     },
+     {
+      "target": "PhaseTripleProduct/Main.lean",
+      "weight": 1
      },
      {
       "target": "PhaseTripleProduct/Proofs/Values",
