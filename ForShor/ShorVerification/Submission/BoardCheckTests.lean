@@ -1,4 +1,7 @@
 import ForShor.ShorVerification.Submission.BoardCheck
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Asymptotic
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Values.Semantics
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Table.PolicyPoints
 
 /-!
 # Worked instances of the board's check on non-dyadic points
@@ -295,5 +298,27 @@ def ptpK2Swapped : PTP.PTPTable := { ptpK2 with pts := [Point.int 0, Point.frac 
 
 example : ptpK2Repeated.contract = false := by decide +kernel
 example : ptpK2Swapped.contract = false := by decide +kernel
+
+/-- The weakening is strict: `ptpK2` passes `PTPTable.contract` and not `PTPTable.stoContract`. -/
+theorem contract_strictly_weaker_than_stoContract :
+    ∃ T : PTP.PTPTable, T.contract = true ∧ PTP.PTPTable.stoContract T = false :=
+  ⟨ptpK2, by decide +kernel, by decide +kernel⟩
+
+/-- The checkpoint count of the table on a non-dyadic point is `3 k - 2`. -/
+theorem ptpK2_cpCount : PTP.cpCount ptpK2.ops = 3 * ptpK2.k - 2 :=
+  PTP.cpCount_eq_pointCount ptpK2 (by decide +kernel)
+
+/-- The node identity holds for the table on a non-dyadic point: the weighted sum over its `3 k - 2` points of the
+products of the three operands' point values is `φ · x₀ · x₁ · x₂`. -/
+theorem ptpK2_node_identity (n : Nat) (φ : ℚ) (x : Fin 3 → ℤ) :
+    ∑ t : Fin ptpK2.pts.length, φ * ptpK2.coeff n t *
+        ∏ s, ((PTP.regVal (expectedRow (ptpK2.pts.get t))
+          (PTP.limbsAt ptpK2.k (PTP.limbWidth n ptpK2.k) (x s)) : ℤ) : ℚ)
+      = φ * x 0 * x 1 * x 2 :=
+  PTP.node_identity ptpK2 (by decide +kernel) n φ x
+
+#assert_axioms _root_.Shor.Board.Tests.contract_strictly_weaker_than_stoContract
+#assert_axioms _root_.Shor.Board.Tests.ptpK2_cpCount
+#assert_axioms _root_.Shor.Board.Tests.ptpK2_node_identity
 
 end Shor.Board.Tests
