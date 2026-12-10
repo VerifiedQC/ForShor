@@ -166,7 +166,7 @@ has no cutoff: it is exact only.
 `PhaseBackend.selectiveKick` is the research route (definition A): kicks into a shared phase gradient at
 the short-dyadic product-bit turns of the uncontrolled Step 2 and Step 4 products. It carries
 `{ maxGradientBits : Nat := 32, shell : KickShell := .signedProduct }`, so `.selectiveKick` is
-`.selectiveKick {}` and the qualified `split-step4-kicks*` profiles are unchanged.
+`.selectiveKick {}` and the qualified `split-step4-kicks*` profiles are unchanged. A kick on Step 2 or Step 4 with `maxGradientBits` from 4 to 32, beside synthesis methods and the QFT families on the reference topology, is declared as a design body: `"phase_product": {"step4": {"backend": "selective_kick", "max_gradient_bits": 8}}` (`FullRunDesign.jsonWithKicks`). A kick beside a catalytic step, a multiplier topology or the exponent family has no body.
 
 What `lake build PolicySubmission` refuses, each by its own kernel-checked rule in `PolicyCheck.lean`
 (`Shor.OptIn`, `OptIn.lean`), with a message naming the rule:
@@ -283,7 +283,7 @@ precondition. A PhaseTripleProduct policy takes the default and `rotations` leav
 | `leafRest` (`R:leaf-rest`) | a `cma` leaf with a `rest` other than the default and no `maxLeafBits` |
 | `leafMaxLeafBits` (`R:leaf-max-leaf-bits`) | a `cma` leaf with `maxLeafBits := some 0` |
 | `leafUniformCmaStep` | nothing: a `uniform` or `cma` leaf and a catalytic step override name disjoint leaves and are priced together |
-| `leafAttestable` (`R:leaf-design`) | a `rotations` or `cma` leaf beside a multiplier topology (and every qualified profile that sets one) or a `selectiveKick` step. Every other step backend (a method, `.catalytic`, an explicit `.rossSelinger`) and every QFT family's rotation backend overrides the leaf on its own sites; the declared design is still held to the rules above |
+| `leafAttestable` (`R:leaf-design`) | a `rotations` or `cma` leaf beside a multiplier topology (and every qualified profile that sets one). Every step backend (a method, `.catalytic`, an explicit `.rossSelinger`, a `selectiveKick` on Step 2 or Step 4) and every QFT family's rotation backend overrides the leaf on its own sites; the declared design is still held to the rules above |
 | `leafHybridStep4Field` (`R:leaf-design`) | a `rotations` or `cma` leaf beside `.hrsPPHybrid` with a catalytic or kick `step4` (a `step4` that names a synthesis method, an explicit Ross-Selinger one included, overrides the leaf on the hybrid's own Step 4 products) |
 | `primitiveDefaultStep` (`R:primitive-default-step`) | nothing: beside `.uniform` or `submittedPrimitive := .catalyticB2` an explicit `stepN := some .rossSelinger` is kept in the document as an override |
 | `leafDeclaredSemiclassical` (`R:semiclassical`) | beside a `rotations` or `cma` leaf, a declared full-run design on a readout `semiclassicalOnly` refuses it on; the message says the declared design, not the leaf, is what the readout rule refuses |

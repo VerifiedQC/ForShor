@@ -275,8 +275,8 @@ a quotient-stream run on reference-topology numbers. Each guard names the axis i
 #guard (({ exponentRotations := some .direct, synthesis := some .fallback } : FullRunDesign)).body? == none
 #guard (({ step1 := some .fallback } : FullRunDesign)).body?.isSome
 #guard (({ step2 := some .mixedFallback } : FullRunDesign)).body?.isSome
-#guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
-#guard (({ step4 := some .selectiveKick, synthesis := some .direct } : FullRunDesign)).body? == none
+#guard (({ step4 := some .selectiveKick } : FullRunDesign)).body?.isSome
+#guard (({ step4 := some .selectiveKick, synthesis := some .direct } : FullRunDesign)).body?.isSome
 -- The semiclassical readout the full run is priced on has no exponent register, so an exponent
 -- choice would attest something that cannot take effect.
 #guard (({ exponent := some exactDirect } : FullRunDesign)).body? == none
@@ -408,12 +408,12 @@ example (d : FullRunDesign) (h : d.comparator = none) :
 Catches a port that drops the parameter default (the qualified `split-step4-kicks*` profiles would
 change value and lose their labels), one that ignores the parameters in equality (a
 `maxGradientBits := 8` kick would take a qualified profile's label), and a serializer that starts
-writing a selective kick into the body (`body?` carries catalytic steps only, §13). -/
+writing a selective kick into the body outside the kick body (§14). -/
 #guard (PhaseBackend.selectiveKick : PhaseBackend) == .selectiveKick { maxGradientBits := 32, shell := .signedProduct }
 #guard FullRunDesign.splitStep4Kicks.label? == some "split-step4-kicks"
 #guard ({ FullRunDesign.splitStep4Kicks with step4 := some (.selectiveKick {}) }).label? == some "split-step4-kicks"
 #guard ({ FullRunDesign.splitStep4Kicks with step4 := some (.selectiveKick { maxGradientBits := 8 }) }).label? == none
-#guard (({ step2 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body?.isSome
 #guard PhaseBackend.isSelectiveKick (some (.selectiveKick { maxGradientBits := 5 }))
 #guard !PhaseBackend.isSelectiveKick (some .fallback) && !PhaseBackend.isSelectiveKick none
 #guard [3, 4, 32, 33].map (fun b => PhaseBackend.kickBitsOffered (some (.selectiveKick { maxGradientBits := b })))
@@ -451,10 +451,11 @@ private def ceil250e6 : ErrorCeiling := ⟨250, 6, by decide, by decide, by deci
      ++ "\"step5\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
      ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
 
--- refusals that must stay (a step synthesis method is the synthesis body's, §9b; a catalytic step beside a
--- method is the combined body's, §13b)
+-- a step synthesis method is the synthesis body's (§9b), a catalytic step beside a method is the combined
+-- body's (§13b), a selective kick on Step 2 or Step 4 is the kick body's (§14); a kick beside a catalytic step
+-- has no body
 #guard (({ step2 := some .fallback } : FullRunDesign)).body?.isSome
-#guard (({ step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ step4 := some .selectiveKick } : FullRunDesign)).body?.isSome
 #guard (({ step2 := some (.catalytic ceil1e3), step4 := some .selectiveKick } : FullRunDesign)).body? == none
 #guard (({ multiplier := .splitCompare, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
 #guard (({ multiplier := .quotientStream, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body? == none
@@ -631,5 +632,45 @@ methods (the combined body's serializer). Disjoint from `body?`, which stays `no
 #guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).coherentWideBody? == none
 #guard FullRunDesign.reference.coherentWideBody? == none
 #guard (({ exponent := some exactDirect, data := some exactDirect } : FullRunDesign)).body? == none
+
+/-! ## 14. The kick body
+
+A selective kick on Step 2 or Step 4 is the step's entry under `phase_product`
+(`{"backend":"selective_kick","max_gradient_bits":b}`), beside the synthesis body's own entries. The goldens pin the
+spelling; the refusals are the designs the kick body does not carry: a kick on Step 1 or Step 5, a bits value outside
+4..32, a kick beside a catalytic step, a multiplier topology, the exponent family, and a non-signed-product shell
+(there is none to write). The kick body adds the kick entries to the synthesis body and nothing else. -/
+#guard (({ step4 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step4\":{\"backend\":\"selective_kick\",\"max_gradient_bits\":8}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step2 := some .selectiveKick, step4 := some .selectiveKick } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step2\":{\"backend\":\"selective_kick\",\"max_gradient_bits\":32},"
+     ++ "\"step4\":{\"backend\":\"selective_kick\",\"max_gradient_bits\":32}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\"}")
+#guard (({ step1 := some .fallback, step2 := some (.selectiveKick { maxGradientBits := 4 }), synthesis := some .direct } : FullRunDesign)).body?.map Lean.Json.compress
+  == some ("{\"phase_product\":{\"step1\":{\"backend\":\"fallback\"},"
+     ++ "\"step2\":{\"backend\":\"selective_kick\",\"max_gradient_bits\":4}},"
+     ++ "\"qft\":{},\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"direct\"}}")
+#guard (({ data := some exactDirect, step4 := some (.selectiveKick { maxGradientBits := 32 }) } : FullRunDesign)).body?.isSome
+-- the kick body is the synthesis body when the design sets no kick
+#guard (({ step2 := some .fallback, synthesis := some .direct } : FullRunDesign)).jsonWithKicks.compress
+  == (({ step2 := some .fallback, synthesis := some .direct } : FullRunDesign)).jsonWithSynthesis.compress
+-- bodies that were serialized before are unchanged by the kick body
+#guard (({ step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.isSome
+#guard (({ step2 := some .fallback } : FullRunDesign)).body?.map Lean.Json.compress
+  == (({ step2 := some .fallback } : FullRunDesign)).bodyOld?.map Lean.Json.compress
+-- refused: Step 1 and Step 5, bits outside 4..32, a catalytic step beside a kick, a topology, the exponent family
+#guard (({ step1 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ step5 := some (.selectiveKick { maxGradientBits := 8 }) } : FullRunDesign)).body? == none
+#guard (({ step4 := some (.selectiveKick { maxGradientBits := 3 }) } : FullRunDesign)).body? == none
+#guard (({ step4 := some (.selectiveKick { maxGradientBits := 33 }) } : FullRunDesign)).body? == none
+#guard (({ step2 := some (.catalytic ceil1e3), step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ multiplier := .splitCompare, step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ multiplier := .quotientStream, step2 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ exponent := some exactDirect, step4 := some .selectiveKick } : FullRunDesign)).body? == none
+#guard (({ exponentRotations := some .fallback, step4 := some .selectiveKick } : FullRunDesign)).body? == none
+-- the qualified profiles keep their labels and are not declared by a body
+#guard FullRunDesign.splitStep4Kicks.label? == some "split-step4-kicks"
+#guard FullRunDesign.splitStep4Kicks.body? == none
 
 end Shor

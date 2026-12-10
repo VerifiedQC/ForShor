@@ -267,8 +267,9 @@ Only the QFT BACKEND AXIS and catalytic phase-product steps are serialized -- th
 deliberately NOT emitted, because the consumer refuses both by name
 (`evaluation/export_v2/full_run_design.py`: the topology gate and the `rotation_backend`
 refusal), and no other phase-product route is carried either. Emitting them would turn a
-priceable design into a refusal. (A synthesis design is the one exception: it has its own body,
-`jsonWithSynthesis` below, which the consumer splits off and prices.)
+priceable design into a refusal. (A synthesis design is an exception: it has its own body,
+`jsonWithSynthesis` below, which the consumer splits off and prices; a selective kick on Step 2 or Step 4 is
+the other, `jsonWithKicks`.)
 -/
 
 /-- The QFT backend axis alone: no multiplier topology, no per-family rotation backend, no
@@ -514,17 +515,58 @@ def FullRunDesign.jsonWithSynthesisAndSteps (d : FullRunDesign) : Json :=
       (FullRunDesign.familyJson q r).map fun v => (name, v)))]
     ++ (if steps.isEmpty then [] else [("phase_product", Json.mkObj steps)]) ++ global)
 
+/-! ## The kick body
+
+A `selectiveKick` on Step 2 or Step 4 (definition A) is serialized in the research contract's spelling, as the
+step's entry under `phase_product`: `{"backend": "selective_kick", "max_gradient_bits": 8}`. The kick body is
+the synthesis body with those entries added; every other step (a synthesis method), the QFT families and the
+global method are carried exactly as the synthesis body carries them (`jsonWithKicks_of_no_kick`). It is reached
+only when no earlier serializer carries the design, so every earlier body is unchanged (`body?_of_old`). A kick on
+Step 1 or Step 5, a `maxGradientBits` outside 4..32, a kick beside a catalytic step, and a design with a
+multiplier topology or an `exponent` family stay without a body. -/
+
+/-- A step the kick body can carry on Step 2 or Step 4: what the synthesis body carries (unset or a synthesis
+method), or a selective kick whose `maxGradientBits` is offered (4..32) and whose shell is the signed product. -/
+def PhaseBackend.kickAdmissible : Option PhaseBackend → Bool
+  | some (.selectiveKick k) => 4 ≤ k.maxGradientBits && k.maxGradientBits ≤ 32 && k.shell == .signedProduct
+  | b => PhaseBackend.synthesisAdmissible b
+
+/-- The design sets a selective kick on Step 2 or Step 4 and nothing the kick body cannot carry: the reference
+topology, no `exponent` family, no exponent rotations, Steps 1 and 5 unset or a synthesis method, Steps 2 and 4
+unset, a synthesis method or a selective kick, and a kick on Step 2 or Step 4. -/
+def FullRunDesign.synthesisWithKicks (d : FullRunDesign) : Bool :=
+  d.multiplier == .reference && d.exponent.isNone && d.exponentRotations.isNone
+    && PhaseBackend.synthesisAdmissible d.step1 && PhaseBackend.kickAdmissible d.step2
+    && PhaseBackend.kickAdmissible d.step4 && PhaseBackend.synthesisAdmissible d.step5
+    && (PhaseBackend.isSelectiveKick d.step2 || PhaseBackend.isSelectiveKick d.step4)
+
+/-- The kick body: `jsonWithSynthesis` with a selective kick's entry (`backend` and `max_gradient_bits`) under
+`phase_product`, in step order. -/
+def FullRunDesign.jsonWithKicks (d : FullRunDesign) : Json :=
+  let steps : List (String × Json) := d.steps.filterMap fun (name, b) => match b with
+    | some (.selectiveKick k) => some (name, Json.mkObj [("backend", Json.str "selective_kick"),
+        ("max_gradient_bits", (k.maxGradientBits : Json))])
+    | _ => (b.bind PhaseBackend.method?).map fun m => (name, Json.mkObj [("backend", Json.str m.label)])
+  let global : List (String × Json) := match d.synthesis with
+    | some m => [("synthesis", Json.mkObj [("global", Json.str m.label)])]
+    | none => []
+  Json.mkObj ([("schema", Json.str "forshor.design-local/v1"),
+    ("qft", Json.mkObj (d.rotationFamilies.filterMap fun (name, q, r) =>
+      (FullRunDesign.familyJson q r).map fun v => (name, v)))]
+    ++ (if steps.isEmpty then [] else [("phase_product", Json.mkObj steps)]) ++ global)
+
 /-- The body of the designs `json` and `jsonWithSynthesis` serialize: the serializer before the combined body. -/
 def FullRunDesign.bodyOld? (d : FullRunDesign) : Option Json :=
   if d.bodyAdmissible then some d.json else if d.synthesisOnly then some d.jsonWithSynthesis else none
 
 /-- The body to declare for an unlabelled selection, or `none` when the design sets an axis
     no serializer carries (`json`, `jsonWithSynthesis`, and for a catalytic step beside a synthesis method
-    `jsonWithSynthesisAndSteps`). The caller refuses on `none`; it must never serialize the design anyway, and
+    `jsonWithSynthesisAndSteps`, and for a selective kick on Step 2 or Step 4 `jsonWithKicks`). The caller refuses on `none`; it must never serialize the design anyway, and
     must never fall back to the reference price. -/
 def FullRunDesign.body? (d : FullRunDesign) : Option Json :=
   if d.bodyAdmissible then some d.json else if d.synthesisOnly then some d.jsonWithSynthesis
-  else if d.synthesisWithCatalytic then some d.jsonWithSynthesisAndSteps else none
+  else if d.synthesisWithCatalytic then some d.jsonWithSynthesisAndSteps
+  else if d.synthesisWithKicks then some d.jsonWithKicks else none
 
 /-- A design the earlier serializer accepted is serialized exactly as before. -/
 theorem FullRunDesign.body?_of_old (d : FullRunDesign) (h : d.bodyOld?.isSome = true) :
@@ -567,31 +609,22 @@ theorem FullRunDesign.multiplier_of_body?_isSome (d : FullRunDesign) (h : d.body
       unfold FullRunDesign.bodyAdmissible FullRunDesign.qftOnlyExceptSteps; rw [hm]; rfl
     have hf : d.synthesisOnly = false := by unfold FullRunDesign.synthesisOnly; rw [hm]; rfl
     have hc : d.synthesisWithCatalytic = false := by unfold FullRunDesign.synthesisWithCatalytic; rw [hm]; rfl
-    simp [FullRunDesign.body?, hq, hf, hc] at h
+    have hk : d.synthesisWithKicks = false := by unfold FullRunDesign.synthesisWithKicks; rw [hm]; rfl
+    simp [FullRunDesign.body?, hq, hf, hc, hk] at h
   | quotientStream =>
     have hq : d.bodyAdmissible = false := by
       unfold FullRunDesign.bodyAdmissible FullRunDesign.qftOnlyExceptSteps; rw [hm]; rfl
     have hf : d.synthesisOnly = false := by unfold FullRunDesign.synthesisOnly; rw [hm]; rfl
     have hc : d.synthesisWithCatalytic = false := by unfold FullRunDesign.synthesisWithCatalytic; rw [hm]; rfl
-    simp [FullRunDesign.body?, hq, hf, hc] at h
-
-/-- No body carries a Step 2 construction other than a catalytic step (`selectiveKick`), so such a
-step backend is never serialized and never priced as if it were absent. A Step 2 synthesis method
-(`fallback`, `direct`, `mixedFallback`) is carried by the synthesis body. -/
-theorem FullRunDesign.body?_eq_none_of_step2 (d : FullRunDesign) (v : PhaseBackend)
-    (hv : d.step2 = some v) (h : PhaseBackend.bodyAdmissible (some v) = false)
-    (hm : v.method? = none) :
-    d.body? = none := by
-  simp [FullRunDesign.body?, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
-    FullRunDesign.synthesisOnly, FullRunDesign.synthesisWithCatalytic, PhaseBackend.combinedAdmissible,
-    PhaseBackend.synthesisAdmissible, hv, h, hm]
+    have hk : d.synthesisWithKicks = false := by unfold FullRunDesign.synthesisWithKicks; rw [hm]; rfl
+    simp [FullRunDesign.body?, hq, hf, hc, hk] at h
 
 /-- No body carries an exponent rotation backend (the full run has no exponent QFT). -/
 theorem FullRunDesign.body?_eq_none_of_exponentRotations (d : FullRunDesign)
     (h : d.exponentRotations.isSome = true) : d.body? = none := by
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp h
   simp [FullRunDesign.body?, FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps,
-    FullRunDesign.synthesisOnly, FullRunDesign.synthesisWithCatalytic, hv]
+    FullRunDesign.synthesisOnly, FullRunDesign.synthesisWithCatalytic, FullRunDesign.synthesisWithKicks, hv]
 
 /-- The design sets the `exponent` QFT family and nothing else: the reference multiplier topology,
     no other family, no rotation backend, no phase step. On the coherent readout the exponent
@@ -651,5 +684,136 @@ def FullRunDesign.coherentWideOnly (d : FullRunDesign) : Bool :=
 /-- The body of a wide design beside the coherent readout (the caller passes the readout). -/
 def FullRunDesign.coherentWideBody? (d : FullRunDesign) : Option Json :=
   if d.coherentWideOnly then some d.jsonWithSynthesisAndSteps else none
+
+/-- A Step 2 backend that is neither a synthesis method nor a selective kick has no body. -/
+theorem FullRunDesign.body?_eq_none_of_step2 (d : FullRunDesign) (v : PhaseBackend)
+    (h2 : d.step2 = some v) (hb : PhaseBackend.bodyAdmissible (some v) = false)
+    (hm : v.method? = none) (hk : ∀ k, v ≠ .selectiveKick k) : d.body? = none := by
+  have hs : PhaseBackend.synthesisAdmissible (some v) = false := by
+    simp [PhaseBackend.synthesisAdmissible, hm]
+  have hc : PhaseBackend.combinedAdmissible (some v) = false := by
+    simp [PhaseBackend.combinedAdmissible, hb, hs]
+  have hka : PhaseBackend.kickAdmissible (some v) = false := by
+    cases v with
+    | selectiveKick k => exact absurd rfl (hk k)
+    | _ => simpa [PhaseBackend.kickAdmissible] using hs
+  have e1 : d.bodyAdmissible = false := by
+    simp [FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps, h2, hb]
+  have e2 : d.synthesisOnly = false := by
+    simp [FullRunDesign.synthesisOnly, h2, hs]
+  have e3 : d.synthesisWithCatalytic = false := by
+    simp [FullRunDesign.synthesisWithCatalytic, h2, hc]
+  have e4 : d.synthesisWithKicks = false := by
+    simp [FullRunDesign.synthesisWithKicks, h2, hka]
+  simp [FullRunDesign.body?, e1, e2, e3, e4]
+
+
+theorem PhaseBackend.combinedAdmissible_false_of_isSelectiveKick (b : Option PhaseBackend)
+    (h : PhaseBackend.isSelectiveKick b = true) : PhaseBackend.combinedAdmissible b = false := by
+  cases b with
+  | none => simp [PhaseBackend.isSelectiveKick] at h
+  | some b => cases b <;> simp_all [PhaseBackend.isSelectiveKick, PhaseBackend.combinedAdmissible,
+      PhaseBackend.bodyAdmissible, PhaseBackend.synthesisAdmissible, PhaseBackend.method?]
+
+theorem FullRunDesign.synthesisWithCatalytic_false_of_kicks (d : FullRunDesign)
+    (hk : d.synthesisWithKicks = true) : d.synthesisWithCatalytic = false := by
+  have h : PhaseBackend.isSelectiveKick d.step2 = true ∨ PhaseBackend.isSelectiveKick d.step4 = true := by
+    unfold FullRunDesign.synthesisWithKicks at hk
+    simpa using (Bool.and_eq_true_iff.mp hk).2
+  unfold FullRunDesign.synthesisWithCatalytic
+  rcases h with h | h
+  · rw [PhaseBackend.combinedAdmissible_false_of_isSelectiveKick _ h]; simp
+  · rw [PhaseBackend.combinedAdmissible_false_of_isSelectiveKick _ h]; simp
+
+/-- A design with a selective kick that no earlier serializer carries is serialized by `jsonWithKicks`. -/
+theorem FullRunDesign.body?_of_synthesisWithKicks (d : FullRunDesign)
+    (h0 : d.bodyOld?.isSome = false) (hk : d.synthesisWithKicks = true) :
+    d.body? = some d.jsonWithKicks := by
+  have e1 : d.bodyAdmissible = false := by
+    cases hb : d.bodyAdmissible
+    · rfl
+    · simp [FullRunDesign.bodyOld?, hb] at h0
+  have e2 : d.synthesisOnly = false := by
+    cases hb : d.synthesisOnly
+    · rfl
+    · simp [FullRunDesign.bodyOld?, e1, hb] at h0
+  simp [FullRunDesign.body?, e1, e2, d.synthesisWithCatalytic_false_of_kicks hk, hk]
+
+
+theorem PhaseBackend.kick_not_admissible (k : SelectiveKick) :
+    PhaseBackend.bodyAdmissible (some (.selectiveKick k)) = false ∧
+    PhaseBackend.synthesisAdmissible (some (.selectiveKick k)) = false ∧
+    PhaseBackend.combinedAdmissible (some (.selectiveKick k)) = false :=
+  ⟨rfl, rfl, rfl⟩
+
+theorem PhaseBackend.catalytic_not_synthesis (c : ErrorCeiling) (m : Option Nat) :
+    PhaseBackend.synthesisAdmissible (some (.catalytic c m)) = false := rfl
+
+/-- A selective kick on Step 1 has no body. -/
+theorem FullRunDesign.body?_eq_none_of_step1_kick (d : FullRunDesign) (k : SelectiveKick)
+    (h : d.step1 = some (.selectiveKick k)) : d.body? = none := by
+  obtain ⟨hb, hs, hc⟩ := PhaseBackend.kick_not_admissible k
+  have e1 : d.bodyAdmissible = false := by
+    simp [FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps, h, hb]
+  have e2 : d.synthesisOnly = false := by simp [FullRunDesign.synthesisOnly, h, hs]
+  have e3 : d.synthesisWithCatalytic = false := by simp [FullRunDesign.synthesisWithCatalytic, h, hc]
+  have e4 : d.synthesisWithKicks = false := by simp [FullRunDesign.synthesisWithKicks, h, hs]
+  simp [FullRunDesign.body?, e1, e2, e3, e4]
+
+/-- A selective kick on Step 5 has no body. -/
+theorem FullRunDesign.body?_eq_none_of_step5_kick (d : FullRunDesign) (k : SelectiveKick)
+    (h : d.step5 = some (.selectiveKick k)) : d.body? = none := by
+  obtain ⟨hb, hs, hc⟩ := PhaseBackend.kick_not_admissible k
+  have e1 : d.bodyAdmissible = false := by
+    simp [FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps, h, hb]
+  have e2 : d.synthesisOnly = false := by simp [FullRunDesign.synthesisOnly, h, hs]
+  have e3 : d.synthesisWithCatalytic = false := by simp [FullRunDesign.synthesisWithCatalytic, h, hc]
+  have e4 : d.synthesisWithKicks = false := by simp [FullRunDesign.synthesisWithKicks, h, hs]
+  simp [FullRunDesign.body?, e1, e2, e3, e4]
+
+/-- A catalytic Step 2 beside a selective kick on Step 4 has no body. -/
+theorem FullRunDesign.body?_eq_none_of_catalytic_step2_kick_step4 (d : FullRunDesign)
+    (c : ErrorCeiling) (m : Option Nat) (k : SelectiveKick)
+    (h2 : d.step2 = some (.catalytic c m)) (h4 : d.step4 = some (.selectiveKick k)) :
+    d.body? = none := by
+  obtain ⟨hb, hs, hc⟩ := PhaseBackend.kick_not_admissible k
+  have hcs := PhaseBackend.catalytic_not_synthesis c m
+  have e1 : d.bodyAdmissible = false := by
+    simp [FullRunDesign.bodyAdmissible, FullRunDesign.qftOnlyExceptSteps, h4, hb]
+  have e2 : d.synthesisOnly = false := by simp [FullRunDesign.synthesisOnly, h2, hcs]
+  have e3 : d.synthesisWithCatalytic = false := by simp [FullRunDesign.synthesisWithCatalytic, h4, hc]
+  have e4 : d.synthesisWithKicks = false := by
+    simp [FullRunDesign.synthesisWithKicks, h2, PhaseBackend.kickAdmissible, hcs]
+  simp [FullRunDesign.body?, e1, e2, e3, e4]
+
+private theorem filterMap_congr_of_mem {α β : Type} (f g : α → Option β) :
+    ∀ l : List α, (∀ x ∈ l, f x = g x) → l.filterMap f = l.filterMap g
+  | [], _ => rfl
+  | x :: l, h => by
+    simp only [List.filterMap_cons, h x (List.mem_cons_self ..)]
+    rw [filterMap_congr_of_mem f g l (fun y hy => h y (List.mem_cons_of_mem _ hy))]
+
+/-- Without a kick the kick body is the synthesis body. -/
+theorem FullRunDesign.jsonWithKicks_of_no_kick (d : FullRunDesign)
+    (h : [d.step1, d.step2, d.step4, d.step5].any PhaseBackend.isSelectiveKick = false) :
+    d.jsonWithKicks = d.jsonWithSynthesis := by
+  have hall : ∀ x ∈ d.steps, PhaseBackend.isSelectiveKick x.2 = false := by
+    intro x hx
+    simp only [FullRunDesign.steps, List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [List.any_cons, List.any_nil, Bool.or_eq_false_iff] at h
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact h.1
+    · exact h.2.1
+    · exact h.2.2.1
+    · exact h.2.2.2.1
+  unfold FullRunDesign.jsonWithKicks FullRunDesign.jsonWithSynthesis
+  dsimp only
+  rw [filterMap_congr_of_mem _ (fun x => (x.2.bind PhaseBackend.method?).map fun m => (x.1, Lean.Json.mkObj [("backend", Lean.Json.str m.label)])) d.steps]
+  rintro ⟨name, b⟩ hx
+  have := hall _ hx
+  simp only at this ⊢
+  cases b with
+  | none => rfl
+  | some b => cases b <;> simp_all [PhaseBackend.isSelectiveKick]
 
 end Shor

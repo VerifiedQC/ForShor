@@ -319,7 +319,8 @@ private def base : Lean.Json := Lean.Json.mkObj [("schema", Lean.Json.str "base"
      ++ "\"schema\":\"forshor.design-local/v1\",\"synthesis\":{\"global\":\"mixed_fallback\"}},"
      ++ "\"schema\":\"forshor.full-run-selection/v1\"}}"
 -- an unattestable selection adds nothing; `PolicyCheck.fullRun_attestable` refuses it at build time
-#guard (attestFullRun { step4 := some .selectiveKick } base).compress == base.compress
+#guard ((attestFullRun { step4 := some .selectiveKick } base).compress.splitOn "selective_kick").length == 2
+#guard (attestFullRun { step4 := some .selectiveKick, step2 := some (.catalytic ⟨1, 3, by decide, by decide, by decide⟩) } base).compress == base.compress
 #guard (attestFullRun { exponentRotations := some .fallback } base).compress == base.compress
 -- An exponent-only design carries its body beside the coherent readout, and nothing beside the
 -- semiclassical one (the default argument, so every earlier shape above is unchanged)
@@ -399,8 +400,10 @@ private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide�
 #guard attestable { step1 := some .fallback }
 #guard attestable { synthesis := some .direct }
 #guard attestable { data := some ⟨.catalytic, .exact⟩, synthesis := some .fallback, step2 := some .rossSelinger }
-#guard !attestable { step4 := some .selectiveKick }
-#guard !attestable { step4 := some .selectiveKick, synthesis := some .fallback }
+#guard attestable { step4 := some .selectiveKick }
+#guard attestable { step4 := some .selectiveKick, synthesis := some .fallback }
+#guard !attestable { step1 := some .selectiveKick } && !attestable { step5 := some .selectiveKick }
+#guard !attestable { step4 := some (.selectiveKick { maxGradientBits := 3 }) }
 #guard !attestable { exponentRotations := some .mixedFallback }
 #guard !attestable { multiplier := .splitCompare, synthesis := some .fallback }
 #guard attestable { step2 := some (.catalytic ceil1e3) }
@@ -465,19 +468,19 @@ example : attestableOn { exponent := some ⟨.catalytic, .exact⟩ } .coherent =
 example : semiclassicalOnly .scratch { exponent := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_semiclassical_check
 
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, or a selective kick on Step 2 or Step 4 (maxGradientBits 4 to 32) beside synthesis methods, on the reference multiplier topology: remove the multiplier topology, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
 #guard_msgs in
 example : attestable { exponent := some ⟨.rossSelinger, .exact⟩ } = true := by
   full_run_attestable_check
 
 -- The exponent family beside the semiclassical readout stays refused, with the same rule
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, or a selective kick on Step 2 or Step 4 (maxGradientBits 4 to 32) beside synthesis methods, on the reference multiplier topology: remove the multiplier topology, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
 #guard_msgs in
 example : attestableOn { exponent := some ⟨.rossSelinger, .exact⟩ } .semiclassical = true := by
   full_run_attestable_check
 
 -- Beside the coherent readout, the exponent family with another family is not exponent-only
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, or a selective kick on Step 2 or Step 4 (maxGradientBits 4 to 32) beside synthesis methods, on the reference multiplier topology: remove the multiplier topology, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
 #guard_msgs in
 example : attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some ⟨.catalytic, .exact⟩ } .coherent = true := by
   full_run_attestable_check
@@ -1985,13 +1988,13 @@ example : leafUniformCmaStep step2Cat .uniform = true := by leaf_uniform_cma_ste
 #guard leafAttestable step2Cat (.rotations .fallback) && leafAttestable { step2 := some .fallback } cma25
 #guard leafAttestable { step2 := some (.catalytic c25e5 (some 24)) } (.rotations .direct)
 #guard leafAttestable { dataRotations := some .direct } cma25 && leafAttestable { workRotations := some .fallback } (.rotations .direct)
-#guard !leafAttestable { step4 := some .selectiveKick } cma25 && !leafAttestable { step2 := some .selectiveKick } (.rotations .fallback)
+#guard leafAttestable { step4 := some .selectiveKick } cma25 && leafAttestable { step2 := some .selectiveKick } (.rotations .fallback)
 #guard !leafAttestable FullRunDesign.quotientExact (.rotations .fallback) && !leafAttestable FullRunDesign.quotientExact cma25
 #guard !leafAttestable FullRunDesign.splitStep4Kicks cma25 && !leafAttestable { multiplier := .splitCompare } (.rotations .direct)
 #guard FullRunDesign.qualified.all fun p => leafAttestable p.1 .uniform && leafAttestable p.1 .rotations
 #guard FullRunDesign.qualified.all fun p => p.1 == .reference || !leafAttestable p.1 cma25
 example : leafAttestable { step2 := some .fallback } cma25 = true := by leaf_attestable_check
-/-- error: submittedPhaseLeaf is refused together with this submittedFullRunDesign (Shor.OptIn.leafAttestable, R:leaf-design): a rotations or cma leaf is priced on the reference multiplier topology, and a selectiveKick step is not priced beside it. Remove the multiplier topology (and every profile that sets one) or the selectiveKick step, or the leaf. Every other step backend and every QFT family's rotation backend overrides the leaf on its own sites. -/
+/-- error: submittedPhaseLeaf is refused together with this submittedFullRunDesign (Shor.OptIn.leafAttestable, R:leaf-design): a rotations or cma leaf is priced on the reference multiplier topology. Remove the multiplier topology (and every profile that sets one), or the leaf. Every step backend and every QFT family's rotation backend overrides the leaf on its own sites. -/
 #guard_msgs in
 example : leafAttestable FullRunDesign.quotientCatalytic cma25 = true := by leaf_attestable_check
 
@@ -2169,7 +2172,7 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some cma25, .scratch, .semiclassical, FullRunDesign.quotientExact, false),
     (.rossSelinger, some .uniform, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, true),
     (.rossSelinger, some cma25, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, false),
-    (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some .selectiveKick }, false),
+    (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some .selectiveKick }, true),
     (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { dataRotations := some .fallback, step2 := some (.catalytic c25e5) }, true),
     -- declared twice, and the leaf's own parameters
     (.catalyticB2, some .uniform, .scratch, .semiclassical, .reference, false),
@@ -2333,7 +2336,7 @@ def wideRules (c : ComparatorChoice) (d : FullRunDesign) (r : SubmissionReadout)
   == "{\"schema\":\"base\",\"submitted_full_run\":{\"design\":{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
      ++ "\"qft\":{\"exponent\":{\"rotation_backend\":\"fallback\"}},\"schema\":\"forshor.design-local/v1\"},"
      ++ "\"schema\":\"forshor.full-run-selection/v1\"}}"
-/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
+/-- error: submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, or a selective kick on Step 2 or Step 4 (maxGradientBits 4 to 32) beside synthesis methods, on the reference multiplier topology: remove the multiplier topology, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology. -/
 #guard_msgs in
 example : attestableOnWide expStep .semiclassical = true := by full_run_attestable_check
 
