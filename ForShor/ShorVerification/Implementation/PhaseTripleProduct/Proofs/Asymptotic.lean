@@ -116,7 +116,7 @@ theorem ptpTightWidth_le (T : PTPTable) (hT : T.contract = true) {n : ℕ} (hn :
 /-- A contract table has `3k - 2` checkpoints. -/
 theorem cpCount_eq_pointCount (T : PTPTable) (hT : T.contract = true) :
     cpCount T.ops = 3 * T.k - 2 := by
-  obtain ⟨hk2, ⟨hlen, _, _⟩, _⟩ := (PTPTable.contract_iff T).mp hT
+  obtain ⟨hk2, ⟨hlen, _⟩, _⟩ := (PTPTable.contract_iff T).mp hT
   have h1 : cpCount T.ops = T.pts.length := by
     have h := congrArg List.length (children_eq T hT 1 0)
     simp only [List.length_map] at h

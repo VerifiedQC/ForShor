@@ -4,6 +4,7 @@ import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Surface
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Controlled
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Unbalanced
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Asymptotic
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Table.PolicyPoints
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.QubitsTight
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Peak.Peak
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Peak.Numerals

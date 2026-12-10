@@ -39,9 +39,26 @@ def bandJson (i : ℕ) (b : _root_.Shor.PTP.PTPBand) : Json :=
     ("points", Json.arr (b.table.pts.map _root_.Shor.pointJson).toArray),
     ("ops", _root_.Shor.progJson b.table.ops)]
 
+/-- For a policy with a point other than `0`, `∞`, `±2^e`, `±1/2^e`: what `check` and `chain_exact`
+(`PTPPolicyCheck.lean`) kernel-checked in this build. ForShor's PhaseTripleProduct contract names no point, so
+the same two theorems are the kernel's verdict on such a policy; the exact ladder is pinned beside them by
+`lean_lib PTPPolicyBoardLadder`, which the submissions verifier writes and builds. A policy on dyadic points
+gets no field, so its document is unchanged. -/
+def boardCheckFields (P : _root_.Shor.PTP.PTPPolicy) : List (String × Json) :=
+  if P.allDyadic then [] else
+    [("board_check", Json.mkObj [
+      ("point_rule", Json.str P.pointRuleLabel),
+      ("theorem", Json.str "PTPPolicySubmission.check"),
+      ("statement", Json.str "PTPPolicySubmission.policy.check = true"),
+      ("checks", Json.str
+        "PTPPolicySubmission.check and PTPPolicySubmission.chain_exact, by decide +kernel: every table passes the \
+         PhaseTripleProduct contract, which names no point (3 k - 2 pairwise distinct points, ordered consumption, no \
+         addScaled onto itself, the program returns to the start), and the exact-width threshold rule holds from 2048"),
+      ("width", (_root_.PTPPolicySubmission.target : Json))])]
+
 /-- The printed document. -/
 def policyDoc (P : _root_.Shor.PTP.PTPPolicy) : Json :=
-  Json.mkObj [
+  let doc := Json.mkObj [
     ("schema", Json.str "forshor.ptp-policy-submission/v1"),
     ("negation", _root_.Shor.negationMethodJson P.negation),
     ("bands", Json.arr (P.bands.zipIdx.map (fun p => bandJson p.2 p.1)).toArray),
@@ -51,6 +68,9 @@ def policyDoc (P : _root_.Shor.PTP.PTPPolicy) : Json :=
       ("threshold_rule", Json.str "kernel-checked at build time (PTPPolicySubmission.chain_exact): the exact-width threshold rule from 2048"),
       ("axioms", Json.str "propext, Classical.choice, Quot.sound only (#assert_axioms)"),
       ("not_proved", Json.str "the T count and the qubit count are counted by the boards' engine and are not proved in Lean (the correctness, the threshold rule and the peak bound are theorems at this policy)")])]
+  match boardCheckFields P with
+  | [] => doc
+  | fs => doc.mergeObj (Json.mkObj fs)
 
 end PTPPolicySubmission
 

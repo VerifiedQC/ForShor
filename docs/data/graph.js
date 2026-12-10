@@ -18616,79 +18616,79 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs",
     "PhaseTripleProduct/Statement.lean"
    ],
-   "declCount": 840,
-   "fileCount": 36,
+   "declCount": 848,
+   "fileCount": 37,
    "fsPath": "Implementation/PhaseTripleProduct",
    "kind": "folder",
    "name": "PhaseTripleProduct",
    "path": "PhaseTripleProduct",
-   "readmeHtml": "<h1>PhaseTripleProduct</h1>\n<p>This folder builds the phase-triple-product circuit, which applies the phase <code>exp(i\u00b7\u03c0\u00b7\u03c6\u00b7x\u00b7y\u00b7z)</code> to three registers <code>x</code>, <code>y</code> and <code>z</code>, and proves it correct. It is the three-operand analogue of <code>PhaseProduct</code>, and it is <strong>not</strong> used by the order-finding circuit: nothing in <code>Shor/</code>, <code>QFT/</code> or <code>ModularExponentiation/</code> imports it.</p>\n<p>The circuit is a Toom-Cook recursion. Each operand is cut into <code>k</code> limbs, the product phase is rebuilt from <code>3k - 2</code> smaller phase triple products (the product of three degree-<code>k - 1</code> limb polynomials has degree <code>3 (k - 1)</code>) plus classical arithmetic, and the recursion bottoms out in a leaf that multiplies out bit by bit. Which table is used at each width comes from a banded policy, <code>PTPPolicy</code>; a single fixed table is the policy with one band.</p>\n<h2>Files</h2>\n<ul><li><code>Statement.lean</code> has the definitions (tables and policies, widths, the leaf and node circuits, the recursion, the census, the specification operators) and the statements of the claims as propositions. It imports only Mathlib, <code>Framework/</code> and <code>PhaseProduct/Statement.lean</code>, so you can check the claims against it alone. <code>scripts/StatementClosure.lean</code> checks that rule semantically: it computes every constant the claims reach and fails if one lives outside Mathlib/core, <code>Framework/</code> or a <code>Statement.lean</code>. CI runs it.</li><li><code>Proofs/</code> has all the lemmas:</li><li><code>Support/</code>: the table-language lemmas, and the bridges between the Boolean checkers in the Statement and the Framework's propositions.</li><li><code>Table/</code>, <code>Values/</code>: the table contract and width scan; the node identity and exact widths.</li><li><code>Gates/</code>, <code>Recursion/</code>, <code>ExactBoard/</code>: the leaf and node circuits, and the gate-level recursion at the conservative scan widths and at exact widths.</li><li><code>Surface.lean</code>, <code>Threshold.lean</code>, <code>Controlled.lean</code>, <code>Unbalanced.lean</code>, <code>Asymptotic.lean</code>, <code>QubitsTight.lean</code>: the state-level lemmas, the acceptance rule and the extensions. The final theorem of each extension carries a <code>_core</code> suffix here; <code>Main.lean</code> re-states it under the claim's name.</li><li><code>Peak/</code>: the single-product peak, <code>qubitCount</code> of the constructed circuit (<code>Peak.lean</code>), and its kernel-checked numerals under both negation methods (<code>Numerals.lean</code>).</li><li><code>Witness/</code>: negative controls and non-vacuity (see below).</li><li><code>Main.lean</code> proves the claims.</li></ul>\n<p>If you are new here, read <code>Main.lean</code> first to see what is proved, then <code>Statement.lean</code> for what the claims mean. <code>Model/Standard/PhaseTripleProductHeadline.lean</code> specialises the two state-level claims to ForShor's concrete model <code>Model.qs</code>.</p>\n<h2>The claims</h2>\n<p>Each is a <code>def \u2026 : Prop</code> in <code>Statement.lean</code>; <code>Main.lean</code> proves it under the name in the last column.</p>\n<table><thead><tr><th>Claim</th><th>In words</th><th>Proved as</th></tr></thead><tbody><tr><td><code>PTPLowerExactCorrect</code> (with <code>PTPExactCensus</code>)</td><td>For a checked policy and three disjoint <code>n</code>-qubit registers there is a circuit following the policy at exact widths that acts as the PTP phase operator on every clean state, with an exact gate census and a qubit upper bound</td><td><code>ptp_lowerExact_correct</code></td></tr><tr><td><code>PTPCtlLowerExactCorrect</code></td><td>The same, controlled, by masking one operand</td><td><code>ptp_ctl_lowerExact_correct</code></td></tr><tr><td><code>PTPPadLowerExactCorrect</code></td><td>The same on operands of unequal widths, by sign-extension padding</td><td><code>ptp_pad_lowerExact_correct</code></td></tr><tr><td><code>PTPGateTotalBound</code></td><td>For a constant policy, under either negation method, the census total is <code>O(n ^ log_k (3k \u2212 2))</code></td><td><code>ptp_gateTotal_bound</code></td></tr><tr><td><code>PTPCircuitGateCountBound</code></td><td>For a constant policy, under either negation method, there is a circuit following it with at most that many gates</td><td><code>ptp_circuit_gateCount_bound</code></td></tr><tr><td><code>PTPQubitsTight</code>, <code>PTPQubitsTightExact</code>, <code>PTPQubitsLePtpQubits</code></td><td>There is a circuit following the policy touching at most <code>3n + ptpWsTD</code> distinct qubits; <code>ptpQubits</code> is a proved upper bound at the scan rule</td><td><code>ptp_qubits_tight</code>, <code>ptp_qubits_tight_exact</code>, <code>ptp_qubits_le_ptpQubits</code></td></tr><tr><td><code>PTPPeakQubits</code>, <code>PTPPeakQubitsExact</code>, <code>PTPPeakQubitsScan</code>, <code>PTPPeakLePtpQubitsAdd</code></td><td>There is a circuit following the policy whose framework <code>qubitCount</code> (named qubits plus the model's clean scratch, under the policy's negation method) is at most <code>3n + ptpWsTD + ptpCleanAncD</code>; compared with the <code>ptpQubits</code> formula</td><td><code>ptp_peak_qubits</code>, <code>ptp_peak_qubits_exact</code>, <code>ptp_peak_qubits_scan</code>, <code>ptp_peak_le_ptpQubits_add</code></td></tr><tr><td><code>PTPChainContractsTightIffReach</code></td><td>The exact-width acceptance rule, stated without the ladder</td><td><code>ptp_chainContractsTight_iff_reach</code></td></tr></tbody></table>\n<h2>Scope, read before citing</h2>\n<ul><li>The state-level claims cover the span of <strong>clean</strong> kets: the operands fit signed <code>n \u2265 1</code> bits and the workspace is <code>|0\u27e9</code>. For <code>n = 0</code> no basis ket is clean, so the state-level conjunct is vacuous (the circuit, the workspace bound and the census are still required).</li><li><strong>The gate-count and qubit claims are existential.</strong> Each says that <em>some</em> circuit following the policy has that count. None of them says it is the circuit of <code>PTPLowerExactCorrect</code>, or that it is correct; correctness and the census are separately proved for every circuit of the form <code>PolicyImplX</code>, but no single claim bundles the two.</li><li>Controlled PTP is built by <strong>masking</strong> one operand. ForShor's construction, which controls every leaf phase, is a different one and is not covered here.</li><li>The gate-count claims are for a <strong>constant policy</strong> (one table at every width), for <strong>either negation method</strong> (next section), and count <code>rz + toffoli + x + h + cnot</code> under the policy's own resource model <code>PTPPolicy.resourceModel</code> (<code>shorGateResourceModel</code> for the default method). They are not T counts.</li><li><code>PTPQubitsTight<em></code> and <code>PTPQubitsLePtpQubits</code> bound <code>LowGate.usedQubits</code>, the qubits the gates name; they are not the framework's <code>qubitCount</code>, which also adds the scratch <code>cleanAnc</code>. The <code>PTPPeakQubits</em></code> claims bound <code>qubitCount</code> itself (section \"The single-product peak\"). Like the other qubit claims they are existential upper bounds on the constructed circuit.</li><li>A table is admissible when it passes <code>PTPTable.contract</code>, a Boolean check: <code>3k \u2212 2</code> distinct benchmark-valid points (<code>validPoint?</code>, signed powers of two and <code>\u221e</code>), the program consumes them in order, no <code>addScaled</code> adds a register to itself, and the program returns the registers to where they started. The \"benchmark-valid\" restriction is the benchmark's rule, not something the mathematics needs.</li></ul>\n<h2>The negation method</h2>\n<p>A table's <code>negate</code> operation is realised by one of two circuits, and a policy chooses which: <code>PTPPolicy.negation : NegationMethod</code> (default <code>oneQubit</code>; <code>PTPPolicy.withNegation</code> changes it). The gate <code>LowGate.Negate</code> and its meaning are the same for both, so correctness is unaffected; only the resource charge differs, and <code>PTPPolicy.resourceModel P = shorGateResourceModelFor P.negation</code> is the model the policy is costed with. Every census the policy-level definitions compute (<code>ptpResources</code>, <code>ptpCnotFull</code>, <code>ptpResourcesD</code>, <code>ptpCnotFullD</code>, <code>ptpGateTotalD</code>, <code>ptpCleanAnc</code>, <code>ptpCleanAncD</code>, <code>ptpQubits</code>) reads <code>P.negation</code>, and every gate-level theorem is stated for <code>P.resourceModel</code>.</p>\n<table><thead><tr><th></th><th><code>oneQubit</code> (default)</th><th><code>scratch</code></th></tr></thead><tbody><tr><td>Construction</td><td>complement, then Gidney's single-ancilla increment</td><td>complement, then a Cuccaro adder against a clean constant-one register as wide as the register</td></tr><tr><td>Toffoli</td><td><code>12 w - 28</code> (<code>w</code> even), <code>10 w - 18</code> (<code>w</code> odd)</td><td><code>2 w - 3</code></td></tr><tr><td>CNOT</td><td><code>17 w - 22</code> / <code>17 w - 5</code></td><td><code>5 w - 7</code></td></tr><tr><td>X</td><td><code>5 w - 3</code> / <code>5 w + 1</code></td><td><code>w + (2 w - 6) + 2 = 3 w - 4</code> (for <code>w \u2265 3</code>)</td></tr><tr><td>Clean scratch held while it runs</td><td><code>1</code></td><td><code>w + 1</code></td></tr></tbody></table>\n<p>(<code>w</code> is the width of the register negated; the closed forms are <code>negateXGatesFor</code>, <code>negateCnotGatesFor</code>, <code>negateToffoliGatesFor</code> and <code>negateCleanAncFor</code> in <code>Statement.lean</code>, and <code>negateResourcesFor_eq</code> ties them to the Framework's <code>negateResourcesFor</code>.) An addition is charged the same under both methods: the Cuccaro adder, with one clean qubit for its carry.</p>\n<p><code>ptpCleanAnc P n</code> is the peak number of clean scratch qubits the model holds at once along the ladder, per node: none if the table neither adds nor negates, one if it only adds, and <code>negateCleanAncFor P.negation C</code> (one for <code>oneQubit</code>, <code>C + 1</code> for <code>scratch</code>, <code>C</code> the node's working width) if it negates; the sandwich leaves hold none, their two ancillas being explicit qubits. <code>PolicyImplD.cleanAnc_le</code> proves it is an upper bound on the <code>cleanAnc</code> of every gate-level recursion following <code>P</code>. For <code>scratch</code> every census equals the one before the one-qubit negation was introduced (<code>nodeCensusFor_scratch</code>: for instance <code>CNOT = 3 (A + N)(5 C - 7)</code>); <code>oneQubit</code> keeps the census of the one-qubit negation; its <code>ptpCleanAnc</code> is now the tight <code>1</code> (the previous definition was the looser bound <code>C + 1</code>, a valid but no longer tight bound), so <code>max (ptpCleanAnc) 2</code> in <code>ptpQubits</code> is <code>2</code> for it.</p>\n<h2>The single-product peak</h2>\n<p>The framework measures a circuit by <code>LowGate.qubitCount M g = (usedQubits g).card + (resources M g).cleanAnc</code>: the distinct qubits the gates name plus the peak clean scratch the resource model <code>M</code> holds on top of them. For a policy <code>P</code> and width rule <code>wd</code>, <code>PTPPeakQubits</code> says that there is a circuit following <code>P</code> (the construction of <code>PTPQubitsTight</code>) with</p>\n<p>qubitCount P.resourceModel (G \u03c6) \u2264 ptpPeakQubits P wd n = 3 n + ptpWsTD P wd n + ptpCleanAncD P wd n,</p>\n<p>and states the two summands separately (<code>usedQubits.card \u2264 3 n + ptpWsTD</code>, <code>cleanAnc \u2264 ptpCleanAncD</code>). <code>P.resourceModel</code> is the policy's own model, so the same claim covers both negation methods: <code>ptpWsTD</code> does not depend on the method (the negation scratch is not a named qubit), <code>ptpCleanAncD</code> does (<code>1</code> for <code>oneQubit</code>; <code>C + 1</code> at the widest negating node for <code>scratch</code>, so a policy whose tables never negate has the same peak under both). The proof adds <code>ptp_qubits_tight_core</code> and <code>PolicyImplD.cleanAnc_le</code> on the same witness circuit. <code>PTPPeakQubitsExact</code> and <code>PTPPeakQubitsScan</code> are the instances at the exact and scan widths, with no admissibility hypothesis.</p>\n<p>It is an <strong>upper bound</strong>. The sum is exact for the one circuit checked by the kernel (<code>Witness.impl</code>: <code>Peak/Numerals.lean</code>, <code>fixedCircuit_peak</code>: 86 named qubits, 1 scratch, <code>qubitCount = 87 = ptpPeakQubits</code>), but equality is not proved in general: the used bound is the cardinality of a pool the circuit need not all touch, and <code>ptpCleanAncD</code> is a bound on a <code>max</code> over the ladder. It is also <strong>not <code>ptpQubits</code></strong>: <code>ptpQubits</code> counts the sandwich leaves' two ancillas and the scratch as one <code>max (ptpCleanAnc) 2</code>, but the circuit holds both; on <code>Witness.impl</code> it says 86 where the circuit's <code>qubitCount</code> is 87. <code>PTPPeakLePtpQubitsAdd</code> states what remains true: the peak is at most <code>ptpQubits + ptpCleanAnc</code> (scan board).</p>\n<p>Kernel-checked numbers are in <code>Proofs/Peak/Numerals.lean</code>. For the 2048-bit reference policy (four bands, exact ladder <code>2048, 375, 189, 96, 50</code>; no negation) both methods give: scan rule <code>ptpWsTD = 1352</code>, <code>ptpCleanAncD = 1</code>, peak <code>6144 + 1352 + 1 = 7497</code> (the <code>ptpQubits</code> formula says <code>10946</code>); exact rule <code>ptpWsTD = 638</code>, peak <code>6783</code>. With a negation pair appended to the top table the methods differ: scratch holds <code>C' + 1</code> (<code>399</code> scan, <code>376</code> exact), so the peak is <code>7895</code> / <code>7158</code> against <code>7497</code> / <code>6783</code> for <code>oneQubit</code>.</p>\n<h2>Witnesses</h2>\n<p><code>Proofs/Witness/</code> holds executable evidence that the hypotheses are satisfiable and that the side conditions matter. <code>FaultChallenge</code> shows the contract rejects a table whose points are declared in the wrong order, and that evaluating it anyway gives the wrong value; and that wrapping the registers one bit below the width scan breaks the node. <code>RecursionWitness</code> builds a concrete depth-one recursion on three 20-qubit registers. <code>ExactFault</code> shows that one bit below the exact width the gate-level circuit is wrong on a concrete state.</p>\n<h2>Relation to the Framework's table language</h2>\n<p><code>Statement.lean</code> reuses <code>Framework/ToomCookTable.lean</code> for registers, states, points, <code>valid_ops</code>, <code>Prog</code>, <code>applyOp?</code>, <code>run?</code> and <code>expectedRow</code>. The Framework states admissibility as propositions (<code>ProgConsumesPts</code>, <code>SafeProg</code>); the PTP contract needs a decision procedure, so <code>Statement.lean</code> also defines the Boolean checkers <code>progConsumesPts?</code>, <code>safeProg?</code> and <code>returnsToStartCheck</code>. <code>Proofs/Support/Language.lean</code> relates each to its propositional form (<code>checkedProg_iff_framework</code>, <code>contract_iff_framework</code>).</p>\n<h2>Provenance</h2>\n<p>This development was ported from the PTP verification suite of an interim fork of ShorTableOptimization (<code>TableGeneration/RecursiveCost/PTP/</code>, commit <code>11fd68b</code>), onto this repository's table language. Theorem names are as in that suite, except that the seven final theorems of the extensions are named in <code>Main.lean</code> and carry a <code>_core</code> suffix in <code>Proofs/</code>. Statements of the first three claims are verbatim copies; the others were rewritten from theorem statements into propositions with their hypotheses as implications, and an independent line-by-line review found no difference in meaning.</p>"
+   "readmeHtml": "<h1>PhaseTripleProduct</h1>\n<p>This folder builds the phase-triple-product circuit, which applies the phase <code>exp(i\u00b7\u03c0\u00b7\u03c6\u00b7x\u00b7y\u00b7z)</code> to three registers <code>x</code>, <code>y</code> and <code>z</code>, and proves it correct. It is the three-operand analogue of <code>PhaseProduct</code>, and it is <strong>not</strong> used by the order-finding circuit: nothing in <code>Shor/</code>, <code>QFT/</code> or <code>ModularExponentiation/</code> imports it.</p>\n<p>The circuit is a Toom-Cook recursion. Each operand is cut into <code>k</code> limbs, the product phase is rebuilt from <code>3k - 2</code> smaller phase triple products (the product of three degree-<code>k - 1</code> limb polynomials has degree <code>3 (k - 1)</code>) plus classical arithmetic, and the recursion bottoms out in a leaf that multiplies out bit by bit. Which table is used at each width comes from a banded policy, <code>PTPPolicy</code>; a single fixed table is the policy with one band.</p>\n<h2>Files</h2>\n<ul><li><code>Statement.lean</code> has the definitions (tables and policies, widths, the leaf and node circuits, the recursion, the census, the specification operators) and the statements of the claims as propositions. It imports only Mathlib, <code>Framework/</code> and <code>PhaseProduct/Statement.lean</code>, so you can check the claims against it alone. <code>scripts/StatementClosure.lean</code> checks that rule semantically: it computes every constant the claims reach and fails if one lives outside Mathlib/core, <code>Framework/</code> or a <code>Statement.lean</code>. CI runs it.</li><li><code>Proofs/</code> has all the lemmas:</li><li><code>Support/</code>: the table-language lemmas, and the bridges between the Boolean checkers in the Statement and the Framework's propositions.</li><li><code>Table/</code>, <code>Values/</code>: the table contract and width scan; the node identity and exact widths.</li><li><code>Gates/</code>, <code>Recursion/</code>, <code>ExactBoard/</code>: the leaf and node circuits, and the gate-level recursion at the conservative scan widths and at exact widths.</li><li><code>Surface.lean</code>, <code>Threshold.lean</code>, <code>Controlled.lean</code>, <code>Unbalanced.lean</code>, <code>Asymptotic.lean</code>, <code>QubitsTight.lean</code>: the state-level lemmas, the acceptance rule and the extensions. The final theorem of each extension carries a <code>_core</code> suffix here; <code>Main.lean</code> re-states it under the claim's name.</li><li><code>Peak/</code>: the single-product peak, <code>qubitCount</code> of the constructed circuit (<code>Peak.lean</code>), and its kernel-checked numerals under both negation methods (<code>Numerals.lean</code>).</li><li><code>Witness/</code>: negative controls and non-vacuity (see below).</li><li><code>Main.lean</code> proves the claims.</li></ul>\n<p>If you are new here, read <code>Main.lean</code> first to see what is proved, then <code>Statement.lean</code> for what the claims mean. <code>Model/Standard/PhaseTripleProductHeadline.lean</code> specialises the two state-level claims to ForShor's concrete model <code>Model.qs</code>.</p>\n<h2>The claims</h2>\n<p>Each is a <code>def \u2026 : Prop</code> in <code>Statement.lean</code>; <code>Main.lean</code> proves it under the name in the last column.</p>\n<table><thead><tr><th>Claim</th><th>In words</th><th>Proved as</th></tr></thead><tbody><tr><td><code>PTPLowerExactCorrect</code> (with <code>PTPExactCensus</code>)</td><td>For a checked policy and three disjoint <code>n</code>-qubit registers there is a circuit following the policy at exact widths that acts as the PTP phase operator on every clean state, with an exact gate census and a qubit upper bound</td><td><code>ptp_lowerExact_correct</code></td></tr><tr><td><code>PTPCtlLowerExactCorrect</code></td><td>The same, controlled, by masking one operand</td><td><code>ptp_ctl_lowerExact_correct</code></td></tr><tr><td><code>PTPPadLowerExactCorrect</code></td><td>The same on operands of unequal widths, by sign-extension padding</td><td><code>ptp_pad_lowerExact_correct</code></td></tr><tr><td><code>PTPGateTotalBound</code></td><td>For a constant policy, under either negation method, the census total is <code>O(n ^ log_k (3k \u2212 2))</code></td><td><code>ptp_gateTotal_bound</code></td></tr><tr><td><code>PTPCircuitGateCountBound</code></td><td>For a constant policy, under either negation method, there is a circuit following it with at most that many gates</td><td><code>ptp_circuit_gateCount_bound</code></td></tr><tr><td><code>PTPQubitsTight</code>, <code>PTPQubitsTightExact</code>, <code>PTPQubitsLePtpQubits</code></td><td>There is a circuit following the policy touching at most <code>3n + ptpWsTD</code> distinct qubits; <code>ptpQubits</code> is a proved upper bound at the scan rule</td><td><code>ptp_qubits_tight</code>, <code>ptp_qubits_tight_exact</code>, <code>ptp_qubits_le_ptpQubits</code></td></tr><tr><td><code>PTPPeakQubits</code>, <code>PTPPeakQubitsExact</code>, <code>PTPPeakQubitsScan</code>, <code>PTPPeakLePtpQubitsAdd</code></td><td>There is a circuit following the policy whose framework <code>qubitCount</code> (named qubits plus the model's clean scratch, under the policy's negation method) is at most <code>3n + ptpWsTD + ptpCleanAncD</code>; compared with the <code>ptpQubits</code> formula</td><td><code>ptp_peak_qubits</code>, <code>ptp_peak_qubits_exact</code>, <code>ptp_peak_qubits_scan</code>, <code>ptp_peak_le_ptpQubits_add</code></td></tr><tr><td><code>PTPChainContractsTightIffReach</code></td><td>The exact-width acceptance rule, stated without the ladder</td><td><code>ptp_chainContractsTight_iff_reach</code></td></tr></tbody></table>\n<h2>Scope, read before citing</h2>\n<ul><li>The state-level claims cover the span of <strong>clean</strong> kets: the operands fit signed <code>n \u2265 1</code> bits and the workspace is <code>|0\u27e9</code>. For <code>n = 0</code> no basis ket is clean, so the state-level conjunct is vacuous (the circuit, the workspace bound and the census are still required).</li><li><strong>The gate-count and qubit claims are existential.</strong> Each says that <em>some</em> circuit following the policy has that count. None of them says it is the circuit of <code>PTPLowerExactCorrect</code>, or that it is correct; correctness and the census are separately proved for every circuit of the form <code>PolicyImplX</code>, but no single claim bundles the two.</li><li>Controlled PTP is built by <strong>masking</strong> one operand. ForShor's construction, which controls every leaf phase, is a different one and is not covered here.</li><li>The gate-count claims are for a <strong>constant policy</strong> (one table at every width), for <strong>either negation method</strong> (next section), and count <code>rz + toffoli + x + h + cnot</code> under the policy's own resource model <code>PTPPolicy.resourceModel</code> (<code>shorGateResourceModel</code> for the default method). They are not T counts.</li><li><code>PTPQubitsTight<em></code> and <code>PTPQubitsLePtpQubits</code> bound <code>LowGate.usedQubits</code>, the qubits the gates name; they are not the framework's <code>qubitCount</code>, which also adds the scratch <code>cleanAnc</code>. The <code>PTPPeakQubits</em></code> claims bound <code>qubitCount</code> itself (section \"The single-product peak\"). Like the other qubit claims they are existential upper bounds on the constructed circuit.</li><li>A table is admissible when it passes <code>PTPTable.contract</code>, a Boolean check: <code>3k \u2212 2</code> distinct points, the program consumes them in order, no <code>addScaled</code> adds a register to itself, and the program returns the registers to where they started. The contract names no point: STO's own contract adds the clause that every point is <code>0</code>, <code>\u221e</code> or a signed power of two or its reciprocal (<code>validPoint?</code>, <code>PTPTable.stoContract</code>), which is the dyadic rule of the benchmark's mirror and is not something the mathematics needs. <code>PTPPolicy.allDyadic</code> says which of the two paths a policy takes.</li></ul>\n<h2>The negation method</h2>\n<p>A table's <code>negate</code> operation is realised by one of two circuits, and a policy chooses which: <code>PTPPolicy.negation : NegationMethod</code> (default <code>oneQubit</code>; <code>PTPPolicy.withNegation</code> changes it). The gate <code>LowGate.Negate</code> and its meaning are the same for both, so correctness is unaffected; only the resource charge differs, and <code>PTPPolicy.resourceModel P = shorGateResourceModelFor P.negation</code> is the model the policy is costed with. Every census the policy-level definitions compute (<code>ptpResources</code>, <code>ptpCnotFull</code>, <code>ptpResourcesD</code>, <code>ptpCnotFullD</code>, <code>ptpGateTotalD</code>, <code>ptpCleanAnc</code>, <code>ptpCleanAncD</code>, <code>ptpQubits</code>) reads <code>P.negation</code>, and every gate-level theorem is stated for <code>P.resourceModel</code>.</p>\n<table><thead><tr><th></th><th><code>oneQubit</code> (default)</th><th><code>scratch</code></th></tr></thead><tbody><tr><td>Construction</td><td>complement, then Gidney's single-ancilla increment</td><td>complement, then a Cuccaro adder against a clean constant-one register as wide as the register</td></tr><tr><td>Toffoli</td><td><code>12 w - 28</code> (<code>w</code> even), <code>10 w - 18</code> (<code>w</code> odd)</td><td><code>2 w - 3</code></td></tr><tr><td>CNOT</td><td><code>17 w - 22</code> / <code>17 w - 5</code></td><td><code>5 w - 7</code></td></tr><tr><td>X</td><td><code>5 w - 3</code> / <code>5 w + 1</code></td><td><code>w + (2 w - 6) + 2 = 3 w - 4</code> (for <code>w \u2265 3</code>)</td></tr><tr><td>Clean scratch held while it runs</td><td><code>1</code></td><td><code>w + 1</code></td></tr></tbody></table>\n<p>(<code>w</code> is the width of the register negated; the closed forms are <code>negateXGatesFor</code>, <code>negateCnotGatesFor</code>, <code>negateToffoliGatesFor</code> and <code>negateCleanAncFor</code> in <code>Statement.lean</code>, and <code>negateResourcesFor_eq</code> ties them to the Framework's <code>negateResourcesFor</code>.) An addition is charged the same under both methods: the Cuccaro adder, with one clean qubit for its carry.</p>\n<p><code>ptpCleanAnc P n</code> is the peak number of clean scratch qubits the model holds at once along the ladder, per node: none if the table neither adds nor negates, one if it only adds, and <code>negateCleanAncFor P.negation C</code> (one for <code>oneQubit</code>, <code>C + 1</code> for <code>scratch</code>, <code>C</code> the node's working width) if it negates; the sandwich leaves hold none, their two ancillas being explicit qubits. <code>PolicyImplD.cleanAnc_le</code> proves it is an upper bound on the <code>cleanAnc</code> of every gate-level recursion following <code>P</code>. For <code>scratch</code> every census equals the one before the one-qubit negation was introduced (<code>nodeCensusFor_scratch</code>: for instance <code>CNOT = 3 (A + N)(5 C - 7)</code>); <code>oneQubit</code> keeps the census of the one-qubit negation; its <code>ptpCleanAnc</code> is now the tight <code>1</code> (the previous definition was the looser bound <code>C + 1</code>, a valid but no longer tight bound), so <code>max (ptpCleanAnc) 2</code> in <code>ptpQubits</code> is <code>2</code> for it.</p>\n<h2>The single-product peak</h2>\n<p>The framework measures a circuit by <code>LowGate.qubitCount M g = (usedQubits g).card + (resources M g).cleanAnc</code>: the distinct qubits the gates name plus the peak clean scratch the resource model <code>M</code> holds on top of them. For a policy <code>P</code> and width rule <code>wd</code>, <code>PTPPeakQubits</code> says that there is a circuit following <code>P</code> (the construction of <code>PTPQubitsTight</code>) with</p>\n<p>qubitCount P.resourceModel (G \u03c6) \u2264 ptpPeakQubits P wd n = 3 n + ptpWsTD P wd n + ptpCleanAncD P wd n,</p>\n<p>and states the two summands separately (<code>usedQubits.card \u2264 3 n + ptpWsTD</code>, <code>cleanAnc \u2264 ptpCleanAncD</code>). <code>P.resourceModel</code> is the policy's own model, so the same claim covers both negation methods: <code>ptpWsTD</code> does not depend on the method (the negation scratch is not a named qubit), <code>ptpCleanAncD</code> does (<code>1</code> for <code>oneQubit</code>; <code>C + 1</code> at the widest negating node for <code>scratch</code>, so a policy whose tables never negate has the same peak under both). The proof adds <code>ptp_qubits_tight_core</code> and <code>PolicyImplD.cleanAnc_le</code> on the same witness circuit. <code>PTPPeakQubitsExact</code> and <code>PTPPeakQubitsScan</code> are the instances at the exact and scan widths, with no admissibility hypothesis.</p>\n<p>It is an <strong>upper bound</strong>. The sum is exact for the one circuit checked by the kernel (<code>Witness.impl</code>: <code>Peak/Numerals.lean</code>, <code>fixedCircuit_peak</code>: 86 named qubits, 1 scratch, <code>qubitCount = 87 = ptpPeakQubits</code>), but equality is not proved in general: the used bound is the cardinality of a pool the circuit need not all touch, and <code>ptpCleanAncD</code> is a bound on a <code>max</code> over the ladder. It is also <strong>not <code>ptpQubits</code></strong>: <code>ptpQubits</code> counts the sandwich leaves' two ancillas and the scratch as one <code>max (ptpCleanAnc) 2</code>, but the circuit holds both; on <code>Witness.impl</code> it says 86 where the circuit's <code>qubitCount</code> is 87. <code>PTPPeakLePtpQubitsAdd</code> states what remains true: the peak is at most <code>ptpQubits + ptpCleanAnc</code> (scan board).</p>\n<p>Kernel-checked numbers are in <code>Proofs/Peak/Numerals.lean</code>. For the 2048-bit reference policy (four bands, exact ladder <code>2048, 375, 189, 96, 50</code>; no negation) both methods give: scan rule <code>ptpWsTD = 1352</code>, <code>ptpCleanAncD = 1</code>, peak <code>6144 + 1352 + 1 = 7497</code> (the <code>ptpQubits</code> formula says <code>10946</code>); exact rule <code>ptpWsTD = 638</code>, peak <code>6783</code>. With a negation pair appended to the top table the methods differ: scratch holds <code>C' + 1</code> (<code>399</code> scan, <code>376</code> exact), so the peak is <code>7895</code> / <code>7158</code> against <code>7497</code> / <code>6783</code> for <code>oneQubit</code>.</p>\n<h2>Witnesses</h2>\n<p><code>Proofs/Witness/</code> holds executable evidence that the hypotheses are satisfiable and that the side conditions matter. <code>FaultChallenge</code> shows the contract rejects a table whose points are declared in the wrong order, and that evaluating it anyway gives the wrong value; and that wrapping the registers one bit below the width scan breaks the node. <code>RecursionWitness</code> builds a concrete depth-one recursion on three 20-qubit registers. <code>ExactFault</code> shows that one bit below the exact width the gate-level circuit is wrong on a concrete state.</p>\n<h2>Relation to the Framework's table language</h2>\n<p><code>Statement.lean</code> reuses <code>Framework/ToomCookTable.lean</code> for registers, states, points, <code>valid_ops</code>, <code>Prog</code>, <code>applyOp?</code>, <code>run?</code> and <code>expectedRow</code>. The Framework states admissibility as propositions (<code>ProgConsumesPts</code>, <code>SafeProg</code>); the PTP contract needs a decision procedure, so <code>Statement.lean</code> also defines the Boolean checkers <code>progConsumesPts?</code>, <code>safeProg?</code> and <code>returnsToStartCheck</code>. <code>Proofs/Support/Language.lean</code> relates each to its propositional form (<code>checkedProg_iff_framework</code>, <code>contract_iff_framework</code>).</p>\n<h2>Provenance</h2>\n<p>This development was ported from the PTP verification suite of an interim fork of ShorTableOptimization (<code>TableGeneration/RecursiveCost/PTP/</code>, commit <code>11fd68b</code>), onto this repository's table language. Theorem names are as in that suite, except that the seven final theorems of the extensions are named in <code>Main.lean</code> and carry a <code>_core</code> suffix in <code>Proofs/</code>. Statements of the first three claims are verbatim copies; the others were rewritten from theorem statements into propositions with their hypotheses as implications, and an independent line-by-line review found no difference in meaning.</p>"
   },
   "PhaseTripleProduct/Main.lean": {
    "declarations": [
     {
      "kind": "theorem",
-     "line": 27,
+     "line": 28,
      "name": "Shor.PTP.ptp_lowerExact_correct"
     },
     {
      "kind": "theorem",
-     "line": 36,
+     "line": 37,
      "name": "Shor.PTP.ptp_ctl_lowerExact_correct"
     },
     {
      "kind": "theorem",
-     "line": 42,
+     "line": 43,
      "name": "Shor.PTP.ptp_pad_lowerExact_correct"
     },
     {
      "kind": "theorem",
-     "line": 49,
+     "line": 50,
      "name": "Shor.PTP.ptp_gateTotal_bound"
     },
     {
      "kind": "theorem",
-     "line": 55,
+     "line": 56,
      "name": "Shor.PTP.ptp_circuit_gateCount_bound"
     },
     {
      "kind": "theorem",
-     "line": 61,
+     "line": 62,
      "name": "Shor.PTP.ptp_qubits_tight"
     },
     {
      "kind": "theorem",
-     "line": 66,
+     "line": 67,
      "name": "Shor.PTP.ptp_qubits_tight_exact"
     },
     {
      "kind": "theorem",
-     "line": 71,
+     "line": 72,
      "name": "Shor.PTP.ptp_qubits_le_ptpQubits"
     },
     {
      "kind": "theorem",
-     "line": 78,
+     "line": 79,
      "name": "Shor.PTP.ptp_peak_qubits"
     },
     {
      "kind": "theorem",
-     "line": 83,
+     "line": 84,
      "name": "Shor.PTP.ptp_peak_qubits_exact"
     },
     {
      "kind": "theorem",
-     "line": 88,
+     "line": 89,
      "name": "Shor.PTP.ptp_peak_qubits_scan"
     },
     {
      "kind": "theorem",
-     "line": 93,
+     "line": 94,
      "name": "Shor.PTP.ptp_peak_le_ptpQubits_add"
     },
     {
      "kind": "theorem",
-     "line": 98,
+     "line": 99,
      "name": "Shor.PTP.ptp_chainContractsTight_iff_reach"
     }
    ],
@@ -18709,12 +18709,13 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Peak/Peak.lean",
     "PhaseTripleProduct/Proofs/QubitsTight.lean",
     "PhaseTripleProduct/Proofs/Surface.lean",
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Threshold.lean",
     "PhaseTripleProduct/Proofs/Unbalanced.lean",
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 103,
+   "lines": 104,
    "name": "Main.lean",
    "path": "PhaseTripleProduct/Main.lean"
   },
@@ -18735,8 +18736,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Values",
     "PhaseTripleProduct/Proofs/Witness"
    ],
-   "declCount": 678,
-   "fileCount": 34,
+   "declCount": 686,
+   "fileCount": 35,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs",
    "kind": "folder",
    "name": "Proofs",
@@ -21595,10 +21596,11 @@ window.GRAPH = {
   "PhaseTripleProduct/Proofs/Table": {
    "children": [
     "PhaseTripleProduct/Proofs/Table/Contract.lean",
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean"
    ],
-   "declCount": 50,
-   "fileCount": 2,
+   "declCount": 58,
+   "fileCount": 3,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table",
    "kind": "folder",
    "name": "Table",
@@ -21619,58 +21621,84 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 55,
+     "line": 54,
      "name": "Shor.PTP.PTPTable.contract_iff"
     },
     {
      "kind": "theorem",
-     "line": 73,
+     "line": 72,
      "name": "Shor.PTP.PTPTable.contract_iff_framework"
     },
     {
+     "kind": "def",
+     "line": 83,
+     "name": "Shor.PTP.PTPTable.stoContract"
+    },
+    {
      "kind": "theorem",
-     "line": 84,
-     "name": "Shor.PTP.limbWidth_eq"
+     "line": 85,
+     "name": "Shor.PTP.PTPTable.stoContract_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 89,
+     "name": "Shor.PTP.PTPTable.contract_of_stoContract"
     },
     {
      "kind": "theorem",
      "line": 94,
-     "name": "Shor.PTP.PTPPolicy.choose_mem"
+     "name": "Shor.PTP.limbWidth_eq"
     },
     {
-     "kind": "theorem",
-     "line": 103,
-     "name": "Shor.PTP.PTPPolicy.check_tables"
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.PTP.PTPPolicy.allDyadic"
+    },
+    {
+     "kind": "def",
+     "line": 107,
+     "name": "Shor.PTP.PTPPolicy.pointRuleLabel"
     },
     {
      "kind": "theorem",
      "line": 109,
+     "name": "Shor.PTP.PTPPolicy.choose_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 118,
+     "name": "Shor.PTP.PTPPolicy.check_tables"
+    },
+    {
+     "kind": "theorem",
+     "line": 124,
      "name": "Shor.PTP.PTPPolicy.check_sorted"
     },
     {
      "kind": "def",
-     "line": 116,
+     "line": 131,
      "name": "Shor.PTP.PTPPolicy.chainFuel"
     },
     {
      "kind": "def",
-     "line": 123,
+     "line": 138,
      "name": "Shor.PTP.PTPPolicy.chainContracts"
     },
     {
      "kind": "def",
-     "line": 125,
+     "line": 140,
      "name": "Shor.PTP.PTPPolicy.ladderFuel"
     },
     {
      "kind": "def",
-     "line": 135,
+     "line": 150,
      "name": "Shor.PTP.PTPPolicy.ladder"
     }
    ],
-   "docstring": "# PhaseTripleProduct: the table contract and the banded policy, with their lemmas\n\n`Statement.lean` defines the table (`PTPTable`), its Boolean contract (`PTPTable.contract`), the\nwidth scan (`childWidth3`) and the banded policy (`PTPPolicy`, `check`, `choose`). This file proves\nwhat the rest of the development needs of them.\n\n## Table contract (`PTPTable.contract`)\n\nThe PTP point count is `3 k - 2 = 3 (k - 1) + 1` (`pointCount_eq`): three limb polynomials of\ndegree `\u2264 k - 1` multiply to a polynomial of degree `\u2264 3 (k - 1)`, which `3 (k - 1) + 1` distinct\nprojective points determine. `contract_iff` unfolds the Boolean contract into its parts: the point\nlist is valid (`ValidPTPPoints`: right length, pairwise distinct after normalisation, each a point\nthe benchmark admits) and the program passes the three checks of `CheckedProg` (consumption,\nsafety, round trip). `contract_iff_framework` restates it in the Framework's own language:\n`ProgConsumesPtsSafe` and `run? ops start = some start`.\n\n## Banded policy (`PTPPolicy`)\n\nBands widest first, strictly decreasing thresholds; at width `n` the first band with\n`threshold \u2264 n` is used (ForShor's `choose`), and the node recurses at `childWidth n T.ops` when\nthat is `< n`, else takes the 3-way grid leaf. `choose_mem`, `check_tables` and `check_sorted`\nare the facts about `choose` and `check` that every later proof starts from. The scan-board\nladder (`chainFuel`, `ladderFuel`) is defined here because only reports and proofs use it.",
+   "docstring": "# PhaseTripleProduct: the table contract and the banded policy, with their lemmas\n\n`Statement.lean` defines the table (`PTPTable`), its Boolean contract (`PTPTable.contract`), the\nwidth scan (`childWidth3`) and the banded policy (`PTPPolicy`, `check`, `choose`). This file proves\nwhat the rest of the development needs of them.\n\n## Table contract (`PTPTable.contract`)\n\nThe PTP point count is `3 k - 2 = 3 (k - 1) + 1` (`pointCount_eq`): three limb polynomials of\ndegree `\u2264 k - 1` multiply to a polynomial of degree `\u2264 3 (k - 1)`, which `3 (k - 1) + 1` distinct\nprojective points determine. `contract_iff` unfolds the Boolean contract into its parts: the point\nlist is valid (`ValidPTPPoints`: right length, pairwise distinct after normalisation) and the program\npasses the three checks of `CheckedProg` (consumption,\nsafety, round trip). `contract_iff_framework` restates it in the Framework's own language:\n`ProgConsumesPtsSafe` and `run? ops start = some start`.\n\n## Banded policy (`PTPPolicy`)\n\nBands widest first, strictly decreasing thresholds; at width `n` the first band with\n`threshold \u2264 n` is used (ForShor's `choose`), and the node recurses at `childWidth n T.ops` when\nthat is `< n`, else takes the 3-way grid leaf. `choose_mem`, `check_tables` and `check_sorted`\nare the facts about `choose` and `check` that every later proof starts from. The scan-board\nladder (`chainFuel`, `ladderFuel`) is defined here because only reports and proofs use it.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table/Contract.lean",
    "importedBy": [
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean"
    ],
@@ -21679,9 +21707,40 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 140,
+   "lines": 155,
    "name": "Contract.lean",
    "path": "PhaseTripleProduct/Proofs/Table/Contract.lean"
+  },
+  "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 22,
+     "name": "Shor.PTP.PTPPolicy.allDyadic_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.PTP.PTPPolicy.check_iff_stoContract_of_allDyadic"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.PTP.PTPPolicy.pointRuleLabel_eq_general_iff"
+    }
+   ],
+   "docstring": "# PhaseTripleProduct: which points a policy uses, and what the contract does not ask of them\n\n`PTPTable.contract` names no point (`Contract.lean`). STO's own table contract adds the clause that every point is\none `validPoint?` admits (`PTPTable.stoContract`), and `PTPPolicy.allDyadic` says that every point of every band\nis such a point. This file states how the two checks relate on a policy:\n\n* `allDyadic_iff`: `allDyadic` is exactly \"every band's points all satisfy `validPoint?`\";\n* `check_iff_stoContract_of_allDyadic`: on a policy whose points are all of that form, `PTPPolicy.check` is the\n  threshold order together with STO's per-table contract, so for such a policy nothing changed;\n* `pointRuleLabel_eq_general_iff`: the label `\"general-kernel\"` is exactly the policies that are not all dyadic.",
+   "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
+   "importedBy": [
+    "PhaseTripleProduct/Main.lean"
+   ],
+   "imports": [
+    "PhaseTripleProduct/Proofs/Table/Contract.lean"
+   ],
+   "kind": "file",
+   "lines": 52,
+   "name": "PolicyPoints.lean",
+   "path": "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean"
   },
   "PhaseTripleProduct/Proofs/Table/Width.lean": {
    "declarations": [
@@ -22875,751 +22934,751 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "def",
-     "line": 57,
+     "line": 58,
      "name": "Shor.PTP.opOK?"
     },
     {
      "kind": "def",
-     "line": 62,
+     "line": 63,
      "name": "Shor.PTP.wellFormed?"
     },
     {
      "kind": "def",
-     "line": 68,
+     "line": 69,
      "name": "Shor.PTP.safeProg?"
     },
     {
      "kind": "def",
-     "line": 74,
+     "line": 75,
      "name": "Shor.PTP.progConsumesPts?"
     },
     {
      "kind": "def",
-     "line": 91,
+     "line": 92,
      "name": "Shor.PTP.statesEqual"
     },
     {
      "kind": "def",
-     "line": 97,
+     "line": 98,
      "name": "Shor.PTP.returnsToStartCheck"
     },
     {
      "kind": "def",
-     "line": 103,
+     "line": 104,
      "name": "Shor.PTP.sortedDesc"
     },
     {
      "kind": "def",
-     "line": 108,
+     "line": 109,
      "name": "Shor.PTP.natPowerOfTwoFuel"
     },
     {
      "kind": "def",
-     "line": 121,
+     "line": 122,
      "name": "Shor.PTP.natPowerOfTwo?"
     },
     {
      "kind": "def",
-     "line": 125,
+     "line": 126,
      "name": "Shor.PTP.signedPowerOfTwo?"
     },
     {
      "kind": "def",
-     "line": 130,
+     "line": 133,
      "name": "Shor.PTP.validPoint?"
     },
     {
      "kind": "def",
-     "line": 135,
+     "line": 138,
      "name": "Shor.PTP.normalizePoint"
     },
     {
      "kind": "structure",
-     "line": 151,
+     "line": 154,
      "name": "Shor.PTP.PTPTable"
     },
     {
      "kind": "def",
-     "line": 157,
+     "line": 160,
      "name": "Shor.PTP.pointCount"
     },
     {
      "kind": "def",
-     "line": 161,
+     "line": 167,
      "name": "Shor.PTP.PTPTable.contract"
     },
     {
      "kind": "abbrev",
-     "line": 176,
+     "line": 181,
      "name": "Shor.PTP.Widths"
     },
     {
      "kind": "def",
-     "line": 179,
+     "line": 184,
      "name": "Shor.PTP.wget"
     },
     {
      "kind": "def",
-     "line": 182,
+     "line": 187,
      "name": "Shor.PTP.wStep"
     },
     {
      "kind": "def",
-     "line": 190,
+     "line": 195,
      "name": "Shor.PTP.wMax"
     },
     {
      "kind": "def",
-     "line": 193,
+     "line": 198,
      "name": "Shor.PTP.scanMax"
     },
     {
      "kind": "def",
-     "line": 198,
+     "line": 203,
      "name": "Shor.PTP.limbWidth3"
     },
     {
      "kind": "def",
-     "line": 202,
+     "line": 207,
      "name": "Shor.PTP.initW"
     },
     {
      "kind": "def",
-     "line": 206,
+     "line": 211,
      "name": "Shor.PTP.childWidth3"
     },
     {
      "kind": "def",
-     "line": 212,
+     "line": 217,
      "name": "Shor.PTP.childWidth"
     },
     {
      "kind": "def",
-     "line": 215,
+     "line": 220,
      "name": "Shor.PTP.limbWidth"
     },
     {
      "kind": "structure",
-     "line": 217,
+     "line": 222,
      "name": "Shor.PTP.PTPBand"
     },
     {
      "kind": "structure",
-     "line": 222,
+     "line": 227,
      "name": "Shor.PTP.PTPPolicy"
     },
     {
      "kind": "def",
-     "line": 230,
+     "line": 235,
      "name": "Shor.PTP.PTPPolicy.resourceModel"
     },
     {
      "kind": "theorem",
-     "line": 232,
+     "line": 237,
      "name": "Shor.PTP.PTPPolicy.resourceModel_of_oneQubit"
     },
     {
      "kind": "def",
-     "line": 237,
+     "line": 242,
      "name": "Shor.PTP.PTPPolicy.withNegation"
     },
     {
      "kind": "theorem",
-     "line": 239,
+     "line": 244,
      "name": "Shor.PTP.PTPPolicy.withNegation_bands"
     },
     {
      "kind": "theorem",
-     "line": 242,
+     "line": 247,
      "name": "Shor.PTP.PTPPolicy.withNegation_negation"
     },
     {
      "kind": "def",
-     "line": 246,
+     "line": 251,
      "name": "Shor.PTP.PTPPolicy.choose"
     },
     {
      "kind": "def",
-     "line": 251,
+     "line": 256,
      "name": "Shor.PTP.PTPPolicy.check"
     },
     {
      "kind": "def",
-     "line": 260,
+     "line": 265,
      "name": "Shor.PTP.pointRowQ"
     },
     {
      "kind": "def",
-     "line": 269,
+     "line": 274,
      "name": "Shor.PTP.PTPTable.coeff"
     },
     {
      "kind": "abbrev",
-     "line": 277,
+     "line": 282,
      "name": "Shor.PTP.Cell"
     },
     {
      "kind": "def",
-     "line": 280,
+     "line": 285,
      "name": "Shor.PTP.cellAngle"
     },
     {
      "kind": "def",
-     "line": 284,
+     "line": 289,
      "name": "Shor.PTP.LeafActiveDisjoint"
     },
     {
      "kind": "def",
-     "line": 288,
+     "line": 293,
      "name": "Shor.PTP.sandCell"
     },
     {
      "kind": "def",
-     "line": 293,
+     "line": 298,
      "name": "Shor.PTP.sandRow"
     },
     {
      "kind": "def",
-     "line": 298,
+     "line": 303,
      "name": "Shor.PTP.pairsOf"
     },
     {
      "kind": "def",
-     "line": 302,
+     "line": 307,
      "name": "Shor.PTP.leafPairs"
     },
     {
      "kind": "def",
-     "line": 305,
+     "line": 310,
      "name": "Shor.PTP.sandRows"
     },
     {
      "kind": "def",
-     "line": 309,
+     "line": 314,
      "name": "Shor.PTP.ptpLeafSandwich"
     },
     {
      "kind": "def",
-     "line": 313,
+     "line": 318,
      "name": "Shor.PTP.SandwichAnc"
     },
     {
      "kind": "def",
-     "line": 318,
+     "line": 323,
      "name": "Shor.PTP.adjToffCount"
     },
     {
      "kind": "structure",
-     "line": 326,
+     "line": 331,
      "name": "Shor.PTP.NodeLayout"
     },
     {
      "kind": "def",
-     "line": 333,
+     "line": 338,
      "name": "Shor.PTP.opGate"
     },
     {
      "kind": "def",
-     "line": 341,
+     "line": 346,
      "name": "Shor.PTP.opGates"
     },
     {
      "kind": "def",
-     "line": 345,
+     "line": 350,
      "name": "Shor.PTP.body"
     },
     {
      "kind": "def",
-     "line": 354,
+     "line": 359,
      "name": "Shor.PTP.coeffN"
     },
     {
      "kind": "def",
-     "line": 358,
+     "line": 363,
      "name": "Shor.PTP.cpCount"
     },
     {
      "kind": "def",
-     "line": 371,
+     "line": 376,
      "name": "Shor.PTP.reachRows"
     },
     {
      "kind": "def",
-     "line": 379,
+     "line": 384,
      "name": "Shor.PTP.topWidth"
     },
     {
      "kind": "def",
-     "line": 381,
+     "line": 386,
      "name": "Shor.PTP.limbLo"
     },
     {
      "kind": "def",
-     "line": 384,
+     "line": 389,
      "name": "Shor.PTP.limbHi"
     },
     {
      "kind": "def",
-     "line": 387,
+     "line": 392,
      "name": "Shor.PTP.rowLo"
     },
     {
      "kind": "def",
-     "line": 390,
+     "line": 395,
      "name": "Shor.PTP.rowHi"
     },
     {
      "kind": "def",
-     "line": 394,
+     "line": 399,
      "name": "Shor.PTP.rowDemand"
     },
     {
      "kind": "def",
-     "line": 397,
+     "line": 402,
      "name": "Shor.PTP.maxDemand"
     },
     {
      "kind": "def",
-     "line": 402,
+     "line": 407,
      "name": "Shor.PTP.leastExp"
     },
     {
      "kind": "def",
-     "line": 407,
+     "line": 412,
      "name": "Shor.PTP.ptpDemand"
     },
     {
      "kind": "def",
-     "line": 412,
+     "line": 417,
      "name": "Shor.PTP.ptpTightWidth"
     },
     {
      "kind": "def",
-     "line": 417,
+     "line": 422,
      "name": "Shor.PTP.PTPPolicy.ladderFuelX"
     },
     {
      "kind": "def",
-     "line": 427,
+     "line": 432,
      "name": "Shor.PTP.PTPPolicy.ladderX"
     },
     {
      "kind": "def",
-     "line": 436,
+     "line": 441,
      "name": "Shor.PTP.addCount"
     },
     {
      "kind": "def",
-     "line": 441,
+     "line": 446,
      "name": "Shor.PTP.negCount"
     },
     {
      "kind": "structure",
-     "line": 447,
+     "line": 452,
      "name": "Shor.PTP.Census"
     },
     {
      "kind": "def",
-     "line": 457,
+     "line": 462,
      "name": "Shor.PTP.leafCensus"
     },
     {
      "kind": "def",
-     "line": 472,
+     "line": 477,
      "name": "Shor.PTP.negateXGatesFor"
     },
     {
      "kind": "def",
-     "line": 477,
+     "line": 482,
      "name": "Shor.PTP.negateCnotGatesFor"
     },
     {
      "kind": "def",
-     "line": 482,
+     "line": 487,
      "name": "Shor.PTP.negateToffoliGatesFor"
     },
     {
      "kind": "def",
-     "line": 487,
+     "line": 492,
      "name": "Shor.PTP.negateCleanAncFor"
     },
     {
      "kind": "def",
-     "line": 493,
+     "line": 498,
      "name": "Shor.PTP.nodeCensusFor"
     },
     {
      "kind": "def",
-     "line": 501,
+     "line": 506,
      "name": "Shor.PTP.nodeCensus"
     },
     {
      "kind": "def",
-     "line": 505,
+     "line": 510,
      "name": "Shor.PTP.nodeCleanAncFor"
     },
     {
      "kind": "def",
-     "line": 511,
+     "line": 516,
      "name": "Shor.PTP.ptpReserveNeed"
     },
     {
      "kind": "def",
-     "line": 528,
+     "line": 533,
      "name": "Shor.PTP.ptpCleanAnc"
     },
     {
      "kind": "def",
-     "line": 545,
+     "line": 550,
      "name": "Shor.PTP.ptpQubits"
     },
     {
      "kind": "def",
-     "line": 552,
+     "line": 557,
      "name": "Shor.PTP.chunkReg"
     },
     {
      "kind": "structure",
-     "line": 561,
+     "line": 566,
      "name": "Shor.PTP.SplitLayout"
     },
     {
      "kind": "def",
-     "line": 575,
+     "line": 580,
      "name": "Shor.PTP.SplitLayout.lay"
     },
     {
      "kind": "def",
-     "line": 588,
+     "line": 593,
      "name": "Shor.PTP.SplitLayout.top"
     },
     {
      "kind": "def",
-     "line": 591,
+     "line": 596,
      "name": "Shor.PTP.SplitLayout.R"
     },
     {
      "kind": "def",
-     "line": 597,
+     "line": 602,
      "name": "Shor.PTP.SplitLayout.alloc"
     },
     {
      "kind": "def",
-     "line": 608,
+     "line": 613,
      "name": "Shor.PTP.ptpSubNode"
     },
     {
      "kind": "inductive",
-     "line": 624,
+     "line": 629,
      "name": "Shor.PTP.PolicyImpl"
     },
     {
      "kind": "def",
-     "line": 639,
+     "line": 644,
      "name": "Shor.PTP.Good"
     },
     {
      "kind": "def",
-     "line": 644,
+     "line": 649,
      "name": "Shor.PTP.topLimbWidth"
     },
     {
      "kind": "def",
-     "line": 652,
+     "line": 657,
      "name": "Shor.PTP.PTPPolicy.rungOK"
     },
     {
      "kind": "def",
-     "line": 658,
+     "line": 663,
      "name": "Shor.PTP.PTPPolicy.chainContractsTight"
     },
     {
      "kind": "inductive",
-     "line": 662,
+     "line": 667,
      "name": "Shor.PTP.PTPPolicy.ExactReach"
     },
     {
      "kind": "abbrev",
-     "line": 673,
+     "line": 678,
      "name": "Shor.PTP.WidthRule"
     },
     {
      "kind": "abbrev",
-     "line": 676,
+     "line": 681,
      "name": "Shor.PTP.exactRule"
     },
     {
      "kind": "def",
-     "line": 679,
+     "line": 684,
      "name": "Shor.PTP.Admissible"
     },
     {
      "kind": "inductive",
-     "line": 684,
+     "line": 689,
      "name": "Shor.PTP.PolicyImplD"
     },
     {
      "kind": "abbrev",
-     "line": 699,
+     "line": 704,
      "name": "Shor.PTP.PolicyImplX"
     },
     {
      "kind": "def",
-     "line": 702,
+     "line": 707,
      "name": "Shor.PTP.ptpResourcesD"
     },
     {
      "kind": "def",
-     "line": 713,
+     "line": 718,
      "name": "Shor.PTP.ptpAndDagD"
     },
     {
      "kind": "def",
-     "line": 722,
+     "line": 727,
      "name": "Shor.PTP.ptpCnotFullD"
     },
     {
      "kind": "def",
-     "line": 734,
+     "line": 739,
      "name": "Shor.PTP.ptpWorkspaceD"
     },
     {
      "kind": "abbrev",
-     "line": 744,
+     "line": 749,
      "name": "Shor.PTP.ptpResourcesX"
     },
     {
      "kind": "abbrev",
-     "line": 746,
+     "line": 751,
      "name": "Shor.PTP.ptpCnotFullX"
     },
     {
      "kind": "abbrev",
-     "line": 748,
+     "line": 753,
      "name": "Shor.PTP.ptpAndDagX"
     },
     {
      "kind": "abbrev",
-     "line": 750,
+     "line": 755,
      "name": "Shor.PTP.ptpWorkspaceX"
     },
     {
      "kind": "def",
-     "line": 753,
+     "line": 758,
      "name": "Shor.PTP.ptpWsTD"
     },
     {
      "kind": "def",
-     "line": 761,
+     "line": 766,
      "name": "Shor.PTP.ptpReserveNeedD"
     },
     {
      "kind": "def",
-     "line": 769,
+     "line": 774,
      "name": "Shor.PTP.ptpCleanAncD"
     },
     {
      "kind": "def",
-     "line": 780,
+     "line": 785,
      "name": "Shor.PTP.opGrowth"
     },
     {
      "kind": "def",
-     "line": 788,
+     "line": 793,
      "name": "Shor.PTP.growth"
     },
     {
      "kind": "def",
-     "line": 794,
+     "line": 799,
      "name": "Shor.PTP.ptpGateTotalD"
     },
     {
      "kind": "def",
-     "line": 799,
+     "line": 804,
      "name": "Shor.PTP.ptpExponent"
     },
     {
      "kind": "def",
-     "line": 802,
+     "line": 807,
      "name": "Shor.PTP.constPTPPolicy"
     },
     {
      "kind": "def",
-     "line": 807,
+     "line": 812,
      "name": "Shor.PTP.ptpEigenphase"
     },
     {
      "kind": "structure",
-     "line": 814,
+     "line": 819,
      "name": "Shor.PTP.PTPPhaseOp"
     },
     {
      "kind": "def",
-     "line": 822,
+     "line": 827,
      "name": "Shor.PTP.PTPCleanBasis"
     },
     {
      "kind": "abbrev",
-     "line": 827,
+     "line": 832,
      "name": "Shor.PTP.PTPCleanState"
     },
     {
      "kind": "def",
-     "line": 832,
+     "line": 837,
      "name": "Shor.PTP.maskGate"
     },
     {
      "kind": "def",
-     "line": 837,
+     "line": 842,
      "name": "Shor.PTP.unmaskGate"
     },
     {
      "kind": "def",
-     "line": 842,
+     "line": 847,
      "name": "Shor.PTP.maskReg"
     },
     {
      "kind": "def",
-     "line": 844,
+     "line": 849,
      "name": "Shor.PTP.unmaskReg"
     },
     {
      "kind": "def",
-     "line": 847,
+     "line": 852,
      "name": "Shor.PTP.ctlGate"
     },
     {
      "kind": "def",
-     "line": 852,
+     "line": 857,
      "name": "Shor.PTP.ptpCtlEigenphase"
     },
     {
      "kind": "structure",
-     "line": 857,
+     "line": 862,
      "name": "Shor.PTP.PTPCtlPhaseOp"
     },
     {
      "kind": "def",
-     "line": 865,
+     "line": 870,
      "name": "Shor.PTP.padGate"
     },
     {
      "kind": "def",
-     "line": 869,
+     "line": 874,
      "name": "Shor.PTP.padCtl"
     },
     {
      "kind": "structure",
-     "line": 873,
+     "line": 878,
      "name": "Shor.PTP.PadOK"
     },
     {
      "kind": "abbrev",
-     "line": 878,
+     "line": 883,
      "name": "Shor.PTP.padReg"
     },
     {
      "kind": "def",
-     "line": 881,
+     "line": 886,
      "name": "Shor.PTP.padNew"
     },
     {
      "kind": "def",
-     "line": 886,
+     "line": 891,
      "name": "Shor.PTP.PTPCleanBasisU"
     },
     {
      "kind": "def",
-     "line": 893,
+     "line": 898,
      "name": "Shor.PTP.PTPExactCensus"
     },
     {
      "kind": "def",
-     "line": 906,
+     "line": 911,
      "name": "Shor.PTP.PTPLowerExactCorrect"
     },
     {
      "kind": "def",
-     "line": 917,
+     "line": 922,
      "name": "Shor.PTP.PTPCtlExactCensus"
     },
     {
      "kind": "def",
-     "line": 931,
+     "line": 936,
      "name": "Shor.PTP.PTPCtlLowerExactCorrect"
     },
     {
      "kind": "def",
-     "line": 947,
+     "line": 952,
      "name": "Shor.PTP.PTPPadExactCensus"
     },
     {
      "kind": "def",
-     "line": 957,
+     "line": 962,
      "name": "Shor.PTP.PTPPadLowerExactCorrect"
     },
     {
      "kind": "def",
-     "line": 973,
+     "line": 978,
      "name": "Shor.PTP.PTPGateTotalBound"
     },
     {
      "kind": "def",
-     "line": 987,
+     "line": 992,
      "name": "Shor.PTP.PTPCircuitGateCountBound"
     },
     {
      "kind": "def",
-     "line": 1003,
+     "line": 1008,
      "name": "Shor.PTP.PTPQubitsTight"
     },
     {
      "kind": "def",
-     "line": 1012,
+     "line": 1017,
      "name": "Shor.PTP.PTPQubitsTightExact"
     },
     {
      "kind": "def",
-     "line": 1024,
+     "line": 1029,
      "name": "Shor.PTP.PTPQubitsLePtpQubits"
     },
     {
      "kind": "abbrev",
-     "line": 1031,
+     "line": 1036,
      "name": "Shor.PTP.ptpScanWidth"
     },
     {
      "kind": "def",
-     "line": 1037,
+     "line": 1042,
      "name": "Shor.PTP.ptpPeakQubits"
     },
     {
      "kind": "def",
-     "line": 1049,
+     "line": 1054,
      "name": "Shor.PTP.PTPPeakQubits"
     },
     {
      "kind": "def",
-     "line": 1058,
+     "line": 1063,
      "name": "Shor.PTP.PTPPeakQubitsExact"
     },
     {
      "kind": "def",
-     "line": 1068,
+     "line": 1073,
      "name": "Shor.PTP.PTPPeakQubitsScan"
     },
     {
      "kind": "def",
-     "line": 1080,
+     "line": 1085,
      "name": "Shor.PTP.PTPPeakLePtpQubitsAdd"
     },
     {
      "kind": "def",
-     "line": 1086,
+     "line": 1091,
      "name": "Shor.PTP.PTPChainContractsTightIffReach"
     }
    ],
-   "docstring": "# Phase triple product: statement\n\nEverything needed to state what `Main.lean` proves about the **phase triple product** (PTP): the\noperator that multiplies a basis state by `exp(i\u03c0\u03c6\u00b7x\u00b7y\u00b7z)` on three registers. This is the\nthree-operand analogue of `PhaseProduct`: each operand is cut into `k` limbs, the product phase\nis rebuilt from `3k - 2` smaller phase triple products plus classical arithmetic, and the\nrecursion bottoms out in a leaf that multiplies out bit by bit.\n\nThe definitions are plain data; their invariants are stated and proved in `Proofs/`. A reader who\nwants to know what is claimed needs only this file and `Main.lean`.\n\nThe file is laid out in the order a reader needs it:\n\n1. **Tables and policies**: what a PTP table and a banded policy are, and the contract that\n   decides whether they are admissible (`PTPTable.contract`, `PTPPolicy.check`).\n2. **Widths**: the conservative magnitude scan (`childWidth`) and the exact width\n   (`ptpTightWidth`) each node's registers are allocated at.\n3. **Circuits**: the leaf, one recursion level, the split of three registers into limbs, and the\n   recursion `PolicyImpl` / `PolicyImplD` that follows a policy.\n4. **Census**: the closed-form gate and qubit counts the circuits are claimed to have.\n5. **Specification**: the operators the circuits are compared with, independent of any circuit.\n6. **Claims**: the propositions `Main.lean` proves.\n\nThis file imports only `Mathlib`, `Framework/` and `PhaseProduct/Statement.lean`.\nIt reuses `Framework/ToomCookTable.lean` for registers, states, points, `valid_ops`, `Prog`,\n`applyOp?`, `run?` and `expectedRow`. The Boolean checkers that a decision procedure needs\n(`progConsumesPts?`, `safeProg?`, `returnsToStartCheck`, `validPoint?`) are defined here,\nbecause the Framework states the same conditions as propositions; `Proofs/` relates the two.",
+   "docstring": "# Phase triple product: statement\n\nEverything needed to state what `Main.lean` proves about the **phase triple product** (PTP): the\noperator that multiplies a basis state by `exp(i\u03c0\u03c6\u00b7x\u00b7y\u00b7z)` on three registers. This is the\nthree-operand analogue of `PhaseProduct`: each operand is cut into `k` limbs, the product phase\nis rebuilt from `3k - 2` smaller phase triple products plus classical arithmetic, and the\nrecursion bottoms out in a leaf that multiplies out bit by bit.\n\nThe definitions are plain data; their invariants are stated and proved in `Proofs/`. A reader who\nwants to know what is claimed needs only this file and `Main.lean`.\n\nThe file is laid out in the order a reader needs it:\n\n1. **Tables and policies**: what a PTP table and a banded policy are, and the contract that\n   decides whether they are admissible (`PTPTable.contract`, `PTPPolicy.check`).\n2. **Widths**: the conservative magnitude scan (`childWidth`) and the exact width\n   (`ptpTightWidth`) each node's registers are allocated at.\n3. **Circuits**: the leaf, one recursion level, the split of three registers into limbs, and the\n   recursion `PolicyImpl` / `PolicyImplD` that follows a policy.\n4. **Census**: the closed-form gate and qubit counts the circuits are claimed to have.\n5. **Specification**: the operators the circuits are compared with, independent of any circuit.\n6. **Claims**: the propositions `Main.lean` proves.\n\nThis file imports only `Mathlib`, `Framework/` and `PhaseProduct/Statement.lean`.\nIt reuses `Framework/ToomCookTable.lean` for registers, states, points, `valid_ops`, `Prog`,\n`applyOp?`, `run?` and `expectedRow`. The Boolean checkers that a decision procedure needs\n(`progConsumesPts?`, `safeProg?`, `returnsToStartCheck`) are defined here, because the Framework\nstates the same conditions as propositions; `Proofs/` relates the two. The benchmark's point predicate\n`validPoint?` is defined here too, but it is not part of the contract (see `PTPTable.contract`).",
    "fsPath": "Implementation/PhaseTripleProduct/Statement.lean",
    "importedBy": [
     "PhaseTripleProduct/Main.lean",
@@ -23662,7 +23721,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 1092,
+   "lines": 1097,
    "name": "Statement.lean",
    "path": "PhaseTripleProduct/Statement.lean"
   },
@@ -51078,6 +51137,10 @@ window.GRAPH = {
        "PhaseTripleProduct/Main.lean"
       ],
       [
+       "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
+       "PhaseTripleProduct/Main.lean"
+      ],
+      [
        "PhaseTripleProduct/Proofs/Threshold.lean",
        "PhaseTripleProduct/Main.lean"
       ],
@@ -51087,7 +51150,7 @@ window.GRAPH = {
       ]
      ],
      "to": "PhaseTripleProduct/Main.lean",
-     "weight": 8
+     "weight": 9
     },
     {
      "from": "PhaseTripleProduct/Statement.lean",
@@ -51501,7 +51564,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "PhaseTripleProduct/Main.lean",
-      "weight": 8
+      "weight": 9
      }
     ],
     "providers": [
@@ -51869,9 +51932,21 @@ window.GRAPH = {
   "PhaseTripleProduct/Proofs/Table": {
    "children": [
     "PhaseTripleProduct/Proofs/Table/Contract.lean",
+    "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean"
    ],
    "edges": [
+    {
+     "from": "PhaseTripleProduct/Proofs/Table/Contract.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/Table/Contract.lean",
+       "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
+     "weight": 1
+    },
     {
      "from": "PhaseTripleProduct/Proofs/Table/Contract.lean",
      "pairs": [
@@ -51889,6 +51964,10 @@ window.GRAPH = {
      {
       "target": "PhaseTripleProduct/Proofs/Witness",
       "weight": 2
+     },
+     {
+      "target": "PhaseTripleProduct/Main.lean",
+      "weight": 1
      },
      {
       "target": "PhaseTripleProduct/Proofs/Values",

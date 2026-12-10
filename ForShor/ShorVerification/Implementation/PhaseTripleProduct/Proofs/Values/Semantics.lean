@@ -107,7 +107,7 @@ theorem node_identity (T : PTPTable) (hT : T.contract = true) (n : Nat) (φ : �
     ∑ t : Fin T.pts.length, φ * T.coeff n t *
         ∏ s, ((regVal (expectedRow (T.pts.get t)) (limbsAt T.k (limbWidth n T.k) (x s)) : ℤ) : ℚ)
       = φ * x 0 * x 1 * x 2 := by
-  obtain ⟨hk, ⟨hlen, hnodup, _⟩, _⟩ := (PTPTable.contract_iff T).mp hT
+  obtain ⟨hk, ⟨hlen, hnodup⟩, _⟩ := (PTPTable.contract_iff T).mp hT
   have hk0 : 0 < T.k := by omega
   have hlen' : T.pts.length = 3 * (T.k - 1) + 1 := by
     rw [hlen]; simp only [pointCount]; omega

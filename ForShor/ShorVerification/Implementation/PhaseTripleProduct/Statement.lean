@@ -39,8 +39,9 @@ The file is laid out in the order a reader needs it:
 This file imports only `Mathlib`, `Framework/` and `PhaseProduct/Statement.lean`.
 It reuses `Framework/ToomCookTable.lean` for registers, states, points, `valid_ops`, `Prog`,
 `applyOp?`, `run?` and `expectedRow`. The Boolean checkers that a decision procedure needs
-(`progConsumesPts?`, `safeProg?`, `returnsToStartCheck`, `validPoint?`) are defined here,
-because the Framework states the same conditions as propositions; `Proofs/` relates the two.
+(`progConsumesPts?`, `safeProg?`, `returnsToStartCheck`) are defined here, because the Framework
+states the same conditions as propositions; `Proofs/` relates the two. The benchmark's point predicate
+`validPoint?` is defined here too, but it is not part of the contract (see `PTPTable.contract`).
 -/
 
 namespace Shor
@@ -125,8 +126,10 @@ def natPowerOfTwo? (n : ℕ) : Bool :=
 def signedPowerOfTwo? (z : ℤ) : Bool :=
   if z = 0 then false else natPowerOfTwo? (Int.natAbs z)
 
-/-- A point the benchmark admits: `0`, `∞` (`frac 0`) or a signed power of two, or its
-reciprocal. -/
+/-- A point STO's mirror admits for a policy it checks: `0`, `∞` (`frac 0`) or a signed power of two, or
+its reciprocal. It is a clause of STO's table contract, not of `PTPTable.contract`: the three-register
+product needs `3 k - 2` pairwise distinct points and nothing about what they are. `PTPPolicy.allDyadic`
+says which admission path a policy takes. -/
 def validPoint? : Point → Bool
   | .int z => decide (z = 0) || signedPowerOfTwo? z
   | .frac m => decide (m = 0) || signedPowerOfTwo? m
@@ -157,12 +160,14 @@ structure PTPTable where
 def pointCount (k : Nat) : Nat := 3 * k - 2
 
 namespace PTPTable
-/-- The PTP table contract as one kernel-reducible `Bool`. -/
+/-- The PTP table contract as one kernel-reducible `Bool`: `k ≥ 2`, `3 k - 2` points that are pairwise
+distinct after normalisation, a program that consumes them in order, never adds a register to itself and
+returns the registers to where they started. It names no point: STO's own contract adds the clause
+`T.pts.all validPoint?` (`stoContract`), which no theorem here uses. -/
 def contract (T : PTPTable) : Bool :=
   if hk : 2 ≤ T.k then
     decide (T.pts.length = pointCount T.k) &&
     decide ((T.pts.map normalizePoint).Nodup) &&
-    T.pts.all validPoint? &&
     progConsumesPts? (k := T.k) (by omega) State.start_state T.ops T.pts &&
     safeProg? T.ops &&
     returnsToStartCheck T.ops State.start_state

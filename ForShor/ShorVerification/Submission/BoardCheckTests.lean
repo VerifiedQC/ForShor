@@ -1,4 +1,7 @@
 import ForShor.ShorVerification.Submission.BoardCheck
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Asymptotic
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Values.Semantics
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Table.PolicyPoints
 
 /-!
 # Worked instances of the board's check on non-dyadic points
@@ -252,5 +255,70 @@ def lowThreshold : ShorLoweringPolicy where
 
 example : chainContractsTight lowThreshold boardWidth = false := by decide +kernel
 example : obligation lowThreshold = false := by decide +kernel
+
+/-! ## The PhaseTripleProduct contract on a non-dyadic point
+
+`PTP.PTPTable.contract` names no point (`Proofs/Table/Contract.lean`), so `PTPPolicySubmission.check` admits a
+table on any `3 k - 2` pairwise distinct points that its program consumes in order. The table below is `k = 2` on
+`0, ∞, 1, 3`: each point's row is built in one register, consumed by `phaseProduct` and undone. -/
+
+def ptpK2 : PTP.PTPTable where
+  k := 2
+  pts := [Point.int 0, Point.frac 0, Point.int 1, Point.int 3]
+  ops :=
+    [ valid_ops.phaseProduct 0
+    , valid_ops.phaseProduct 1
+    , valid_ops.addScaled 0 1 false 0
+    , valid_ops.phaseProduct 0
+    , valid_ops.addScaled 0 1 true 0
+    , valid_ops.addScaled 0 1 false 0
+    , valid_ops.addScaled 0 1 false 1
+    , valid_ops.phaseProduct 0
+    , valid_ops.addScaled 0 1 true 1
+    , valid_ops.addScaled 0 1 true 0
+    ]
+
+def ptpNonDyadic : PTP.PTPPolicy where
+  bands := [⟨80, ptpK2⟩]
+
+example : ptpK2.pts.all PTP.validPoint? = false := by decide +kernel
+example : ptpK2.contract = true := by decide +kernel
+example : PTP.PTPTable.stoContract ptpK2 = false := by decide +kernel
+example : ptpNonDyadic.allDyadic = false := by decide +kernel
+example : ptpNonDyadic.check = true := by decide +kernel
+example : ptpNonDyadic.chainContractsTight 2048 = true := by decide +kernel
+example : ptpNonDyadic.ladderX 2048 =
+    [(2048, some 2), (1027, some 2), (516, some 2), (261, some 2), (133, some 2), (69, none)] := by decide +kernel
+
+/-- Two of the four points equal: the contract still refuses it. -/
+def ptpK2Repeated : PTP.PTPTable := { ptpK2 with pts := [Point.int 0, Point.frac 0, Point.int 1, Point.int 1] }
+
+/-- `3` and `1` consumed in the wrong order. -/
+def ptpK2Swapped : PTP.PTPTable := { ptpK2 with pts := [Point.int 0, Point.frac 0, Point.int 3, Point.int 1] }
+
+example : ptpK2Repeated.contract = false := by decide +kernel
+example : ptpK2Swapped.contract = false := by decide +kernel
+
+/-- The weakening is strict: `ptpK2` passes `PTPTable.contract` and not `PTPTable.stoContract`. -/
+theorem contract_strictly_weaker_than_stoContract :
+    ∃ T : PTP.PTPTable, T.contract = true ∧ PTP.PTPTable.stoContract T = false :=
+  ⟨ptpK2, by decide +kernel, by decide +kernel⟩
+
+/-- The checkpoint count of the table on a non-dyadic point is `3 k - 2`. -/
+theorem ptpK2_cpCount : PTP.cpCount ptpK2.ops = 3 * ptpK2.k - 2 :=
+  PTP.cpCount_eq_pointCount ptpK2 (by decide +kernel)
+
+/-- The node identity holds for the table on a non-dyadic point: the weighted sum over its `3 k - 2` points of the
+products of the three operands' point values is `φ · x₀ · x₁ · x₂`. -/
+theorem ptpK2_node_identity (n : Nat) (φ : ℚ) (x : Fin 3 → ℤ) :
+    ∑ t : Fin ptpK2.pts.length, φ * ptpK2.coeff n t *
+        ∏ s, ((PTP.regVal (expectedRow (ptpK2.pts.get t))
+          (PTP.limbsAt ptpK2.k (PTP.limbWidth n ptpK2.k) (x s)) : ℤ) : ℚ)
+      = φ * x 0 * x 1 * x 2 :=
+  PTP.node_identity ptpK2 (by decide +kernel) n φ x
+
+#assert_axioms _root_.Shor.Board.Tests.contract_strictly_weaker_than_stoContract
+#assert_axioms _root_.Shor.Board.Tests.ptpK2_cpCount
+#assert_axioms _root_.Shor.Board.Tests.ptpK2_node_identity
 
 end Shor.Board.Tests
