@@ -525,14 +525,15 @@ window.GRAPH = {
     "Framework/Gatecount",
     "Framework/NegationMethod.lean",
     "Framework/PhaseLeaf.lean",
+    "Framework/PhaseLeafQubits.lean",
     "Framework/Policy.lean",
     "Framework/PrimitiveSynthesis.lean",
     "Framework/Quantum",
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 504,
-   "fileCount": 26,
+   "declCount": 536,
+   "fileCount": 27,
    "fsPath": "Framework",
    "kind": "folder",
    "name": "Framework",
@@ -2029,146 +2030,324 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "inductive",
-     "line": 28,
+     "line": 32,
      "name": "Shor.PhaseLeaf"
     },
     {
      "kind": "def",
-     "line": 37,
+     "line": 42,
      "name": "Shor.PhaseLeaf.declaration"
     },
     {
      "kind": "def",
-     "line": 40,
+     "line": 45,
      "name": "Shor.PhaseLeaf.jsonKey"
     },
     {
      "kind": "def",
-     "line": 43,
+     "line": 48,
      "name": "Shor.PhaseLeaf.defaultLeaf"
     },
     {
      "kind": "def",
-     "line": 46,
+     "line": 51,
      "name": "Shor.PhaseLeaf.isDefault"
     },
     {
      "kind": "def",
-     "line": 50,
+     "line": 55,
      "name": "Shor.PhaseLeaf.isUniform"
     },
     {
      "kind": "def",
-     "line": 54,
+     "line": 59,
      "name": "Shor.PhaseLeaf.isCma"
     },
     {
      "kind": "def",
-     "line": 59,
+     "line": 63,
+     "name": "Shor.PhaseLeaf.isSignedProduct"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.PhaseLeaf.signedProductForm"
+    },
+    {
+     "kind": "def",
+     "line": 71,
      "name": "Shor.PhaseLeaf.rotationMethod?"
     },
     {
      "kind": "def",
-     "line": 67,
+     "line": 79,
      "name": "Shor.PhaseLeaf.effectivePrimitive"
     },
     {
      "kind": "def",
-     "line": 75,
+     "line": 87,
      "name": "Shor.PhaseLeaf.stepBackend?"
     },
     {
      "kind": "def",
-     "line": 87,
+     "line": 100,
      "name": "Shor.PhaseLeaf.json?"
     },
     {
      "kind": "def",
-     "line": 99,
+     "line": 114,
      "name": "Shor.PhaseLeaf.attest"
     },
     {
      "kind": "def",
-     "line": 107,
+     "line": 122,
      "name": "Shor.PhaseLeaf.attestWith"
     },
     {
      "kind": "theorem",
-     "line": 111,
+     "line": 126,
      "name": "Shor.PhaseLeaf.attestWith_default"
     },
     {
      "kind": "theorem",
-     "line": 115,
+     "line": 130,
      "name": "Shor.PhaseLeaf.attestWith_uniform"
     },
     {
+     "kind": "theorem",
+     "line": 134,
+     "name": "Shor.PhaseLeaf.json?_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.PhaseLeaf.isDefault_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.PhaseLeaf.stepBackend?_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 142,
+     "name": "Shor.PhaseLeaf.rotationMethod?_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 144,
+     "name": "Shor.PhaseLeaf.effectivePrimitive_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 148,
+     "name": "Shor.PhaseLeaf.attestWith_signedProduct"
+    },
+    {
      "kind": "def",
-     "line": 124,
+     "line": 159,
      "name": "Shor.FullRunDesign.withLeaf"
     },
     {
      "kind": "def",
-     "line": 132,
+     "line": 167,
      "name": "Shor.PhaseLeaf.namesSteps"
     },
     {
      "kind": "def",
-     "line": 138,
+     "line": 173,
      "name": "Shor.PhaseLeaf.keepsRossSelingerSteps"
     },
     {
      "kind": "theorem",
-     "line": 141,
+     "line": 176,
      "name": "Shor.PhaseLeaf.keepsRossSelingerSteps_default"
     },
     {
      "kind": "def",
-     "line": 145,
+     "line": 180,
      "name": "Shor.FullRunDesign.rossSelingerStepEntries"
     },
     {
      "kind": "def",
-     "line": 154,
+     "line": 189,
      "name": "Shor.FullRunDesign.bodyBesideLeaf?"
     },
     {
      "kind": "theorem",
-     "line": 163,
+     "line": 198,
      "name": "Shor.FullRunDesign.bodyBesideLeaf?_eq"
     },
     {
      "kind": "theorem",
-     "line": 168,
+     "line": 203,
      "name": "Shor.FullRunDesign.withLeaf_default"
     },
     {
      "kind": "theorem",
-     "line": 170,
+     "line": 205,
      "name": "Shor.FullRunDesign.withLeaf_uniform"
     },
     {
      "kind": "theorem",
-     "line": 173,
+     "line": 207,
+     "name": "Shor.FullRunDesign.withLeaf_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 209,
+     "name": "Shor.PhaseLeaf.namesSteps_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 212,
      "name": "Shor.FullRunDesign.withLeaf_steps_only"
     },
     {
      "kind": "theorem",
-     "line": 178,
+     "line": 217,
      "name": "Shor.FullRunDesign.withLeaf_override"
     }
    ],
-   "docstring": "# The PhaseProduct leaf\n\nOne declaration, `submittedPhaseLeaf : Shor.PhaseLeaf`, chooses how every PhaseProduct leaf phase of\nthe run is realised: the leaves of the reference multiplier's Step 1, 2, 4 and 5 products, the native\nQFT twiddle products, and the HRS-PP-hybrid's product rows (its `qft`, `scaled_qft`, `approx_qft`,\n`(c)phase_product` and balanced product rows). These are the sites `catalyticB2` covers.\n\n* `rotations m`: synthesised rotations by the method `m`; `rotations .rossSelinger` is the default\n  and is the same submission as omitting the declaration.\n* `uniform`: `catalyticB2`'s rule (an automatic gradient width, worst-case carry). It is the same\n  submission as `submittedPrimitive := .catalyticB2` and prints the same document.\n* `cma ceiling maxLeafBits rest`: constant-multiply-accumulate leaves within the declared absolute\n  error `ceiling`; with `maxLeafBits` only leaves of at most that many bits are catalytic and the\n  wider ones keep rotations synthesised by `rest`.\n\nThe full-run design's `stepN` fields keep their meaning and override the leaf on their step\n(`FullRunDesign.withLeaf`). The leaf is a declaration, as the other selectors are: nothing here proves\nthe price.",
+   "docstring": "# The PhaseProduct leaf\n\nOne declaration, `submittedPhaseLeaf : Shor.PhaseLeaf`, chooses how every PhaseProduct leaf phase of\nthe run is realised: the leaves of the reference multiplier's Step 1, 2, 4 and 5 products, the native\nQFT twiddle products, and the HRS-PP-hybrid's product rows (its `qft`, `scaled_qft`, `approx_qft`,\n`(c)phase_product` and balanced product rows). These are the sites `catalyticB2` covers.\n\n* `rotations m`: synthesised rotations by the method `m`; `rotations .rossSelinger` is the default\n  and is the same submission as omitting the declaration.\n* `uniform`: `catalyticB2`'s rule (an automatic gradient width, worst-case carry). It is the same\n  submission as `submittedPrimitive := .catalyticB2` and prints the same document.\n* `cma ceiling maxLeafBits rest`: constant-multiply-accumulate leaves within the declared absolute\n  error `ceiling`; with `maxLeafBits` only leaves of at most that many bits are catalytic and the\n  wider ones keep rotations synthesised by `rest`.\n* `signedProduct`: every leaf product is built by the signed-product arithmetic (`KickShell.signedProduct`)\n  instead of the board's digital product: the same unitary, the same rotations and error budget, no\n  phase-gradient register, no method and no ceiling. It prices fewer T and charges the extra qubits its\n  leaves hold (`Shor.PhaseLeaf.charge`, `Framework/PhaseLeafQubits.lean`).\n\nThe full-run design's `stepN` fields keep their meaning and override the leaf on their step\n(`FullRunDesign.withLeaf`). The leaf is a declaration, as the other selectors are: nothing here proves\nthe price.",
    "fsPath": "Framework/PhaseLeaf.lean",
-   "importedBy": [],
+   "importedBy": [
+    "Framework/PhaseLeafQubits.lean"
+   ],
    "imports": [
     "Framework/FullRunDesign.lean",
     "Framework/PrimitiveSynthesis.lean"
    ],
    "kind": "file",
-   "lines": 187,
+   "lines": 226,
    "name": "PhaseLeaf.lean",
    "path": "Framework/PhaseLeaf.lean"
+  },
+  "Framework/PhaseLeafQubits.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.PhaseLeaf.shellQubitsTotal"
+    },
+    {
+     "kind": "def",
+     "line": 36,
+     "name": "Shor.PhaseLeaf.boardLeafQubits"
+    },
+    {
+     "kind": "def",
+     "line": 40,
+     "name": "Shor.PhaseLeaf.shellQubitCharge"
+    },
+    {
+     "kind": "def",
+     "line": 43,
+     "name": "Shor.PhaseLeaf.charge"
+    },
+    {
+     "kind": "def",
+     "line": 48,
+     "name": "Shor.PhaseLeaf.phaseCharge"
+    },
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.PhaseLeaf.shellQubitCharge_square"
+    },
+    {
+     "kind": "theorem",
+     "line": 56,
+     "name": "Shor.PhaseLeaf.shellQubitCharge_le_total"
+    },
+    {
+     "kind": "theorem",
+     "line": 59,
+     "name": "Shor.PhaseLeaf.shellQubitCharge_eq_zero_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 63,
+     "name": "Shor.PhaseLeaf.shellQubitsTotal_eq_boardLeafQubits_add_charge_of_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.PhaseLeaf.charge_signedProduct"
+    },
+    {
+     "kind": "theorem",
+     "line": 70,
+     "name": "Shor.PhaseLeaf.charge_eq_zero_of_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 73,
+     "name": "Shor.PhaseLeaf.phaseCharge_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 75,
+     "name": "Shor.PhaseLeaf.phaseCharge_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 78,
+     "name": "Shor.PhaseLeaf.phaseCharge_eq_zero_of_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 84,
+     "name": "Shor.PhaseLeaf.charge_le_phaseCharge"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.PhaseLeaf.phaseCharge_eq_zero_or_mem"
+    },
+    {
+     "kind": "def",
+     "line": 112,
+     "name": "Shor.PhaseLeaf.boardLeafT"
+    },
+    {
+     "kind": "def",
+     "line": 115,
+     "name": "Shor.PhaseLeaf.shellLeafT"
+    },
+    {
+     "kind": "theorem",
+     "line": 117,
+     "name": "Shor.PhaseLeaf.boardLeafT_sub_shellLeafT"
+    },
+    {
+     "kind": "theorem",
+     "line": 120,
+     "name": "Shor.PhaseLeaf.shellLeafT_lt_boardLeafT"
+    },
+    {
+     "kind": "def",
+     "line": 127,
+     "name": "Shor.PhaseLeaf.chargeGrid"
+    },
+    {
+     "kind": "def",
+     "line": 339,
+     "name": "Shor.PhaseLeaf.leafTGrid"
+    }
+   ],
+   "docstring": "# The qubits and the T of the signed-product leaf\n\n`Shor.PhaseLeaf.signedProduct` builds every leaf product by the signed-product arithmetic\n(`KickShell.signedProduct`) instead of the board's digital product. This file states what the two hold\nand cost on an `lx x lz` leaf, as plain arithmetic on the widths, and the charge a policy that declares the\nform pays for its qubits. Nothing here is a count of a lowered circuit: `Implementation/QubitCount/LeafPeak.lean`\nputs the charge into the order-finding peak.\n\n* `shellQubitsTotal lx lz = 2 (lx + lz) + 2 lz + 1`, the qubits of the signed-product leaf's compute (its\n  operands, the product register, the carry row and one ancilla).\n* `boardLeafQubits lx lz = 4 max(lx, lz)`, those of the board's digital leaf in the same count.\n* `shellQubitCharge lx lz`, their difference where the shell holds more and `0` where the board's leaf holds\n  more: `2 w + 1` on a `w x w` leaf. A leaf of any other form has charge `0` (`PhaseLeaf.charge`).\n* `phaseCharge l shapes`: the largest charge among the leaf shapes one phase runs. A phase's leaves run one\n  after another, so the phase pays its largest leaf's, not the sum.\n\nThe T side is the same closed forms the pricer's engine split gives: `16 w^2 + 24 w - 16` for the board leaf and\n`16 w^2` for the shell on a `w x w` leaf (Toffoli and And T; the rotation T is the same). Lean has no T count of a\nlowered circuit, so these are arithmetic statements, not costs proved of a circuit.\n\nThe two grids at the end are the values of the pricer's functions (`signed_product_leaf.shell_qubits_total`,\n`board_leaf_qubits`, `shell_qubit_charge`, `shell_leaf_t_square`, `board_leaf_t_square`) on the grid; `#guard`\nchecks this file's definitions against them.",
+   "fsPath": "Framework/PhaseLeafQubits.lean",
+   "importedBy": [
+    "QubitCount/LeafPeak.lean"
+   ],
+   "imports": [
+    "Framework/PhaseLeaf.lean"
+   ],
+   "kind": "file",
+   "lines": 376,
+   "name": "PhaseLeafQubits.lean",
+   "path": "Framework/PhaseLeafQubits.lean"
   },
   "Framework/Policy.lean": {
    "declarations": [
@@ -25130,17 +25309,260 @@ window.GRAPH = {
   },
   "QubitCount": {
    "children": [
+    "QubitCount/LeafPeak.lean",
+    "QubitCount/LeafPeakGrid.lean",
     "QubitCount/Main.lean",
     "QubitCount/Proofs",
     "QubitCount/Statement.lean"
    ],
-   "declCount": 956,
-   "fileCount": 72,
+   "declCount": 998,
+   "fileCount": 74,
    "fsPath": "Implementation/QubitCount",
    "kind": "folder",
    "name": "QubitCount",
    "path": "QubitCount",
    "readmeHtml": "<h1>QubitCount</h1>\n<p>This folder works out how many qubits the lowered order-finding circuit needs at once, and proves an exact formula for it. There is a version for the plain circuit and one for the circuit after the balanced split in <code>Reference/Balanced/</code>.</p>\n<h2>What gets counted</h2>\n<p>We walk the lowered circuit in order and keep track of which qubits are live. A gate makes the qubits it touches live. Extending a register brings reserve qubits in, and deallocating releases them. The peak is the largest the live set ever gets.</p>\n<p><code>AddScaled</code> and <code>Negate</code> also borrow clean scratch qubits while they run. <code>AddScaled</code> borrows one carry. What <code>Negate</code> borrows depends on the negation method the policy asks for (<code>P.negation</code>, a <code>NegationMethod</code>):</p>\n<ul><li><code>oneQubit</code> (the default): negation is the complement followed by a one-clean-ancilla increment gate, so it borrows one qubit.</li><li><code>scratch</code>: negation is the complement followed by an addition against a constant-one register as wide as the register it negates, plus the adder's carry, so it borrows the register's width plus one. This is the model that held before modular swap 001, and it reproduces the numbers of that time.</li></ul>\n<p>Those qubits are added in while the primitive runs and returned afterwards. Every budget and every theorem below is stated for both methods: <code>scratchFor m</code> is the scratch charge of the method <code>m</code>, the budgets take <code>m</code> (written <code>P.negation</code> at the level of a policy), and a policy submitted with <code>negation := .scratch</code> is counted with the register-wide charge while one that names no method is counted with the one-qubit charge.</p>\n<p>This is not the same as the number of qubits the circuit ever touches (<code>LowGate.qubitCount</code>). The allocator gives every child of a phase-product recursion its own reserve, but the children run one after another, so only one of them is live at a time.</p>\n<h2>Files</h2>\n<ul><li><code>Statement.lean</code> has the counting walk, the closed-form budgets and the claims. It doesn't import anything else from this folder.</li><li><code>Proofs/</code> has the lemmas: one file per piece of the circuit (a recursion level, a phase product, the QFT, a modular multiplication, the whole order-finding circuit), plus the 2048-bit numerals. <code>Proofs/PolicyPeak.lean</code> is the interface for costing an arbitrary policy at the 2048-bit reference widths: it reduces the peak of the reference circuit to <code>Policy.orderFindingPeak P</code> (or <code>Policy.orderFindingPeakBalanced P</code>), which the kernel can evaluate on a concrete policy.</li><li><code>Main.lean</code> proves the three formulas:</li><li><code>Policy.orderFinding_peak_formula</code>: the peak is the base registers plus the most expensive step, for any admissible policy, counted with that policy's negation method.</li><li><code>Policy.orderFinding_peak_formula_balanced</code>: the same for the balanced circuit, where each site costs its split if the spare qubits hold it and the plain product otherwise.</li><li><code>Policy.orderFinding_peak_formula_balanced_u</code>: the same for the unconditionally balanced circuit, where every site is split and the count depends on the register widths alone.</li></ul>\n<h2>The 2048-bit numbers</h2>\n<p>These are for the reference circuit with the standard <code>k = 2</code> table. The registers are data 2048, work 2347 and scratch 4398 qubits, and the exponent register is 4095 or 4096 qubits depending on <code>N</code>. With a 4096-qubit exponent register:</p>\n<table><thead><tr><th>circuit</th><th>method</th><th>base registers</th><th>most expensive step</th><th>peak</th></tr></thead><tbody><tr><td>plain</td><td><code>oneQubit</code> (default)</td><td>12,891</td><td>Step 4's phase product, 6,428</td><td><strong>19,319</strong></td></tr><tr><td>plain</td><td><code>scratch</code></td><td>12,891</td><td>Step 4's phase product, 6,428</td><td><strong>19,319</strong></td></tr><tr><td>balanced</td><td><code>oneQubit</code> (default)</td><td>12,891</td><td>Step 1's phase product, 558</td><td><strong>13,449</strong></td></tr><tr><td>balanced</td><td><code>scratch</code></td><td>12,891</td><td>negating the scratch register, 4,400</td><td><strong>17,291</strong></td></tr></tbody></table>\n<p>With 4095 exponent qubits, take one off each. The plain circuit peaks in Step 4 because that phase product multiplies a 2348-bit register by a 4399-bit one, and this is the same for both methods. Balancing splits it into two 2348 \u00d7 2348 products, which cost 553 qubits instead. What is then the largest step depends on the method. With <code>scratch</code>, Step 3's constant arithmetic on the 4398-qubit scratch register needs its unit qubit plus the register-wide constant and carry, 4,400 qubits, so that is the largest step. With <code>oneQubit</code> it needs 3, and Step 1's phase product, plus the 2 extra qubits every phase-product step adds (the <code>2 +</code> in <code>modMulPhasePeaksWith</code>), is the largest (558).</p>\n<p>The numbers are proved in <code>Proofs/Numerals.lean</code> and <code>Proofs/BalancedNumerals.lean</code>, checked by the kernel (<code>decide +kernel</code>). Each theorem has a form for a general method <code>m</code> (<code>..._for</code>) and the two instances: the unsuffixed name is the default <code>oneQubit</code> method, and <code>_scratch</code> is the <code>scratch</code> method (<code>standardPolicy2S</code>). The formula without scratch was also compared against the real compiled circuit from <code>forshor_emit</code> for small instances, and it matched every time.</p>\n<h2>Peaks of the STO-table policies (kernel-evaluated)</h2>\n<p><code>Proofs/PolicyNumerals.lean</code> (the <code>scan</code> rule, in the <code>ForShor</code> build) and <code>Proofs/PolicyNumeralsExact.lean</code> (the <code>exact</code> rule, a library of its own that CI builds in a separate step), with <code>Proofs/PolicyNumerals/</code>, cost the six phase-product policies of <code>Submission/Policies/</code> that the sister repositories' <code>policies/<em>.json</code> define (<code>ref_pp_2048</code>, <code>k5_sixband_2048</code>, <code>threshold_declared_pp</code>, <code>threshold_degenerate_pp</code>, <code>threshold_noshrink_pp</code>, <code>threshold_scanonly_pp</code>) at the 2048-bit reference widths. Every theorem is stated for both negation methods and, where available, both width rules: <code>scan</code> (the field every submission has unless it asks otherwise) and <code>exact</code> (the benchmark mode of the sister repositories' <code>JMC_VALIDATION.md</code>). Of the six, <code>ref_pp_2048</code> and <code>k5_sixband_2048</code> are accepted by the sister repositories' acceptance rule, <code>threshold_scanonly_pp</code> only under <code>exact</code>, and <code>threshold_declared_pp</code>, <code>threshold_degenerate_pp</code> and <code>threshold_noshrink_pp</code> are rejected (see <code>Submission/Policies/</code>): ForShor admits all of them (the recursion falls back to the leaf), so the table costs them as circuits and does not certify them. The two <code>faulty_</em></code> policies are negative controls and have no peak, and the <code>*_ptp</code> policies have no order-finding budget in this repository.</p>\n<p>Each peak is a statement about the reference circuit, not just about the closed form: for every 2048-bit modulus and exponent width <code>xW</code> (4095 or 4096), the reference circuit lowered by the policy peaks at <code>xW + 8795 + N</code> qubits, where <code>8795</code> is the data register with its carry bit, the work register, the scratch register and the flag, and <code>N</code> is a numeral closed by <code>decide +kernel</code>. The claims are <code>ReferencePeakIs</code>, <code>ReferenceBalancedPeakIs</code> and <code>ReferenceBalancedUPeakIs</code> (<code>PolicyNumerals/Basic.lean</code>), and the theorems are named <code>plain_&lt;rule&gt;_&lt;method&gt;</code>, <code>balanced_&lt;rule&gt;_&lt;method&gt;</code> and <code>balancedU_&lt;rule&gt;_&lt;method&gt;</code> in <code>PolicyNumerals.&lt;Policy&gt;</code> (scan) and <code>PolicyNumerals.&lt;Policy&gt;Exact</code> (exact).</p>\n<p>The balanced theorems have no hypothesis about the allocator's spare capacities. The reference layout is sized so that the default rule's split fits at every site (<code>Balanced.reference_fits</code>), and where every split fits the balanced count equals the width-only count of the every-site-split circuit (<code>orderFindingQubitsBalanced_eq_U</code>); <code>reference2048PeakBalanced_policyU</code> combines the two, so <code>N</code> is <code>Policy.orderFindingPeakU</code> and no capacity is evaluated. (The balanced and the every-site-split reference circuits are the same circuit at the reference layout, <code>balancedUShorCircuit_eq</code>.)</p>\n<p>The qubit counts below do not depend on the exponent width except through the <code>xW</code> term; they are for <code>xW = 4096</code> (take one off for 4095). They contain no T count.</p>\n<p>The total is <code>4096 + 8795 + N = 12,891 + N</code>. The plain total is the same under both methods.</p>\n<table><thead><tr><th>policy</th><th>width rule</th><th>plain: N, total</th><th>balanced, <code>oneQubit</code>: N, total</th><th>balanced, <code>scratch</code>: N, total</th></tr></thead><tbody><tr><td><code>ref_pp_2048</code></td><td>exact</td><td>23,182, <strong>36,073</strong></td><td>606, <strong>13,497</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>ref_pp_2048</code></td><td>scan</td><td>23,724, <strong>36,615</strong></td><td>936, <strong>13,827</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>k5_sixband_2048</code></td><td>exact</td><td>18,854, <strong>31,745</strong></td><td>554, <strong>13,445</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>k5_sixband_2048</code></td><td>scan</td><td>19,250, <strong>32,141</strong></td><td>782, <strong>13,673</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_declared_pp</code></td><td>exact</td><td>23,176, <strong>36,067</strong></td><td>602, <strong>13,493</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_declared_pp</code></td><td>scan</td><td>23,678, <strong>36,569</strong></td><td>892, <strong>13,783</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_degenerate_pp</code></td><td>scan</td><td>23,788, <strong>36,679</strong></td><td>1,002, <strong>13,893</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_noshrink_pp</code></td><td>exact</td><td>23,218, <strong>36,109</strong></td><td>650, <strong>13,541</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_noshrink_pp</code></td><td>scan</td><td>23,788, <strong>36,679</strong></td><td>1,002, <strong>13,893</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_scanonly_pp</code></td><td>exact</td><td>23,218, <strong>36,109</strong></td><td>650, <strong>13,541</strong></td><td>4,400, <strong>17,291</strong></td></tr><tr><td><code>threshold_scanonly_pp</code></td><td>scan</td><td>23,788, <strong>36,679</strong></td><td>1,002, <strong>13,893</strong></td><td>4,400, <strong>17,291</strong></td></tr></tbody></table>\n<p>What the table shows (a reading of the numbers above, not separate theorems):</p>\n<ul><li>The plain peak does not depend on the negation method (the largest step is a phase product that negates nothing wide), exactly as for the standard <code>k = 2</code> table.</li><li>Balancing brings the <code>oneQubit</code> peaks down to the phase products' own costs (a few hundred to about a thousand qubits above the base registers). Under <code>scratch</code> every policy's balanced peak is 17,291: Step 3's constant arithmetic on the 4398-qubit scratch register costs 4,400 and is larger than every phase product, the same number as for the standard <code>k = 2</code> table.</li><li>For the plain peak and the <code>oneQubit</code> balanced peak, the <code>exact</code> width rule gives smaller values than <code>scan</code> for every policy that has an <code>exact</code> row (the <code>scratch</code> balanced peak is 4,400 under both rules). <code>threshold_degenerate_pp</code> has none: the kernel's evaluation of its exact width (the <code>k = 6</code> table applied at widths <code>1 ... 4</code>) takes over five minutes, so only its <code>scan</code> numerals are stated (the interpreter's <code>exact</code> values are not kernel-checked and are left out).</li></ul>\n<p>Every numeral in the table is also checked by the compiled interpreter (<code>#guard</code> in each file), independently of the kernel; and, reading the table, the <code>scratch</code> peaks are at least the <code>oneQubit</code> peaks everywhere.</p>\n<p>Cost, measured with <code>/usr/bin/time -l</code> on one module at a time (<code>lake env lean</code>): importing the library alone is 3.8 GB and 6 s. The six <code>scan</code> modules take 10 to 13 s and peak at 4.5 GB (<code>ref_pp_2048</code>, <code>k5_sixband_2048</code>), 4.9 GB (<code>threshold_declared_pp</code>, <code>threshold_noshrink_pp</code>, <code>threshold_scanonly_pp</code>) and 5.4 GB (<code>threshold_degenerate_pp</code>). The five <code>exact</code> modules take 33 to 40 s and peak at 9.4 to 11.9 GB, which is why they are a separate library, chained by import so that only one builds at a time, and built by a CI step of their own after the main build.</p>"
+  },
+  "QubitCount/LeafPeak.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.peakReserveFT"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.peakReserveDT"
+    },
+    {
+     "kind": "def",
+     "line": 60,
+     "name": "Shor.peakReserveDL"
+    },
+    {
+     "kind": "theorem",
+     "line": 64,
+     "name": "Shor.peakReserveFT_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 80,
+     "name": "Shor.peakReserveDT_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 85,
+     "name": "Shor.peakReserveFT_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 103,
+     "name": "Shor.peakReserveFT_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 122,
+     "name": "Shor.peakReserveDL_of_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 131,
+     "name": "Shor.peakReserveD_le_DL"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.peakReserveDL_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 144,
+     "name": "Shor.peakReserveDL_leaf"
+    },
+    {
+     "kind": "def",
+     "line": 152,
+     "name": "Shor.qftPeakLeafD"
+    },
+    {
+     "kind": "def",
+     "line": 156,
+     "name": "Shor.orderFindingPeakLeafD"
+    },
+    {
+     "kind": "theorem",
+     "line": 161,
+     "name": "Shor.qftSplitPeak_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 168,
+     "name": "Shor.qftSplitPeak_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 175,
+     "name": "Shor.qftPeakF_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 189,
+     "name": "Shor.qftPeakF_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 203,
+     "name": "Shor.max_add_le'"
+    },
+    {
+     "kind": "theorem",
+     "line": 205,
+     "name": "Shor.max_le_max'"
+    },
+    {
+     "kind": "theorem",
+     "line": 209,
+     "name": "Shor.orderFindingPeakWith_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 226,
+     "name": "Shor.orderFindingPeakWith_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.orderFindingPeakLeafD_of_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 253,
+     "name": "Shor.orderFindingPeakD_le_leafD"
+    },
+    {
+     "kind": "theorem",
+     "line": 262,
+     "name": "Shor.orderFindingPeakLeafD_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 273,
+     "name": "Shor.signedProduct_charge_le"
+    },
+    {
+     "kind": "structure",
+     "line": 283,
+     "name": "Shor.PPPath"
+    },
+    {
+     "kind": "def",
+     "line": 291,
+     "name": "Shor.PPPath.peak"
+    },
+    {
+     "kind": "def",
+     "line": 294,
+     "name": "Shor.ppPeak"
+    },
+    {
+     "kind": "def",
+     "line": 299,
+     "name": "Shor.ppExtra"
+    },
+    {
+     "kind": "theorem",
+     "line": 302,
+     "name": "Shor.ppPeak_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 311,
+     "name": "Shor.ppPeak_le_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 321,
+     "name": "Shor.ppExtra_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 328,
+     "name": "Shor.ppExtra_eq_zero_of_absorbed"
+    },
+    {
+     "kind": "theorem",
+     "line": 346,
+     "name": "Shor.ppExtra_single"
+    },
+    {
+     "kind": "abbrev",
+     "line": 352,
+     "name": "Shor.Site"
+    },
+    {
+     "kind": "def",
+     "line": 355,
+     "name": "Shor.siteMax"
+    },
+    {
+     "kind": "def",
+     "line": 359,
+     "name": "Shor.siteExcess"
+    },
+    {
+     "kind": "theorem",
+     "line": 362,
+     "name": "Shor.siteExcess_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 376,
+     "name": "Shor.siteExcess_of_uncharged"
+    },
+    {
+     "kind": "theorem",
+     "line": 382,
+     "name": "Shor.siteExcess_eq_zero_of_below"
+    }
+   ],
+   "docstring": "# The order-finding peak with a leaf charge\n\n`PhaseLeaf.signedProduct` builds every leaf product of the run by the signed-product arithmetic, which holds\n`PhaseLeaf.shellQubitCharge` more qubits than the board's leaf (`Framework/PhaseLeafQubits.lean`). This file puts\nthat charge into the peak of `Statement.lean`.\n\n**The chain.** `peakReserveF` returns `0` where its chain stops (no table at the operand width, or the width stops\nshrinking): the leaf product itself needs no reserve beyond the levels above it. `peakReserveFT` is the same chain\nwith a *terminal term* `t wx wz` there, for a leaf product on operands of widths `wx` and `wz`. With `t = 0` it is\n`peakReserveF` (`peakReserveFT_zero`). `peakReserveFL l` takes `t = l.charge`: the charge of the leaf form `l`, which\nis `0` for every form but `signedProduct`.\n\n**The order-finding peak.** `orderFindingPeakLeafD` is `orderFindingPeakWith` with the charged chain in the\nphase products and in the QFT's splits (a QFT's twiddle products are leaf sites too). For a leaf that is not\n`signedProduct` it is `orderFindingPeakD` (`orderFindingPeakLeafD_of_ne`), and with a leaf charge of at most `k`\neverywhere it lies in `[orderFindingPeakD, orderFindingPeakD + k]`\n(`orderFindingPeakD_le_leafD`, `orderFindingPeakLeafD_le_add`).\n\n**What agrees with the pricer.** The pricer's two qubit rules are stated here as plain arithmetic on the rows its\nengine gives, and `Implementation/QubitCount/LeafPeakGrid.lean` checks each against the pricer's Python function on a\ngrid:\n\n* `ppExtra` (the PhaseProduct board; `signed_product_overlay.pp_extra_qubits`): per root-to-leaf path\n  `max tablePeak (parentExtra + leafHold [+ charge])`, the largest over the paths, new less old.\n* `siteExcess` (the full order-finding board; `qft_overlay.site_excess` with the leaf charges, less the same without):\n  per phase of the live-qubit timeline `extra + charge`, the largest, less the run's peak extra, floored at `0`.\n\n`phaseCharge` (`Framework/PhaseLeafQubits.lean`) is the pricer's `signed_product_leaf.phase_charge`: the largest charge\namong the leaf shapes one phase runs.",
+   "fsPath": "Implementation/QubitCount/LeafPeak.lean",
+   "importedBy": [
+    "QubitCount/LeafPeakGrid.lean"
+   ],
+   "imports": [
+    "Framework/PhaseLeafQubits.lean",
+    "QubitCount/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 427,
+   "name": "LeafPeak.lean",
+   "path": "QubitCount/LeafPeak.lean"
+  },
+  "QubitCount/LeafPeakGrid.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 22,
+     "name": "Shor.ppGrid"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.siteGrid"
+    }
+   ],
+   "docstring": "# The leaf-charge peak rules against the pricer, on a grid\n\nThe values below are the pricer's own (`pytests/data/signed_product_lean_grid.json` of the submissions repository,\nsha256 `7473b672af8954f06f64013e076298572c10506e8ea45f6b7448b67e41726e72`; its tests recompute them):\n\n* `ppGrid`: rows `(paths, extra)` with `extra = signed_product_overlay.pp_extra_qubits(paths)` and each path\n  `[tablePeak, parentExtra, leafProducts, leafHold]` as `PPPath`. `Shor.ppExtra` agrees with it on every row.\n* `siteGrid`: rows `(sites, peak, excess)` with `sites` the `(extra, charge)` of each phase of a live-qubit timeline whose\n  largest extra is `peak`, `charge` the pricer's `signed_product_leaf.phase_charge` of the phase's leaf shapes, and\n  `excess = qft_overlay.site_excess(sites, peak, {}, leaf=charges) - qft_overlay.site_excess(sites, peak, {}, leaf={})`.\n  `Shor.siteExcess` agrees with it on every row, with `Shor.siteMax` the row's `peak`.\n\nThe first `ppGrid` row is the shipped template's one path (table peak 712, parent extra 110, a 10 x 10 leaf holding 41):\nthe table's peak absorbs the charge, so the extra is `0`.",
+   "fsPath": "Implementation/QubitCount/LeafPeakGrid.lean",
+   "importedBy": [],
+   "imports": [
+    "QubitCount/LeafPeak.lean"
+   ],
+   "kind": "file",
+   "lines": 116,
+   "name": "LeafPeakGrid.lean",
+   "path": "QubitCount/LeafPeakGrid.lean"
   },
   "QubitCount/Main.lean": {
    "declarations": [
@@ -31358,6 +31780,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: definitions and claims\n\nEverything needed to state what `Main.lean` proves. Nothing here imports\nanother file of this folder.\n\n**What is counted.** A lowered circuit is walked in time order while a set of\n*live* physical qubits is maintained. A gate makes the qubits it acts on live;\nan extension makes the reserve qubits it activates live; a deallocation\nreturns the qubits it releases. The peak is the largest size the live set\nreaches. An adjoint walks its body backwards, and in that direction an\nextension releases and a deallocation activates.\n\n**Scratch.** `AddScaled` and `Negate` also use clean scratch qubits that have\nno index in the circuit. While such a primitive runs, the count adds the\nscratch the policy's resource model charges it (`cleanAnc`; `scratchFor m`, with\n`m = P.negation`, is `(LowGate.resources (shorGateResourceModelFor m) \u00b7).cleanAnc`).\n`AddScaled` charges one qubit under every method. `Negate` charges what the\npolicy's `NegationMethod` says: one qubit for `oneQubit` (the default; the\nincrement is the one-clean-ancilla incrementer), the register width plus one for\n`scratch` (the increment is an adder against a register-wide constant). The budgets\nbelow take the method from the policy (`P.negation`), or as an explicit argument\n`m` where they are stated on compiled tables. For the default method the budgets\nare the ones of `oneQubit`; `scratch` reproduces the numbers that held before\nmodular swap 001.\n\n**What is claimed.** For the lowered order-finding circuit, started with its\nregisters live, the peak, scratch included, is the width of those registers\nplus a budget computed from the register widths and the lowering policy by\nplain arithmetic on fuel. Each table is read once, into the map that gives\nevery slot's largest width as a max-plus function of the initial chunk\nwidths; a phase product then costs one recursion chain of `log_k w` levels,\neach a few additions and comparisons, and a QFT the largest split over the\ntwo widths at each depth of its halving tree. The same holds after `Balanced.balance`, with each\nphase-product site costed as the split or the product it runs.",
    "fsPath": "Implementation/QubitCount/Statement.lean",
    "importedBy": [
+    "QubitCount/LeafPeak.lean",
     "QubitCount/Main.lean",
     "QubitCount/Proofs/Budgets.lean",
     "QubitCount/Proofs/Registers.lean",
@@ -45117,10 +45540,14 @@ window.GRAPH = {
       [
        "Framework/Gatecount/ResourceModel.lean",
        "QubitCount/Statement.lean"
+      ],
+      [
+       "Framework/PhaseLeafQubits.lean",
+       "QubitCount/LeafPeak.lean"
       ]
      ],
      "to": "QubitCount",
-     "weight": 2
+     "weight": 3
     },
     {
      "from": "PhaseProduct",
@@ -46265,6 +46692,7 @@ window.GRAPH = {
     "Framework/Gatecount",
     "Framework/NegationMethod.lean",
     "Framework/PhaseLeaf.lean",
+    "Framework/PhaseLeafQubits.lean",
     "Framework/Policy.lean",
     "Framework/PrimitiveSynthesis.lean",
     "Framework/Quantum",
@@ -46355,6 +46783,17 @@ window.GRAPH = {
       ]
      ],
      "to": "Framework/Policy.lean",
+     "weight": 1
+    },
+    {
+     "from": "Framework/PhaseLeaf.lean",
+     "pairs": [
+      [
+       "Framework/PhaseLeaf.lean",
+       "Framework/PhaseLeafQubits.lean"
+      ]
+     ],
+     "to": "Framework/PhaseLeafQubits.lean",
      "weight": 1
     },
     {
@@ -46470,12 +46909,12 @@ window.GRAPH = {
       "weight": 3
      },
      {
-      "target": "Readout",
+      "target": "QubitCount",
       "weight": 3
      },
      {
-      "target": "QubitCount",
-      "weight": 2
+      "target": "Readout",
+      "weight": 3
      }
     ],
     "providers": []
@@ -52540,11 +52979,24 @@ window.GRAPH = {
   },
   "QubitCount": {
    "children": [
+    "QubitCount/LeafPeak.lean",
+    "QubitCount/LeafPeakGrid.lean",
     "QubitCount/Main.lean",
     "QubitCount/Proofs",
     "QubitCount/Statement.lean"
    ],
    "edges": [
+    {
+     "from": "QubitCount/LeafPeak.lean",
+     "pairs": [
+      [
+       "QubitCount/LeafPeak.lean",
+       "QubitCount/LeafPeakGrid.lean"
+      ]
+     ],
+     "to": "QubitCount/LeafPeakGrid.lean",
+     "weight": 1
+    },
     {
      "from": "QubitCount/Proofs",
      "pairs": [
@@ -52571,6 +53023,17 @@ window.GRAPH = {
      ],
      "to": "QubitCount/Main.lean",
      "weight": 5
+    },
+    {
+     "from": "QubitCount/Statement.lean",
+     "pairs": [
+      [
+       "QubitCount/Statement.lean",
+       "QubitCount/LeafPeak.lean"
+      ]
+     ],
+     "to": "QubitCount/LeafPeak.lean",
+     "weight": 1
     },
     {
      "from": "QubitCount/Statement.lean",
@@ -52628,11 +53091,11 @@ window.GRAPH = {
       "weight": 11
      },
      {
-      "target": "Compiler",
-      "weight": 2
+      "target": "Framework",
+      "weight": 3
      },
      {
-      "target": "Framework",
+      "target": "Compiler",
       "weight": 2
      },
      {
