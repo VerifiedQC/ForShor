@@ -1950,6 +1950,7 @@ private def rsStep2 : FullRunDesign := { step2 := some .rossSelinger }
 #guard leafTwice .rossSelinger cma25 && leafTwice .catalyticB2 .rotations && leafTwice .rossSelinger .uniform
 #guard !leafTwice .catalyticB2 .uniform && !leafTwice .catalyticB2 (.rotations .fallback)
 #guard !leafTwice .adaptiveB3 cma25
+#guard leafTwice .rossSelinger .signedProduct && !leafTwice .catalyticB2 .signedProduct && !leafTwice .adaptiveB3 .signedProduct
 example : leafTwice .catalyticB2 .rotations = true := by leaf_twice_check
 /-- error: submittedPrimitive and submittedPhaseLeaf are both set (Shor.OptIn.leafTwice, R:leaf-twice): each chooses the PhaseProduct leaf of the run, and submittedPrimitive := .catalyticB2 is the legacy spelling of submittedPhaseLeaf := .uniform. Keep one of them. -/
 #guard_msgs in
@@ -2099,7 +2100,7 @@ def leafAllRules (p : PrimitiveSynthesis) (l : Option PhaseLeaf) (c : Comparator
     leafTwice p leaf && leafRest leaf && leafMaxLeafBits leaf && leafUniformCmaStep d leaf &&
     leafAttestable d leaf && leafAqft a leaf && leafAqftSynthesis c a leaf &&
     leafHybridStep4Field c d leaf && primitiveDefaultStep d (PhaseLeaf.effectivePrimitive p leaf) &&
-    leafDeclaredSemiclassical c d leaf r
+    leafDeclaredSemiclassical c d leaf r && signedProductAqft a leaf && signedProductDesign d leaf
 
 /-- (primitive, leaf, comparator, readout, design, predicted verdict). -/
 def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice × SubmissionReadout × FullRunDesign × Bool) := [
@@ -2174,7 +2175,21 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some cma25, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, false),
     (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some .selectiveKick }, true),
     (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { dataRotations := some .fallback, step2 := some (.catalytic c25e5) }, true),
+    -- the signed-product leaf: the reference topology, either readout, the hybrid, a method override on a step
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, .reference, true),
+    (.rossSelinger, some .signedProduct, .scratch, .coherent, .reference, true),
+    (.rossSelinger, some .signedProduct, .hrsPPHybrid, .semiclassical, .reference, true),
+    (.rossSelinger, some .signedProduct, .hrsPPHybrid, .coherent, { step4 := some .rossSelinger }, true),
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, { step2 := some .fallback }, true),
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, { synthesis := some .fallback }, true),
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, step2Cat, false),
+    (.rossSelinger, some .signedProduct, .hrsPPHybrid, .semiclassical, { step4 := some (.catalytic c25e5) }, false),
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, FullRunDesign.quotientExact, false),
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, FullRunDesign.splitStep4Kicks, false),
+    (.rossSelinger, some .signedProduct, .scratch, .semiclassical, { multiplier := .splitCompare }, false),
     -- declared twice, and the leaf's own parameters
+    (.catalyticB2, some .signedProduct, .scratch, .semiclassical, .reference, false),
+    (.adaptiveB3, some .signedProduct, .scratch, .semiclassical, .reference, false),
     (.catalyticB2, some .uniform, .scratch, .semiclassical, .reference, false),
     (.catalyticB2, some .rotations, .scratch, .semiclassical, .reference, true),
     (.adaptiveB3, some cma25, .scratch, .semiclassical, .reference, false),
@@ -2191,6 +2206,26 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver { step4 := some .rossSelinger }
+-- beside the approximate-QFT driver the signed-product leaf is refused, every other form is not (R:signed-product-aqft)
+#guard !leafAllRules .rossSelinger (some .signedProduct) .scratch .semiclassical driver .reference
+#guard !leafAllRules .rossSelinger (some .signedProduct) .hrsPPHybrid .semiclassical driver .reference
+#guard leafAllRules .rossSelinger (some .signedProduct) .scratch .semiclassical (some {}) .reference
+#guard signedProductAqft driver (.rotations .fallback) && signedProductAqft driver .uniform && signedProductAqft driver cma25
+#guard !signedProductAqft driver .signedProduct && signedProductAqft none .signedProduct
+example : signedProductAqft none .signedProduct = true := by signed_product_aqft_check
+/-- error: the signed-product submittedPhaseLeaf is refused together with this submittedFullRunDesign (Shor.OptIn.signedProductDesign, R:signed-product-design): the signed-product leaf is priced on the reference multiplier topology and beside no catalytic phase-product step. -/
+#guard_msgs in
+example : signedProductDesign step2Cat .signedProduct = true := by signed_product_design_check
+example : signedProductDesign { step2 := some .fallback } .signedProduct = true := by signed_product_design_check
+-- every other leaf form is unaffected by the two rules, for every qualified design
+#guard FullRunDesign.qualified.all fun p => signedProductDesign p.1 .uniform && signedProductDesign p.1 cma25
+  && signedProductDesign p.1 (.rotations .fallback) && signedProductDesign p.1 .rotations
+-- the signed-product leaf is a PhaseProduct leaf: it names no steps, prints its form, is not the default
+#guard PhaseLeaf.signedProduct.isSignedProduct && !PhaseLeaf.signedProduct.isDefault && !PhaseLeaf.signedProduct.namesSteps
+  && PhaseLeaf.signedProduct.stepBackend?.isNone && PhaseLeaf.signedProduct.rotationMethod?.isNone
+#guard PhaseLeaf.signedProduct.json? == some (Lean.Json.mkObj [("schema", "forshor.phase-leaf/v1"), ("form", "signed_product")])
+#guard !PhaseLeaf.isSignedProduct .uniform && !PhaseLeaf.isSignedProduct (.rotations .fallback) && !PhaseLeaf.isSignedProduct cma25
+#guard (FullRunDesign.qualified.all fun p => p.1.withLeaf .signedProduct == p.1)
 -- with no leaf, `leafAllRules` is the earlier rules and `primitiveDefaultStep`: the only refusal a policy without a
 -- leaf gains is catalyticB2 beside an explicit Ross-Selinger step
 #guard leafMenu.all fun (p, _, c, r, d, _) =>
@@ -2209,6 +2244,9 @@ example (d : FullRunDesign) (c : ComparatorChoice) (a : Option AqftDriver) (r : 
 #guard (leafOptInRefusal .uniform false false false).isNone
 #guard (leafOptInRefusal (.rotations .fallback) true true false).isNone
 #guard (leafOptInRefusal cma25 true true false).isNone
+#guard (leafOptInRefusal .signedProduct true true false).isNone
+#guard (leafOptInRefusal .signedProduct false true false).isSome
+#guard (leafOptInRefusal .signedProduct true true true).isSome
 #guard (leafOptInRefusal cma25 false true false).isSome
 #guard (leafOptInRefusal (.rotations .direct) true false false).isSome
 #guard (leafOptInRefusal cma25k24fb true true true).isSome
@@ -2357,14 +2395,15 @@ private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide�
 #guard ptpLeafForm .defaultLeaf && ptpLeafForm (.rotations .rossSelinger)
 #guard ptpLeafForm (.rotations .direct) && ptpLeafForm (.rotations .fallback) && ptpLeafForm (.rotations .mixedFallback)
 #guard !ptpLeafForm .uniform && !ptpLeafForm (.cma ceil1e3) && !ptpLeafForm (.cma ceil1e3 (some 24) .fallback)
+#guard !ptpLeafForm .signedProduct
 #guard ptpLeafTwice .rossSelinger (.rotations .fallback) && ptpLeafTwice .catalyticB2 .defaultLeaf
 #guard !ptpLeafTwice .catalyticB2 (.rotations .fallback) && !ptpLeafTwice .adaptiveB3 (.rotations .direct)
 example : ptpLeafForm (.rotations .fallback) = true := by ptp_leaf_form_check
 example : ptpLeafTwice .rossSelinger (.rotations .fallback) = true := by ptp_leaf_twice_check
-/-- error: submittedPhaseLeaf is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform or cma leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove submittedPhaseLeaf. -/
+/-- error: submittedPhaseLeaf is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform, cma or signedProduct leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove submittedPhaseLeaf. -/
 #guard_msgs in
 example : ptpLeafForm .uniform = true := by ptp_leaf_form_check
-/-- error: submittedPhaseLeaf is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform or cma leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove submittedPhaseLeaf. -/
+/-- error: submittedPhaseLeaf is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform, cma or signedProduct leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove submittedPhaseLeaf. -/
 #guard_msgs in
 example : ptpLeafForm (.cma ceil1e3) = true := by ptp_leaf_form_check
 /-- error: submittedPrimitive and submittedPhaseLeaf are both set on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafTwice, R:leaf-twice): each chooses the leaf of the run. Keep one of them. -/

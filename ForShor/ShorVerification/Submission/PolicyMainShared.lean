@@ -502,7 +502,7 @@ design is; `uniform` is `catalyticB2` and is held to the primitive's preconditio
 (through `PhaseLeaf.effectivePrimitive`). Pure, so `PolicyTests` can pin every refusal. -/
 def leafOptInRefusal (leaf : _root_.Shor.PhaseLeaf) (submitted balanced widthTable : Bool) : Option String :=
   if !leaf.isDefault && !leaf.isUniform && (!submitted || !balanced || widthTable) then
-    some "a rotations or cma PhaseProduct leaf requires --balanced --readout submitted and cannot be used with --width-table"
+    some "a rotations, cma or signedProduct PhaseProduct leaf requires --balanced --readout submitted and cannot be used with --width-table"
   else none
 
 /-- The approximate-QFT driver is priced on the readout route only, as the hybrid is. -/

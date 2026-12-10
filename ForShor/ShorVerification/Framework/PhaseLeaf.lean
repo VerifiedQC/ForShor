@@ -15,6 +15,10 @@ QFT twiddle products, and the HRS-PP-hybrid's product rows (its `qft`, `scaled_q
 * `cma ceiling maxLeafBits rest`: constant-multiply-accumulate leaves within the declared absolute
   error `ceiling`; with `maxLeafBits` only leaves of at most that many bits are catalytic and the
   wider ones keep rotations synthesised by `rest`.
+* `signedProduct`: every leaf product is built by the signed-product arithmetic (`KickShell.signedProduct`)
+  instead of the board's digital product: the same unitary, the same rotations and error budget, no
+  phase-gradient register, no method and no ceiling. It prices fewer T and charges the extra qubits its
+  leaves hold (`Shor.PhaseLeaf.charge`, `Framework/PhaseLeafQubits.lean`).
 
 The full-run design's `stepN` fields keep their meaning and override the leaf on their step
 (`FullRunDesign.withLeaf`). The leaf is a declaration, as the other selectors are: nothing here proves
@@ -29,6 +33,7 @@ inductive PhaseLeaf where
   | rotations (method : RotationBackend := .rossSelinger)
   | uniform
   | cma (ceiling : ErrorCeiling) (maxLeafBits : Option Nat := none) (rest : RotationBackend := .rossSelinger)
+  | signedProduct
   deriving BEq
 
 namespace PhaseLeaf
@@ -55,6 +60,13 @@ def isCma : PhaseLeaf → Bool
   | .cma .. => true
   | _ => false
 
+def isSignedProduct : PhaseLeaf → Bool
+  | .signedProduct => true
+  | _ => false
+
+/-- The form string the signed-product leaf prints under `form`. The one place it is spelled. -/
+def signedProductForm : String := "signed_product"
+
 /-- The synthesis method of a `rotations` leaf other than the default. -/
 def rotationMethod? : PhaseLeaf → Option RotationBackend
   | .rotations .rossSelinger => none
@@ -71,7 +83,7 @@ def effectivePrimitive (p : PrimitiveSynthesis) : PhaseLeaf → PrimitiveSynthes
 /-- The step backend the leaf puts on a step the design leaves unset, or `none` when the leaf sets
 no step field: the default (an unset step already is Ross–Selinger) and `uniform` (the primitive).
 `rest` has no step-backend spelling: the per-step catalytic backend keeps the wide leaves on
-Ross–Selinger rotations. -/
+Ross–Selinger rotations. `signedProduct` sets no step field (it is the leaf arithmetic, not a step backend). -/
 def stepBackend? : PhaseLeaf → Option PhaseBackend
   | .rotations .rossSelinger => none
   | .rotations .fallback => some .fallback
@@ -79,6 +91,7 @@ def stepBackend? : PhaseLeaf → Option PhaseBackend
   | .rotations .mixedFallback => some .mixedFallback
   | .uniform => none
   | .cma c k _ => some (.catalytic c k)
+  | .signedProduct => none
 
 /-- The printed object, `none` for the forms that print no `submitted_phase_leaf`: the default
 (nothing at all) and `uniform` (the legacy `submitted_primitive` object, `attestWith`). `max_error`
@@ -94,6 +107,8 @@ def json? : PhaseLeaf → Option Json
       ("max_error", Json.str s!"{(ErrorCeiling.canon e.scale e.units).1}e-{(ErrorCeiling.canon e.scale e.units).2}")]
       ++ (k.map fun k => [("max_leaf_bits", (k : Json))]).getD []
       ++ (if r == .rossSelinger then [] else [("rest", Json.str r.label)])))
+  | .signedProduct => some (Json.mkObj [("schema", Json.str "forshor.phase-leaf/v1"),
+      ("form", Json.str signedProductForm)])
 
 /-- The document with `submitted_phase_leaf` added when the leaf prints one. -/
 def attest (l : PhaseLeaf) (out : Json) : Json :=
@@ -114,6 +129,26 @@ theorem attestWith_default (p : PrimitiveSynthesis) (scope : AttestScope) (out :
 /-- `uniform` is the legacy `submittedPrimitive := .catalyticB2`, byte for byte. -/
 theorem attestWith_uniform (scope : AttestScope) (out : Json) :
     attestWith .uniform .rossSelinger scope out = PrimitiveSynthesis.attest .catalyticB2 scope out := rfl
+
+/-- The signed-product leaf prints exactly its two keys and is not the default. -/
+theorem json?_signedProduct : PhaseLeaf.signedProduct.json? = some (Json.mkObj
+    [("schema", Json.str "forshor.phase-leaf/v1"), ("form", Json.str "signed_product")]) := rfl
+
+theorem isDefault_signedProduct : PhaseLeaf.signedProduct.isDefault = false := rfl
+
+/-- The signed-product leaf sets no step field of the design and names no rotation method. -/
+theorem stepBackend?_signedProduct : PhaseLeaf.signedProduct.stepBackend? = none := rfl
+
+theorem rotationMethod?_signedProduct : PhaseLeaf.signedProduct.rotationMethod? = none := rfl
+
+theorem effectivePrimitive_signedProduct (p : PrimitiveSynthesis) :
+    PhaseLeaf.effectivePrimitive p .signedProduct = p := rfl
+
+/-- The signed-product leaf prints the primitive's document plus `submitted_phase_leaf`. -/
+theorem attestWith_signedProduct (p : PrimitiveSynthesis) (scope : AttestScope) (out : Json) :
+    attestWith .signedProduct p scope out
+      = (p.attest scope out).mergeObj (Json.mkObj [(jsonKey, Json.mkObj
+          [("schema", Json.str "forshor.phase-leaf/v1"), ("form", Json.str "signed_product")])]) := rfl
 
 end PhaseLeaf
 
@@ -168,6 +203,10 @@ theorem FullRunDesign.bodyBesideLeaf?_eq (d : FullRunDesign) (h : d.rossSelinger
 theorem FullRunDesign.withLeaf_default (d : FullRunDesign) : d.withLeaf (.rotations .rossSelinger) = d := rfl
 
 theorem FullRunDesign.withLeaf_uniform (d : FullRunDesign) : d.withLeaf .uniform = d := rfl
+
+theorem FullRunDesign.withLeaf_signedProduct (d : FullRunDesign) : d.withLeaf .signedProduct = d := rfl
+
+theorem PhaseLeaf.namesSteps_signedProduct : PhaseLeaf.signedProduct.namesSteps = false := rfl
 
 /-- The leaf changes the steps only. -/
 theorem FullRunDesign.withLeaf_steps_only (d : FullRunDesign) (l : PhaseLeaf) :

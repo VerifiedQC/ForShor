@@ -33,6 +33,9 @@ theorem ptpLeafForm_rotations (m : _root_.Shor.RotationBackend) :
 
 theorem ptpLeafForm_uniform : ptpLeafForm .uniform = false := by decide
 
+/-- The signed-product leaf is a PhaseProduct construction, so a PhaseTripleProduct policy cannot declare it. -/
+theorem ptpLeafForm_signedProduct : ptpLeafForm .signedProduct = false := rfl
+
 theorem ptpLeafForm_cma (c : _root_.Shor.ErrorCeiling) (k : Option Nat) (r : _root_.Shor.RotationBackend) :
     ptpLeafForm (.cma c k r) = false := rfl
 
@@ -44,11 +47,12 @@ theorem ptpLeafTwice_default (p : _root_.Shor.PrimitiveSynthesis) :
 #assert_axioms _root_.Shor.OptIn.ptpLeafForm_rotations
 #assert_axioms _root_.Shor.OptIn.ptpLeafForm_uniform
 #assert_axioms _root_.Shor.OptIn.ptpLeafForm_cma
+#assert_axioms _root_.Shor.OptIn.ptpLeafForm_signedProduct
 #assert_axioms _root_.Shor.OptIn.ptpLeafTwice_default
 
 open Lean Elab Tactic in
 elab "ptp_leaf_form_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"{_root_.Shor.PhaseLeaf.declaration} is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform or cma leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove {_root_.Shor.PhaseLeaf.declaration}."
+  s!"{_root_.Shor.PhaseLeaf.declaration} is refused on a PhaseTripleProduct policy (Shor.OptIn.ptpLeafForm, R:leaf-ptp): only a rotations leaf is a PhaseTripleProduct option, because it names the rotation method of the leaf phases (rossSelinger, direct, fallback or mixedFallback). A uniform, cma or signedProduct leaf is a PhaseProduct construction, priced on the PhaseProduct and full order-finding boards. Declare `.rotations <method>`, or remove {_root_.Shor.PhaseLeaf.declaration}."
 
 open Lean Elab Tactic in
 elab "ptp_leaf_twice_check" : tactic => _root_.Shor.kernelOrRefuse

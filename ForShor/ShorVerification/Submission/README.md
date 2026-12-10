@@ -244,6 +244,7 @@ One optional declaration chooses how every PhaseProduct leaf phase of the run is
 def submittedPhaseLeaf : Shor.PhaseLeaf := .rotations .fallback   -- or .mixedFallback, .direct; .rotations = the default
 def submittedPhaseLeaf : Shor.PhaseLeaf := .uniform               -- catalyticB2's rule
 def submittedPhaseLeaf : Shor.PhaseLeaf := .cma ⟨25, 5, by decide, by decide, by decide⟩ (some 24) .fallback
+def submittedPhaseLeaf : Shor.PhaseLeaf := .signedProduct          -- the signed-product leaf: fewer T per leaf, more qubits (below)
 ```
 
 * `.rotations m`: the leaves are synthesised rotations by the method `m` (`Shor.RotationBackend`).
@@ -289,6 +290,10 @@ precondition. A PhaseTripleProduct policy takes the default and `rotations` leav
 | `leafDeclaredSemiclassical` (`R:semiclassical`) | beside a `rotations` or `cma` leaf, a declared full-run design on a readout `semiclassicalOnly` refuses it on; the message says the declared design, not the leaf, is what the readout rule refuses |
 | `leafAqft` (`R:leaf-aqft`) | nothing: the driver's cutoffs and the leaf's phase-product leaves are disjoint ledgers (`adaptiveB3` is still refused beside the driver by `aqftExclusive`) |
 | `leafAqftSynthesis` (`R:leaf-aqft`) | nothing: a `rotations` leaf beside the driver is accepted on both routes |
+| `signedProductAqft` (`R:signed-product-aqft`) | a `signedProduct` leaf beside an approximate-QFT driver (every other leaf is unaffected) |
+| `signedProductDesign` (`R:signed-product-design`) | a `signedProduct` leaf beside a multiplier topology or a catalytic phase-product step (every other leaf is unaffected); beside a non-default `submittedPrimitive` it is refused by `leafTwice`, and on a PhaseTripleProduct policy by `ptpLeafForm` (`R:leaf-ptp`) |
+
+`.signedProduct` builds every leaf product by the signed-product arithmetic: the same unitary, rotations and error budget, no phase-gradient register and no method or ceiling. The document carries `{"form": "signed_product", "schema": "forshor.phase-leaf/v1"}`. It holds `shellQubitsTotal lx lz = 2(lx+lz) + 2 lz + 1` qubits on an `lx x lz` leaf against the board leaf's `boardLeafQubits lx lz = 4 max(lx, lz)`; the charge `shellQubitCharge` (`2w+1` on a `w x w` leaf, `0` where the board's leaf holds more) is what an order-finding peak pays for it (`Framework/PhaseLeafQubits.lean`, `Implementation/QubitCount/LeafPeak.lean`).
 
 ## PhaseTripleProduct policy submissions
 
