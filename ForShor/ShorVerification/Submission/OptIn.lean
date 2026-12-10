@@ -96,7 +96,7 @@ theorem semiclassicalOnlyWide_semiclassical (c : _root_.Shor.ComparatorChoice) (
 
 open Lean Elab Tactic in
 elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, on the reference multiplier topology: remove the multiplier topology and selective kicks, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology."
+  "submittedFullRunDesign is refused: it is not one of the qualified profiles (Shor.FullRunDesign.qualified), and it cannot be declared as a design body either. A body carries only the data, work and scratch QFT choices with catalytic phase-product steps, synthesis methods (the global synthesis field, the families' rotation backends and the steps' methods rossSelinger, direct, fallback or mixedFallback), or both, or a selective kick on Step 2 or Step 4 (maxGradientBits 4 to 32) beside synthesis methods, on the reference multiplier topology: remove the multiplier topology, or use a qualified profile. The exponent family and its rotation backend belong to the coherent readout, where the exponent register's inverse QFT is a site of the run: with `readout := .coherent` in submittedDesign they are declared on the reference multiplier topology."
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -741,15 +741,33 @@ theorem leafUniformCmaStep_eq (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.P
 
 /-- `R:leaf-design`. A `rotations` or `cma` leaf is priced on the reference multiplier topology, and every
 offered step backend overrides it on its step (a method, `.catalytic` with or without `maxLeafBits`, an
-explicit `.rossSelinger`), as a QFT family's rotation backend overrides it on that family's twiddle products.
-Refused: a multiplier topology (`quotientStream`, `splitCompare`, and every qualified profile that sets one)
-and a `selectiveKick` step, neither of which is priced beside a leaf. The declared design must still be
-admissible on its own (`fullRun_attestable`), and the readout rules read the declared design
-(`semiclassicalOnly`): the leaf's own steps are not a declared full-run design, so the leaf takes either
+explicit `.rossSelinger`, a `selectiveKick` on Step 2 or Step 4), as a QFT family's rotation backend overrides it on
+that family's twiddle products. Refused: a multiplier topology (`quotientStream`, `splitCompare`, and every
+qualified profile that sets one). The declared design must still be admissible on its own (`fullRun_attestable`;
+a `selectiveKick` on Step 1 or Step 5 is refused by `selectiveKickSteps`), and the readout rules read the declared
+design (`semiclassicalOnly`): the leaf's own steps are not a declared full-run design, so the leaf takes either
 readout. The default and `uniform` leave the declared design as it is. -/
 def leafAttestable (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) : Bool :=
-  !l.namesSteps || (d.multiplier == .reference &&
-    !([d.step1, d.step2, d.step4, d.step5].any _root_.Shor.PhaseBackend.isSelectiveKick))
+  !l.namesSteps || d.multiplier == .reference
+
+theorem leafAttestable_iff (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf) :
+    leafAttestable d l = true ↔ (l.namesSteps = false ∨ d.multiplier = .reference) := by
+  unfold leafAttestable
+  cases hm : d.multiplier
+  · have e : (_root_.Shor.FullRunMultiplier.reference == _root_.Shor.FullRunMultiplier.reference) = true := rfl
+    simp [e]
+  · have e : (_root_.Shor.FullRunMultiplier.splitCompare == _root_.Shor.FullRunMultiplier.reference) = false := rfl
+    simp [e]
+  · have e : (_root_.Shor.FullRunMultiplier.quotientStream == _root_.Shor.FullRunMultiplier.reference) = false := rfl
+    simp [e]
+
+/-- The earlier rule, which also refused a `selectiveKick` step beside such a leaf, implies the present one. -/
+theorem leafAttestable_of_legacy (d : _root_.Shor.FullRunDesign) (l : _root_.Shor.PhaseLeaf)
+    (h : (!l.namesSteps || (d.multiplier == .reference &&
+      !([d.step1, d.step2, d.step4, d.step5].any _root_.Shor.PhaseBackend.isSelectiveKick))) = true) :
+    leafAttestable d l = true := by
+  unfold leafAttestable
+  cases hn : l.namesSteps <;> cases hm : (d.multiplier == .reference) <;> simp_all
 
 /-- `R:leaf-aqft`, the `uniform` and `cma` forms: `aqftExclusive` and `aqftCatalyticStep` read on the leaf's
 sites. Both are accepted now (the driver's cutoffs and the leaf's phase-product leaves are disjoint
@@ -880,6 +898,14 @@ theorem leafRules_default (p : _root_.Shor.PrimitiveSynthesis) (d : _root_.Shor.
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_of_legacy
 #assert_axioms _root_.Shor.OptIn.leafUniformCmaStep_eq
 #assert_axioms _root_.Shor.OptIn.leafRules_default
+#assert_axioms _root_.Shor.OptIn.leafAttestable_iff
+#assert_axioms _root_.Shor.OptIn.leafAttestable_of_legacy
+#assert_axioms _root_.Shor.FullRunDesign.body?_eq_none_of_step2
+#assert_axioms _root_.Shor.FullRunDesign.body?_of_synthesisWithKicks
+#assert_axioms _root_.Shor.FullRunDesign.body?_eq_none_of_step1_kick
+#assert_axioms _root_.Shor.FullRunDesign.body?_eq_none_of_step5_kick
+#assert_axioms _root_.Shor.FullRunDesign.body?_eq_none_of_catalytic_step2_kick_step4
+#assert_axioms _root_.Shor.FullRunDesign.jsonWithKicks_of_no_kick
 
 open Lean Elab Tactic in
 elab "leaf_twice_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -899,7 +925,7 @@ elab "leaf_uniform_cma_step_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "leaf_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"{_root_.Shor.PhaseLeaf.declaration} is refused together with this submittedFullRunDesign (Shor.OptIn.leafAttestable, R:leaf-design): a rotations or cma leaf is priced on the reference multiplier topology, and a selectiveKick step is not priced beside it. Remove the multiplier topology (and every profile that sets one) or the selectiveKick step, or the leaf. Every other step backend and every QFT family's rotation backend overrides the leaf on its own sites."
+  s!"{_root_.Shor.PhaseLeaf.declaration} is refused together with this submittedFullRunDesign (Shor.OptIn.leafAttestable, R:leaf-design): a rotations or cma leaf is priced on the reference multiplier topology. Remove the multiplier topology (and every profile that sets one), or the leaf. Every step backend and every QFT family's rotation backend overrides the leaf on its own sites."
 
 open Lean Elab Tactic in
 elab "leaf_hybrid_step4_field_check" : tactic => _root_.Shor.kernelOrRefuse
