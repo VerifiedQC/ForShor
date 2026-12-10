@@ -16,7 +16,11 @@ PhaseTripleProduct counterpart of [`PolicyCheck.lean`](PolicyCheck.lean).
 ## Kernel-checked, and audited
 
 * `check`: the thresholds strictly decrease and every table passes the PTP table contract
-  (`PTPPolicy.check`), reduced by the kernel (`decide +kernel`).
+  (`PTPPolicy.check`), reduced by the kernel (`decide +kernel`). The contract names no point: a table on
+  any `3 k - 2` pairwise distinct points that the program consumes in order is admitted, and a policy whose
+  points are not all dyadic (`PTPPolicy.allDyadic`) is printed with a `board_check` field
+  ([`PTPPolicyMain.lean`](PTPPolicyMain.lean)) and its ladder pinned by
+  [`PTPPolicyBoardLadder.lean`](PTPPolicyBoardLadder.lean).
 * `chain_exact`: the exact-width threshold rule from the benchmark width 2048
   (`PTPPolicy.chainContractsTight`): on the recursion the policy takes from 2048 at exact widths, every band
   applied at width `w` has `k ≤ w` and strictly shrinks the width. This is what the boards require of a

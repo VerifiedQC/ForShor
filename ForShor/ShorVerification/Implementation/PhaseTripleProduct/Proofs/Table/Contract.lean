@@ -13,8 +13,8 @@ what the rest of the development needs of them.
 The PTP point count is `3 k - 2 = 3 (k - 1) + 1` (`pointCount_eq`): three limb polynomials of
 degree `≤ k - 1` multiply to a polynomial of degree `≤ 3 (k - 1)`, which `3 (k - 1) + 1` distinct
 projective points determine. `contract_iff` unfolds the Boolean contract into its parts: the point
-list is valid (`ValidPTPPoints`: right length, pairwise distinct after normalisation, each a point
-the benchmark admits) and the program passes the three checks of `CheckedProg` (consumption,
+list is valid (`ValidPTPPoints`: right length, pairwise distinct after normalisation) and the program
+passes the three checks of `CheckedProg` (consumption,
 safety, round trip). `contract_iff_framework` restates it in the Framework's own language:
 `ProgConsumesPtsSafe` and `run? ops start = some start`.
 
@@ -41,11 +41,10 @@ theorem pointCount_eq (k : Nat) (hk : 0 < k) : pointCount k = 3 * (k - 1) + 1 :=
   unfold pointCount; omega
 
 /-- What the contract asks of the point list: `3k - 2` points, pairwise distinct after
-normalisation (so projectively distinct), each one the benchmark admits. -/
+normalisation (so projectively distinct). Which points they are is not asked (`stoContract`). -/
 def ValidPTPPoints (k : ℕ) (pts : List Point) : Prop :=
   pts.length = pointCount k ∧
-    (pts.map normalizePoint).Nodup ∧
-    pts.all validPoint? = true
+    (pts.map normalizePoint).Nodup
 
 namespace PTPTable
 
@@ -61,10 +60,10 @@ theorem contract_iff (T : PTPTable) :
   · rename_i hk
     simp only [Bool.and_eq_true, decide_eq_true_eq]
     constructor
-    · rintro ⟨⟨⟨⟨⟨hl, hn⟩, ha⟩, hc⟩, hs⟩, hr⟩
-      exact ⟨hk, ⟨hl, hn, ha⟩, ⟨hc, hs, hr⟩⟩
-    · rintro ⟨_, ⟨hl, hn, ha⟩, ⟨hc, hs, hr⟩⟩
-      exact ⟨⟨⟨⟨⟨hl, hn⟩, ha⟩, hc⟩, hs⟩, hr⟩
+    · rintro ⟨⟨⟨⟨hl, hn⟩, hc⟩, hs⟩, hr⟩
+      exact ⟨hk, ⟨hl, hn⟩, ⟨hc, hs, hr⟩⟩
+    · rintro ⟨_, ⟨hl, hn⟩, ⟨hc, hs, hr⟩⟩
+      exact ⟨⟨⟨⟨hl, hn⟩, hc⟩, hs⟩, hr⟩
   · rename_i hk
     simp [hk]
 
@@ -79,6 +78,17 @@ theorem contract_iff_framework (T : PTPTable) :
   refine exists_congr fun hk => and_congr_right fun _ => ?_
   exact checkedProg_iff_framework _ _ _ _
 
+/-- STO's PhaseTripleProduct table contract (`PolicyTable.check .PhaseTripleProduct`): this development's
+contract and the point clause. A policy on dyadic points is checked by STO's mirror, which decides this. -/
+def stoContract (T : PTPTable) : Bool := T.contract && T.pts.all validPoint?
+
+theorem stoContract_iff (T : PTPTable) :
+    stoContract T = true ↔ T.contract = true ∧ T.pts.all validPoint? = true := by
+  simp [stoContract]
+
+theorem contract_of_stoContract {T : PTPTable} (h : stoContract T = true) : T.contract = true :=
+  ((stoContract_iff T).mp h).1
+
 end PTPTable
 
 theorem limbWidth_eq (n k : Nat) : limbWidth n k = n / k := by
@@ -90,6 +100,11 @@ theorem limbWidth_eq (n k : Nat) : limbWidth n k = n / k := by
 
 namespace PTPPolicy
 
+/-- Every point of every band is one STO's `validPoint?` admits: the policy is checked by STO's mirror. -/
+def allDyadic (P : PTPPolicy) : Bool := P.bands.all fun b => b.table.pts.all validPoint?
+
+/-- The admission path a policy takes, as the boards name it. -/
+def pointRuleLabel (P : PTPPolicy) : String := if P.allDyadic then "dyadic-sto" else "general-kernel"
 
 theorem choose_mem {P : PTPPolicy} {n : Nat} {T : PTPTable} (h : P.choose n = some T) :
     ∃ b ∈ P.bands, b.table = T := by

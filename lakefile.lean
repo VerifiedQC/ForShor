@@ -92,6 +92,13 @@ lean_lib «PTPPolicySubmission» where
 lean_exe forshor_ptp_policy_submission where
   root := `ForShor.ShorVerification.Submission.PTPPolicyMain
 
+-- The PhaseTripleProduct board's exact ladder of a policy with a non-dyadic interpolation point, as a literal the
+-- kernel checks equal to `PTPPolicy.ladderX` (`Submission/PTPPolicyBoardLadder.lean`). The submissions verifier
+-- writes that file for such a policy and builds this after `PTPPolicySubmission`, whose `check` and `chain_exact`
+-- already kernel-checked the tables and the threshold rule; the shipped file is the shipped template's ladder.
+lean_lib «PTPPolicyBoardLadder» where
+  roots := #[`ForShor.ShorVerification.Submission.PTPPolicyBoardLadder]
+
 -- The same thing for a *tree* submission: the bands of a policy plus a tree that chooses a band
 -- per call (`ShorTreeSubmission`, Framework/Policy.lean). `Submission/TreePolicyTemplate.lean` is
 -- the submitter's file, `Submission/TreePolicyCheck.lean` is the repo-owned root and is the check
