@@ -193,6 +193,11 @@ theorem lowerGateRec_ownedFoot {P : ShorLoweringPolicy} {n : ℕ} {U : Gate}
     · exact Or.inr (support_compiledSignedPhaseGateBy hv.1.1.2.2.1 h)
   | signedVia phi x z x' z' child ih => exact False.elim hv
   | cSignedVia c phi x z x' z' child ih => exact False.elim hv
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT _ c t => exact False.elim hv
+  | Toffoli _ c₁ c₂ t => exact False.elim hv
+  | signedBy phi x z G child ih => exact False.elim hv
+  | cSignedBy c phi x z G child ih => exact False.elim hv
 
 /-! ## The QFT -/
 

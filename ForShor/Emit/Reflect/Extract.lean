@@ -1543,6 +1543,16 @@ partial def translatePlan (reg : Registry) (plan : Expr) : MetaM IR.Node := do
       translatePlan reg child
   | (``Shor.PhaseLoweringPlan.cSignedVia, #[_, _, _, _, _, _, _, _, _, child]) =>
       translatePlan reg child
+  -- Ancilla-free route (`Implementation/AF`): primitive CNOT/Toffoli, and a product lowered by
+  -- the plan of its shaved body, whose circuit is the node's circuit (`lowerGateRec`).
+  | (``Shor.PhaseLoweringPlan.CNOT, #[_, _, c, t]) =>
+      translateNode reg (← mkAppM ``Shor.LowGate.CNOT #[c, t])
+  | (``Shor.PhaseLoweringPlan.Toffoli, #[_, _, c₁, c₂, t]) =>
+      translateNode reg (← mkAppM ``Shor.LowGate.Toffoli #[c₁, c₂, t])
+  | (``Shor.PhaseLoweringPlan.signedBy, #[_, _, _, _, _, _, _, child]) =>
+      translatePlan reg child
+  | (``Shor.PhaseLoweringPlan.cSignedBy, #[_, _, _, _, _, _, _, _, child]) =>
+      translatePlan reg child
   | _ =>
       -- Not yet a recognised shape: `plan` is an application of a named
       -- plan-*builder* helper (`planCompiledSignedPhaseGate`,

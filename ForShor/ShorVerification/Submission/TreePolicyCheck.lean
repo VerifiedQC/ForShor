@@ -9,6 +9,9 @@ import ForShor.ShorVerification.Submission.TreeCorrectBalanced
 import ForShor.ShorVerification.Submission.OptIn
 import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Submission.BoardCheck
+import ForShor.ShorVerification.Framework.OverflowMode
+import ForShor.ShorVerification.Submission.ShaveRule
+import ForShor.ShorVerification.Submission.ShaveCorrect
 
 /-!
 # The acceptance check for a tree submission
@@ -169,6 +172,14 @@ def resolvedPhaseLeaf : _root_.Shor.PhaseLeaf := by_elab
     (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
 
 #assert_axioms _root_.TreePolicySubmission.resolvedPhaseLeaf
+
+/-- The overflow mode, or `.grow` when the tree declares none (`Framework/OverflowMode.lean`). -/
+def resolvedOverflow : _root_.Shor.OverflowMode := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.OverflowMode ``_root_.Shor.OverflowMode.grow
+    (Lean.Name.append `TreePolicySubmission _root_.Shor.OverflowMode.declaration)
+    (some `ForShor.ShorVerification.Submission.TreePolicyTemplate)
+
+#assert_axioms _root_.TreePolicySubmission.resolvedOverflow
 
 /-! ### Opt-in combinations, refused at build time
 
@@ -380,8 +391,13 @@ theorem leaf_uniform_cma_step :
   leaf_uniform_cma_step_check
 
 theorem leaf_attestable :
-    _root_.Shor.OptIn.leafAttestable _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+    (leaf_attestable_for% _root_.TreePolicySubmission.resolvedOverflow)
+      _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
   leaf_attestable_check
+
+example : _root_.Shor.ShaveRule.leafAttestableOn _root_.TreePolicySubmission.resolvedOverflow
+    _root_.TreePolicySubmission.resolvedFullRun _root_.TreePolicySubmission.resolvedPhaseLeaf = true :=
+  _root_.TreePolicySubmission.leaf_attestable
 
 theorem leaf_aqft :
     _root_.Shor.OptIn.leafAqft _root_.TreePolicySubmission.resolvedAqftDriver _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
@@ -428,6 +444,60 @@ theorem primitive_default_step :
 #assert_axioms _root_.TreePolicySubmission.leaf_hybrid_step4_field
 #assert_axioms _root_.TreePolicySubmission.primitive_default_step
 
+/-! The overflow mode's rules (`ShaveRule.lean`), as for a policy submission. -/
+
+theorem shave_selective_kick :
+    _root_.Shor.ShaveRule.shaveSelectiveKick _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  shave_selective_kick_check
+
+theorem shave_primitive :
+    _root_.Shor.ShaveRule.shavePrimitive _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedPrimitive = true := by
+  shave_primitive_check
+
+theorem shave_leaf :
+    _root_.Shor.ShaveRule.shaveLeaf _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  shave_leaf_check
+
+/-- The owner's switch for a `cma` leaf's `rest` (`Shor.ShaveRule.cmaRestAccepted`, accepted 2026-12-11). -/
+theorem shave_cma_rest :
+    _root_.Shor.ShaveRule.shaveCmaRest _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedPhaseLeaf = true := by
+  shave_cma_rest_check
+
+#assert_axioms _root_.TreePolicySubmission.shave_cma_rest
+#assert_axioms _root_.TreePolicySubmission.shave_selective_kick
+#assert_axioms _root_.TreePolicySubmission.shave_primitive
+#assert_axioms _root_.TreePolicySubmission.shave_leaf
+
+theorem shave_full_run :
+    _root_.Shor.ShaveRule.shaveFullRun _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  shave_full_run_check
+
+theorem shave_qft_band :
+    _root_.Shor.ShaveRule.shaveQftBand _root_.TreePolicySubmission.resolvedOverflow (_root_.TreePolicySubmission.resolvedComparator == .hrsPPHybrid)
+      (_root_.TreePolicySubmission.resolvedDesign.readout == .semiclassical)
+      _root_.TreePolicySubmission.resolvedFullRun = true := by
+  shave_qft_band_check
+
+theorem shave_hybrid_option :
+    _root_.Shor.ShaveRule.shaveHybridOption _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedHybridApproxCT _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
+      _root_.TreePolicySubmission.resolvedHybridStep3 = true := by
+  shave_hybrid_option_check
+
+theorem shave_aqft :
+    _root_.Shor.ShaveRule.shaveAqftJ5 _root_.TreePolicySubmission.resolvedOverflow
+      _root_.TreePolicySubmission.resolvedComparator _root_.TreePolicySubmission.resolvedAqftDriver = true := by
+  shave_aqft_j5_check
+
+#assert_axioms _root_.TreePolicySubmission.shave_full_run
+#assert_axioms _root_.TreePolicySubmission.shave_hybrid_option
+#assert_axioms _root_.TreePolicySubmission.shave_aqft
+
 /-! ## The palette's tables
 
 A tree has no width-keyed chain, so the board's check of its bands is the per-table part
@@ -440,6 +510,16 @@ theorem board_tables :
   decide +kernel
 
 #assert_axioms _root_.TreePolicySubmission.board_tables
+
+/-- The board's AF clause for a tree's palette: every band's table has a `±1` entry in every point
+row (`Shor.Board.shaveTableCheck`). Vacuous at the default `.grow`. -/
+theorem shave_board_tables :
+    (_root_.TreePolicySubmission.resolvedOverflow == .grow ||
+      (_root_.Shor.ShorTreeSubmission.policy _root_.TreePolicySubmission.policy).bands.all
+        (fun b => Shor.Board.shaveTableCheck b.table)) = true := by
+  shave_board_check
+
+#assert_axioms _root_.TreePolicySubmission.shave_board_tables
 
 /-- The palette is admissible: exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible
@@ -516,6 +596,38 @@ theorem orderFinding_correct_semiclassical_balanced {qs : QSemantics.{0}} [RegEn
     [MeasureClass qs] [GateSemanticsFacts qs] [LowerGateClass qs] :
     type_of% (_root_.Shor.tree_submission_correct_semiclassical_balanced (qs := qs) policy) :=
   _root_.Shor.tree_submission_correct_semiclassical_balanced (qs := qs) policy
+
+/-! ### The ancilla-free certificates (`submittedOverflow := .shave`): every phase product lowered
+through `ofTreeShaved policy.policy policy.tree` (`ShaveCorrect.lean`). -/
+
+theorem orderFinding_correct_shave {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]
+    [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_tree_submission_correct (qs := qs) policy) :=
+  _root_.Shor.shave_tree_submission_correct (qs := qs) policy
+
+theorem orderFinding_correct_semiclassical_shave {qs : QSemantics.{0}} [RegEncoding qs.Basis]
+    [MeasureClass qs] [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_tree_submission_correct_semiclassical (qs := qs) policy) :=
+  _root_.Shor.shave_tree_submission_correct_semiclassical (qs := qs) policy
+
+theorem orderFinding_correct_balanced_shave {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]
+    [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_tree_submission_correct_balanced (qs := qs) policy) :=
+  _root_.Shor.shave_tree_submission_correct_balanced (qs := qs) policy
+
+theorem orderFinding_correct_semiclassical_balanced_shave {qs : QSemantics.{0}} [RegEncoding qs.Basis]
+    [MeasureClass qs] [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_tree_submission_correct_semiclassical_balanced (qs := qs) policy) :=
+  _root_.Shor.shave_tree_submission_correct_semiclassical_balanced (qs := qs) policy
+
+/-- **The certificate switch** of a tree submission's `.grow` document. Its `.shave` arm is not printed: the tree's
+`.shave` document names the certificate of the product it prints (`AFSym.treeProductCertificate`) and its
+`full_board`'s (`AFSym.treeCertificateFor`, `HRSHybrid.Shave.treeCertificateFor`); the balanced reference program
+that `orderFinding_correct_balanced_shave` covers is not printed. -/
+def certificateName : String :=
+  if _root_.TreePolicySubmission.resolvedOverflow == .shave then
+    "TreePolicySubmission.orderFinding_correct_balanced_shave"
+  else "TreePolicySubmission.orderFinding_correct_balanced"
 
 end TreePolicySubmission
 

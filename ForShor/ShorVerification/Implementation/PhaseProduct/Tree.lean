@@ -483,6 +483,11 @@ def PhaseLoweringPlan.StepsOK
       exact CSignedStepOffersOK P ctrl x z T layout ∧ okChild
   | signedVia phi x z x' z' child okChild => exact okChild
   | cSignedVia ctrl phi x z x' z' child okChild => exact okChild
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t => exact True
+  | Toffoli initSize c₁ c₂ t => exact True
+  | signedBy phi x z G child okChild => exact okChild
+  | cSignedBy ctrl phi x z G child okChild => exact okChild
 
 /-- A valid plan has sound steps. -/
 theorem PhaseLoweringPlan.Valid.stepsOK
@@ -508,6 +513,11 @@ theorem PhaseLoweringPlan.Valid.stepsOK
   | cSignedStep ctrl phi x z T layout child ihChild => exact ⟨CSignedStepOK.offers hv.1, ihChild hv.2⟩
   | signedVia phi x z x' z' child ihChild => exact False.elim hv
   | cSignedVia ctrl phi x z x' z' child ihChild => exact False.elim hv
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t => exact False.elim hv
+  | Toffoli initSize c₁ c₂ t => exact False.elim hv
+  | signedBy phi x z G child ihChild => exact False.elim hv
+  | cSignedBy ctrl phi x z G child ihChild => exact False.elim hv
 
 /-- A plan with sound steps is ready on the zero state. -/
 lemma PhaseLoweringOffersReady.zero_of_stepsOK
@@ -561,6 +571,13 @@ lemma PhaseLoweringOffersReady.zero_of_stepsOK
       exact ⟨hv.1, CleanClosure.zero, ihChild hv.2⟩
   | signedVia phi x z x' z' child ihChild => exact ⟨ihChild hv, CleanClosure.zero⟩
   | cSignedVia ctrl phi x z x' z' child ihChild => exact ⟨ihChild hv, CleanClosure.zero⟩
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t => trivial
+  | Toffoli initSize c₁ c₂ t => trivial
+  | signedBy phi x z G child ihChild =>
+      exact ⟨ihChild hv, by rw [QSemantics.eval_zero, QSemantics.eval_zero]⟩
+  | cSignedBy ctrl phi x z G child ihChild =>
+      exact ⟨ihChild hv, by rw [QSemantics.eval_zero, QSemantics.eval_zero]⟩
 
 /-- Soundness of steps is unchanged by a cast of the plan's gate index. -/
 lemma PhaseLoweringPlan.StepsOK.cast_gate_mpr

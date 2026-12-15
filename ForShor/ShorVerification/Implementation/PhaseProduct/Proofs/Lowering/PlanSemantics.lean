@@ -267,5 +267,17 @@ lemma evalL_lowerGateRec_correct
             h.1, h.2]
       | add _ _ ih1 ih2 => rw [qs.eval_add, qs.eval_add, ih1, ih2]
       | smul a _ ih => rw [qs.eval_smul, qs.eval_smul, ih]
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t =>
+      intro ψ _
+      change LowerGateClass.evalL (qs := qs) (LowGate.CNOT c t) ψ = qs.eval (Gate.CNOT c t) ψ
+      exact LowerGateClass.evalL_CNOT (qs := qs) c t ψ
+  | Toffoli initSize c₁ c₂ t =>
+      intro ψ _
+      change
+        LowerGateClass.evalL (qs := qs) (LowGate.Toffoli c₁ c₂ t) ψ = qs.eval (Gate.Toffoli c₁ c₂ t) ψ
+      exact LowerGateClass.evalL_Toffoli (qs := qs) c₁ c₂ t ψ
+  | signedBy phi x z G child ihChild => intro _ h; exact False.elim h
+  | cSignedBy ctrl phi x z G child ihChild => intro _ h; exact False.elim h
 
 end Shor

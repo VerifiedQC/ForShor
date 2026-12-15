@@ -19,7 +19,9 @@ static facts hold. It is what readiness at the zero state amounts to.
 
 The tree route's `signedVia`/`cSignedVia` nodes (run the child on registers that read the
 same values) are never produced by the width-keyed planner, so they are never `Valid`; their
-readiness asks for the child's readiness and for the two register pairs to agree. A tree
+readiness asks for the child's readiness and for the two register pairs to agree. The ancilla-free
+route's `CNOT`/`Toffoli`/`signedBy`/`cSignedBy` nodes are never `Valid` either; `CNOT`/`Toffoli` are
+ready on every state and `signedBy`/`cSignedBy` on none (their readiness is the per-call one). A tree
 chooses its tables per call, not by width, so it is checked against the readiness of
 `Spec/OffersReadiness.lean`, which asks only that the table be one the policy offers.
 -/
@@ -72,6 +74,10 @@ def PhaseLoweringPlan.Valid
       exact CSignedStepOK P ctrl x z T layout ∧ validChild
   | signedVia phi x z x' z' child validChild => exact False
   | cSignedVia ctrl phi x z x' z' child validChild => exact False
+  | CNOT initSize c t => exact False
+  | Toffoli initSize c₁ c₂ t => exact False
+  | signedBy phi x z G child validChild => exact False
+  | cSignedBy ctrl phi x z G child validChild => exact False
 
 /-- Semantic precondition required to execute a phase-product lowering plan on a state. -/
 noncomputable def PhaseLoweringReady
@@ -120,5 +126,9 @@ noncomputable def PhaseLoweringReady
       exact fun ψ =>
         readyChild ψ ∧
         CleanClosure (fun b : qs.Basis => extToInt x' b = extToInt x b ∧ extToInt z' b = extToInt z b) ψ
+  | CNOT initSize c t => exact fun _ => True
+  | Toffoli initSize c₁ c₂ t => exact fun _ => True
+  | signedBy phi x z G child readyChild => exact fun _ => False
+  | cSignedBy ctrl phi x z G child readyChild => exact fun _ => False
 
 end Shor

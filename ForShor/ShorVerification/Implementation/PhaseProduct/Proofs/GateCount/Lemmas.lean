@@ -1178,6 +1178,18 @@ lemma gateCount_lowerGateRec_eq_bookkeepingCost
 
   | cSignedVia ctrl phi x z x' z' child ihChild =>
       simp [BookkeepingGate]
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t =>
+      simp [BookkeepingGate]
+
+  | Toffoli initSize c₁ c₂ t =>
+      simp [BookkeepingGate]
+
+  | signedBy phi x z G child ihChild =>
+      simp [BookkeepingGate]
+
+  | cSignedBy ctrl phi x z G child ihChild =>
+      simp [BookkeepingGate]
 
 /-- Allocating one chunk is recognized as zero-cost bookkeeping. -/
 lemma allocChunkGate_bookkeeping

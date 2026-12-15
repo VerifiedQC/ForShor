@@ -1,4 +1,4 @@
-import PhaseProduct.Physical.Circuit
+import ForShor.Shared.PhaseProduct.Physical.Circuit
 import ForShor.ShorVerification.Framework.Semantics.LowGateSemantics
 
 namespace StreamedComparator.ForShor

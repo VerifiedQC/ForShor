@@ -3,12 +3,9 @@ import ForShor.ShorVerification.Submission.PolicyMainShared
 /-!
 # `forshor_policy_submission_core`
 
-`forshor_policy_submission` without the HRS hybrid in its import closure (`ForShor.Extensions.HRSHybrid.Block`
-and the `hybrid/` libraries it pulls in are about half of that executable's build). It prints the document of
-any submission that does not declare `submittedComparator := .hrsPPHybrid`, byte for byte as
-`forshor_policy_submission` does, because both run `policyMain` (`PolicyMainShared.lean`) and the hybrid is
-consulted only for that declaration. A submission that does declare it is refused here (exit 2, nothing on
-stdout); the caller runs `forshor_policy_submission` for it.
+The shared printer without the hybrid extension. For the HRS hybrid or a `.shave` J5 driver or banded QFT,
+this exits 2 with a routing diagnostic on stderr and no document. The caller retries those diagnostics with
+`forshor_policy_submission`. Other exit-2 errors are not retries.
 -/
 
 /-- `policyMain` with no hybrid. -/

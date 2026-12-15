@@ -1,4 +1,4 @@
-import PhaseProduct.Core
+import ForShor.Shared.PhaseProduct.Core
 
 /-! Finite coefficient certificates for homogeneous rows and independently
 scaled integer checkpoints. The certificate is checked on limb pairs. -/

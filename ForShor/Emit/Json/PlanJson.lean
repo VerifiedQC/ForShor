@@ -12,7 +12,10 @@ where each phase-product/QFT level begins and what its layout data was — is
 still visible. It is not a mirror: `signedStep`/`cSignedStep` print exactly
 the fields `standardSignedPhaseLoweringPlan`'s `.signedStep`/`.cSignedStep`
 constructor carries (`phi, x, z, input_size, next_width, limb_width, coeffs`)
-plus the nested `body`; `signedBase`/`cSignedBase` print
+plus the nested `body`; the ancilla-free `signedBy`/`cSignedBy` print
+`SignedPhaseProdBy`/`CSignedPhaseProdBy` (tagged `node: "signed_by"`, `kind: "shave"`) with their
+operands and the nested `body`, and its
+`CNOT`/`Toffoli` print as `lowGateJson` does; `signedBase`/`cSignedBase` print
 `NaiveSignedPhaseProd`/`NaiveCSignedPhaseProd` together with their flat
 `CPhase` expansion (obtained by handing this same leaf to `lowGateJson`)
 under `expansion`, so a consumer can compare census on the same footing
@@ -90,6 +93,24 @@ partial def planJson {P : ShorLoweringPolicy} {initSize : ℕ} {U : Gate} :
       ]
   | .signedVia _ _ _ _ _ child => planJson child
   | .cSignedVia _ _ _ _ _ _ child => planJson child
+  | .CNOT _ c t => lowGateJson (LowGate.CNOT c t)
+  | .Toffoli _ c₁ c₂ t => lowGateJson (LowGate.Toffoli c₁ c₂ t)
+  | .signedBy phi x z _ child =>
+      Json.mkObj [
+        ("op", Json.str "SignedPhaseProdBy"),
+        ("node", Json.str "signed_by"), ("kind", Json.str "shave"),
+        ("phi", angleJson phi), ("x", extRegJson x), ("z", extRegJson z),
+        ("input_size", (initSize : Json)),
+        ("body", planJson child)
+      ]
+  | .cSignedBy ctrl phi x z _ child =>
+      Json.mkObj [
+        ("op", Json.str "CSignedPhaseProdBy"),
+        ("node", Json.str "signed_by"), ("kind", Json.str "shave"),
+        ("ctrl", (ctrl : Json)), ("phi", angleJson phi), ("x", extRegJson x), ("z", extRegJson z),
+        ("input_size", (initSize : Json)),
+        ("body", planJson child)
+      ]
 
 /-- Check 1's deep flattener: splice `seq` nodes fully (matching
 `LowGate.flattenSeq`), substitute `SignedPhaseProd`/`CSignedPhaseProd`
@@ -103,7 +124,8 @@ partial def deepFlattenPlanJsonList (j : Json) : List Json :=
       match (j.getObjValD "body").getArr?.toOption with
       | some arr => arr.toList.flatMap deepFlattenPlanJsonList
       | none => [j]
-  | some "SignedPhaseProd" | some "CSignedPhaseProd" =>
+  | some "SignedPhaseProd" | some "CSignedPhaseProd"
+  | some "SignedPhaseProdBy" | some "CSignedPhaseProdBy" =>
       deepFlattenPlanJsonList (j.getObjValD "body")
   | some "NaiveSignedPhaseProd" | some "NaiveCSignedPhaseProd" =>
       -- `expansion` is itself `lowGateJson`'s output for a `LowGate.seq` term

@@ -408,6 +408,11 @@ theorem plan_walk {P : ShorLoweringPolicy} (hP : P.Admissible) {n : ℕ} {U : Ga
         ppEx, peakReserve_of_step hn (hn ▸ hT) (hn ▸ hrec), Nat.add_assoc]
   | signedVia phi x z x' z' child ih => exact False.elim hv
   | cSignedVia ctrl phi x z x' z' child ih => exact False.elim hv
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT n c t => exact False.elim hv
+  | Toffoli n c₁ c₂ t => exact False.elim hv
+  | signedBy phi x z G child ih => exact False.elim hv
+  | cSignedBy ctrl phi x z G child ih => exact False.elim hv
 
 /-! ## The phase-product facts -/
 

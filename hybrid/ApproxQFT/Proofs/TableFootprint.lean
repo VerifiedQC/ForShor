@@ -107,7 +107,7 @@ private theorem naive_owned {S : Finset ℕ} (phi : Angle) (x z : ExtReg)
   unfold LowGate.CPhase
   split <;> simp [LowGate.usedQubits, Finset.insert_subset_iff, ax, az]
 
--- The last alternative of the fallthrough closes plan constructors whose `Valid` is `False` (none today; it keeps
+-- The last alternative of the fallthrough closes plan constructors whose `Valid` is `False` (the ancilla-free `CNOT`, `Toffoli`, `signedBy`, `cSignedBy`; it keeps
 -- the proof independent of the constructor list), so the unused- and unreachable-tactic lints are off for this
 -- proof only.
 set_option linter.unusedTactic false in
