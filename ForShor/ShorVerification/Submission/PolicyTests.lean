@@ -2429,3 +2429,50 @@ example : ptpLeafForm .defaultLeaf = true := ptpLeafForm_default
 example (m : RotationBackend) : ptpLeafForm (.rotations m) = true := ptpLeafForm_rotations m
 
 end Shor.PTPLeafTests
+
+/-! ## The overflow mode (`submittedOverflow`, ancilla-free lowering; M5)
+
+The shipped template declares no mode, so it is `.grow`, and `.grow` prints the document omission
+prints (`OverflowMode.attest`); the rules hold at `.grow` and refuse the named declarations at
+`.shave`; the board's AF clause holds for the shipped bands. -/
+
+namespace Shor.ShaveTests
+
+open Shor.ShaveRule
+
+example : PolicySubmission.resolvedOverflow = .grow := rfl
+example : PolicySubmission.certificateName = "PolicySubmission.correct" :=
+  PolicySubmission.certificateName_of_grow rfl
+theorem overflow_attest_grow (out : Lean.Json) : OverflowMode.attest .grow out = out := rfl
+#guard (OverflowMode.attest .grow (Lean.Json.mkObj [("a", (1 : Nat))])).compress
+  == (Lean.Json.mkObj [("a", (1 : Nat))]).compress
+#guard (OverflowMode.attest .shave (Lean.Json.mkObj [])).compress == "{\"submitted_overflow\":\"shave\"}"
+#guard shaveSelectiveKick .grow FullRunDesign.splitStep4Kicks
+#guard !shaveSelectiveKick .shave FullRunDesign.splitStep4Kicks
+#guard shaveSelectiveKick .shave {}
+-- lane K: every primitive and the kick-form leaves beside `.shave` on the PP / tree / full boards; PTP keeps Ross–Selinger
+#guard shavePrimitive .shave .rossSelinger && shavePrimitive .shave .catalyticB2 && shavePrimitive .shave .adaptiveB3
+#guard shavePrimitivePTP .shave .rossSelinger && shavePrimitivePTP .shave .catalyticB2 && !shavePrimitivePTP .shave .adaptiveB3
+#guard shaveLeaf .shave .defaultLeaf && shaveLeaf .shave (.rotations .fallback) && shaveLeaf .shave .uniform
+example : shaveSelectiveKick .shave FullRunDesign.splitStep4Kicks = false := by decide
+example : Shor.Board.shaveObligation PolicySubmission.policy.policy = true := by decide +kernel
+-- Round 7 rules (menu PP-10..PP-19): the full run, the hybrid options and the aqft driver.
+#guard shaveFullRun .shave .reference && shaveFullRun .shave FullRunDesign.quotientExact
+#guard shaveFullRun .shave FullRunDesign.quotientCatalytic && !shaveFullRun .shave { multiplier := .quotientStream }
+#guard !shaveFullRun .shave FullRunDesign.splitStep4Kicks && shaveFullRun .grow FullRunDesign.splitStep4Kicks
+#guard shaveHybridOption .shave none .inPlaceMultiply .borrowedHelper
+-- COMPAT #24: every a = −M route beside `.shave` (a declaration, as at `.grow`)
+#guard shaveHybridOption .shave none .leafY .borrowedHelper && shaveHybridOption .shave none .inPlaceMultiply .flagCarry
+#guard shaveHybridOption .shave none .leafY .flagCarry && shaveHybridOption .shave none .extendedHalf .borrowedHelper &&
+  shaveHybridOption .shave none .partialProductKicks .flagCarry
+#guard shaveHybridOption .shave (some { t1 := some (.truncated 85), wide := some 85 }) .inPlaceMultiply .flagCarry
+#guard shaveHybridOption .shave (some { t1 := some (.truncated 85) }) .leafY .borrowedHelper
+#guard shaveHybridOption .grow none .leafY .flagCarry
+#guard shaveAqft .shave .scratch none && shaveAqft .grow .scratch (some {})
+#guard shaveAqft .shave .hrsPPHybrid (some { work := .directCT 85 }) && !shaveAqft .shave .scratch (some { work := .directCT 85 })
+-- the policy board: J5 + driver (every role choice, as at .grow)
+#guard shaveAqftJ5 .shave .scratch (some { work := .directCT 85 }) && shaveAqftJ5 .shave .scratch (some { scratch := .classic 9 }) &&
+  shaveAqftJ5 .shave .scratch (some { dataCarry := .arithmeticCT 40 }) && shaveAqftJ5 .shave .scratch (some {})
+#guard PolicySubmission.resolvedFullRun == .reference
+
+end Shor.ShaveTests

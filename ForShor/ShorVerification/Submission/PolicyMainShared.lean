@@ -3,18 +3,23 @@ import ForShor.Emit.Json.Common
 import ForShor.Emit.Symbolic.ExactWidthJson
 import ForShor.Emit.Balanced.Verify
 import ForShor.Emit.Reflect.PolicyReadout
+import ForShor.Emit.Reflect.AFShorDoc
+import ForShor.Emit.Reflect.AFFullDoc
+import ForShor.Emit.Reflect.AFLeafCharge
+import ForShor.Emit.Reflect.AFQuotient
+import ForShor.Emit.Reflect.AFQuotientKick
+import ForShor.Emit.Reflect.AFKickDoc
+import ForShor.Emit.Reflect.AFKickBoardDoc
 
 /-!
 # `forshor_policy_submission`: what a policy submission hands over
 
-(This file is the part of the executable that does not need the HRS hybrid. `PolicyMain.lean` is the
-executable `forshor_policy_submission`, which adds the hybrid and calls `policyMain` below with it;
-`PolicyMainCore.lean` is `forshor_policy_submission_core`, which does not import the hybrid and refuses a
-submission that declares `submittedComparator := .hrsPPHybrid`. For every other submission the two print
-the same document, byte for byte, because they run the same `policyMain`; the hybrid is consulted only
-under `comparator == .hrsPPHybrid`.)
+`PolicyMain.lean` runs `policyMainFull`. `PolicyMainCore.lean` runs the shared path below without the
+hybrid extension. The core routes the hybrid and, under `.shave`, J5 drivers and banded QFTs to
+`forshor_policy_submission` (exit 2, routing diagnostic on stderr, no document).
 
-Prints one `forshor.policy-submission/v1` JSON document on stdout: the bands
+Under `.shave` the document is `forshor.shave/v2`. The default `.grow` path prints one
+`forshor.policy-submission/v1` JSON document on stdout: the bands
 in width order, the IR a resource estimator reads, the fixed precision, and
 the trial count the score is multiplied by.
 
@@ -568,6 +573,72 @@ abbrev PolicyHybridExt : Type :=
   Option _root_.Shor.HybridApproxCT → _root_.Shor.HybridStep3 → ShorPolicySubmission → _root_.Shor.IR.Doc →
     Bool → IO (Except String Lean.Json)
 
+/-- **The values a policy template resolves to** (`PolicyCheck.lean`'s `resolved*`, `by_elab` constants of the
+compiled template), as one record. `policyMain` runs at `PolicyCell.shipped` (every field the template's own
+constant), so the shipped executables print what they printed before; `forshor_shave_menu_pilot`
+(`ShaveMenuPilot.lean`, test only) runs the same `policyMainWith` at a menu cell's values. -/
+structure PolicyCell where
+  policy : ShorPolicySubmission := _root_.PolicySubmission.policy
+  policyExact : ShorPolicySubmission := _root_.PolicySubmission.policyExact
+  readout : _root_.Shor.SubmissionReadout := _root_.Shor.SubmissionDesign.resolved.readout
+  overflow : _root_.Shor.OverflowMode := _root_.PolicySubmission.resolvedOverflow
+  primitive : _root_.Shor.PrimitiveSynthesis := _root_.PolicySubmission.resolvedPrimitive
+  leaf : _root_.Shor.PhaseLeaf := _root_.PolicySubmission.resolvedPhaseLeaf
+  fullRun : _root_.Shor.FullRunDesign := _root_.PolicySubmission.resolvedFullRun
+  comparator : _root_.Shor.ComparatorChoice := _root_.PolicySubmission.resolvedComparator
+  approxCT : Option _root_.Shor.HybridApproxCT := _root_.PolicySubmission.resolvedHybridApproxCT
+  route : _root_.Shor.ScaledCatalyticRoute := _root_.PolicySubmission.resolvedScaledCatalyticRoute
+  step3 : _root_.Shor.HybridStep3 := _root_.PolicySubmission.resolvedHybridStep3
+  aqft : Option _root_.Shor.AqftDriver := _root_.PolicySubmission.resolvedAqftDriver
+
+/-- The template's own values. -/
+def PolicyCell.shipped : PolicyCell := {}
+
+/-- Upstream #101 beside `.shave`: under the signed-product leaf, the labels count its clean qubits
+(`AFSym.LeafCharge.chargeDoc`), read from `d`, the `shave_ir` the document prints. Every other leaf form prints
+unchanged. -/
+def PolicyCell.leafCharged (c : PolicyCell) (P : ShorLoweringPolicy) (d : _root_.Shor.IR.Doc) (doc : Json) : Json :=
+  if c.leaf.isSignedProduct then
+    _root_.Shor.AFSym.LeafCharge.chargeDoc P d (c.comparator == .hrsPPHybrid) (c.readout == .semiclassical) doc
+  else doc
+
+/-- The selections a `.shave` document names, as the `.grow` document names them (`printOutput` below): the readout
+(`submitted_readout`), the full-run design (`attestFullRun`), the leaf (`PhaseLeaf.attestWith`), the comparator and the
+hybrid's options. With the template's defaults it adds only `submitted_readout`. -/
+def PolicyCell.attestShave (c : PolicyCell) (doc : Json) : Json :=
+  let d := doc.mergeObj (Json.mkObj [("submitted_readout", Json.str c.readout.label)])
+  let fb := (if c.comparator == .hrsPPHybrid then "hybrid-"
+    else if c.fullRun.multiplier == .quotientStream then "quotient-" else "j5-") ++ c.readout.label
+  -- COMPAT #24: a declared B route on the hybrid's kick block (declaration-only, as at `.grow`)
+  _root_.Shor.AF.KickDoc.attestRoute c.route <|
+  -- the kick-form quotient board's figures (lane Q): its `qubit_label` and the kick block's W, g, m* and Q
+  _root_.Shor.AF.Quotient.Kick.attest c.policy.policy .bands false c.primitive c.leaf c.fullRun
+    (_root_.Shor.AFSym.synthesisOf c.leaf c.fullRun) (_root_.Shor.AFSym.scopedMeasured c.fullRun) <|
+  -- the kick forms (lane K): `shave_kick` and `shave_kick_full_board`, only when the declarations select one, with
+  -- the full board's W, census and Q, which the label states (lane G, `KickBoardDoc`)
+  _root_.Shor.AF.KickBoardDoc.attestKick c.policy.policy .bands "pp" fb c.primitive c.leaf c.fullRun
+    (plainHybrid := c.step3 == .borrowedHelper && (_root_.Shor.HybridApproxCT.canon c.approxCT).isNone &&
+      (_root_.Shor.AqftDriver.canon c.aqft).isNone) (aqft := c.aqft)
+    (cuts := (_root_.Shor.HybridApproxCT.canon c.approxCT).isSome) (approxCT := c.approxCT)
+    (flag := c.step3 == .flagCarry) (routeA := c.route == .inPlaceMultiply) <|
+  _root_.Shor.AqftDriver.attest c.aqft (_root_.Shor.HybridStep3.attest c.step3
+    (_root_.Shor.ScaledCatalyticRoute.attest c.route (_root_.Shor.HybridApproxCT.attest c.approxCT
+      (_root_.Shor.ComparatorChoice.attest c.comparator
+        (_root_.Shor.PhaseLeaf.attestWith c.leaf c.primitive .pp (attestFullRun c.fullRun d c.readout
+          (_root_.Shor.PhaseLeaf.keepsRossSelingerSteps c.primitive c.leaf)))))))
+
+/-- **The `.shave` document of the scratch comparator's J5 run** (or the quotient-stream run) under `s`, as the core
+executable prints it. -/
+def PolicyCell.shaveJ5Doc (c : PolicyCell) (s : ShorPolicySubmission) : Json :=
+  let w := _root_.Shor.Board.boardWidth
+  let d := if c.fullRun.multiplier == .quotientStream then _root_.Shor.AFSym.Quotient.quotientDoc s.policy
+    else _root_.Shor.AFSym.fullDoc s.policy
+  c.leafCharged s.policy d <| c.attestShave (_root_.Shor.AFSym.fullBoardDocumentJson s.policy
+    [(w, w)] [(w, w)] (c.comparator == .hrsPPHybrid)
+    (c.readout == .semiclassical) (_root_.Shor.AFSym.synthesisOf c.leaf c.fullRun)
+    (some d) (_root_.Shor.AFSym.scopedMeasured c.fullRun)
+    (some (_root_.Shor.AFSym.leafMethod c.leaf)) (c.fullRun.multiplier == .quotientStream))
+
 /-- Extract the IR, check it (well-formedness, then the evaluation tier; with
 `--balanced` also the balanced tier), and print only a document that passed.
 The lookups run at `Shor.Reflect.lookupDefEqBudget`; if anything fails there and a bounded lookup timed out
@@ -577,7 +648,7 @@ could not end differently and is skipped.
 A failing submission prints nothing on stdout and exits 1, so
 `lake build PolicySubmission && lake exe forshor_policy_submission > policy.json`
 produces a document only for a submission that passed every check. -/
-unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO UInt32 := do
+unsafe def policyMainWith (c : PolicyCell) (ext? : Option PolicyHybridExt) (args : List String) : IO UInt32 := do
   let request ← match parseReadout args with
     | .ok req => pure req
     | .error e =>
@@ -590,15 +661,39 @@ unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO 
   -- both are top-level constants, so compiled code shares one object per
   -- policy and the evaluation-only memos (keyed on its address) hit
   let s : ShorPolicySubmission :=
-    if exact then _root_.PolicySubmission.policyExact else _root_.PolicySubmission.policy
-  let saved := _root_.Shor.SubmissionDesign.resolved.readout
+    if exact then c.policyExact else c.policy
+  let saved := c.readout
   let selected := match request with
     | .preview mode => mode
     | _ => saved
   let measured := selected == .semiclassical
-  let primitive := _root_.PolicySubmission.resolvedPrimitive
-  let leaf := _root_.PolicySubmission.resolvedPhaseLeaf
-  let fullRun := _root_.PolicySubmission.resolvedFullRun
+  let primitive := c.primitive
+  let leaf := c.leaf
+  -- the ancilla-free lowering prints its own document (`forshor.shave/v2`, `Reflect/AFSymbolic.lean`):
+  -- the symbolic `shave_ir` (one body per band, `shave_qft`, `shave_using`, `shave_shor`), the census at the board's top call, both
+  -- flavours, and the design's Lean qubit label; its build-time check is `PolicySubmission.shave_*`, and its
+  -- certificate is the printed circuit's (`AFSym.certificateFor`; not `correct_shave`, which covers the upstream
+  -- reference program). The `.grow` path below is unchanged.
+  if c.overflow == .shave then
+    -- the AF hybrid's document needs the hybrid's templates: `forshor_policy_submission` (`PolicyMain.lean`)
+    -- prints it before reaching here, so only the core executable gets here with the hybrid
+    if c.comparator == .hrsPPHybrid then
+      IO.eprintln "forshor_policy_submission_core: the ancilla-free HRS-PP-hybrid document is printed by forshor_policy_submission (it needs the hybrid's templates)"
+      return 2
+    -- the approximate-QFT driver beside J5: its document needs ApproxQFT's bound and templates (`forshor_policy_submission`)
+    if (_root_.Shor.AqftDriver.canon c.aqft).isSome then
+      IO.eprintln "forshor_policy_submission_core: the ancilla-free J5 document with the approximate-QFT driver is printed by forshor_policy_submission (it needs ApproxQFT's bound)"
+      return 2
+    -- approximate Ross–Selinger families: the banded document needs ApproxQFT's bound (`forshor_policy_submission`)
+    if !(_root_.Shor.ShaveRule.approxFamilies c.fullRun).isEmpty then
+      IO.eprintln "forshor_policy_submission_core: the ancilla-free document with approximate Ross-Selinger QFT families (the banded AF QFT) is printed by forshor_policy_submission (it needs ApproxQFT's bound)"
+      return 2
+    if let some msg := _root_.Shor.AF.Quotient.Kick.refusal? s.policy .bands c.primitive c.leaf c.fullRun then
+      IO.eprintln msg
+      return 2
+    IO.println (c.shaveJ5Doc s).compress
+    return 0
+  let fullRun := c.fullRun
   if let some msg := optInRefusal fullRun (_root_.Shor.PhaseLeaf.effectivePrimitive primitive leaf)
       (request == .submitted) balanced exact (args.contains "--width-table") then
     IO.eprintln msg
@@ -606,15 +701,15 @@ unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO 
   if let some msg := leafOptInRefusal leaf (request == .submitted) balanced (args.contains "--width-table") then
     IO.eprintln msg
     return 2
-  let comparator := _root_.PolicySubmission.resolvedComparator
-  let approxCT := _root_.PolicySubmission.resolvedHybridApproxCT
-  let route := _root_.PolicySubmission.resolvedScaledCatalyticRoute
-  let step3 := _root_.PolicySubmission.resolvedHybridStep3
+  let comparator := c.comparator
+  let approxCT := c.approxCT
+  let route := c.route
+  let step3 := c.step3
   if let some msg := comparatorOptInRefusal comparator approxCT (request == .submitted) balanced
       (args.contains "--width-table") route then
     IO.eprintln msg
     return 2
-  let aqft := _root_.PolicySubmission.resolvedAqftDriver
+  let aqft := c.aqft
   if let some msg := aqftOptInRefusal aqft (request == .submitted) balanced (args.contains "--width-table") then
     IO.eprintln msg
     return 2
@@ -656,3 +751,7 @@ unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO 
     | .error e =>
       IO.eprintln s!"forshor_policy_submission: {e}; no policy.json printed"
       return 1
+
+/-- **The shipped entry**: `policyMainWith` at the template's own values. -/
+unsafe def policyMain (ext? : Option PolicyHybridExt) (args : List String) : IO UInt32 :=
+  policyMainWith PolicyCell.shipped ext? args

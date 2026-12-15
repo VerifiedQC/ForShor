@@ -1,4 +1,4 @@
-import PhaseProduct.Core
+import ForShor.Shared.PhaseProduct.Core
 
 /-! Exact integer semantics for a finite signed shift-add provider. -/
 namespace PhaseProduct.ScaledAdd

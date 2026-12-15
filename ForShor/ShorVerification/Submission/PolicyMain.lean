@@ -1,5 +1,4 @@
-import ForShor.ShorVerification.Submission.PolicyMainShared
-import ForShor.Extensions.HRSHybrid.Block
+import ForShor.ShorVerification.Submission.PolicyMainHybrid
 
 /-!
 # `forshor_policy_submission`
@@ -10,8 +9,6 @@ behaviour are those of `PolicyMainShared.lean`'s module comment. `forshor_policy
 (`PolicyMainCore.lean`) is the same program without the hybrid's import closure.
 -/
 
-/-- `policyMain` with the hybrid: for the hybrid comparator the block `HRSHybrid.extension` computes is merged
-into the document, exactly as before the executable was split. -/
+/-- `policyMain` with the hybrid (`PolicyMainHybrid.lean`), at the template's own values. -/
 unsafe def main (args : List String) : IO UInt32 :=
-  policyMain (some fun approxCT step3 s ref measured =>
-    _root_.Shor.IR.HRSHybrid.extension approxCT step3 s ref measured) args
+  policyMainFull PolicyCell.shipped args

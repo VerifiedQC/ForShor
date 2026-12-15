@@ -62,3 +62,12 @@ import ForShor.ShorVerification.Submission.Policies.Board.All           -- the s
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.Peak.BoardNumerals  -- and their single-product peaks, both methods
 import ForShor.ShorVerification.Submission.Policies.BoardPP.All     -- the nine PhaseProduct board policies
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PolicyNumeralsBoard  -- and their order-finding peaks (scan rule)
+import ForShor.ShorVerification.Framework.OverflowMode                   -- the overflow-mode selector (`submittedOverflow`: grow | shave)
+import ForShor.ShorVerification.Implementation.Lowerer.AF                -- ancilla-free (shaved) phase products: node program, plans, lowerer statements
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.AF.Statement  -- ancilla-free phase triple product: circuit and statements
+import ForShor.ShorVerification.Implementation.QubitCount.Proofs.PrimOnly  -- live peak of primitive-only gates (moved from hybrid/integration/PeakLemma)
+import ForShor.Shared.PhaseProduct.Physical.Adder                        -- bit-level Cuccaro adder facts (moved from hybrid/shared, Mathlib-only)
+import ForShor.ShorVerification.Implementation.Lowerer.AFOptions          -- ancilla-free node options (U-4 tap merging, CNOT controlled taps) and their lowerer
+import ForShor.ShorVerification.Implementation.AF.Census                  -- ancilla-free structural census (thm:census, lem:belowNaive statements)
+import ForShor.ShorVerification.Submission.Policies.AfPp2048             -- AF-tuned PhaseProduct reference policy (kernel: C1-C4, ladders, shaves at 2048, census below naive)
+import ForShor.ShorVerification.Submission.Policies.AfPtp2048            -- AF-tuned small-shift PhaseTripleProduct reference policy (kernel: PTP contract, ladder)

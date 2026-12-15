@@ -17,6 +17,7 @@ states the same readiness with `P.Offers T` in place of the choice:
 |---|---|
 | `SignedStepOK` (upstream) | the policy chose `T` at this width, and the shape facts |
 | `SignedStepOffersOK` | `T` is one of the policy's tables, and the same shape facts |
+| `signedBy` / `cSignedBy` (ancilla-free route) | the child is ready, and the child's gate acts as the product on the state |
 
 `PhaseLoweringReady.offers` shows that every plan ready in the upstream sense is ready in this
 one, so every policy result transfers. Nothing upstream is restated: the width-keyed
@@ -97,6 +98,12 @@ noncomputable def PhaseLoweringOffersReady
       exact fun ψ =>
         readyChild ψ ∧
         CleanClosure (fun b : qs.Basis => extToInt x' b = extToInt x b ∧ extToInt z' b = extToInt z b) ψ
+  | CNOT initSize c t => exact fun _ => True
+  | Toffoli initSize c₁ c₂ t => exact fun _ => True
+  | signedBy phi x z G child readyChild =>
+      exact fun ψ => readyChild ψ ∧ qs.eval G ψ = qs.eval (Gate.SignedPhaseProd phi x z) ψ
+  | cSignedBy ctrl phi x z G child readyChild =>
+      exact fun ψ => readyChild ψ ∧ qs.eval G ψ = qs.eval (Gate.CSignedPhaseProd ctrl phi x z) ψ
 
 /-- **Bridge.** A plan ready in the upstream sense (every table chosen by width) is ready in
 the per-call sense. Every readiness theorem about the width-keyed planner therefore holds for
@@ -141,5 +148,9 @@ theorem PhaseLoweringReady.offers
   | cSignedVia ctrl phi x z x' z' child ihChild =>
       intro ψ h
       exact ⟨ihChild ψ h.1, h.2⟩
+  | CNOT initSize c t => intro _ _; trivial
+  | Toffoli initSize c₁ c₂ t => intro _ _; trivial
+  | signedBy phi x z G child ihChild => intro _ h; exact False.elim h
+  | cSignedBy ctrl phi x z G child ihChild => intro _ h; exact False.elim h
 
 end Shor

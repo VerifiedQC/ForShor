@@ -226,10 +226,12 @@ jobs:
         # so a runaway proof still stops, but 15x the default limit, so a proof that needs it is not
         # flagged. `scripts/check_finite_heartbeats.sh` (job `static`) keeps any limit from being
         # switched off. Lowering them to measured need takes a profile run, not a CI change.
+        # `AFAll` is every ancilla-free module no other target reaches (leaf proof modules, the hybrid-side AF circuits
+        # and their tests, the menu pilot's modules); it imports the hybrid, so it is built here.
         run: |
           set -o pipefail
           lake build ApproxQFT Shared Hybrid Integration IntegrationAll PeakLemma PolicyIntegration \
-            ForShor.Extensions.HRSHybrid.TreeTests 2>&1 | tee hybrid.log
+            ForShor.Extensions.HRSHybrid.TreeTests AFAll 2>&1 | tee hybrid.log
           if grep -q "warning:" hybrid.log; then
             echo "::error::hybrid libraries produced warnings:"
             grep "warning:" hybrid.log
@@ -242,7 +244,7 @@ jobs:
         # does not import Submission/Main.lean, and PolicyCheck.lean does not
         # import PolicyMain.lean (nor PTPPolicyCheck.lean PTPPolicyMain.lean) -- so
         # without this they can stop compiling without CI noticing.
-        run: lake build forshor_emit forshor_submission forshor_policy_submission forshor_policy_submission_core forshor_ptp_policy_submission forshor_balanced_u forshor_tree_policy_submission forshor_tree_policy_submission_core
+        run: lake build forshor_emit forshor_submission forshor_policy_submission forshor_policy_submission_core forshor_ptp_policy_submission forshor_balanced_u forshor_tree_policy_submission forshor_tree_policy_submission_core forshor_shave_menu_pilot
 
       - name: Smoke-run executables
         run: |
@@ -312,6 +314,19 @@ jobs:
         # Every constant the PTP claims reach must live in Mathlib/core, Framework/ or a
         # Statement.lean, so reading Statement.lean and Main.lean is enough to know what is claimed.
         run: lake env lean scripts/StatementClosure.lean
+
+      - name: Statement closure (ancilla-free)
+        # The AF round-1/2 claims against the full layout rule (StatementClosureAF.lean), and the published AF
+        # statements (the J5 and AF-hybrid certificates and qubit counts, policy and tree forms; M7, M8): no lemma of a
+        # proofs module (StatementClosurePublished.lean).
+        run: |
+          lake env lean scripts/StatementClosureAF.lean
+          lake env lean scripts/StatementClosurePublished.lean
+
+      - name: Menu pilot identity
+        # `forshor_shave_menu_pilot` (test only) runs the shipped executables' programs at a menu cell's values; at the
+        # shipped templates' cells it must print what the shipped executables print, byte for byte.
+        run: scripts/menu_pilot_identity.sh
 
       - name: Kernel rules canary (small-n exactLeastExp checks)
         # Kernel checks of `Shor.exactLeastExp` against an independent reference at small n (`Nat.log2` is not a

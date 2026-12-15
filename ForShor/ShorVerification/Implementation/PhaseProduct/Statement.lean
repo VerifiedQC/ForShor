@@ -1402,6 +1402,19 @@ inductive PhaseLoweringPlan
   | cSignedVia {initSize n' : ℕ} (ctrl : ℕ) (phi : Angle) (x z x' z' : ExtReg)
       (child : PhaseLoweringPlan P n' (Gate.CSignedPhaseProd ctrl phi x' z')) :
       PhaseLoweringPlan P initSize (Gate.CSignedPhaseProd ctrl phi x z)
+  /-- Ancilla-free route: a primitive CNOT (`Implementation/AF`). -/
+  | CNOT (initSize : ℕ) (c t : ℕ) : PhaseLoweringPlan P initSize (Gate.CNOT c t)
+  /-- Ancilla-free route: a primitive Toffoli (`Implementation/AF`). -/
+  | Toffoli (initSize : ℕ) (c₁ c₂ t : ℕ) : PhaseLoweringPlan P initSize (Gate.Toffoli c₁ c₂ t)
+  /-- Ancilla-free route: lower `SignedPhaseProd phi x z` by a plan for another gate `G` (the shaved
+  node body). Never `Valid` and never upstream-ready; its per-call readiness asks that `G` act as the
+  product on the state (`Spec/OffersReadiness.lean`). -/
+  | signedBy {initSize n' : ℕ} (phi : Angle) (x z : ExtReg) (G : Gate)
+      (child : PhaseLoweringPlan P n' G) : PhaseLoweringPlan P initSize (Gate.SignedPhaseProd phi x z)
+  /-- The controlled twin of `signedBy`. -/
+  | cSignedBy {initSize n' : ℕ} (ctrl : ℕ) (phi : Angle) (x z : ExtReg) (G : Gate)
+      (child : PhaseLoweringPlan P n' G) :
+      PhaseLoweringPlan P initSize (Gate.CSignedPhaseProd ctrl phi x z)
 
 /-! =========================================================
     Plan-directed recursive lowering
@@ -1431,6 +1444,10 @@ def lowerGateRec {P : ShorLoweringPolicy} {initSize : ℕ} {U : Gate}
   | .cSignedStep _ _ _ _ _T _layout child => lowerGateRec child
   | .signedVia _ _ _ _ _ child => lowerGateRec child
   | .cSignedVia _ _ _ _ _ _ child => lowerGateRec child
+  | .CNOT _ c t => LowGate.CNOT c t
+  | .Toffoli _ c₁ c₂ t => LowGate.Toffoli c₁ c₂ t
+  | .signedBy _ _ _ _ child => lowerGateRec child
+  | .cSignedBy _ _ _ _ _ child => lowerGateRec child
 
 /-- A lowering plan that uses one table at every level: the plan type at the
 constant policy of that table. -/

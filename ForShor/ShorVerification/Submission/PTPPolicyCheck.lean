@@ -4,6 +4,10 @@ import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Submission.PTPLeafRule
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Main
+import ForShor.ShorVerification.Framework.OverflowMode
+import ForShor.ShorVerification.Submission.PTPShave
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.AF.Proofs
+import ForShor.ShorVerification.Submission.PTPPilotBound
 
 /-!
 # The acceptance check for a PhaseTripleProduct policy submission
@@ -105,6 +109,92 @@ theorem leaf_twice :
 #assert_axioms _root_.PTPPolicySubmission.leaf_twice
 #assert_axioms _root_.PTPPolicySubmission.check
 #assert_axioms _root_.PTPPolicySubmission.chain_exact
+
+/-! ### The ancilla-free lowering (`submittedOverflow := .shave`)
+
+`resolvedOverflow` defaults to `.grow`, which changes nothing: every rule below holds there
+(`Shor.ShaveRule.*_of_legacy`, the board clause is vacuous), and the printed document is the one
+printed before. At `.shave` the rotation reference is `PTP.AF.lower` (BUILD_SCOPE A §2.1, §9.1), its phase-product
+children lowered by `ofPolicyShaved` of the shipped ancilla-free PP ladder (`AfPp2048`, `shavePP`). The
+certificate is `correct_shave` (P-AF6 `ptpCorrect`, every premise discharged here), and the qubit bound is
+`shave_qubits` (`3n`, P-AF6 `shaved_card`). For `.catalyticB2`, `correct_kick` instead specializes
+`ptpKick_diag` to this policy on the covered layout. -/
+
+/-- The overflow mode, or `.grow` when the policy declares none. -/
+def resolvedOverflow : _root_.Shor.OverflowMode := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.OverflowMode ``_root_.Shor.OverflowMode.grow
+    (Lean.Name.append `PTPPolicySubmission _root_.Shor.OverflowMode.declaration)
+    (some `ForShor.ShorVerification.Submission.PTPPolicyTemplate)
+
+#assert_axioms _root_.PTPPolicySubmission.resolvedOverflow
+
+theorem shave_primitive :
+    _root_.Shor.ShaveRule.shavePrimitivePTP _root_.PTPPolicySubmission.resolvedOverflow
+      _root_.PTPPolicySubmission.resolvedPrimitive = true := by
+  shave_primitive_ptp_check
+
+theorem shave_leaf :
+    _root_.Shor.ShaveRule.shaveLeaf _root_.PTPPolicySubmission.resolvedOverflow
+      _root_.PTPPolicySubmission.resolvedPhaseLeaf = true := by
+  shave_leaf_check
+
+/-- The board's AF clause: vacuous at `.grow`. -/
+theorem shave_board :
+    (_root_.PTPPolicySubmission.resolvedOverflow == .grow ||
+      _root_.Shor.Board.ptpShaveObligation _root_.PTPPolicySubmission.policy) = true := by
+  ptp_shave_board_check
+
+#assert_axioms _root_.PTPPolicySubmission.shave_primitive
+#assert_axioms _root_.PTPPolicySubmission.shave_leaf
+#assert_axioms _root_.PTPPolicySubmission.shave_board
+
+/-- The PP policy the ancilla-free PTP lowers its phase-product children with. -/
+abbrev shavePP : _root_.Shor.ShorLoweringPolicy := _root_.PolicySubmission.Policies.AfPp2048.policy.policy
+
+/-- **The certificate of an ancilla-free PTP submission**: on three pairwise disjoint registers the
+circuit is the PTP phase operator on every state. -/
+theorem correct_shave (qs : _root_.Shor.QSemantics) [_root_.Shor.RegEncoding qs.Basis]
+    [_root_.Shor.GateSemanticsFacts qs] [_root_.Shor.LowerGateClass qs] :
+    ∀ (X Y Z : _root_.Shor.Reg), _root_.Shor.PTP.AF.Operands X Y Z →
+    ∀ (φ : _root_.Shor.Angle) (U : _root_.Shor.PTP.PTPPhaseOp qs (_root_.Shor.PTP.AF.regs3 X Y Z) φ)
+      (ψ : qs.State),
+      _root_.Shor.LowerGateClass.evalL (qs := qs)
+          (_root_.Shor.PTP.AF.lower _root_.PTPPolicySubmission.policy
+            (_root_.Shor.PhaseProductLowerer.ofPolicyShaved _root_.PTPPolicySubmission.shavePP) φ X Y Z) ψ =
+        U.op ψ :=
+  _root_.Shor.PTP.AF.ptpCorrect qs _root_.PTPPolicySubmission.policy _ _root_.PTPPolicySubmission.check rfl
+    _root_.PolicySubmission.Policies.AfPp2048.admissible
+
+/-- The ancilla-free PTP circuit touches at most its three operands (`3n` qubits). -/
+theorem shave_qubits (φ : _root_.Shor.Angle) (X Y Z : _root_.Shor.Reg) :
+    (_root_.Shor.LowGate.usedQubits (_root_.Shor.PTP.AF.lower _root_.PTPPolicySubmission.policy
+        (_root_.Shor.PhaseProductLowerer.ofPolicyShaved _root_.PTPPolicySubmission.shavePP) φ X Y Z)).card ≤
+      X.width + Y.width + Z.width :=
+  _root_.Shor.PTP.AF.shaved_card _root_.PTPPolicySubmission.shavePP _root_.PTPPolicySubmission.policy φ X Y Z
+
+#assert_axioms _root_.PTPPolicySubmission.correct_shave
+#assert_axioms _root_.PTPPolicySubmission.shave_qubits
+
+/-- The submitted policy's realized kick circuit, on the catalyst state with clean transient
+and carries. The error is bounded by the allowance of the lowered stream. -/
+theorem correct_kick (qs : _root_.Shor.QSemantics) [_root_.Shor.RegEncoding qs.Basis]
+    [_root_.Shor.LowerGateClass qs] :
+    type_of% (_root_.Shor.PTP.AF.PTPKick.board_diag qs _root_.PTPPolicySubmission.policy
+      _root_.PTPPolicySubmission.check) :=
+  _root_.Shor.PTP.AF.PTPKick.board_diag qs _root_.PTPPolicySubmission.policy _root_.PTPPolicySubmission.check
+
+#assert_axioms _root_.PTPPolicySubmission.correct_kick
+
+/-- The kick document names the diagonal theorem and gives `correct_kick` as its instance. -/
+def certificateName : String :=
+  if _root_.PTPPolicySubmission.resolvedOverflow == .shave then
+    if _root_.PTPPolicySubmission.resolvedPrimitive == .catalyticB2 then "Shor.PTP.AF.PTPKick.ptpKick_diag"
+    else "PTPPolicySubmission.correct_shave"
+  else "PTPPolicySubmission.correct_exact"
+
+theorem certificateName_of_grow (h : _root_.PTPPolicySubmission.resolvedOverflow = .grow) :
+    _root_.PTPPolicySubmission.certificateName = "PTPPolicySubmission.correct_exact" := by
+  unfold certificateName; rw [h]; rfl
 
 /-- The exact PTP board is correct at every width. -/
 theorem correct_exact :

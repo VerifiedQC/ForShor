@@ -1,14 +1,20 @@
 import ForShor.ShorVerification.Submission.TreePolicyCheck
 import ForShor.ShorVerification.Submission.TreeDocument
+import ForShor.Emit.Reflect.AFSymbolic
+import ForShor.Emit.Reflect.AFRecords
+import ForShor.Emit.Reflect.AFTreeShorDoc
+import ForShor.Emit.Reflect.AFLeafCharge
+import ForShor.Emit.Reflect.AFTreeQuotient
+import ForShor.Emit.Reflect.AFQuotientKick
+import ForShor.Emit.Reflect.AFKickDoc
+import ForShor.Emit.Reflect.AFKickBoardDoc
 
 /-!
 # Print the document of a tree submission
 
-(This file is the part of the executable that does not need the HRS hybrid. `TreePolicyMain.lean` is
-`forshor_tree_policy_submission`, which adds the hybrid and calls `treePolicyMain` below with it;
-`TreePolicyMainCore.lean` is `forshor_tree_policy_submission_core`, which does not import the hybrid and refuses
-a tree that declares `submittedComparator := .hrsPPHybrid`. For every other tree the two print the same document,
-byte for byte, because they run the same `treePolicyMain`.)
+`TreePolicyMain.lean` runs `treePolicyMainFull`. `TreePolicyMainCore.lean` runs the shared path below
+without the hybrid extension. The core routes the hybrid and, under `.shave`, J5 drivers and banded QFTs
+to `forshor_tree_policy_submission` (exit 2, routing diagnostic on stderr, no document).
 
 Run after `TreePolicyCheck.lean` has built. Arguments are operand widths to
 price at. A width written `p64` is also priced by walking the real plan, and
@@ -23,7 +29,7 @@ The document also carries the submission's design selections, in the keys a
 policy submission's export uses: `submitted_readout` (always), and, when
 declared, `submitted_full_run`, `submitted_primitive`, `submitted_comparator`,
 `submitted_hybrid_approx_ct`, `submitted_scaled_catalytic_route`,
-`submitted_hybrid_step3` and `submitted_phase_leaf` (`submittedPhaseLeaf := .uniform` prints the
+`submitted_hybrid_step3`, `submitted_aqft_driver` and `submitted_phase_leaf` (`submittedPhaseLeaf := .uniform` prints the
 `submitted_primitive` object of `.catalyticB2` instead). They are the declarations `TreePolicyCheck.lean`
 resolved and decided by the same rules as a policy's (`Submission/OptIn.lean`),
 attested by the same functions, so a consumer reads a tree's selections exactly
@@ -59,20 +65,41 @@ def attestTreeFullRun (fullRun : _root_.Shor.FullRunDesign) (doc : Json)
   | some _, none, some body => sel "design" body
   | _, _, _ => doc
 
+/-- **The values a tree template resolves to** (`TreePolicyCheck.lean`'s `resolved*`), as one record;
+`TreeCell.shipped` is the template's own (what the shipped executables run). -/
+structure TreeCell where
+  policy : ShorTreeSubmission := TreePolicySubmission.policy
+  readout : _root_.Shor.SubmissionReadout := _root_.TreePolicySubmission.resolvedDesign.readout
+  overflow : _root_.Shor.OverflowMode := _root_.TreePolicySubmission.resolvedOverflow
+  primitive : _root_.Shor.PrimitiveSynthesis := _root_.TreePolicySubmission.resolvedPrimitive
+  leaf : _root_.Shor.PhaseLeaf := _root_.TreePolicySubmission.resolvedPhaseLeaf
+  fullRun : _root_.Shor.FullRunDesign := _root_.TreePolicySubmission.resolvedFullRun
+  comparator : _root_.Shor.ComparatorChoice := _root_.TreePolicySubmission.resolvedComparator
+  approxCT : Option _root_.Shor.HybridApproxCT := _root_.TreePolicySubmission.resolvedHybridApproxCT
+  route : _root_.Shor.ScaledCatalyticRoute := _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
+  step3 : _root_.Shor.HybridStep3 := _root_.TreePolicySubmission.resolvedHybridStep3
+  aqft : Option _root_.Shor.AqftDriver := _root_.TreePolicySubmission.resolvedAqftDriver
+
+/-- The template's own values. -/
+def TreeCell.shipped : TreeCell := {}
+
 /-- The design selections of the tree submission, as the keys they add to its document. -/
-def attestSelections : Json :=
-  let saved := _root_.TreePolicySubmission.resolvedDesign.readout
+def attestSelectionsWith (c : TreeCell) : Json :=
+  let saved := c.readout
   let doc := Json.mkObj [("submitted_readout", Json.str saved.label)]
-  _root_.Shor.AqftDriver.attest _root_.TreePolicySubmission.resolvedAqftDriver
-  (_root_.Shor.HybridStep3.attest _root_.TreePolicySubmission.resolvedHybridStep3
-    (_root_.Shor.ScaledCatalyticRoute.attest _root_.TreePolicySubmission.resolvedScaledCatalyticRoute
-      (_root_.Shor.HybridApproxCT.attest _root_.TreePolicySubmission.resolvedHybridApproxCT
-        (_root_.Shor.ComparatorChoice.attest _root_.TreePolicySubmission.resolvedComparator
-          (_root_.Shor.PhaseLeaf.attestWith _root_.TreePolicySubmission.resolvedPhaseLeaf
-            _root_.TreePolicySubmission.resolvedPrimitive .pp
-            (attestTreeFullRun _root_.TreePolicySubmission.resolvedFullRun doc saved
-              (_root_.Shor.PhaseLeaf.keepsRossSelingerSteps _root_.TreePolicySubmission.resolvedPrimitive
-                _root_.TreePolicySubmission.resolvedPhaseLeaf)))))))
+  _root_.Shor.AqftDriver.attest c.aqft
+  (_root_.Shor.HybridStep3.attest c.step3
+    (_root_.Shor.ScaledCatalyticRoute.attest c.route
+      (_root_.Shor.HybridApproxCT.attest c.approxCT
+        (_root_.Shor.ComparatorChoice.attest c.comparator
+          (_root_.Shor.PhaseLeaf.attestWith c.leaf
+            c.primitive .pp
+            (attestTreeFullRun c.fullRun doc saved
+              (_root_.Shor.PhaseLeaf.keepsRossSelingerSteps c.primitive
+                c.leaf)))))))
+
+/-- `attestSelectionsWith` at the template's own values. -/
+def attestSelections : Json := attestSelectionsWith TreeCell.shipped
 
 /-- What `board_tables` (`TreePolicyCheck.lean`) kernel-checked, for every palette (dyadic or not);
 `point_rule` records whether every point is `0`, `∞`, `±2^e`, `±1/2^e`. -/
@@ -104,8 +131,80 @@ abbrev TreeHybridExt : Type :=
   ShorTreeSubmission → Option _root_.Shor.HybridApproxCT → _root_.Shor.HybridStep3 → Bool → Bool →
     Except String Json
 
-def treePolicyMain (ext? : Option TreeHybridExt) (args : List String) : IO UInt32 := do
-  let s := TreePolicySubmission.policy
+/-- The kick blocks of a `.shave` tree document (lane K, `KickDoc.attestKick` through the tree). -/
+def TreeCell.attestKick (c : TreeCell) (doc : Json) : Json :=
+  -- COMPAT #24: a declared B route on the tree hybrid's kick block (declaration-only, as at `.grow`)
+  _root_.Shor.AF.KickDoc.attestRoute c.route <|
+  -- the kick-form quotient board's figures (lane Q): `full_board.qubit_label` and the kick block's W, g, m* and Q
+  _root_.Shor.AF.Quotient.Kick.attest c.policy.bands.policy c.policy.tree true c.primitive c.leaf c.fullRun
+    (_root_.Shor.AFSym.synthesisOf c.leaf c.fullRun) (_root_.Shor.AFSym.scopedMeasured c.fullRun) <|
+  _root_.Shor.AF.KickBoardDoc.attestKick c.policy.bands.policy c.policy.tree "tree"
+    ((if c.comparator == .hrsPPHybrid then "tree-hybrid-"
+      else if c.fullRun.multiplier == .quotientStream then "tree-quotient-" else "tree-j5-") ++ c.readout.label)
+    c.primitive c.leaf c.fullRun doc
+    (plainHybrid := c.step3 == .borrowedHelper && (_root_.Shor.HybridApproxCT.canon c.approxCT).isNone &&
+      (_root_.Shor.AqftDriver.canon c.aqft).isNone) (aqft := c.aqft)
+    (cuts := (_root_.Shor.HybridApproxCT.canon c.approxCT).isSome) (approxCT := c.approxCT)
+    (flag := c.step3 == .flagCarry) (routeA := c.route == .inPlaceMultiply)
+
+/-- Upstream #101 beside `.shave`: under the signed-product leaf, the tree document's labels count its clean qubits
+(`AFSym.LeafCharge.chargeTreeDoc`), read from `d`, the full board's printed `shave_ir`. -/
+def TreeCell.leafCharged (c : TreeCell) (d : _root_.Shor.IR.Doc) (doc : Json) : Json :=
+  if c.leaf.isSignedProduct then
+    _root_.Shor.AFSym.LeafCharge.chargeTreeDoc c.policy.policy c.policy.tree d (c.comparator == .hrsPPHybrid)
+      (c.readout == .semiclassical) doc
+  else doc
+
+/-- **The tree's `.shave` document** with the full board `fullBoard`: the tree's `shave_ir` with its record, product
+certificate and PhaseProduct label (`treeDocumentJsonWithRecord`, the leaf's method), the `full_board` key, the
+selections (`attestSelectionsWith`), the kick blocks (`attestKick`, lane K) and `board_tables` (`boardTables`, the
+record `TreePolicySubmission.board_tables` kernel-checked, as the `.grow` document prints it: the submissions publish
+path reads it as the palette's evidence). -/
+def treeShaveDocWith (c : TreeCell) (fullBoard : Json) : Json :=
+  ((((_root_.Shor.AFSym.treeDocumentJsonWithRecord c.policy (_root_.Shor.AFSym.leafMethod c.leaf)).mergeObj
+    (Json.mkObj [("full_board", fullBoard)])).mergeObj (attestSelectionsWith c)) |> c.attestKick).mergeObj
+    (boardTables c.policy)
+
+/-- The tree's `.shave` document with the scratch comparator's J5 full board (the core executable's). -/
+def treeShaveDoc (c : TreeCell) : Json :=
+  let rm := _root_.Shor.AFSym.synthesisOf c.leaf c.fullRun
+  let sc := _root_.Shor.AFSym.scopedMeasured c.fullRun
+  -- COMPAT #12 (lane Q): a quotient-stream profile's tree board is the quotient-stream document through the tree
+  if c.fullRun.multiplier == .quotientStream then
+    c.leafCharged (_root_.Shor.AFSym.Quotient.treeQuotientDoc c.policy.policy c.policy.tree) <|
+      treeShaveDocWith c (_root_.Shor.AFSym.Quotient.treeQuotientFullBoardJson c.policy rm sc)
+  else
+    c.leafCharged (_root_.Shor.AFSym.treeFullDoc c.policy.policy c.policy.tree) <|
+      treeShaveDocWith c (_root_.Shor.AFSym.treeFullBoardJson c.policy (c.comparator == .hrsPPHybrid)
+        (c.readout == .semiclassical) rm sc)
+
+def treePolicyMainWith (c : TreeCell) (ext? : Option TreeHybridExt) (args : List String) : IO UInt32 := do
+  let s := c.policy
+  -- the ancilla-free lowering prints its own document (`forshor.shave-tree/v1`, `Reflect/AFSymbolic.lean`):
+  -- one symbolic template per tree node and flavour over the policy's band bodies, with the tree record (`raw`) and
+  -- `bands` (`Reflect/AFRecords.lean`), and the J5 full board through the tree lowerer (`full_board`,
+  -- `Reflect/AFTreeShorDoc.lean`); its build-time check
+  -- and certificate are `TreePolicySubmission.shave_*` and `orderFinding_correct_*_shave`
+  if c.overflow == .shave then
+    -- the AF hybrid's tree document needs the hybrid's templates: `forshor_tree_policy_submission` (`TreePolicyMain.lean`)
+    -- prints it before reaching here, so only the core executable gets here with the hybrid
+    if c.comparator == .hrsPPHybrid then
+      IO.eprintln "forshor_tree_policy_submission_core: the ancilla-free HRS-PP-hybrid tree document is printed by forshor_tree_policy_submission (it needs the hybrid's templates)"
+      return 2
+    -- Only treeShaveDriverDoc prints the driver's IR and checks its ledger.
+    if (_root_.Shor.AqftDriver.canon c.aqft).isSome then
+      IO.eprintln "forshor_tree_policy_submission_core: the ancilla-free J5 tree document with the approximate-QFT driver is printed by forshor_tree_policy_submission (it needs ApproxQFT's bound)"
+      return 2
+    -- approximate Ross–Selinger families: the banded document needs ApproxQFT's bound (`forshor_tree_policy_submission`)
+    if !(_root_.Shor.ShaveRule.approxFamilies c.fullRun).isEmpty then
+      IO.eprintln "forshor_tree_policy_submission_core: the ancilla-free tree document with approximate Ross-Selinger QFT families (the banded AF QFT) is printed by forshor_tree_policy_submission (it needs ApproxQFT's bound)"
+      return 2
+    if let some msg := _root_.Shor.AF.Quotient.Kick.refusal? c.policy.bands.policy c.policy.tree c.primitive c.leaf
+        c.fullRun then
+      IO.eprintln msg
+      return 2
+    IO.println (treeShaveDoc c).compress
+    return 0
   let mut prices : List Price := []
   for arg in args do
     match parseWidth arg with
@@ -118,20 +217,24 @@ def treePolicyMain (ext? : Option TreeHybridExt) (args : List String) : IO UInt3
         | .error e =>
             IO.eprintln e
             return 2
-  let mut extra := attestSelections.mergeObj (boardTables s)
-  if _root_.TreePolicySubmission.resolvedComparator == .hrsPPHybrid then
+  let mut extra := (attestSelectionsWith c).mergeObj (boardTables s)
+  if c.comparator == .hrsPPHybrid then
     -- on the hybrid the driver's roles are realised in their slots, as for a policy (`AqftDriver.mergeInto`)
     let some hybridExt := ext?
       | IO.eprintln "forshor_tree_policy_submission_core: this tree declares submittedComparator := .hrsPPHybrid, which needs the HRS hybrid; use forshor_tree_policy_submission"
         return 2
     match hybridExt s
-        (_root_.Shor.AqftDriver.mergeInto _root_.TreePolicySubmission.resolvedAqftDriver
-          _root_.TreePolicySubmission.resolvedHybridApproxCT) _root_.TreePolicySubmission.resolvedHybridStep3
-        (_root_.TreePolicySubmission.resolvedDesign.readout == .semiclassical)
-        (_root_.Shor.AqftDriver.canon _root_.TreePolicySubmission.resolvedAqftDriver).isSome with
+        (_root_.Shor.AqftDriver.mergeInto c.aqft
+          c.approxCT) c.step3
+        (c.readout == .semiclassical)
+        (_root_.Shor.AqftDriver.canon c.aqft).isSome with
     | .ok h => extra := extra.mergeObj h
     | .error e =>
         IO.eprintln s!"hybrid census FAILED: {e}"
         return 2
   IO.println (withKeys (document s prices) extra)
   return 0
+
+/-- **The shipped entry**: `treePolicyMainWith` at the template's own values. -/
+def treePolicyMain (ext? : Option TreeHybridExt) (args : List String) : IO UInt32 :=
+  treePolicyMainWith TreeCell.shipped ext? args

@@ -123,3 +123,7 @@ end TreePolicySubmission
 
 /-! The shipped tree template declares no PhaseProduct leaf. -/
 #guard TreePolicySubmission.resolvedPhaseLeaf.isDefault
+
+/-! The shipped tree template declares no overflow mode: `.grow`, the existing certificate. -/
+example : TreePolicySubmission.resolvedOverflow = .grow := rfl
+#guard TreePolicySubmission.certificateName == "TreePolicySubmission.orderFinding_correct_balanced"

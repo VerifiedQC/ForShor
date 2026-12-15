@@ -297,6 +297,7 @@ window.ANNOTATIONS = {
     ],
     [
      "Framework/NegationMethod.lean",
+     "Framework/OverflowMode.lean",
      "Framework/PrimitiveSynthesis.lean",
      "Framework/FullRunDesign.lean"
     ],

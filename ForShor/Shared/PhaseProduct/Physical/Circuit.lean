@@ -1,4 +1,4 @@
-import PhaseProduct.Core
+import ForShor.Shared.PhaseProduct.Core
 
 namespace PhaseProduct.Physical
 

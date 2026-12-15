@@ -120,6 +120,10 @@ def planResourcesWith (M : LowGateResourceModel) (leaf : ExtReg → ExtReg → G
   | .cSignedStep _ _ _ _ _T _layout child => planResourcesWith M leaf child
   | .signedVia _ _ _ _ _ child => planResourcesWith M leaf child
   | .cSignedVia _ _ _ _ _ _ child => planResourcesWith M leaf child
+  | .CNOT _ c t => LowGate.resources M (LowGate.CNOT c t)
+  | .Toffoli _ c₁ c₂ t => LowGate.resources M (LowGate.Toffoli c₁ c₂ t)
+  | .signedBy _ _ _ _ child => planResourcesWith M leaf child
+  | .cSignedBy _ _ _ _ _ child => planResourcesWith M leaf child
 
 /-- Evaluator (2): the plan walked on its real registers. -/
 def planResources (M : LowGateResourceModel) {P : ShorLoweringPolicy} {initSize : ℕ} {U : Gate}

@@ -1,5 +1,4 @@
-import ForShor.ShorVerification.Submission.TreePolicyMainShared
-import ForShor.Extensions.HRSHybrid.Block
+import ForShor.ShorVerification.Submission.TreePolicyMainHybrid
 
 /-!
 # `forshor_tree_policy_submission`
@@ -12,9 +11,6 @@ the same program without the hybrid's import closure.
 
 open Shor
 
-/-- `treePolicyMain` with the hybrid: the block `HRSHybrid.lowererExtension` computes at the tree's own lowerer
-is merged into the document, exactly as before the executable was split. -/
+/-- `treePolicyMain` with the hybrid (`TreePolicyMainHybrid.lean`), at the template's own values. -/
 def main (args : List String) : IO UInt32 :=
-  treePolicyMain (some fun (s : ShorTreeSubmission) approxCT step3 measured driver =>
-    _root_.Shor.IR.HRSHybrid.lowererExtension approxCT step3
-      (PhaseProductLowerer.ofTree s.bands.policy s.tree) measured driver) args
+  treePolicyMainFull TreeCell.shipped args

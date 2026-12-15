@@ -60,10 +60,8 @@ lean_exe forshor_policy_submission where
   -- drop-in: the IR is extracted at run time (MetaM over the imported environment)
   supportInterpreter := true
 
--- The same program without the HRS hybrid in its import closure (about half of `forshor_policy_submission`'s build).
--- Both run `policyMain` (`Submission/PolicyMainShared.lean`), so for a submission that does not declare
--- `submittedComparator := .hrsPPHybrid` they print the same document byte for byte; this one refuses that declaration
--- (exit 2) and the caller runs `forshor_policy_submission` for it. The hybrid libraries are not built for it.
+-- Shared printer without the hybrid extension. The hybrid and `.shave` J5 drivers or banded QFTs
+-- give a routing diagnostic (exit 2); the caller retries those with `forshor_policy_submission`.
 lean_exe forshor_policy_submission_core where
   root := `ForShor.ShorVerification.Submission.PolicyMainCore
   supportInterpreter := true
@@ -115,11 +113,26 @@ lean_lib «TreePolicySubmission» where
 lean_exe forshor_tree_policy_submission where
   root := `ForShor.ShorVerification.Submission.TreePolicyMain
 
--- The same program without the HRS hybrid in its import closure, as `forshor_policy_submission_core` is for
--- `forshor_policy_submission`: both run `treePolicyMain` (`Submission/TreePolicyMainShared.lean`); this one refuses a
--- tree that declares `submittedComparator := .hrsPPHybrid` (exit 2).
+-- Same routing as `forshor_policy_submission_core`; retry with `forshor_tree_policy_submission`.
 lean_exe forshor_tree_policy_submission_core where
   root := `ForShor.ShorVerification.Submission.TreePolicyMainCore
+
+-- Test only, not a submission target (no CI builds it): the offered `.shave` menu's cells without a build per cell.
+-- `forshor_shave_menu_pilot <cell>` runs the programs the policy / tree / PTP executables run (`policyMainFull`,
+-- `treePolicyMainFull`, `ptpMainWith`, and the `_core` forms) at the values the cell's template would resolve to
+-- (`Submission/ShaveMenuPilot.lean`); `--list` lists the cells. `MenuPilotTests` holds its agreement cells.
+lean_exe forshor_shave_menu_pilot where
+  root := `ForShor.ShorVerification.Submission.ShaveMenuPilot
+  supportInterpreter := true
+
+lean_lib «MenuPilotTests» where
+  roots := #[`ForShor.ShorVerification.Submission.MenuPilotTests]
+
+-- Every ancilla-free module no other target reaches (the leaf `Proofs/` modules, the hybrid-side AF circuits, the AF
+-- test cells outside EmitTests, the menu pilot's modules), as one build root for CI and the statement diff. Nothing
+-- imports it, so no shipped executable or library changes (`ForShor/AFAll.lean`).
+lean_lib «AFAll» where
+  roots := #[`ForShor.AFAll]
 
 -- Worked examples on the shipped tree template (siblings of different arity, `wellFormed`
 -- refusals, policies as trees). Kept out of `TreePolicySubmission` for the reason `PolicyTests`

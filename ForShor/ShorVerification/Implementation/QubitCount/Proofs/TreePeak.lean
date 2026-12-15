@@ -57,7 +57,7 @@ theorem bookkeeping_walk (m : NegationMethod) (ex : ExtReg → ExtReg → ℕ) {
       exact ⟨rfl, rfl, h⟩
   | H _ _ | X _ _ | ShiftL _ _ _ | ShiftR _ _ _ | Negate _ _ | AddScaled _ _ _ _ _
   | RadixReverse _ _ _ | signedBase | signedStep | cSignedBase | cSignedStep | signedVia
-  | cSignedVia =>
+  | cSignedVia | CNOT | Toffoli | signedBy | cSignedBy =>
       intro hbook; exact hbook.elim
 
 

@@ -56,6 +56,13 @@ def PhaseLoweringPlan.ViaOK
   | cSignedVia ctrl phi x z x' z' child okChild =>
       exact (∀ p ∈ (Gate.CSignedPhaseProd ctrl phi x' z').qubitSupport,
         p ∈ (Gate.CSignedPhaseProd ctrl phi x z).qubitSupport) ∧ okChild
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t => exact True
+  | Toffoli initSize c₁ c₂ t => exact True
+  | signedBy phi x z G child okChild =>
+      exact (∀ p ∈ G.qubitSupport, p ∈ (Gate.SignedPhaseProd phi x z).qubitSupport) ∧ okChild
+  | cSignedBy ctrl phi x z G child okChild =>
+      exact (∀ p ∈ G.qubitSupport, p ∈ (Gate.CSignedPhaseProd ctrl phi x z).qubitSupport) ∧ okChild
 
 /-- A valid plan has no `signedVia`, so it is `ViaOK`. -/
 theorem PhaseLoweringPlan.Valid.viaOK
@@ -81,6 +88,11 @@ theorem PhaseLoweringPlan.Valid.viaOK
   | cSignedStep ctrl phi x z T layout child ihChild => exact ihChild hv.2
   | signedVia phi x z x' z' child ihChild => exact False.elim hv
   | cSignedVia ctrl phi x z x' z' child ihChild => exact False.elim hv
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t => exact False.elim hv
+  | Toffoli initSize c₁ c₂ t => exact False.elim hv
+  | signedBy phi x z G child ihChild => exact False.elim hv
+  | cSignedBy ctrl phi x z G child ihChild => exact False.elim hv
 
 lemma PhaseLoweringPlan.ViaOK.cast_gate_mpr
     {P : ShorLoweringPolicy}
@@ -396,6 +408,16 @@ theorem lowerGateRec_lowFootprint_of {P : ShorLoweringPolicy} {n : ℕ} {U : Gat
   | cSignedVia c phi x z x' z' child ih =>
     intro p hp
     exact hvia.1 p (ih hs hvia.2 p hp)
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT _ c t => intro p hp; simpa [lowerGateRec, LowGate.lowFootprint, Gate.qubitSupport] using hp
+  | Toffoli _ c₁ c₂ t =>
+    intro p hp; simpa [lowerGateRec, LowGate.lowFootprint, Gate.qubitSupport] using hp
+  | signedBy phi x z G child ih =>
+    intro p hp
+    exact hvia.1 p (ih hs hvia.2 p hp)
+  | cSignedBy c phi x z G child ih =>
+    intro p hp
+    exact hvia.1 p (ih hs hvia.2 p hp)
 
 /-- `lowerGateRec_ownedFoot` on `StepsOK` and `ViaOK` plans. -/
 theorem lowerGateRec_ownedFoot_of {P : ShorLoweringPolicy} {n : ℕ} {U : Gate}
@@ -455,6 +477,16 @@ theorem lowerGateRec_ownedFoot_of {P : ShorLoweringPolicy} {n : ℕ} {U : Gate}
     intro p hp
     exact hvia.1 p (ih hs hvia.2 p hp)
   | cSignedVia c phi x z x' z' child ih =>
+    intro p hp
+    exact hvia.1 p (ih hs hvia.2 p hp)
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT _ c t => intro p hp; simpa [lowerGateRec, LowGate.ownedFoot, Gate.qubitSupport] using hp
+  | Toffoli _ c₁ c₂ t =>
+    intro p hp; simpa [lowerGateRec, LowGate.ownedFoot, Gate.qubitSupport] using hp
+  | signedBy phi x z G child ih =>
+    intro p hp
+    exact hvia.1 p (ih hs hvia.2 p hp)
+  | cSignedBy c phi x z G child ih =>
     intro p hp
     exact hvia.1 p (ih hs hvia.2 p hp)
 

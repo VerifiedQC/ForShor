@@ -203,6 +203,32 @@ lemma evalL_lowerGateRec_correct_offers
             h.1, h.2]
       | add _ _ ih1 ih2 => rw [qs.eval_add, qs.eval_add, ih1, ih2]
       | smul a _ ih => rw [qs.eval_smul, qs.eval_smul, ih]
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t =>
+      intro ψ _
+      change LowerGateClass.evalL (qs := qs) (LowGate.CNOT c t) ψ = qs.eval (Gate.CNOT c t) ψ
+      exact LowerGateClass.evalL_CNOT (qs := qs) c t ψ
+  | Toffoli initSize c₁ c₂ t =>
+      intro ψ _
+      change
+        LowerGateClass.evalL (qs := qs) (LowGate.Toffoli c₁ c₂ t) ψ = qs.eval (Gate.Toffoli c₁ c₂ t) ψ
+      exact LowerGateClass.evalL_Toffoli (qs := qs) c₁ c₂ t ψ
+  | signedBy phi x z G child ihChild =>
+      intro ψ hready
+      obtain ⟨hchild, hsame⟩ := hready
+      change
+        LowerGateClass.evalL (qs := qs) (lowerGateRec child) ψ
+          = qs.eval (Gate.SignedPhaseProd phi x z) ψ
+      rw [ihChild ψ hchild]
+      exact hsame
+  | cSignedBy ctrl phi x z G child ihChild =>
+      intro ψ hready
+      obtain ⟨hchild, hsame⟩ := hready
+      change
+        LowerGateClass.evalL (qs := qs) (lowerGateRec child) ψ
+          = qs.eval (Gate.CSignedPhaseProd ctrl phi x z) ψ
+      rw [ihChild ψ hchild]
+      exact hsame
 
 /-- Readiness is closed under addition of states. -/
 lemma PhaseLoweringOffersReady.add
@@ -316,6 +342,15 @@ lemma PhaseLoweringOffersReady.add
       exact ⟨ihChild hψ.1 hφ.1, CleanClosure.add hψ.2 hφ.2⟩
   | cSignedVia ctrl phase x z x' z' child ihChild =>
       exact ⟨ihChild hψ.1 hφ.1, CleanClosure.add hψ.2 hφ.2⟩
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t =>
+      trivial
+  | Toffoli initSize c₁ c₂ t =>
+      trivial
+  | signedBy phase x z G child ihChild =>
+      exact ⟨ihChild hψ.1 hφ.1, by rw [qs.eval_add, qs.eval_add, hψ.2, hφ.2]⟩
+  | cSignedBy ctrl phase x z G child ihChild =>
+      exact ⟨ihChild hψ.1 hφ.1, by rw [qs.eval_add, qs.eval_add, hψ.2, hφ.2]⟩
 
 /-- Readiness is closed under scalar multiplication. -/
 lemma PhaseLoweringOffersReady.smul
@@ -409,5 +444,14 @@ lemma PhaseLoweringOffersReady.smul
       exact ⟨ihChild hψ.1, CleanClosure.smul a hψ.2⟩
   | cSignedVia ctrl phase x z x' z' child ihChild =>
       exact ⟨ihChild hψ.1, CleanClosure.smul a hψ.2⟩
+  -- The ancilla-free route's arms (`Implementation/AF`).
+  | CNOT initSize c t =>
+      trivial
+  | Toffoli initSize c₁ c₂ t =>
+      trivial
+  | signedBy phase x z G child ihChild =>
+      exact ⟨ihChild hψ.1, by rw [qs.eval_smul, qs.eval_smul, hψ.2]⟩
+  | cSignedBy ctrl phase x z G child ihChild =>
+      exact ⟨ihChild hψ.1, by rw [qs.eval_smul, qs.eval_smul, hψ.2]⟩
 
 end Shor

@@ -13,6 +13,9 @@ import ForShor.ShorVerification.Submission.Score
 import ForShor.Emit.Reflect.Driver
 import ForShor.Emit.Reflect.PolicyVerify
 import ForShor.Emit.IR.Json
+import ForShor.ShorVerification.Framework.OverflowMode
+import ForShor.ShorVerification.Submission.ShaveRule
+import ForShor.ShorVerification.Submission.ShaveCorrect
 
 /-!
 # The acceptance check for a policy submission
@@ -176,6 +179,15 @@ def resolvedPhaseLeaf : _root_.Shor.PhaseLeaf := by_elab
     (some `ForShor.ShorVerification.Submission.PolicyTemplate)
 
 #assert_axioms _root_.PolicySubmission.resolvedPhaseLeaf
+
+/-- The overflow mode, or `.grow` (today's lowering) when the policy declares none
+(`Framework/OverflowMode.lean`). -/
+def resolvedOverflow : _root_.Shor.OverflowMode := by_elab
+  _root_.Shor.resolveOptional ``_root_.Shor.OverflowMode ``_root_.Shor.OverflowMode.grow
+    (Lean.Name.append `PolicySubmission _root_.Shor.OverflowMode.declaration)
+    (some `ForShor.ShorVerification.Submission.PolicyTemplate)
+
+#assert_axioms _root_.PolicySubmission.resolvedOverflow
 
 /-! ### Opt-in combinations, refused at build time
 
@@ -387,8 +399,13 @@ theorem leaf_uniform_cma_step :
   leaf_uniform_cma_step_check
 
 theorem leaf_attestable :
-    _root_.Shor.OptIn.leafAttestable _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+    (leaf_attestable_for% _root_.PolicySubmission.resolvedOverflow)
+      _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedPhaseLeaf = true := by
   leaf_attestable_check
+
+example : _root_.Shor.ShaveRule.leafAttestableOn _root_.PolicySubmission.resolvedOverflow
+    _root_.PolicySubmission.resolvedFullRun _root_.PolicySubmission.resolvedPhaseLeaf = true :=
+  _root_.PolicySubmission.leaf_attestable
 
 theorem leaf_aqft :
     _root_.Shor.OptIn.leafAqft _root_.PolicySubmission.resolvedAqftDriver _root_.PolicySubmission.resolvedPhaseLeaf = true := by
@@ -435,6 +452,61 @@ theorem primitive_default_step :
 #assert_axioms _root_.PolicySubmission.leaf_hybrid_step4_field
 #assert_axioms _root_.PolicySubmission.primitive_default_step
 
+/-! The overflow mode's rules (`ShaveRule.lean`). Each holds at the default `.grow`
+(`Shor.ShaveRule.*_of_legacy`), so a policy that declares no mode is decided as before. -/
+
+theorem shave_selective_kick :
+    _root_.Shor.ShaveRule.shaveSelectiveKick _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  shave_selective_kick_check
+
+theorem shave_primitive :
+    _root_.Shor.ShaveRule.shavePrimitive _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedPrimitive = true := by
+  shave_primitive_check
+
+theorem shave_leaf :
+    _root_.Shor.ShaveRule.shaveLeaf _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  shave_leaf_check
+
+/-- The owner's switch for a `cma` leaf's `rest` (`Shor.ShaveRule.cmaRestAccepted`, accepted 2026-12-11). -/
+theorem shave_cma_rest :
+    _root_.Shor.ShaveRule.shaveCmaRest _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedPhaseLeaf = true := by
+  shave_cma_rest_check
+
+#assert_axioms _root_.PolicySubmission.shave_cma_rest
+#assert_axioms _root_.PolicySubmission.shave_selective_kick
+#assert_axioms _root_.PolicySubmission.shave_primitive
+#assert_axioms _root_.PolicySubmission.shave_leaf
+
+theorem shave_full_run :
+    _root_.Shor.ShaveRule.shaveFullRun _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  shave_full_run_check
+
+theorem shave_qft_band :
+    _root_.Shor.ShaveRule.shaveQftBand _root_.PolicySubmission.resolvedOverflow (_root_.PolicySubmission.resolvedComparator == .hrsPPHybrid)
+      (_root_.Shor.SubmissionDesign.resolved.readout == .semiclassical)
+      _root_.PolicySubmission.resolvedFullRun = true := by
+  shave_qft_band_check
+
+theorem shave_hybrid_option :
+    _root_.Shor.ShaveRule.shaveHybridOption _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedHybridApproxCT _root_.PolicySubmission.resolvedScaledCatalyticRoute
+      _root_.PolicySubmission.resolvedHybridStep3 = true := by
+  shave_hybrid_option_check
+
+theorem shave_aqft :
+    _root_.Shor.ShaveRule.shaveAqftJ5 _root_.PolicySubmission.resolvedOverflow
+      _root_.PolicySubmission.resolvedComparator _root_.PolicySubmission.resolvedAqftDriver = true := by
+  shave_aqft_j5_check
+
+#assert_axioms _root_.PolicySubmission.shave_full_run
+#assert_axioms _root_.PolicySubmission.shave_hybrid_option
+#assert_axioms _root_.PolicySubmission.shave_aqft
+
 /-- The policy is admissible, which is exactly its bands being submissions. -/
 example : policy.policy.Admissible := policy.policy_admissible
 
@@ -452,6 +524,16 @@ policy only. -/
 theorem board_check : Shor.Board.obligation policy.policy = true := by decide +kernel
 
 #assert_axioms _root_.PolicySubmission.board_check
+
+/-- The board's AF clause (`Shor.Board.shaveObligation`, `ShaveRule.lean`): a policy declaring
+`submittedOverflow := .shave` has every point row shaveable and shaves at the board width. Decided
+by the kernel; vacuous at the default `.grow`. -/
+theorem shave_board :
+    (_root_.PolicySubmission.resolvedOverflow == .grow ||
+      Shor.Board.shaveObligation policy.policy) = true := by
+  shave_board_check
+
+#assert_axioms _root_.PolicySubmission.shave_board
 
 /-! Nothing in this file names the shipped bands or thresholds: this library's
 build is the acceptance check, so every line here must hold for any
@@ -501,6 +583,45 @@ theorem correct_exact {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]
     [GateSemanticsFacts qs] [LowerGateClass qs] :
     type_of% (_root_.Shor.policy_submission_correct (qs := qs) policyExact) :=
   _root_.Shor.policy_submission_correct (qs := qs) policyExact
+
+/-! ### The ancilla-free certificates (`submittedOverflow := .shave`)
+
+The same certificate with every phase product lowered through `ofPolicyShaved policy.policy`
+(`ShaveCorrect.lean`); generic, so they hold at every policy. They cover the upstream reference program lowered
+ancilla-free (macro sites); no `.shave` document prints that circuit, so none names them: the `.shave` document names
+the certificate of the circuit it prints (`AFSym.certificateFor`: J5 or the AF hybrid). -/
+
+theorem correct_shave {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]
+    [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_submission_correct (qs := qs) policy) :=
+  _root_.Shor.shave_submission_correct (qs := qs) policy
+
+theorem correct_shave_balanced {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]
+    [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_submission_correct_balanced (qs := qs) policy) :=
+  _root_.Shor.shave_submission_correct_balanced (qs := qs) policy
+
+theorem correct_shave_semiclassical {qs : QSemantics.{0}} [RegEncoding qs.Basis] [MeasureClass qs]
+    [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_submission_correct_semiclassical (qs := qs) policy) :=
+  _root_.Shor.shave_submission_correct_semiclassical (qs := qs) policy
+
+theorem correct_shave_semiclassical_balanced {qs : QSemantics.{0}} [RegEncoding qs.Basis]
+    [MeasureClass qs] [GateSemanticsFacts qs] [LowerGateClass qs] :
+    type_of% (_root_.Shor.shave_submission_correct_semiclassical_balanced (qs := qs) policy) :=
+  _root_.Shor.shave_submission_correct_semiclassical_balanced (qs := qs) policy
+
+/-- **The certificate switch** of the `.grow` document (`correct`, unchanged). Its `.shave` arm (`correct_shave`) is
+not printed: the `.shave` executable path prints `AFSym.fullBoardDocumentJson`, whose `certificate` is
+`AFSym.certificateFor`. -/
+def certificateName : String :=
+  if _root_.PolicySubmission.resolvedOverflow == .shave then "PolicySubmission.correct_shave"
+  else "PolicySubmission.correct"
+
+/-- At the default mode the switch names the existing certificate. -/
+theorem certificateName_of_grow (h : _root_.PolicySubmission.resolvedOverflow = .grow) :
+    certificateName = "PolicySubmission.correct" := by
+  unfold certificateName; rw [h]; rfl
 
 /-- The scored form on the exact width rule. -/
 theorem scored_exact {qs : QSemantics} [RegEncoding qs.Basis] [MeasureClass qs]

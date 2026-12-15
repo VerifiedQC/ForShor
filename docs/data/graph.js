@@ -16,6 +16,22484 @@ window.GRAPH = {
   "root": "ForShor/ShorVerification"
  },
  "nodes": {
+  "AF": {
+   "children": [
+    "AF/Adder.lean",
+    "AF/Bits.lean",
+    "AF/Body.lean",
+    "AF/Census.lean",
+    "AF/External.lean",
+    "AF/Kick.lean",
+    "AF/KickCensus.lean",
+    "AF/KickCert.lean",
+    "AF/KickForm.lean",
+    "AF/KickLower.lean",
+    "AF/MixedTree.lean",
+    "AF/Node.lean",
+    "AF/NodeOptions.lean",
+    "AF/Plan.lean",
+    "AF/Proofs",
+    "AF/Quotient",
+    "AF/Rows.lean",
+    "AF/Sites.lean",
+    "AF/Tree.lean"
+   ],
+   "declCount": 4024,
+   "fileCount": 117,
+   "fsPath": "Implementation/AF",
+   "kind": "folder",
+   "name": "AF",
+   "path": "AF",
+   "readmeHtml": null
+  },
+  "AF/Adder.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 26,
+     "name": "Shor.AF.bitReg"
+    },
+    {
+     "kind": "inductive",
+     "line": 29,
+     "name": "Shor.AF.Op"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.Op.gate"
+    },
+    {
+     "kind": "def",
+     "line": 54,
+     "name": "Shor.AF.opsGate"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.AF.qAt"
+    },
+    {
+     "kind": "def",
+     "line": 62,
+     "name": "Shor.AF.carryWire"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.majHalf"
+    },
+    {
+     "kind": "def",
+     "line": 71,
+     "name": "Shor.AF.umaHalf"
+    },
+    {
+     "kind": "def",
+     "line": 78,
+     "name": "Shor.AF.addNoCarry"
+    },
+    {
+     "kind": "def",
+     "line": 86,
+     "name": "Shor.AF.tapBlock"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: the gate-op language, Cuccaro halves and taps (D8, D9)\n\nAn ancilla-free node body is a list of `AF.Op`s: CNOTs and Toffolis (the in-place Cuccaro adders),\ntaps (a phase `\u03b8 \u00b7 a \u00b7 b` on two bits, as a 1\u00d71 `SignedPhaseProd`: a 1-bit two's-complement value is\n`-bit`, so the product reads `(-a)(-b) = ab`), controlled taps (1\u00d71 `CSignedPhaseProd`), and\nchildren (a signed phase product on two registers, lowered recursively). `Op.gate` is the `Gate` an\nop stands for and `opsGate` the sequence.\n\nThe Cuccaro halves are the oracle's (`build_scope/oracle/gates.py`, Cuccaro et al. 2004):\n`MAJ(c,b,a) = CNOT(a,b) CNOT(a,c) Tof(c,b,a)`, `UMA(c,b,a) = Tof(c,b,a) CNOT(a,c) CNOT(c,b)`; between\n`majHalf A B cin` and `umaHalf A B cin` the wire `A[m-1]` holds the carry out of `A + B + cin`, and\nafter both `B = (A + B + cin) mod 2^m` with `A` and `cin` restored. Every gate here is self-inverse,\nso the inverse of a list is its reverse.\n\nChildren carry a point index `l` (the tree route chooses each child's lowering by it); it does not\nenter the gate.",
+   "fsPath": "Implementation/AF/Adder.lean",
+   "importedBy": [
+    "AF/Node.lean",
+    "AF/Proofs/Transport.lean"
+   ],
+   "imports": [
+    "Framework/AbstractMachine/Gates.lean"
+   ],
+   "kind": "file",
+   "lines": 92,
+   "name": "Adder.lean",
+   "path": "AF/Adder.lean"
+  },
+  "AF/Bits.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 23,
+     "name": "Shor.AF.Frag"
+    },
+    {
+     "kind": "def",
+     "line": 35,
+     "name": "Shor.AF.bitWeight"
+    },
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.AF.svalAux"
+    },
+    {
+     "kind": "def",
+     "line": 44,
+     "name": "Shor.AF.sval"
+    },
+    {
+     "kind": "def",
+     "line": 48,
+     "name": "Shor.AF.uvalAux"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.AF.uval"
+    },
+    {
+     "kind": "def",
+     "line": 56,
+     "name": "Shor.AF.flip"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.run"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: the bit-level model of the gate fragment (D5)\n\nThe ancilla-free (AF, \"shaved\") lowering emits only `X`, `CNOT`, `Toffoli` and signed phase\nproducts (`SignedPhaseProd`, `CSignedPhaseProd`; the 1\u00d71 ones are the taps). On a basis state such\na program permutes the bits and adds a phase. `AF.run` is that action, computed on bit vectors\n`s : \u2115 \u2192 Bool`, with the phase in units of `\u03c0` (ForShor's `Angle`); `AF.sval` is the two's-complement\nvalue of a register's active qubits.\n\nNothing here is a semantics: the transport to `QSemantics` (`AF.run` agrees with `qs.eval` on every\nket of every model with `GateSemanticsFacts`) is claim T1.1 of the build plan, and `AF.sval` agreeing\nwith `extToInt` is T1.2. The file imports only the gate language, so the bit-level proofs (T2) can be\nchecked against a light import.",
+   "fsPath": "Implementation/AF/Bits.lean",
+   "importedBy": [
+    "AF/Body.lean",
+    "AF/Proofs/Adder.lean",
+    "AF/Proofs/Transport.lean"
+   ],
+   "imports": [
+    "Framework/AbstractMachine/Gates.lean"
+   ],
+   "kind": "file",
+   "lines": 79,
+   "name": "Bits.lean",
+   "path": "AF/Bits.lean"
+  },
+  "AF/Body.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 25,
+     "name": "Shor.AF.weight"
+    },
+    {
+     "kind": "def",
+     "line": 30,
+     "name": "Shor.AF.bodyOps"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.cBodyOps"
+    },
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.AF.body"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.cBody"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.shaveable"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.AF.Shaveable"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: the shaved body of a table at a node (D10)\n\n`AF.body T \u03c6 x z` is the gate the ancilla-free lowering replaces `SignedPhaseProd \u03c6 x z` with when\nthe policy chooses `T` at the node: the node program `AF.nodeOps` on the operands' active qubits,\nlimb width `phaseLimbWidth x z T.k`, and point weights `cramerCoeffFromPtsWidth` at that width (the\nsame weights the growing lowering uses). `AF.cBody` is the controlled form.\n\n`AF.shaveable T wx wz` is the dispatcher's test. It reads the operand widths and the table's rows\nonly, never `Reg.qubits`, so it stays kernel-decidable at 2048 qubits (B \u00a76 R1): the limb width is\nat least one and every point's row has a `\u00b11` entry (always true for ForShor's points; checked, not\nassumed). Where it fails the product keeps the naive leaf, which is quadratic but ancilla-free.",
+   "fsPath": "Implementation/AF/Body.lean",
+   "importedBy": [
+    "AF/KickForm.lean",
+    "AF/NodeOptions.lean",
+    "AF/Plan.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/TreeWitness.lean"
+   ],
+   "imports": [
+    "AF/Bits.lean",
+    "AF/Node.lean",
+    "PhaseProduct/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 56,
+   "name": "Body.lean",
+   "path": "AF/Body.lean"
+  },
+  "AF/Census.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.AF.Rec.scale"
+    },
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AF.Rec.tapCost"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.AF.Rec.adderCost"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.Rec.leaf"
+    },
+    {
+     "kind": "def",
+     "line": 52,
+     "name": "Shor.AF.Rec.limbWidths"
+    },
+    {
+     "kind": "def",
+     "line": 58,
+     "name": "Shor.AF.Rec.sideShape"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.AF.Rec.callChildCost"
+    },
+    {
+     "kind": "def",
+     "line": 82,
+     "name": "Shor.AF.Rec.multiCost"
+    },
+    {
+     "kind": "def",
+     "line": 98,
+     "name": "Shor.AF.Rec.pointCost"
+    },
+    {
+     "kind": "def",
+     "line": 108,
+     "name": "Shor.AF.Rec.censusFuel"
+    },
+    {
+     "kind": "def",
+     "line": 126,
+     "name": "Shor.AF.Rec.census"
+    },
+    {
+     "kind": "def",
+     "line": 129,
+     "name": "Shor.AF.Rec.cCensus"
+    },
+    {
+     "kind": "def",
+     "line": 133,
+     "name": "Shor.AF.Rec.CensusStmt"
+    },
+    {
+     "kind": "def",
+     "line": 138,
+     "name": "Shor.AF.Rec.CCensusStmt"
+    },
+    {
+     "kind": "def",
+     "line": 144,
+     "name": "Shor.AF.Rec.CensusBelowNaive"
+    },
+    {
+     "kind": "def",
+     "line": 154,
+     "name": "Shor.AF.BelowNaiveStmt"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: the structural census and the non-vacuity claim (T8, P-AF5)\n\n`AF.Rec.census P wx wz` is the gate census (`GateResources`) of the ancilla-free lowering of a\nsigned phase product on operands of widths `wx`, `wz`, computed by a recursion on **widths only**:\nit never builds a register or a gate list, so it can be evaluated by the kernel at 2048 bits\n(B \u00a76 R1). It mirrors the dispatcher (`AF/Plan.lean`) and the node program (`AF/Node.lean`):\n\n* not shaved (no table, or not `shaveable`): the naive leaf, `wx \u00b7 wz` taps;\n* shaved: per point, the departures' taps (`(#static + #adders) \u00d7 |partners|`: the z limbs of the\n  row on the x side, the x residue on the z side), the adders (`8a \u2212 2` CNOT and `4a \u2212 2` Toffoli\n  for an adder of width `a`, departure and return), the compensation taps and the child at the\n  residue (or limb) widths, recursively; a child that is not narrower than its node is the leaf (as\n  in `AF.opPlan`).\n\nA tap is one `CPhase` (2 CNOT, 3 rotations) or, controlled, one `CCPhase` (2 CNOT, 2 Toffoli,\n5 rotations). The count of distinct static bits of a departure is computed from the terms' adder\nwidths (`AF.Rec.sideShape`), as `AF.sidePlan`'s ordered map would merge them.\n\n**Claims** (`Prop` definitions):\n* `AF.Rec.CensusStmt P` / `CCensusStmt P`: the census is the resources of the lowered circuit,\n  for every resource model and every pair of disjoint operands (`thm:census`).\n* `AF.Rec.CensusBelowNaive P w` (decidable) and `AF.BelowNaiveStmt P w` (`lem:belowNaive`): at\n  `w`-bit operands the ancilla-free circuit has strictly fewer gates than the naive leaf. With\n  `CensusStmt` the first gives the second. Without it, every obligation of the lowerer would also\n  hold for the naive all-leaf lowerer.",
+   "fsPath": "Implementation/AF/Census.lean",
+   "importedBy": [
+    "AF/KickCensus.lean",
+    "AF/MixedTree.lean",
+    "AF/Proofs/Census.lean"
+   ],
+   "imports": [
+    "AF/Plan.lean"
+   ],
+   "kind": "file",
+   "lines": 161,
+   "name": "Census.lean",
+   "path": "AF/Census.lean"
+  },
+  "AF/External.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.sidePlanExt"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.AF.evalPPzBy"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.AF.evalPPBy"
+    },
+    {
+     "kind": "def",
+     "line": 84,
+     "name": "Shor.AF.nodeOpsBy"
+    },
+    {
+     "kind": "theorem",
+     "line": 93,
+     "name": "Shor.AF.evalPPzBy_sidePlan"
+    },
+    {
+     "kind": "theorem",
+     "line": 97,
+     "name": "Shor.AF.evalPPBy_sidePlan"
+    },
+    {
+     "kind": "theorem",
+     "line": 106,
+     "name": "Shor.AF.nodeOpsBy_sidePlan"
+    },
+    {
+     "kind": "def",
+     "line": 113,
+     "name": "Shor.AF.nodeOpsExt"
+    },
+    {
+     "kind": "def",
+     "line": 118,
+     "name": "Shor.AF.bodyOpsExt"
+    },
+    {
+     "kind": "def",
+     "line": 122,
+     "name": "Shor.AF.cBodyOpsExt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 128,
+     "name": "Shor.AF.ExtBorrow"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.AF.Fresh"
+    },
+    {
+     "kind": "def",
+     "line": 136,
+     "name": "Shor.AF.extWire"
+    },
+    {
+     "kind": "def",
+     "line": 140,
+     "name": "Shor.AF.firstFresh"
+    },
+    {
+     "kind": "def",
+     "line": 143,
+     "name": "Shor.AF.noBorrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 145,
+     "name": "Shor.AF.extWire_fresh"
+    },
+    {
+     "kind": "theorem",
+     "line": 158,
+     "name": "Shor.AF.extWire_outside"
+    },
+    {
+     "kind": "theorem",
+     "line": 164,
+     "name": "Shor.AF.extWire_ne_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 170,
+     "name": "Shor.AF.extWire_noBorrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 173,
+     "name": "Shor.AF.firstFresh_lends"
+    },
+    {
+     "kind": "def",
+     "line": 184,
+     "name": "Shor.AF.extOps"
+    },
+    {
+     "kind": "def",
+     "line": 190,
+     "name": "Shor.AF.cExtOps"
+    },
+    {
+     "kind": "def",
+     "line": 197,
+     "name": "Shor.AF.signedPlanExtOf"
+    },
+    {
+     "kind": "def",
+     "line": 213,
+     "name": "Shor.AF.cSignedPlanExtOf"
+    },
+    {
+     "kind": "def",
+     "line": 230,
+     "name": "Shor.AF.signedPlanExt"
+    },
+    {
+     "kind": "def",
+     "line": 235,
+     "name": "Shor.AF.cSignedPlanExt"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: the external dirty borrow (M5b, A10)\n\nThe shaved node of `AF/Node.lean` borrows its carry-in **internally**: the destination limb's own top\nbit, excluded from the residue. The **external** variant (BUILD_SCOPE A \u00a71.4 step 1, A10; oracle\n`build_scope/oracle/pp_af.py` with `Cfg(borrow = 'external', ext = g)`, cases 36\u201338) borrows one wire\n`g` outside both operands instead. `g` may hold any value, entangled or not. The adders take it as\ntheir carry-in and restore it after every adder. Its static weight `\u2212D` cancels the injected carries,\nand the destination is not shrunk (`R := D`, `md := w_d`); a signed destination gets the static weight\n`\u22122^{w_d}` on its sign bit. One external wire serves the whole node, both departures and every child\n(the oracle passes the same `g` down the recursion).\n\n* `sidePlanExt g` is `sidePlan` with that carry-in.\n* `evalPPzBy`, `evalPPBy` and `nodeOpsBy` are `evalPPz`, `evalPP` and `nodeOps` with the side plan\n  as a parameter. At `sidePlan` they are the existing programs, by `rfl` (`nodeOpsBy_sidePlan`).\n* `nodeOpsExt g` is `nodeOpsBy (sidePlanExt g)`; `bodyOpsExt` and `cBodyOpsExt` are its bodies.\n\n**The borrow choice.** An `ExtBorrow` names, per call (control, operands), the wire the node would\nlike to borrow. `extWire` keeps it only if it is **fresh**: outside both operands' owned qubits, and\nnot the call's control (`Fresh`). A control of the current call is therefore never lent\n(`extWire_ne_ctrl`). Where no fresh wire is offered the node falls back to the internal borrow. So the\ndispatcher `signedPlanExtOf` is total and needs no hypothesis on the choice. `firstFresh J` offers the\nfirst fresh wire of a list `J` (an idle register): the flag, the exponent register, or QROAM junk\nwords. It lends whenever `J` has a fresh wire (`firstFresh_lends`).\n\nThe correctness of the external node is a claim for package P-AF8 (`Lowerer/AFExternal.lean`).",
+   "fsPath": "Implementation/AF/External.lean",
+   "importedBy": [
+    "Lowerer/AFExternal.lean"
+   ],
+   "imports": [
+    "AF/Plan.lean"
+   ],
+   "kind": "file",
+   "lines": 240,
+   "name": "External.lean",
+   "path": "AF/External.lean"
+  },
+  "AF/Kick.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 32,
+     "name": "Shor.AF.Kick.KG"
+    },
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AF.Kick.KG.low"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.AF.Kick.lower"
+    },
+    {
+     "kind": "def",
+     "line": 56,
+     "name": "Shor.AF.Kick.siteKickOps"
+    },
+    {
+     "kind": "def",
+     "line": 76,
+     "name": "Shor.AF.Kick.nafDigitsAux"
+    },
+    {
+     "kind": "def",
+     "line": 85,
+     "name": "Shor.AF.Kick.nafDigits"
+    },
+    {
+     "kind": "def",
+     "line": 88,
+     "name": "Shor.AF.Kick.kConst"
+    },
+    {
+     "kind": "def",
+     "line": 94,
+     "name": "Shor.AF.Kick.rowsOfK"
+    },
+    {
+     "kind": "def",
+     "line": 98,
+     "name": "Shor.AF.Kick.rowOps"
+    },
+    {
+     "kind": "def",
+     "line": 128,
+     "name": "Shor.AF.Kick.regKickOps"
+    },
+    {
+     "kind": "def",
+     "line": 140,
+     "name": "Shor.AF.Kick.realisedTurns"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.AF.Kick.andsStar"
+    },
+    {
+     "kind": "def",
+     "line": 155,
+     "name": "Shor.AF.Kick.gradient"
+    },
+    {
+     "kind": "def",
+     "line": 163,
+     "name": "Shor.AF.Kick.SiteKickStmt"
+    },
+    {
+     "kind": "def",
+     "line": 177,
+     "name": "Shor.AF.Kick.RegKickStmt"
+    },
+    {
+     "kind": "def",
+     "line": 193,
+     "name": "Shor.AF.Kick.andCount"
+    },
+    {
+     "kind": "def",
+     "line": 200,
+     "name": "Shor.AF.Kick.SiteKickAndsStmt"
+    },
+    {
+     "kind": "def",
+     "line": 204,
+     "name": "Shor.AF.Kick.RegKickAndsStmt"
+    },
+    {
+     "kind": "def",
+     "line": 211,
+     "name": "Shor.AF.Kick.lanes"
+    }
+   ],
+   "docstring": "# Catalytic kicks: the B2 site kick and the CMA-row register kick (M8; package P-AF11)\n\nThe two phase gadgets of AF-B2u / AF-B2r (`build_scope/b2b3/B2B3_REPORT.md` \u00a72, oracle\n`build_scope/b2b3/kick.py`), as gate lists over CNOT, Toffoli, X, Z, CZ and phases. Here `ph q num` is a\nphase of `num / 2^W` turns on `q`.\n\n* `siteKickOps q K W g c` adds `K mod 2^L` (`L = W \u2212 3`), controlled by `q`, into the low `L` qubits of\n  the phase-gradient catalyst `g`. It uses Gidney-style ANDs onto the clean carries `c 1 \u2026 c L`, puts\n  `1/8` turn on the carry-out and `K_top / 8` turn on `q`. The claimed effect is\n  `exp(2\u03c0i K q / 2^W)`, catalyst returned, carries clean (`SiteKickStmt`). Its ANDs are at most\n  `L = W \u2212 3`, the contract's `b \u2212 3`.\n* `regKickOps V signed rows W G g c` gives the rows of `NAF(K)`, `K = round(frac(\u03c4) \u00b7 2^(W+G))`. Row\n  `(j, d)` adds `d \u00b7 \u230aval(V) \u00b7 2^(j\u2212G)\u230b` into the gradient slice `[max(j \u2212 G, 0), W)` with a ripple\n  adder. The slice's top wire is the gradient's `|\u2212\u27e9` qubit, so its flip is a `Z`. Subtraction is\n  complement, add, complement. The effect is `exp(2\u03c0i \u00b7 realisedTurns)` (`RegKickStmt`), and the ANDs\n  are at most `andsStar W G`.\n\n**Ported from the oracle line by line.** The O1 lemma check (every constant, every control or register\nvalue, every catalyst basis value, by the lane method) is re-run here in Lean at small `W`\n(`Emit/Tests/ShaveKick.lean`). The claims for every `W` are P-AF11's.",
+   "fsPath": "Implementation/AF/Kick.lean",
+   "importedBy": [
+    "AF/KickForm.lean"
+   ],
+   "imports": [
+    "AF/Node.lean",
+    "PhaseProduct/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 225,
+   "name": "Kick.lean",
+   "path": "AF/Kick.lean"
+  },
+  "AF/KickCensus.lean": {
+   "declarations": [
+    {
+     "kind": "structure",
+     "line": 10,
+     "name": "of"
+    },
+    {
+     "kind": "structure",
+     "line": 25,
+     "name": "Shor.AF.KRec.KCensus"
+    },
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.AF.KRec.addReg"
+    },
+    {
+     "kind": "def",
+     "line": 36,
+     "name": "Shor.AF.KRec.KCensus.add"
+    },
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AF.KRec.sumC"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.KRec.regC"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.KRec.ublockC"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.AF.KRec.instC"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.KRec.leafC"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.KRec.compC"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.AF.KRec.adderC"
+    },
+    {
+     "kind": "def",
+     "line": 75,
+     "name": "Shor.AF.KRec.callChildC"
+    },
+    {
+     "kind": "def",
+     "line": 80,
+     "name": "Shor.AF.KRec.multiC"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.AF.KRec.pointC"
+    },
+    {
+     "kind": "def",
+     "line": 105,
+     "name": "Shor.AF.KRec.pickW"
+    },
+    {
+     "kind": "def",
+     "line": 120,
+     "name": "Shor.AF.KRec.censusFuel"
+    },
+    {
+     "kind": "def",
+     "line": 136,
+     "name": "Shor.AF.KRec.census"
+    },
+    {
+     "kind": "def",
+     "line": 140,
+     "name": "Shor.AF.KRec.streamCensus"
+    },
+    {
+     "kind": "def",
+     "line": 152,
+     "name": "Shor.AF.KRec.piUp"
+    },
+    {
+     "kind": "def",
+     "line": 155,
+     "name": "Shor.AF.KRec.units"
+    },
+    {
+     "kind": "def",
+     "line": 159,
+     "name": "Shor.AF.KRec.rounding"
+    },
+    {
+     "kind": "def",
+     "line": 162,
+     "name": "Shor.AF.KRec.phaseT"
+    },
+    {
+     "kind": "def",
+     "line": 166,
+     "name": "Shor.AF.KRec.pool"
+    },
+    {
+     "kind": "def",
+     "line": 169,
+     "name": "Shor.AF.KRec.chooseB2u"
+    },
+    {
+     "kind": "def",
+     "line": 175,
+     "name": "Shor.AF.KRec.chooseB2r"
+    }
+   ],
+   "docstring": "# The kick-form census and the choice of the gradient (K1 \u00a71.6; lane K)\n\n`KRec.census P t mstar ctrl wx wz` is the census of the kick-form lowering of a signed phase product on `wx \u00d7 wz`\noperands (`AF.KickLower.prodOps`): site kicks, register kicks by `(m, signed)`, the `and` form's ANDs (each one\n`Toffoli` pair onto the transient), the CNOTs and the adders' Toffolis. It is a recursion on **widths only** with the\nstructure of `AF.Rec.census` (P-AF5) and the counts of `build_scope/b2b3/b2law.py` (`ublock`, `inst`, `leaf`, `comp`,\n`call_child`, `pp`), so it is kernel-evaluable at 2048. It is **printed, not certified**: that it is the census of the\nlowered stream is checked by cells (`Emit/Tests/ShaveKickLower.lean`), not proved.\n\n`KSelect` is the published rule for `W`, `g`, `mstar` at \u03b4 = 1e-2 (`price_b2.uniform_b`; the B2r search of\n`shave_kick.price_pp`: per guard offset the smallest fitting `W`, then the cheapest deterministic phase T).",
+   "fsPath": "Implementation/AF/KickCensus.lean",
+   "importedBy": [
+    "PhaseTripleProduct/AF/KickCensus.lean"
+   ],
+   "imports": [
+    "AF/Census.lean",
+    "AF/KickLower.lean"
+   ],
+   "kind": "file",
+   "lines": 194,
+   "name": "KickCensus.lean",
+   "path": "AF/KickCensus.lean"
+  },
+  "AF/KickCert.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 48,
+     "name": "Shor.AF.Kick.gradientLow"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.AF.Kick.SiteKickLowStmt"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.Kick.RegKickW2Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 83,
+     "name": "Shor.AF.KickForm.runRoundedGOn"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.KickForm.runRoundedG"
+    },
+    {
+     "kind": "def",
+     "line": 93,
+     "name": "Shor.AF.KickForm.boundG"
+    },
+    {
+     "kind": "def",
+     "line": 100,
+     "name": "Shor.AF.KickForm.RoundingGStmt"
+    },
+    {
+     "kind": "def",
+     "line": 105,
+     "name": "Shor.AF.KickForm.valOn"
+    },
+    {
+     "kind": "def",
+     "line": 110,
+     "name": "Shor.AF.KickForm.LeafRunStmt"
+    },
+    {
+     "kind": "def",
+     "line": 125,
+     "name": "Shor.AF.KickLower._root_.Shor.AF.KickForm.KOp.qubits"
+    },
+    {
+     "kind": "def",
+     "line": 133,
+     "name": "Shor.AF.KickLower._root_.Shor.AF.KickForm.KOp.isChild"
+    },
+    {
+     "kind": "def",
+     "line": 138,
+     "name": "Shor.AF.KickLower.ProdHyps"
+    },
+    {
+     "kind": "def",
+     "line": 144,
+     "name": "Shor.AF.KickLower.ProdOpsRunStmt"
+    },
+    {
+     "kind": "def",
+     "line": 152,
+     "name": "Shor.AF.KickLower.ProdExactKetStmt"
+    },
+    {
+     "kind": "def",
+     "line": 163,
+     "name": "Shor.AF.KickLower.GadgetHyps"
+    },
+    {
+     "kind": "def",
+     "line": 172,
+     "name": "Shor.AF.KickLower.GadgetTransportStmt"
+    },
+    {
+     "kind": "def",
+     "line": 181,
+     "name": "Shor.AF.KickLower.GadgetTransportLowStmt"
+    },
+    {
+     "kind": "def",
+     "line": 190,
+     "name": "Shor.AF.KickLower.catState"
+    },
+    {
+     "kind": "def",
+     "line": 198,
+     "name": "Shor.AF.KickLower.LayoutFits"
+    },
+    {
+     "kind": "def",
+     "line": 206,
+     "name": "Shor.AF.KickLower.Apart"
+    },
+    {
+     "kind": "def",
+     "line": 212,
+     "name": "Shor.AF.KickLower.ProdApproxStmt"
+    },
+    {
+     "kind": "def",
+     "line": 228,
+     "name": "Shor.AF.KickLower.B2uWidthsOK"
+    },
+    {
+     "kind": "def",
+     "line": 231,
+     "name": "Shor.AF.KickLower.ApartT"
+    },
+    {
+     "kind": "def",
+     "line": 235,
+     "name": "Shor.AF.KickLower.prodPhase"
+    },
+    {
+     "kind": "def",
+     "line": 240,
+     "name": "Shor.AF.KickLower.usingPhase"
+    },
+    {
+     "kind": "def",
+     "line": 245,
+     "name": "Shor.AF.KickLower.allowance"
+    },
+    {
+     "kind": "def",
+     "line": 250,
+     "name": "Shor.AF.KickLower.ProdDiagStmt"
+    },
+    {
+     "kind": "def",
+     "line": 263,
+     "name": "Shor.AF.KickLower.SiteRunStmt"
+    },
+    {
+     "kind": "def",
+     "line": 273,
+     "name": "Shor.AF.KickLower.SiteDiagStmt"
+    },
+    {
+     "kind": "def",
+     "line": 294,
+     "name": "Shor.AF.KickLower.PPKickPeakStmt"
+    }
+   ],
+   "docstring": "# The kick forms' certificate statements, lemma and product level (K5; lane K)\n\n`Prop` definitions only (the sketch-first packages prove them; `build_scope/lanes/K/CONSTRUCTION.md` \u00a75\u20136).\n\n**P-AF15a, the four lemmas the board layout needs** (each checked first on small cases, `lanes/K/cells/KCex.lean`):\n* `Kick.SiteKickLowStmt` (O-1): the site kick on the **low `W \u2212 3` qubits** of the gradient (AF-B2u's resident catalyst);\n* `Kick.RegKickW2Stmt` (O-2): the register kick with **`W \u2212 2` carries** (`RegKickStmt` assumes `W \u2212 1`);\n* `KickForm.RoundingGStmt` (O-3): `RoundingStmt` with a **per-register guard** `G(m, s)`;\n* `KickForm.LeafRunStmt` (O-7): the leaf, **controlled or not**, restores every wire and the transient and adds\n  `[c] \u00b7 a \u00b7 val(X) \u00b7 val(Z)` (`LeafKickStmt` is uncontrolled and states the phase only).\n\n**P-AF15, the bridge:**\n* `KickLower.ProdOpsRunStmt`: the expanded stream of a whole product (every child in place) with exact kicks is the\n  product's phase, every wire restored (`NodeKickStmt` + `LeafRunStmt` by fuel induction over `lowKOps`);\n* `KickLower.ProdExactKetStmt`: its exact-phase circuit acts on kets as the product;\n* `KickLower.GadgetTransportStmt` / `GadgetTransportLowStmt`: a child-free stream realised by the gadgets on the\n  catalyst multiplies `ket \u2297 gradient` by the **rounded** phase (`runRoundedG`).\n\n**P-AF16 (product level):** `KickLower.ProdApproxStmt`: the lowered product on `catState` is within\n`\u03c0 \u00b7 boundG` of the exact product, AF-B2u, AF-B2r and AF-B3.\n\n**P-AF16r, the restated interface** (P-AF16 run 1's sketch, findings T1\u2013T4; T5 is a lowering repair, `ShaveKickBoards`):\n* T1: AF-B2u's threshold `bigMstar = 2^30` is reached on registers at least `2^30` wide, which emit a register kick on\n  the low catalyst. Every product statement assumes `x.width, z.width < bigMstar` for AF-B2u (`B2uWidthsOK`);\n* T2: the transient premise (`ProdHyps`, `bit t = false`) is now stated for the configuration's transient `tc`, which\n  the lowering sets to `KLayout.tIdle` for every uncontrolled product (their streams never name it);\n* T3: `ProdDiagStmt`: the lowered product acts **diagonally** on `catState b`, by a rational angle within `boundG` of\n  the exact one (`circDist`). A norm bound per basis state does not bound the operator on superpositions;\n* T4: `SiteRunStmt`, `SiteDiagStmt`: the same for a macro site's stream (`siteOps`: strip blocks, compensation taps,\n  children) and for the hybrid's unsigned product (`usingOps`), whose phase is the **unsigned** product.\n\n**P-AF17 (product level):** `KickLower.PPKickPeakStmt`: the lowered product peaks at most at the operands plus\nthe catalyst plus the carries (the carries live only inside a kick: `inWindow`).",
+   "fsPath": "Implementation/AF/KickCert.lean",
+   "importedBy": [
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickLemmas.lean",
+    "PhaseTripleProduct/AF/KickCert.lean",
+    "PhaseTripleProduct/AF/KickTests.lean"
+   ],
+   "imports": [
+    "AF/KickLower.lean",
+    "QubitCount/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 305,
+   "name": "KickCert.lean",
+   "path": "AF/KickCert.lean"
+  },
+  "AF/KickForm.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.KickForm.dot"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.AF.KickForm.xor_identity"
+    },
+    {
+     "kind": "inductive",
+     "line": 65,
+     "name": "Shor.AF.KickForm.KOp"
+    },
+    {
+     "kind": "structure",
+     "line": 75,
+     "name": "Shor.AF.KickForm.Cfg"
+    },
+    {
+     "kind": "abbrev",
+     "line": 84,
+     "name": "Shor.AF.KickForm.Part"
+    },
+    {
+     "kind": "def",
+     "line": 87,
+     "name": "Shor.AF.KickForm.sumw"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.KickForm.kreg'"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.AF.KickForm.addAcc"
+    },
+    {
+     "kind": "def",
+     "line": 100,
+     "name": "Shor.AF.KickForm.ublock"
+    },
+    {
+     "kind": "structure",
+     "line": 109,
+     "name": "Shor.AF.KickForm.Acc"
+    },
+    {
+     "kind": "def",
+     "line": 114,
+     "name": "Shor.AF.KickForm.block"
+    },
+    {
+     "kind": "def",
+     "line": 130,
+     "name": "Shor.AF.KickForm.flush"
+    },
+    {
+     "kind": "inductive",
+     "line": 139,
+     "name": "Shor.AF.KickForm.Ev"
+    },
+    {
+     "kind": "def",
+     "line": 145,
+     "name": "Shor.AF.KickForm.regsOf"
+    },
+    {
+     "kind": "def",
+     "line": 150,
+     "name": "Shor.AF.KickForm.blocksAgainst"
+    },
+    {
+     "kind": "def",
+     "line": 154,
+     "name": "Shor.AF.KickForm.callChildK"
+    },
+    {
+     "kind": "def",
+     "line": 171,
+     "name": "Shor.AF.KickForm.evalPPzK"
+    },
+    {
+     "kind": "def",
+     "line": 185,
+     "name": "Shor.AF.KickForm.evalPPK"
+    },
+    {
+     "kind": "def",
+     "line": 200,
+     "name": "Shor.AF.KickForm.nodeOpsK"
+    },
+    {
+     "kind": "def",
+     "line": 210,
+     "name": "Shor.AF.KickForm.leafK"
+    },
+    {
+     "kind": "def",
+     "line": 215,
+     "name": "Shor.AF.KickForm.realise"
+    },
+    {
+     "kind": "inductive",
+     "line": 233,
+     "name": "Shor.AF.KickForm.Form"
+    },
+    {
+     "kind": "def",
+     "line": 243,
+     "name": "Shor.AF.KickForm.formOf"
+    },
+    {
+     "kind": "def",
+     "line": 253,
+     "name": "Shor.AF.KickForm.Form.cfg"
+    },
+    {
+     "kind": "def",
+     "line": 262,
+     "name": "Shor.AF.KickForm.stepOn"
+    },
+    {
+     "kind": "def",
+     "line": 278,
+     "name": "Shor.AF.KickForm.runOn"
+    },
+    {
+     "kind": "def",
+     "line": 284,
+     "name": "Shor.AF.KickForm.run"
+    },
+    {
+     "kind": "def",
+     "line": 290,
+     "name": "Shor.AF.KickForm.NodeKickStmt"
+    },
+    {
+     "kind": "def",
+     "line": 301,
+     "name": "Shor.AF.KickForm.LeafKickStmt"
+    },
+    {
+     "kind": "def",
+     "line": 309,
+     "name": "Shor.AF.KickForm.roundTurn"
+    },
+    {
+     "kind": "def",
+     "line": 314,
+     "name": "Shor.AF.KickForm.runRoundedOn"
+    },
+    {
+     "kind": "def",
+     "line": 318,
+     "name": "Shor.AF.KickForm.runRounded"
+    },
+    {
+     "kind": "def",
+     "line": 321,
+     "name": "Shor.AF.KickForm.circDist"
+    },
+    {
+     "kind": "def",
+     "line": 324,
+     "name": "Shor.AF.KickForm.unitsStar"
+    },
+    {
+     "kind": "def",
+     "line": 330,
+     "name": "Shor.AF.KickForm.RoundingStmt"
+    },
+    {
+     "kind": "def",
+     "line": 341,
+     "name": "Shor.AF.KickForm.FlagHostStmt"
+    }
+   ],
+   "docstring": "# The ancilla-free PhaseProduct in kick form: AF-B2u, AF-B2r, AF-B3 (M8; package P-AF11)\n\n`build_scope/b2b3/B2B3_REPORT.md` \u00a72, oracle `build_scope/b2b3/af_kick.py`. The AF node (`AF/Node.lean`)\nis used unchanged: departures, borrowed carry, returns, per-point lowering, S children. Only the **tap\nemission** changes. Every tap block `\u03b8 \u00b7 b \u00b7 \u03a3_R coef_R \u00b7 val(R)` over partner registers `R` becomes, by\n`b\u00b7p = (b + p \u2212 (b \u2295 p)) / 2` (`xor_identity`, proved):\n\n* a fan-out `CNOT(b \u2192 R)`, a kick of `\u2212\u03b8/2 \u00b7 val(R \u2295 b)`, the fan-out undone (`b` is never a target);\n* a site kick of `\u03b8/2 \u00b7 \u03a3\u03c9(R)` on `b`;\n* `\u03b8/2 \u00b7 val(R)` deferred to the instance's accumulator and kicked at the flush points: after each\n  side's departure, after a compensation, and at the end of a leaf.\n\nA register of width `\u2265 mstar` is kicked as one register kick (`kreg`, a CMA-row gadget), and a narrower\none bit by bit (`kick`). With `mstar` above every width this is **AF-B2u** (the `uniform` contract);\notherwise it is **AF-B2r** (the `cma` leaf, `maxLeafBits` as the threshold). **AF-B3** is the site form\npriced with the adaptive atlas, so it is the same circuit as AF-B2u with every site an atlas probe.\n\n**Controlled taps** (owner's ruling): the `and` form, `\u03b8\u00b7c\u00b7b\u00b7val(R) = \u03b8\u00b7t\u00b7val(R)` with `t = c \u2227 b` on one\nclean transient. On the J5 board the transient is the **first qubit of the Step-3/4 scratch**\n(`KickBoards.scratchHost`): untouched by Steps 1, 2 and 5 and returned exactly by Steps 3 and 4, so clean on the whole\nsupport (`KickCert.ScratchHostStmt`). The flag, idle at Steps 1, 2 and 5 (`FlagHostStmt`), was the first host; it is\nnot clean there (it is `1` on part of the discarded-label mass after Step 4: P-AF16 finding T5). The `cnot` form (no transient, about twice\nthe kicks) is kept as an option.\n\n`nodeOpsK` is the node program with block and flush events (`Ev`). `realise` runs the accumulator\n(`KickTaps`) and gives the kick-form op list (`KOp`): CNOT, Toffoli, `kick`, `kreg`, children. Kicks become\ngates through `Kick.siteKickOps` / `Kick.regKickOps` on the catalyst.\n\nThe claims are P-AF11's `Prop`s; the canaries are in `Emit/Tests/ShaveKickForm.lean`.",
+   "fsPath": "Implementation/AF/KickForm.lean",
+   "importedBy": [
+    "AF/KickLower.lean",
+    "AF/Proofs/Kick.lean"
+   ],
+   "imports": [
+    "AF/Body.lean",
+    "AF/Kick.lean",
+    "Framework/PhaseLeaf.lean",
+    "Framework/PrimitiveSynthesis.lean",
+    "ModularExponentiation/Statement.lean",
+    "Readout/Support.lean"
+   ],
+   "kind": "file",
+   "lines": 349,
+   "name": "KickForm.lean",
+   "path": "AF/KickForm.lean"
+  },
+  "AF/KickLower.lean": {
+   "declarations": [
+    {
+     "kind": "structure",
+     "line": 40,
+     "name": "Shor.AF.KickLower.KParams"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.AF.KickLower.KParams.G"
+    },
+    {
+     "kind": "structure",
+     "line": 50,
+     "name": "Shor.AF.KickLower.KLayout"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.KickLower.KLayout.above"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.AF.KickLower.windowReg"
+    },
+    {
+     "kind": "def",
+     "line": 74,
+     "name": "Shor.AF.KickLower.inWindow"
+    },
+    {
+     "kind": "inductive",
+     "line": 82,
+     "name": "Shor.AF.KickLower.Realisation"
+    },
+    {
+     "kind": "def",
+     "line": 89,
+     "name": "Shor.AF.KickLower.sentinel"
+    },
+    {
+     "kind": "def",
+     "line": 92,
+     "name": "Shor.AF.KickLower.lowKick"
+    },
+    {
+     "kind": "def",
+     "line": 101,
+     "name": "Shor.AF.KickLower.lowKreg"
+    },
+    {
+     "kind": "def",
+     "line": 111,
+     "name": "Shor.AF.KickLower.lowPrim"
+    },
+    {
+     "kind": "def",
+     "line": 120,
+     "name": "Shor.AF.KickLower.expandAux"
+    },
+    {
+     "kind": "def",
+     "line": 127,
+     "name": "Shor.AF.KickLower.opsLow"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.AF.KickLower.pointEv"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.AF.KickLower.nodeOpsK_eq_flatMap"
+    },
+    {
+     "kind": "def",
+     "line": 141,
+     "name": "Shor.AF.KickLower.isChildEv"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.AF.KickLower.childPoints"
+    },
+    {
+     "kind": "def",
+     "line": 154,
+     "name": "Shor.AF.KickLower.pick"
+    },
+    {
+     "kind": "def",
+     "line": 170,
+     "name": "Shor.AF.KickLower.leafOps"
+    },
+    {
+     "kind": "def",
+     "line": 175,
+     "name": "Shor.AF.KickLower.lowKOps"
+    },
+    {
+     "kind": "def",
+     "line": 193,
+     "name": "Shor.AF.KickLower.prodOps"
+    },
+    {
+     "kind": "def",
+     "line": 198,
+     "name": "Shor.AF.KickLower.lowerPhaseProductK"
+    },
+    {
+     "kind": "def",
+     "line": 203,
+     "name": "Shor.AF.KickLower.lowerCPhaseProductK"
+    },
+    {
+     "kind": "def",
+     "line": 210,
+     "name": "Shor.AF.KickLower.bigMstar"
+    },
+    {
+     "kind": "def",
+     "line": 212,
+     "name": "Shor.AF.KickLower.siteT"
+    },
+    {
+     "kind": "def",
+     "line": 214,
+     "name": "Shor.AF.KickLower.regT"
+    },
+    {
+     "kind": "def",
+     "line": 218,
+     "name": "Shor.AF.KickLower.mstarFor"
+    },
+    {
+     "kind": "def",
+     "line": 223,
+     "name": "Shor.AF.KickLower._root_.Shor.AF.KickForm.Form.mstar"
+    },
+    {
+     "kind": "def",
+     "line": 228,
+     "name": "Shor.AF.KickLower._root_.Shor.AF.KickForm.Form.config"
+    },
+    {
+     "kind": "def",
+     "line": 231,
+     "name": "Shor.AF.KickLower._root_.Shor.AF.KickForm.Form.realisation"
+    },
+    {
+     "kind": "inductive",
+     "line": 238,
+     "name": "Shor.AF.KickLower.KScope"
+    },
+    {
+     "kind": "def",
+     "line": 245,
+     "name": "Shor.AF.KickLower.KScope.label"
+    },
+    {
+     "kind": "def",
+     "line": 250,
+     "name": "Shor.AF.KickLower.KScope.all"
+    },
+    {
+     "kind": "abbrev",
+     "line": 255,
+     "name": "Shor.AF.KickLower.KScopes"
+    },
+    {
+     "kind": "def",
+     "line": 259,
+     "name": "Shor.AF.KickLower.stepForm"
+    },
+    {
+     "kind": "def",
+     "line": 266,
+     "name": "Shor.AF.KickLower.familyForm"
+    },
+    {
+     "kind": "def",
+     "line": 274,
+     "name": "Shor.AF.KickLower.KScopes.ofDecl"
+    },
+    {
+     "kind": "def",
+     "line": 292,
+     "name": "Shor.AF.KickLower.KScopes.any"
+    },
+    {
+     "kind": "def",
+     "line": 294,
+     "name": "Shor.AF.KickLower.KScopes.anyB2r"
+    },
+    {
+     "kind": "inductive",
+     "line": 297,
+     "name": "Shor.AF.KickLower.KMode"
+    },
+    {
+     "kind": "structure",
+     "line": 302,
+     "name": "Shor.AF.KickLower.KRun"
+    },
+    {
+     "kind": "def",
+     "line": 310,
+     "name": "Shor.AF.KickLower.KRun.real"
+    },
+    {
+     "kind": "def",
+     "line": 317,
+     "name": "Shor.AF.KickLower.KRun.withMode"
+    },
+    {
+     "kind": "def",
+     "line": 320,
+     "name": "Shor.AF.KickLower.ledgerUnits"
+    },
+    {
+     "kind": "def",
+     "line": 329,
+     "name": "Shor.AF.KickLower.stripEvFuel"
+    },
+    {
+     "kind": "def",
+     "line": 346,
+     "name": "Shor.AF.KickLower.stripEv"
+    },
+    {
+     "kind": "def",
+     "line": 351,
+     "name": "Shor.AF.KickLower.siteOps"
+    },
+    {
+     "kind": "def",
+     "line": 356,
+     "name": "Shor.AF.KickLower.siteK"
+    },
+    {
+     "kind": "def",
+     "line": 362,
+     "name": "Shor.AF.KickLower.usingOps"
+    },
+    {
+     "kind": "def",
+     "line": 368,
+     "name": "Shor.AF.KickLower.macroArgs?"
+    },
+    {
+     "kind": "def",
+     "line": 385,
+     "name": "Shor.AF.KickLower.lowerGateRecK"
+    },
+    {
+     "kind": "def",
+     "line": 400,
+     "name": "Shor.AF.KickLower.lowerQFTPlanK"
+    },
+    {
+     "kind": "def",
+     "line": 411,
+     "name": "Shor.AF.KickLower.prodS"
+    },
+    {
+     "kind": "def",
+     "line": 419,
+     "name": "Shor.AF.KickLower.KRun.tWindow"
+    },
+    {
+     "kind": "def",
+     "line": 422,
+     "name": "Shor.AF.KickLower.prodC"
+    },
+    {
+     "kind": "def",
+     "line": 430,
+     "name": "Shor.AF.KickLower.lowerQFTK"
+    },
+    {
+     "kind": "def",
+     "line": 437,
+     "name": "Shor.AF.KickLower.siteS"
+    },
+    {
+     "kind": "structure",
+     "line": 447,
+     "name": "Shor.AF.KickLower.Classifier"
+    },
+    {
+     "kind": "def",
+     "line": 455,
+     "name": "Shor.AF.KickLower.lowerGateK"
+    },
+    {
+     "kind": "def",
+     "line": 480,
+     "name": "Shor.AF.KickLower.lowerMK"
+    },
+    {
+     "kind": "def",
+     "line": 492,
+     "name": "Shor.AF.KickLower.simL"
+    },
+    {
+     "kind": "def",
+     "line": 507,
+     "name": "Shor.AF.KickLower.flat"
+    }
+   ],
+   "docstring": "# The ancilla-free phase products in kick form: the lowering (K1; lane K, `build_scope/lanes/K/CONSTRUCTION.md`)\n\n`KickForm` (P-AF11) gives the kick form of **one** AF node (`realise cfg ctrl (nodeOpsK \u2026)`) and of the\nCPhase-grid leaf (`leafK`), with children as exact products. This module lowers a whole product, a whole\nmacro site and a whole gate through it:\n\n* `lowKOps P cfg fuel t ctrl \u03c6 x z`: the dispatcher of `AF.signedPlanOf` / `AF.treeSignedPlanOf` (the tree `t`;\n  `.bands` is the policy), with a shaved node lowered as `realise cfg ctrl (nodeOpsK \u2026)` and the leaf as\n  `realise cfg ctrl (leafK \u03c6 x.active z.active true true)`. Every `child`/`cchild` op of point `l` recurses into the\n  tree's child `l` (narrower operands only, as `AF.opPlan`; fuel `phaseInputSize + 1` is never exhausted on a\n  shaveable plan, since every child is strictly narrower). The result is one expanded `KOp` stream (no child ops),\n  so `KickForm.run` / `runRounded` read it directly; `opsLow r` turns it into gates.\n* `r : Realisation`: how the kick ops become gates. `gadget p lay` uses the P-AF11 gadgets on the run's catalyst\n  (`Kick.siteKickOps`, `Kick.regKickOps`), the guard of a register kick `G(m, s) = m \u2212 (s ? 2 : 1) \u2212 g`; `exact` uses\n  one `Phase` per kicked qubit (the exact phase oracle; it is also AF-B3's circuit, every site one rotation).\n* `siteK`: a `PhaseProdUsing` / `CPhaseProdUsing` macro site as its square+strip site in kick form\n  (`AF.stripOps` with `callChildK`), children through `lowKOps`.\n* `lowerGateK`, `lowerQFTK`, `lowerMK`: `PhaseProductLowerer.lowerGate` / `lowerQFTPlan` / `lowerM` with every macro\n  site, every phase-product node and every QFT twiddle product sent to the kick form of its scope (`KScope`).\n\nNothing here is a proof. The certification (K5) is staged as P-AF15 \u2026 (`build_scope/packages/`).",
+   "fsPath": "Implementation/AF/KickLower.lean",
+   "importedBy": [
+    "AF/KickCensus.lean",
+    "AF/KickCert.lean",
+    "PhaseTripleProduct/AF/Kick.lean"
+   ],
+   "imports": [
+    "AF/KickForm.lean",
+    "AF/Sites.lean",
+    "AF/Tree.lean",
+    "Lowerer/Compiler.lean",
+    "Lowerer/Readout/Lowering.lean"
+   ],
+   "kind": "file",
+   "lines": 514,
+   "name": "KickLower.lean",
+   "path": "AF/KickLower.lean"
+  },
+  "AF/MixedTree.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 48,
+     "name": "Shor.AF.Mode"
+    },
+    {
+     "kind": "inductive",
+     "line": 54,
+     "name": "Shor.AF.MixedTree"
+    },
+    {
+     "kind": "def",
+     "line": 62,
+     "name": "Shor.AF.MixedTree.ofTree"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.AF.MixedTree.ofTreeShaved"
+    },
+    {
+     "kind": "def",
+     "line": 74,
+     "name": "Shor.AF.MixedTree.AllShave"
+    },
+    {
+     "kind": "def",
+     "line": 83,
+     "name": "Shor.AF.shaveChildWidth"
+    },
+    {
+     "kind": "def",
+     "line": 100,
+     "name": "Shor.AF.mixedReserveNeed"
+    },
+    {
+     "kind": "def",
+     "line": 119,
+     "name": "Shor.AF.mixedPeakNeed"
+    },
+    {
+     "kind": "theorem",
+     "line": 145,
+     "name": "Shor.AF.foldr_max_replicate_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 151,
+     "name": "Shor.AF.mixedPeakNeed_allShave"
+    },
+    {
+     "kind": "theorem",
+     "line": 171,
+     "name": "Shor.AF.mixedReserveNeed_allShave"
+    },
+    {
+     "kind": "def",
+     "line": 199,
+     "name": "Shor.AF.lend"
+    },
+    {
+     "kind": "def",
+     "line": 210,
+     "name": "Shor.AF.cLend"
+    },
+    {
+     "kind": "def",
+     "line": 221,
+     "name": "Shor.AF.mixedSignedPlanOf"
+    },
+    {
+     "kind": "def",
+     "line": 245,
+     "name": "Shor.AF.mixedCSignedPlanOf"
+    },
+    {
+     "kind": "def",
+     "line": 269,
+     "name": "Shor.AF.mixedSignedPlan"
+    },
+    {
+     "kind": "def",
+     "line": 273,
+     "name": "Shor.AF.mixedCSignedPlan"
+    },
+    {
+     "kind": "def",
+     "line": 280,
+     "name": "Shor.AF.mixedNeed"
+    },
+    {
+     "kind": "def",
+     "line": 284,
+     "name": "Shor.AF.MixedPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 292,
+     "name": "Shor.AF.MixedCPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 304,
+     "name": "Shor.PhaseProductLowerer.ofMixedTreeOf"
+    },
+    {
+     "kind": "def",
+     "line": 319,
+     "name": "Shor.AF.MixedFootprintStmt"
+    },
+    {
+     "kind": "def",
+     "line": 325,
+     "name": "Shor.AF.MixedWalkStmt"
+    },
+    {
+     "kind": "def",
+     "line": 332,
+     "name": "Shor.AF.MixedOfTreeStmt"
+    },
+    {
+     "kind": "def",
+     "line": 337,
+     "name": "Shor.AF.MixedOfTreeShavedStmt"
+    }
+   ],
+   "docstring": "# Mixed grow/shave trees (J2b, M7; package P-AF10)\n\nA tree whose nodes each say how they lower (BUILD_SCOPE A \u00a73):\n\n* `grow`: ForShor's tree node (`Tree.nodePlan`). The growing Toom\u2013Cook step lays its slots out with\n  the largest of the children's reserves.\n* `shave`: the ancilla-free node (`AF.body`). Its children are the products on the residues, as in\n  `AF.treeSignedPlanOf`.\n\n`bands .grow` / `bands .shave` hand a subtree to the policy's grow (`Policy.signedPlanOf`) or\nancilla-free (`AF.signedPlanOf`) dispatcher, and `leaf` is the naive leaf. `MixedTree` is a new type\nbeside `ShorLoweringTree`, which is unchanged. `MixedTree.ofTree` reads a tree as all-grow, and\n`MixedTree.ofTreeShaved` reads it as all-shave.\n\n**Reserve threading** (A \u00a73, shave \u2192 grow). A shaved node owns no workspace, but a grow child needs\n`reserveNeed` clean qubits. The shaved node lends the child **its own operands' reserves**: the child of\npoint `l` runs on `withReserve X x.reserve` and `withReserve Z z.reserve` (through `signedVia`, the\nactive bits unchanged). The children run one after another and each returns its reserve clean, so one\nreserve serves them all.\n\nThe tree's need is therefore the **path maximum**: `mixedReserveNeed`\n- adds nothing for a shaved node and takes the componentwise maximum over its children at their native\n  widths (`shaveChildWidth`);\n- is `Tree.nodeNeed` at a grow node (immediate `+ k \u00b7` max);\n- is the policy's need for `bands .grow`, and `0` for `bands .shave` and `leaf`.\n\n`mixedPeakNeed` is the same recursion for the peak (`Tree.peakNeed` at grow nodes). So an all-shave tree\npeaks at `2n` (`mixedPeakNeed_allShave`, proved), and a mixed tree at `2n` plus its path-maximum grow\npeak.\n\nThe claims are `Prop` definitions for P-AF10: readiness (`MixedPlanReadyStmt`, controlled twin),\nfootprint, the walk at `mixedPeakNeed`, and agreement with the all-grow and all-shave trees.",
+   "fsPath": "Implementation/AF/MixedTree.lean",
+   "importedBy": [
+    "AF/Proofs/MixedTree.lean"
+   ],
+   "imports": [
+    "AF/Census.lean",
+    "AF/Tree.lean",
+    "Lowerer/Facts.lean",
+    "PhaseProduct/TreeControlled.lean",
+    "QubitCount/Proofs/TreePeak.lean"
+   ],
+   "kind": "file",
+   "lines": 343,
+   "name": "MixedTree.lean",
+   "path": "AF/MixedTree.lean"
+  },
+  "AF/Node.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 43,
+     "name": "Shor.AF.limbs"
+    },
+    {
+     "kind": "def",
+     "line": 47,
+     "name": "Shor.AF.limbFlags"
+    },
+    {
+     "kind": "def",
+     "line": 51,
+     "name": "Shor.AF.wts"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.AF.lastQ"
+    },
+    {
+     "kind": "inductive",
+     "line": 61,
+     "name": "Shor.AF.Spec"
+    },
+    {
+     "kind": "def",
+     "line": 66,
+     "name": "Shor.AF.lin"
+    },
+    {
+     "kind": "def",
+     "line": 76,
+     "name": "Shor.AF.norm"
+    },
+    {
+     "kind": "structure",
+     "line": 89,
+     "name": "Shor.AF.Adder"
+    },
+    {
+     "kind": "structure",
+     "line": 98,
+     "name": "Shor.AF.SidePlan"
+    },
+    {
+     "kind": "def",
+     "line": 105,
+     "name": "Shor.AF.accum"
+    },
+    {
+     "kind": "def",
+     "line": 110,
+     "name": "Shor.AF.sideStep"
+    },
+    {
+     "kind": "def",
+     "line": 127,
+     "name": "Shor.AF.sidePlan"
+    },
+    {
+     "kind": "def",
+     "line": 137,
+     "name": "Shor.AF.departWith"
+    },
+    {
+     "kind": "def",
+     "line": 149,
+     "name": "Shor.AF.retOps"
+    },
+    {
+     "kind": "def",
+     "line": 158,
+     "name": "Shor.AF.compOps"
+    },
+    {
+     "kind": "def",
+     "line": 176,
+     "name": "Shor.AF.callChild"
+    },
+    {
+     "kind": "def",
+     "line": 187,
+     "name": "Shor.AF.tapsAgainst"
+    },
+    {
+     "kind": "def",
+     "line": 192,
+     "name": "Shor.AF.evalPPz"
+    },
+    {
+     "kind": "def",
+     "line": 208,
+     "name": "Shor.AF.evalPP"
+    },
+    {
+     "kind": "def",
+     "line": 224,
+     "name": "Shor.AF.nodeOps"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: the shaved node program (D7, D10)\n\nThe exact gate program of the ancilla-free Toom-Cook node (BUILD_SCOPE A \u00a71.4\u20131.7, oracle\n`build_scope/oracle/pp_af.py` with `Cfg(child = 'S', cmode = 'ccp', borrow = 'internal',\nmerge = False)`), as a list of `AF.Op`s over the operands' own qubits:\n\n* **Limbs** (D7): `k` limbs of width `W`, the top one taking the rest; lower limbs unsigned, the top\n  limb signed iff the operand is.\n* **One side's departure** (A \u00a71.4): the row is summed in place into its destination limb with\n  in-place Cuccaro adders, one per NAF term. The carry-in is **borrowed internally**: the\n  destination's own top bit, excluded from the residue `R`. Every overflow bit is reported to\n  `onBit b \u03b3` while it holds its value: the static bits first (`\u03b3` from `sidePlan`), then each\n  adder's carry between its two halves.\n* **Point program** (A \u00a71.5): x departs (taps against the untouched z limbs), z departs (taps against\n  the x residue), the child on the two residues, z returns, x returns. The returns carry no phase.\n* **Children** (A \u00a71.6, the S convention of BUILD_SCOPE \u00a73.2): every child is a signed phase product\n  on the residues, preceded by the compensation taps that turn the residues' unsigned values into\n  their two's-complement reading.\n* **Controlled form** (A \u00a71.7, `ccp`): adders uncontrolled, every tap a controlled tap and the child\n  controlled.\n\nNo tap is dropped for its angle value (`AngleFree`, BUILD_SCOPE \u00a73.3); the U-4 tap merge (A \u00a79.4) is\nnot applied here.\n\nThe node's weights are a parameter (`c l` for point `l`); `AF/Body.lean` instantiates them with\n`cramerCoeffFromPtsWidth` at `phaseLimbWidth`. Every function is total: on inputs outside the\nconstruction's domain (a row without a `\u00b11` entry, an empty residue) it emits nothing for that\npiece; the dispatcher (`AF/Plan.lean`) only shaves where `AF.shaveable` holds.",
+   "fsPath": "Implementation/AF/Node.lean",
+   "importedBy": [
+    "AF/Body.lean",
+    "AF/Kick.lean",
+    "AF/Proofs/Adder.lean",
+    "AF/Sites.lean",
+    "PhaseTripleProduct/AF/Statement.lean"
+   ],
+   "imports": [
+    "AF/Adder.lean",
+    "AF/Rows.lean"
+   ],
+   "kind": "file",
+   "lines": 234,
+   "name": "Node.lean",
+   "path": "AF/Node.lean"
+  },
+  "AF/NodeOptions.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 36,
+     "name": "Shor.AF.CMode"
+    },
+    {
+     "kind": "structure",
+     "line": 44,
+     "name": "Shor.AF.NodeCfg"
+    },
+    {
+     "kind": "def",
+     "line": 54,
+     "name": "Shor.AF.tapBlockWith"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.accumQ"
+    },
+    {
+     "kind": "def",
+     "line": 71,
+     "name": "Shor.AF.flushOps"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.AF.onBitCalls"
+    },
+    {
+     "kind": "def",
+     "line": 85,
+     "name": "Shor.AF.tapList"
+    },
+    {
+     "kind": "def",
+     "line": 89,
+     "name": "Shor.AF.departSection"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.AF.compBlocks"
+    },
+    {
+     "kind": "def",
+     "line": 110,
+     "name": "Shor.AF.compOpsWith"
+    },
+    {
+     "kind": "def",
+     "line": 115,
+     "name": "Shor.AF.callChildWith"
+    },
+    {
+     "kind": "def",
+     "line": 127,
+     "name": "Shor.AF.evalPPzWith"
+    },
+    {
+     "kind": "def",
+     "line": 142,
+     "name": "Shor.AF.evalPPWith"
+    },
+    {
+     "kind": "def",
+     "line": 162,
+     "name": "Shor.AF.departsX"
+    },
+    {
+     "kind": "def",
+     "line": 168,
+     "name": "Shor.AF.accumBlock"
+    },
+    {
+     "kind": "def",
+     "line": 176,
+     "name": "Shor.AF.mergedStatic"
+    },
+    {
+     "kind": "def",
+     "line": 191,
+     "name": "Shor.AF.xCarryBlocks"
+    },
+    {
+     "kind": "def",
+     "line": 208,
+     "name": "Shor.AF.nodeOpsWith"
+    },
+    {
+     "kind": "def",
+     "line": 223,
+     "name": "Shor.AF.bodyOpsWith"
+    },
+    {
+     "kind": "def",
+     "line": 227,
+     "name": "Shor.AF.cBodyOpsWith"
+    },
+    {
+     "kind": "def",
+     "line": 232,
+     "name": "Shor.AF.bodyWith"
+    },
+    {
+     "kind": "def",
+     "line": 236,
+     "name": "Shor.AF.cBodyWith"
+    },
+    {
+     "kind": "def",
+     "line": 242,
+     "name": "Shor.AF.NodeCfgDefaultStmt"
+    },
+    {
+     "kind": "def",
+     "line": 248,
+     "name": "Shor.AF.BodyWithStmt"
+    },
+    {
+     "kind": "def",
+     "line": 254,
+     "name": "Shor.AF.CBodyWithStmt"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: node options \u2014 U-4 tap merging and the CNOT controlled-tap mode\n\nTwo options of the shaved node (BUILD_SCOPE A \u00a71.7, \u00a79.4; oracle `build_scope/oracle/pp_af.py`,\n`Cfg(merge, cmode)`), as a configuration `AF.NodeCfg` of a second node program `AF.nodeOpsWith`.\n`AF.nodeOps` (`AF/Node.lean`) is the program at the default configuration (`merge := false`,\n`cmode := .ccp`); it is unchanged, and `AF.NodeCfgDefaultStmt` states that the two agree there.\n\n* **CNOT mode** (`cmode := .cnot`, CLM-10). A controlled tap `\u03b8\u00b7c\u00b7b\u00b7p` is realised by\n  `\u03b8/2\u00b7b\u00b7p + \u03b8/2\u00b7c\u00b7p \u2212 \u03b8/2\u00b7(c \u2295 b)\u00b7p`: per block (one overflow bit `b`, its partners `p`):\n  `CPhase(b,p,\u03b8/2)` for every partner, `CNOT(c \u2192 b)`, `CPhase(b,p,\u2212\u03b8/2)` for every partner,\n  `CNOT(c \u2192 b)`; the `c\u00b7p` halves are summed per partner and emitted once per section as\n  `CPhase(c, p, \u03a3\u03b8/2)` (the **flush**), while the partners still hold their tap-time values. No\n  Toffoli. A section is one side's departure, or one compensation; with U-4 the node's x-side taps\n  are one section, flushed at node exit. Leaves and children keep their own lowering (the naive\n  controlled leaf is the `ccp` grid).\n* **U-4 tap merging** (`merge := true`, A \u00a79.4). Every x-side **static** tap of every point is\n  bilinear in original bits, and node entry is a moment at which every wire is original; so they\n  merge into one block per distinct static x bit, emitted once at node entry, with partner\n  coefficients summed over the points (U-4a). The x-side carry taps stay in place (they are\n  transient) and, in CNOT mode, share the node-level flush (U-4b). z-side taps are unchanged. No\n  merged coefficient is dropped for its value (`AngleFree`).\n\nThe correctness of the options is a claim, stated here as `AF.BodyWithStmt` / `AF.CBodyWithStmt`\n(same bit-level action as the default body on every input) for the sketch-first lane.",
+   "fsPath": "Implementation/AF/NodeOptions.lean",
+   "importedBy": [
+    "Lowerer/AFOptions.lean"
+   ],
+   "imports": [
+    "AF/Body.lean"
+   ],
+   "kind": "file",
+   "lines": 261,
+   "name": "NodeOptions.lean",
+   "path": "AF/NodeOptions.lean"
+  },
+  "AF/Plan.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 27,
+     "name": "Shor.AF.opPlan"
+    },
+    {
+     "kind": "def",
+     "line": 47,
+     "name": "Shor.AF.opsPlan"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.AF.signedPlanOf"
+    },
+    {
+     "kind": "def",
+     "line": 75,
+     "name": "Shor.AF.cSignedPlanOf"
+    },
+    {
+     "kind": "def",
+     "line": 91,
+     "name": "Shor.AF.signedPlan"
+    },
+    {
+     "kind": "def",
+     "line": 96,
+     "name": "Shor.AF.cSignedPlan"
+    },
+    {
+     "kind": "def",
+     "line": 103,
+     "name": "Shor.AF.shavedAt"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: plans (D11, D12)\n\n`AF.opsPlan` is the lowering plan of an op list: `CNOT`/`Toffoli` arms for the adders, the naive\nbase (one `CPhase`, or one `CCPhase` controlled) for every tap, and a caller-supplied plan for every\nchild. A child's plan is requested only with a proof that the child is narrower than `bound`\n(otherwise it keeps the naive base), which is what lets the dispatcher recurse through it.\n\n`AF.signedPlanOf` is the dispatcher, the same shape as `Policy.signedPlanOf`: the lookup result `o`\nis passed in, so its equation lemmas reduce by `cases o`. Where the policy chooses `T` and\n`AF.shaveable T` holds, the product is lowered by the plan of its shaved body (`signedBy`), with\nevery child planned by the dispatcher again; otherwise by the naive leaf. Every plan it produces\ntouches only the operands' active qubits (and the control): the reserve need is `(0, 0)`.\n\nOn a shaveable node every child is strictly narrower than the node (limb pairs, top-limb pairs and\nresidues all are), so the narrowness fallback of `opsPlan` is never taken there.",
+   "fsPath": "Implementation/AF/Plan.lean",
+   "importedBy": [
+    "AF/Census.lean",
+    "AF/External.lean",
+    "AF/Tree.lean"
+   ],
+   "imports": [
+    "AF/Body.lean"
+   ],
+   "kind": "file",
+   "lines": 109,
+   "name": "Plan.lean",
+   "path": "AF/Plan.lean"
+  },
+  "AF/Proofs": {
+   "children": [
+    "AF/Proofs/Adder.lean",
+    "AF/Proofs/Census.lean",
+    "AF/Proofs/External.lean",
+    "AF/Proofs/Hybrid.lean",
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickBoardHybLabel.lean",
+    "AF/Proofs/KickBoardK2Cells.lean",
+    "AF/Proofs/KickBoardK2Final.lean",
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardK2HybCells.lean",
+    "AF/Proofs/KickBoardK2HybMixed.lean",
+    "AF/Proofs/KickBoardK2HybMixedCells.lean",
+    "AF/Proofs/KickBoardK2HybPartial.lean",
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2Label.lean",
+    "AF/Proofs/KickBoardK2Loose.lean",
+    "AF/Proofs/KickBoardK2Partial.lean",
+    "AF/Proofs/KickBoardK2PartialCoh.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickBoardK2Tree.lean",
+    "AF/Proofs/KickBoardK2TreeCells.lean",
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickBoardRound.lean",
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickBoardSkel.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickBoardTreeHybCells.lean",
+    "AF/Proofs/KickBoardTreeHybPartial.lean",
+    "AF/Proofs/KickBoardTreeLabel.lean",
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCertFinal.lean",
+    "AF/Proofs/KickCutCore2.lean",
+    "AF/Proofs/KickCutCoreW.lean",
+    "AF/Proofs/KickCutDriver.lean",
+    "AF/Proofs/KickCutPeakA.lean",
+    "AF/Proofs/KickCutPeakFinal.lean",
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickHybNodes.lean",
+    "AF/Proofs/KickHybPeakFinal.lean",
+    "AF/Proofs/KickHybPeakHand.lean",
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickHybQ.lean",
+    "AF/Proofs/KickHybSkel.lean",
+    "AF/Proofs/KickHybridComparatorCutPeak.lean",
+    "AF/Proofs/KickHybridWorkBand.lean",
+    "AF/Proofs/KickJ5Final.lean",
+    "AF/Proofs/KickJ5Hand.lean",
+    "AF/Proofs/KickJ5M.lean",
+    "AF/Proofs/KickJ5N1.lean",
+    "AF/Proofs/KickJ5N2.lean",
+    "AF/Proofs/KickJ5N3.lean",
+    "AF/Proofs/KickJ5Nodes.lean",
+    "AF/Proofs/KickJ5NodesHand.lean",
+    "AF/Proofs/KickJ5Parts.lean",
+    "AF/Proofs/KickJ5Q.lean",
+    "AF/Proofs/KickJ5Skel.lean",
+    "AF/Proofs/KickLemmas.lean",
+    "AF/Proofs/KickPeakHand.lean",
+    "AF/Proofs/KickPeakNodes.lean",
+    "AF/Proofs/KickPeakParts.lean",
+    "AF/Proofs/KickReg.lean",
+    "AF/Proofs/KickTreeCutCore.lean",
+    "AF/Proofs/KickTreeCutFinal.lean",
+    "AF/Proofs/KickTreeCutPeakA.lean",
+    "AF/Proofs/KickTreeCutPeakFinal.lean",
+    "AF/Proofs/KickTreeCutRun.lean",
+    "AF/Proofs/KickTreeCutSkel.lean",
+    "AF/Proofs/KickTreeCutWalk.lean",
+    "AF/Proofs/KickTreeHyb.lean",
+    "AF/Proofs/KickTreeJ5.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/MixedTree.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Sites.lean",
+    "AF/Proofs/Transport.lean",
+    "AF/Proofs/Tree.lean",
+    "AF/Proofs/TreeWitness.lean"
+   ],
+   "declCount": 2688,
+   "fileCount": 83,
+   "fsPath": "Implementation/AF/Proofs",
+   "kind": "folder",
+   "name": "Proofs",
+   "path": "AF/Proofs",
+   "readmeHtml": null
+  },
+  "AF/Proofs/Adder.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.AF.Lam"
+    },
+    {
+     "kind": "def",
+     "line": 67,
+     "name": "Shor.AF.Wt"
+    },
+    {
+     "kind": "theorem",
+     "line": 70,
+     "name": "Shor.AF.pl_Lam_eq"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.AF.plA"
+    },
+    {
+     "kind": "def",
+     "line": 77,
+     "name": "Shor.AF.plSt"
+    },
+    {
+     "kind": "def",
+     "line": 91,
+     "name": "Shor.AF.plInj"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.AF.plAdderOf"
+    },
+    {
+     "kind": "def",
+     "line": 99,
+     "name": "Shor.AF.plAdder"
+    },
+    {
+     "kind": "def",
+     "line": 103,
+     "name": "Shor.AF.plVal"
+    },
+    {
+     "kind": "def",
+     "line": 107,
+     "name": "Shor.AF.plMd"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.AF.pl_nafAux"
+    },
+    {
+     "kind": "theorem",
+     "line": 157,
+     "name": "Shor.AF.pl_naf"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AF.pl_sum_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 171,
+     "name": "Shor.AF.pl_sum_flatMap'"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.AF.pl_sum_scale"
+    },
+    {
+     "kind": "theorem",
+     "line": 183,
+     "name": "Shor.AF.pl_support_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 187,
+     "name": "Shor.AF.pl_dest"
+    },
+    {
+     "kind": "theorem",
+     "line": 203,
+     "name": "Shor.AF.pl_planRow"
+    },
+    {
+     "kind": "theorem",
+     "line": 249,
+     "name": "Shor.AF.pl_accum_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 271,
+     "name": "Shor.AF.pl_accum_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 302,
+     "name": "Shor.AF.pl_accum"
+    },
+    {
+     "kind": "theorem",
+     "line": 316,
+     "name": "Shor.AF.pl_foldl_accum"
+    },
+    {
+     "kind": "theorem",
+     "line": 331,
+     "name": "Shor.AF.pl_sideStep"
+    },
+    {
+     "kind": "theorem",
+     "line": 366,
+     "name": "Shor.AF.pl_sideFold"
+    },
+    {
+     "kind": "theorem",
+     "line": 387,
+     "name": "Shor.AF.pl_uvalAux_idx"
+    },
+    {
+     "kind": "theorem",
+     "line": 402,
+     "name": "Shor.AF.pl_Wt_zip"
+    },
+    {
+     "kind": "theorem",
+     "line": 417,
+     "name": "Shor.AF.pl_range_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 435,
+     "name": "Shor.AF.pl_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 535,
+     "name": "Shor.AF.pl_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 547,
+     "name": "Shor.AF.pl_uval_take"
+    },
+    {
+     "kind": "theorem",
+     "line": 559,
+     "name": "Shor.AF.pl_wts_getD"
+    },
+    {
+     "kind": "theorem",
+     "line": 563,
+     "name": "Shor.AF.pl_val_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 587,
+     "name": "Shor.AF.pl_val_dest"
+    },
+    {
+     "kind": "theorem",
+     "line": 598,
+     "name": "Shor.AF.pl_sum_filter"
+    },
+    {
+     "kind": "theorem",
+     "line": 605,
+     "name": "Shor.AF.pl_sum_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 627,
+     "name": "Shor.AF.pl_V"
+    },
+    {
+     "kind": "theorem",
+     "line": 664,
+     "name": "Shor.AF.pl_sidePlan_adders"
+    },
+    {
+     "kind": "theorem",
+     "line": 671,
+     "name": "Shor.AF.pl_static"
+    },
+    {
+     "kind": "theorem",
+     "line": 696,
+     "name": "Shor.AF.pl_sum_pw"
+    },
+    {
+     "kind": "theorem",
+     "line": 707,
+     "name": "Shor.AF.pl_dest_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 716,
+     "name": "Shor.AF.pl_total"
+    },
+    {
+     "kind": "theorem",
+     "line": 753,
+     "name": "Shor.AF.pl_disj"
+    },
+    {
+     "kind": "theorem",
+     "line": 762,
+     "name": "Shor.AF.pl_adder_ok"
+    },
+    {
+     "kind": "def",
+     "line": 881,
+     "name": "Shor.AF.cc_toPhys"
+    },
+    {
+     "kind": "def",
+     "line": 886,
+     "name": "Shor.AF.cc_O0"
+    },
+    {
+     "kind": "theorem",
+     "line": 889,
+     "name": "Shor.AF.cc_run_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 892,
+     "name": "Shor.AF.cc_run_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 898,
+     "name": "Shor.AF.cc_run_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 908,
+     "name": "Shor.AF.cc_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 924,
+     "name": "Shor.AF.cc_bridge"
+    },
+    {
+     "kind": "theorem",
+     "line": 941,
+     "name": "Shor.AF.cc_uval_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 949,
+     "name": "Shor.AF.cc_uval_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 953,
+     "name": "Shor.AF.cc_uval_bound"
+    },
+    {
+     "kind": "theorem",
+     "line": 964,
+     "name": "Shor.AF.cc_uval_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 974,
+     "name": "Shor.AF.cc_qAt_cons_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 977,
+     "name": "Shor.AF.cc_qAt_cons_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 980,
+     "name": "Shor.AF.cc_carry_cons_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 986,
+     "name": "Shor.AF.cc_carry_cons_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 989,
+     "name": "Shor.AF.cc_maj_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 996,
+     "name": "Shor.AF.cc_uma_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1005,
+     "name": "Shor.AF.cc_maj_phys"
+    },
+    {
+     "kind": "theorem",
+     "line": 1020,
+     "name": "Shor.AF.cc_uma_phys"
+    },
+    {
+     "kind": "theorem",
+     "line": 1035,
+     "name": "Shor.AF.cc_maj_O0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1043,
+     "name": "Shor.AF.cc_uma_O0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1051,
+     "name": "Shor.AF.cc_O0_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1057,
+     "name": "Shor.AF.cc_O0_reverse"
+    },
+    {
+     "kind": "theorem",
+     "line": 1063,
+     "name": "Shor.AF.cc_mem_addr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1079,
+     "name": "Shor.AF.cc_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1108,
+     "name": "Shor.AF.cc_tip"
+    },
+    {
+     "kind": "theorem",
+     "line": 1127,
+     "name": "Shor.AF.cc_word_fst"
+    },
+    {
+     "kind": "theorem",
+     "line": 1139,
+     "name": "Shor.AF.cc_word_snd"
+    },
+    {
+     "kind": "theorem",
+     "line": 1154,
+     "name": "Shor.AF.cc_bit"
+    },
+    {
+     "kind": "theorem",
+     "line": 1160,
+     "name": "Shor.AF.cc_valid_maj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1166,
+     "name": "Shor.AF.cc_valid_uma"
+    },
+    {
+     "kind": "theorem",
+     "line": 1172,
+     "name": "Shor.AF.cc_valid_rev"
+    },
+    {
+     "kind": "theorem",
+     "line": 1178,
+     "name": "Shor.AF.cc_valid_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1187,
+     "name": "Shor.AF.cc_supp_up"
+    },
+    {
+     "kind": "theorem",
+     "line": 1200,
+     "name": "Shor.AF.cc_phys_inv_rev"
+    },
+    {
+     "kind": "theorem",
+     "line": 1209,
+     "name": "Shor.AF.cc_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1215,
+     "name": "Shor.AF.cc_inv'"
+    },
+    {
+     "kind": "theorem",
+     "line": 1224,
+     "name": "Shor.AF.cc_run_maj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1230,
+     "name": "Shor.AF.cc_run_uma"
+    },
+    {
+     "kind": "theorem",
+     "line": 1236,
+     "name": "Shor.AF.cc_run_majuma"
+    },
+    {
+     "kind": "theorem",
+     "line": 1246,
+     "name": "Shor.AF.cc_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1285,
+     "name": "Shor.AF.maj_half"
+    },
+    {
+     "kind": "theorem",
+     "line": 1300,
+     "name": "Shor.AF.cc_emod_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1304,
+     "name": "Shor.AF.majUma_full"
+    },
+    {
+     "kind": "theorem",
+     "line": 1319,
+     "name": "Shor.AF.cc_disj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1327,
+     "name": "Shor.AF.cc_rev_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1331,
+     "name": "Shor.AF.cc_sub_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1371,
+     "name": "Shor.AF.sub_half"
+    },
+    {
+     "kind": "theorem",
+     "line": 1386,
+     "name": "Shor.AF.sub_full"
+    },
+    {
+     "kind": "theorem",
+     "line": 1405,
+     "name": "Shor.AF.cc_diag_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1420,
+     "name": "Shor.AF.cc_sandwich"
+    },
+    {
+     "kind": "theorem",
+     "line": 1428,
+     "name": "Shor.AF.cc_adder_summary"
+    },
+    {
+     "kind": "def",
+     "line": 1498,
+     "name": "Shor.AF.AlgOps0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1501,
+     "name": "Shor.AF.alg_run_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 1504,
+     "name": "Shor.AF.alg_run_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1510,
+     "name": "Shor.AF.alg_run_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1520,
+     "name": "Shor.AF.alg_op_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1527,
+     "name": "Shor.AF.alg_op_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1550,
+     "name": "Shor.AF.alg_ops0_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1558,
+     "name": "Shor.AF.alg_ops0_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1561,
+     "name": "Shor.AF.alg_ops0_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1570,
+     "name": "Shor.AF.alg_ops0_reverse"
+    },
+    {
+     "kind": "theorem",
+     "line": 1574,
+     "name": "Shor.AF.alg_cancel_pair"
+    },
+    {
+     "kind": "theorem",
+     "line": 1582,
+     "name": "Shor.AF.alg_self_rev"
+    },
+    {
+     "kind": "theorem",
+     "line": 1593,
+     "name": "Shor.AF.alg_rev_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 1599,
+     "name": "Shor.AF.alg_sandwich_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 1606,
+     "name": "Shor.AF.alg_majHalf_ops0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1614,
+     "name": "Shor.AF.alg_umaHalf_ops0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1622,
+     "name": "Shor.AF.sandwich_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1632,
+     "name": "Shor.AF.alg_qAt_take"
+    },
+    {
+     "kind": "theorem",
+     "line": 1635,
+     "name": "Shor.AF.alg_carryWire_take"
+    },
+    {
+     "kind": "theorem",
+     "line": 1642,
+     "name": "Shor.AF.alg_majHalf_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1655,
+     "name": "Shor.AF.alg_umaHalf_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1668,
+     "name": "Shor.AF.alg_mid"
+    },
+    {
+     "kind": "theorem",
+     "line": 1680,
+     "name": "Shor.AF.alg_noCarry_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 1692,
+     "name": "Shor.AF.alg_addNoCarry_ops0"
+    },
+    {
+     "kind": "def",
+     "line": 1703,
+     "name": "Shor.AF.AlgFix"
+    },
+    {
+     "kind": "theorem",
+     "line": 1705,
+     "name": "Shor.AF.alg_fix_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 1707,
+     "name": "Shor.AF.alg_fix_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1711,
+     "name": "Shor.AF.alg_fix_flatMap"
+    },
+    {
+     "kind": "def",
+     "line": 1718,
+     "name": "Shor.AF.AlgDiag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1721,
+     "name": "Shor.AF.alg_diag_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 1734,
+     "name": "Shor.AF.alg_tapBlock_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1747,
+     "name": "Shor.AF.alg_tapsAgainst_fix"
+    },
+    {
+     "kind": "def",
+     "line": 1752,
+     "name": "Shor.AF.algDep"
+    },
+    {
+     "kind": "def",
+     "line": 1761,
+     "name": "Shor.AF.algRet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1764,
+     "name": "Shor.AF.alg_departWith_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1768,
+     "name": "Shor.AF.alg_retOps_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1773,
+     "name": "Shor.AF.alg_ad_cancel"
+    },
+    {
+     "kind": "theorem",
+     "line": 1807,
+     "name": "Shor.AF.alg_adders"
+    },
+    {
+     "kind": "theorem",
+     "line": 1832,
+     "name": "Shor.AF.alg_sideStep_adders"
+    },
+    {
+     "kind": "theorem",
+     "line": 1848,
+     "name": "Shor.AF.alg_foldl_adders"
+    },
+    {
+     "kind": "theorem",
+     "line": 1858,
+     "name": "Shor.AF.alg_sidePlan_adders_pos"
+    },
+    {
+     "kind": "theorem",
+     "line": 1865,
+     "name": "Shor.AF.alg_depart_ret"
+    },
+    {
+     "kind": "theorem",
+     "line": 1877,
+     "name": "Shor.AF.sideRet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1888,
+     "name": "Shor.AF.noCarry_eq"
+    },
+    {
+     "kind": "def",
+     "line": 1897,
+     "name": "Shor.AF.sdCtrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1902,
+     "name": "Shor.AF.sd_sval_bit"
+    },
+    {
+     "kind": "theorem",
+     "line": 1906,
+     "name": "Shor.AF.sd_tap"
+    },
+    {
+     "kind": "theorem",
+     "line": 1911,
+     "name": "Shor.AF.sd_ctap"
+    },
+    {
+     "kind": "theorem",
+     "line": 1917,
+     "name": "Shor.AF.sd_tapBlock_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1940,
+     "name": "Shor.AF.sd_cast_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1951,
+     "name": "Shor.AF.sd_taps_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1961,
+     "name": "Shor.AF.sd_static_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1975,
+     "name": "Shor.AF.sd_uvalAux_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1985,
+     "name": "Shor.AF.sd_uvalAux_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 1993,
+     "name": "Shor.AF.sd_uvalAux_shift'"
+    },
+    {
+     "kind": "theorem",
+     "line": 1997,
+     "name": "Shor.AF.sd_slice"
+    },
+    {
+     "kind": "theorem",
+     "line": 2029,
+     "name": "Shor.AF.sd_getD_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 2033,
+     "name": "Shor.AF.sd_mem_flat"
+    },
+    {
+     "kind": "theorem",
+     "line": 2037,
+     "name": "Shor.AF.sd_lam_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 2045,
+     "name": "Shor.AF.sd_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 2073,
+     "name": "Shor.AF.sd_summary"
+    },
+    {
+     "kind": "theorem",
+     "line": 2090,
+     "name": "Shor.AF.sd_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 2166,
+     "name": "Shor.AF.sd_fold"
+    },
+    {
+     "kind": "theorem",
+     "line": 2233,
+     "name": "Shor.AF.side_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 2275,
+     "name": "Shor.AF.side_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 2288,
+     "name": "Shor.AF.cside_id"
+    },
+    {
+     "kind": "def",
+     "line": 2303,
+     "name": "Shor.AF.regA"
+    },
+    {
+     "kind": "def",
+     "line": 2304,
+     "name": "Shor.AF.regB"
+    },
+    {
+     "kind": "def",
+     "line": 2305,
+     "name": "Shor.AF.L\u2080"
+    },
+    {
+     "kind": "def",
+     "line": 2306,
+     "name": "Shor.AF.f\u2080"
+    },
+    {
+     "kind": "theorem",
+     "line": 2308,
+     "name": "Shor.AF.nv_a"
+    },
+    {
+     "kind": "theorem",
+     "line": 2326,
+     "name": "Shor.AF.nv_b"
+    },
+    {
+     "kind": "theorem",
+     "line": 2346,
+     "name": "Shor.AF.majHalf_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2355,
+     "name": "Shor.AF.majUma_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2364,
+     "name": "Shor.AF.majTapsUma_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2372,
+     "name": "Shor.AF.subHalves_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2384,
+     "name": "Shor.AF.addNoCarry_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2391,
+     "name": "Shor.AF.depart_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2406,
+     "name": "Shor.AF.cdepart_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2424,
+     "name": "Shor.AF.departRet_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2436,
+     "name": "Shor.AF.depart_nonvacuous"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: Cuccaro halves and the departure identity (package P-AF2a, claims A1, A2)\n\nPromoted 2026-12-10 from the sketch-first run `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF2a/run1`\n(`lean/Final.lean`; CHECK 11/11, FIDELITY faithful, reference judge 9/9 faithful, no toy definitions). The run's\ndeclarations are kept verbatim (helpers `Lam`, `Wt`, `pl*`, `cc_*`, `Alg*`, `sdCtrl`, `L\u2080`, `f\u2080`, `regA`, `regB`);\nthe last section adds the reference names of `build_scope/packages/P-AF2a/_judge/Reference.lean`.\n\n| claim | run's name | reference name |\n|---|---|---|\n| `lem:maj` | `maj_half` | `majHalf_run` |\n| `lem:majUma` | `majUma_full` | `majUma_run` |\n| `lem:sandwich` | `sandwich_diag` | `majTapsUma_run` |\n| `lem:sub` | `sub_half`, `sub_full` | `subHalves_run` |\n| `lem:noCarry` | `noCarry_eq` | `addNoCarry_run` |\n| `thm:side` | `side_id` | `depart_run` |\n| `thm:cside` | `cside_id` | `cdepart_run` |\n| `thm:sideRet` | `sideRet` | `departRet_run` |\n| `lem:nv` | `nv_a`, `nv_b` | `depart_nonvacuous` |\n\nOriginal run header:\n\nSideFull.lean: concatenation of Plan.lean (N6-N12), Cuccaro.lean (N2-N5b), Alg.lean (run algebra)\nand Side.lean's new part (N13-N17), ending with `side_id` and `cside_id`. No stubs.",
+   "fsPath": "Implementation/AF/Proofs/Adder.lean",
+   "importedBy": [
+    "AF/Proofs/Node.lean"
+   ],
+   "imports": [
+    "AF/Bits.lean",
+    "AF/Node.lean"
+   ],
+   "kind": "file",
+   "lines": 2446,
+   "name": "Adder.lean",
+   "path": "AF/Proofs/Adder.lean"
+  },
+  "AF/Proofs/Census.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF5.res_sequence_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF5.res_CPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AF5.res_CCPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.AF5.leaf_signed"
+    },
+    {
+     "kind": "theorem",
+     "line": 59,
+     "name": "Shor.AF5.leaf_csigned"
+    },
+    {
+     "kind": "theorem",
+     "line": 78,
+     "name": "Shor.AF5.num_pp2048_census"
+    },
+    {
+     "kind": "theorem",
+     "line": 83,
+     "name": "Shor.AF5.num_pp2048_ccensus"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.AF5.num_below_ref"
+    },
+    {
+     "kind": "theorem",
+     "line": 92,
+     "name": "Shor.AF5.num_below_board"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.AF5.nv_width_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 99,
+     "name": "Shor.AF5.nv_width_z"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.AF5.nv_disjoint"
+    },
+    {
+     "kind": "def",
+     "line": 115,
+     "name": "Shor.AF5.Res"
+    },
+    {
+     "kind": "def",
+     "line": 121,
+     "name": "Shor.AF5.opCost"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.AF5.opsCost"
+    },
+    {
+     "kind": "def",
+     "line": 136,
+     "name": "Shor.AF5.chOf"
+    },
+    {
+     "kind": "def",
+     "line": 140,
+     "name": "Shor.AF5.CtrlOut"
+    },
+    {
+     "kind": "def",
+     "line": 145,
+     "name": "Shor.AF5.Inside"
+    },
+    {
+     "kind": "def",
+     "line": 155,
+     "name": "Shor.AF5.limbQubits"
+    },
+    {
+     "kind": "def",
+     "line": 158,
+     "name": "Shor.AF5.halfCost"
+    },
+    {
+     "kind": "def",
+     "line": 161,
+     "name": "Shor.AF5.retCost"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AF5.seq_assoc_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 169,
+     "name": "Shor.AF5.seq_empty_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 172,
+     "name": "Shor.AF5.foldl_seq_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 180,
+     "name": "Shor.AF5.opsCost_cons_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 186,
+     "name": "Shor.AF5.opsCost_nil_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 189,
+     "name": "Shor.AF5.width_ofReg_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 192,
+     "name": "Shor.AF5.leaf_one_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 195,
+     "name": "Shor.AF5.bitReg_width_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 198,
+     "name": "Shor.AF5.ownedDisj_of_sub_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 206,
+     "name": "Shor.AF5.ctrlDisj_of_sub_pA"
+    },
+    {
+     "kind": "theorem",
+     "line": 213,
+     "name": "Shor.AF5.GateResources_ext'"
+    },
+    {
+     "kind": "theorem",
+     "line": 219,
+     "name": "Shor.AF5.Res_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 225,
+     "name": "Shor.AF5.Res_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 230,
+     "name": "Shor.AF5.scale_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 238,
+     "name": "Shor.AF5.opsCost_cleanAnc"
+    },
+    {
+     "kind": "theorem",
+     "line": 264,
+     "name": "Shor.AF5.opsPlan_res"
+    },
+    {
+     "kind": "theorem",
+     "line": 375,
+     "name": "Shor.AF5.pB_seq_zero_left"
+    },
+    {
+     "kind": "theorem",
+     "line": 378,
+     "name": "Shor.AF5.pB_seq_assoc"
+    },
+    {
+     "kind": "theorem",
+     "line": 382,
+     "name": "Shor.AF5.pB_foldl_init"
+    },
+    {
+     "kind": "theorem",
+     "line": 390,
+     "name": "Shor.AF5.pB_opsCost_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 394,
+     "name": "Shor.AF5.pB_opsCost_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 400,
+     "name": "Shor.AF5.pB_opsCost_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 407,
+     "name": "Shor.AF5.pB_scale_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 412,
+     "name": "Shor.AF5.pB_opsCost_flatMap_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 422,
+     "name": "Shor.AF5.pB_tapCost_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 425,
+     "name": "Shor.AF5.pB_half_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 432,
+     "name": "Shor.AF5.pB_three_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 437,
+     "name": "Shor.AF5.pB_three_cost'"
+    },
+    {
+     "kind": "theorem",
+     "line": 442,
+     "name": "Shor.AF5.pB_limb_getD"
+    },
+    {
+     "kind": "theorem",
+     "line": 448,
+     "name": "Shor.AF5.tapBlock_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 464,
+     "name": "Shor.AF5.tapBlock_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 487,
+     "name": "Shor.AF5.majHalf_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 496,
+     "name": "Shor.AF5.umaHalf_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 505,
+     "name": "Shor.AF5.addNoCarry_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 520,
+     "name": "Shor.AF5.adderCost_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 526,
+     "name": "Shor.AF5.adder_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 550,
+     "name": "Shor.AF5.limbs_widths"
+    },
+    {
+     "kind": "theorem",
+     "line": 559,
+     "name": "Shor.AF5.limbs_sublist"
+    },
+    {
+     "kind": "theorem",
+     "line": 568,
+     "name": "Shor.AF5.limbs_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 606,
+     "name": "Shor.AF5.limbs_width_pos"
+    },
+    {
+     "kind": "theorem",
+     "line": 622,
+     "name": "Shor.AF5.accum_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 643,
+     "name": "Shor.AF5.accum_nodup"
+    },
+    {
+     "kind": "theorem",
+     "line": 653,
+     "name": "Shor.AF5.accum_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 662,
+     "name": "Shor.AF5.width_getD"
+    },
+    {
+     "kind": "def",
+     "line": 668,
+     "name": "Shor.AF5.pcMT"
+    },
+    {
+     "kind": "def",
+     "line": 675,
+     "name": "Shor.AF5.pcAd"
+    },
+    {
+     "kind": "theorem",
+     "line": 682,
+     "name": "Shor.AF5.foldl_accum"
+    },
+    {
+     "kind": "theorem",
+     "line": 697,
+     "name": "Shor.AF5.sideStep_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 745,
+     "name": "Shor.AF5.sideFold_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 764,
+     "name": "Shor.AF5.sidePlan_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 791,
+     "name": "Shor.AF5.foldl_min_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 800,
+     "name": "Shor.AF5.qAt_mem"
+    },
+    {
+     "kind": "def",
+     "line": 804,
+     "name": "Shor.AF5.pcLo"
+    },
+    {
+     "kind": "def",
+     "line": 808,
+     "name": "Shor.AF5.pcSg"
+    },
+    {
+     "kind": "def",
+     "line": 814,
+     "name": "Shor.AF5.pcG"
+    },
+    {
+     "kind": "theorem",
+     "line": 819,
+     "name": "Shor.AF5.pcLo_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 823,
+     "name": "Shor.AF5.pcG_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 872,
+     "name": "Shor.AF5.pcG_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 889,
+     "name": "Shor.AF5.pcG_card"
+    },
+    {
+     "kind": "theorem",
+     "line": 909,
+     "name": "Shor.AF5.foldl_add2"
+    },
+    {
+     "kind": "theorem",
+     "line": 915,
+     "name": "Shor.AF5.static_count"
+    },
+    {
+     "kind": "theorem",
+     "line": 963,
+     "name": "Shor.AF5.pcAd_widths"
+    },
+    {
+     "kind": "theorem",
+     "line": 979,
+     "name": "Shor.AF5.getD_mem_limbQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 988,
+     "name": "Shor.AF5.sidePlan_adder_widths"
+    },
+    {
+     "kind": "theorem",
+     "line": 999,
+     "name": "Shor.AF5.sidePlan_R"
+    },
+    {
+     "kind": "theorem",
+     "line": 1016,
+     "name": "Shor.AF5.sidePlan_static_length"
+    },
+    {
+     "kind": "theorem",
+     "line": 1031,
+     "name": "Shor.AF5.sidePlan_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 1068,
+     "name": "Shor.AF5.seq_assoc_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1072,
+     "name": "Shor.AF5.seq_comm_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1075,
+     "name": "Shor.AF5.seq_empty_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1078,
+     "name": "Shor.AF5.seq_empty_right_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1081,
+     "name": "Shor.AF5.seq_swap_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1087,
+     "name": "Shor.AF5.foldl_seq_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1095,
+     "name": "Shor.AF5.foldl_cons_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1100,
+     "name": "Shor.AF5.foldl_append_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1105,
+     "name": "Shor.AF5.foldl_reverse_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1115,
+     "name": "Shor.AF5.foldl_map_add_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1125,
+     "name": "Shor.AF5.foldl_map_const_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1134,
+     "name": "Shor.AF5.scale_add_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1138,
+     "name": "Shor.AF5.scale_scale_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1142,
+     "name": "Shor.AF5.scale_cleanAnc_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1144,
+     "name": "Shor.AF5.opsCost_nil_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1147,
+     "name": "Shor.AF5.opsCost_cons_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1154,
+     "name": "Shor.AF5.opsCost_append_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1160,
+     "name": "Shor.AF5.opsCost_reverse_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1165,
+     "name": "Shor.AF5.opsCost_flatMap_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1174,
+     "name": "Shor.AF5.tapsAgainst_cost_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1180,
+     "name": "Shor.AF5.tapsAgainst_inside_pD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1203,
+     "name": "Shor.AF5.departWith_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 1240,
+     "name": "Shor.AF5.retOps_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 1256,
+     "name": "Shor.AF5.departWith_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 1282,
+     "name": "Shor.AF5.retOps_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 1296,
+     "name": "Shor.AF5.callChild_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 1316,
+     "name": "Shor.AF5.callChild_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 1396,
+     "name": "Shor.AF5.seq_assoc_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1400,
+     "name": "Shor.AF5.seq_comm_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1404,
+     "name": "Shor.AF5.seq_empty_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1407,
+     "name": "Shor.AF5.seq_empty_r_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1413,
+     "name": "Shor.AF5.foldl_seq_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1421,
+     "name": "Shor.AF5.sumRes_append_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1426,
+     "name": "Shor.AF5.sumRes_map_seq_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1436,
+     "name": "Shor.AF5.opsCost_append_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1442,
+     "name": "Shor.AF5.opsCost_flatMap_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1452,
+     "name": "Shor.AF5.sum_filter_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1459,
+     "name": "Shor.AF5.width_getD_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1465,
+     "name": "Shor.AF5.mem_support_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1468,
+     "name": "Shor.AF5.dest_mem_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1482,
+     "name": "Shor.AF5.planRow_some_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1496,
+     "name": "Shor.AF5.lin_reg_length_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1499,
+     "name": "Shor.AF5.lin_reg_mem_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1504,
+     "name": "Shor.AF5.lin_row_mem_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1518,
+     "name": "Shor.AF5.lin_row_length_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1537,
+     "name": "Shor.AF5.limb_sub_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1541,
+     "name": "Shor.AF5.limb_width_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1545,
+     "name": "Shor.AF5.limbQubits_sub_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1557,
+     "name": "Shor.AF5.evalPP_A_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1565,
+     "name": "Shor.AF5.evalPP_B_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1575,
+     "name": "Shor.AF5.evalPP_none_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1582,
+     "name": "Shor.AF5.evalPP_some_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1595,
+     "name": "Shor.AF5.pointCost_B_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1605,
+     "name": "Shor.AF5.tapCost_cleanAnc_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1608,
+     "name": "Shor.AF5.row_length_pE"
+    },
+    {
+     "kind": "theorem",
+     "line": 1611,
+     "name": "Shor.AF5.evalPP_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 1696,
+     "name": "Shor.AF5.evalPP_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 1759,
+     "name": "Shor.AF5.nodeOps_cost"
+    },
+    {
+     "kind": "theorem",
+     "line": 1777,
+     "name": "Shor.AF5.nodeOps_inside"
+    },
+    {
+     "kind": "theorem",
+     "line": 1793,
+     "name": "Shor.AF5.signedPlanOf_res"
+    },
+    {
+     "kind": "theorem",
+     "line": 1853,
+     "name": "Shor.AF5.cSignedPlanOf_res"
+    },
+    {
+     "kind": "theorem",
+     "line": 1918,
+     "name": "Shor.AF5.census_thm"
+    },
+    {
+     "kind": "theorem",
+     "line": 1924,
+     "name": "Shor.AF5.ccensus_thm"
+    },
+    {
+     "kind": "theorem",
+     "line": 1930,
+     "name": "Shor.AF5.belowNaive_of_census"
+    },
+    {
+     "kind": "theorem",
+     "line": 1936,
+     "name": "Shor.AF5.belowNaive_afpp2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1940,
+     "name": "Shor.AF5.belowNaive_ref"
+    },
+    {
+     "kind": "theorem",
+     "line": 1944,
+     "name": "Shor.AF5.belowNaive_board"
+    },
+    {
+     "kind": "theorem",
+     "line": 1957,
+     "name": "Shor.AF.naive_resources_eq_leaf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1962,
+     "name": "Shor.AF.naiveC_resources_eq_leaf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1968,
+     "name": "Shor.AF.census_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1971,
+     "name": "Shor.AF.cCensus_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1974,
+     "name": "Shor.AF.census_afPp2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1982,
+     "name": "Shor.AF.censusBelowNaive_shipped"
+    },
+    {
+     "kind": "theorem",
+     "line": 1988,
+     "name": "Shor.AF.belowNaive_of_census"
+    },
+    {
+     "kind": "theorem",
+     "line": 1993,
+     "name": "Shor.AF.belowNaive2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 2000,
+     "name": "Shor.AF.belowNaive_hyps_2048"
+    }
+   ],
+   "docstring": "# The ancilla-free census, its 2048-bit numerals, and below-naive (package P-AF5, A15)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF5/run1` (`lean/Final.lean`; CHECK 15/15,\nFIDELITY faithful, reference judge 7/7 faithful). Run declarations verbatim (namespace `Shor.AF5`); the last\nsection adds the reference names of `build_scope/packages/P-AF5/_judge/Reference.lean` in `Shor.AF`.\n`belowNaive2048` is the cost-side non-vacuity guard of the whole ancilla-free lowerer.",
+   "fsPath": "Implementation/AF/Proofs/Census.lean",
+   "importedBy": [
+    "AF/Proofs/MixedTree.lean"
+   ],
+   "imports": [
+    "AF/Census.lean",
+    "PhaseProduct/Proofs/NaiveLeaf.lean"
+   ],
+   "kind": "file",
+   "lines": 2006,
+   "name": "Census.lean",
+   "path": "AF/Proofs/Census.lean"
+  },
+  "AF/Proofs/External.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AFP8.sf_n1_sidePlanExt"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AFP8.sf_uval_top"
+    },
+    {
+     "kind": "theorem",
+     "line": 120,
+     "name": "Shor.AFP8.sf_val_dest_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 131,
+     "name": "Shor.AFP8.sf_val_dest_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 139,
+     "name": "Shor.AFP8.sf_n2_total_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.AFP8.sf_n3_adder_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.AFP8.sf_mem_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 262,
+     "name": "Shor.AFP8.sf_n4_step_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 341,
+     "name": "Shor.AFP8.sf_n5_fold_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 409,
+     "name": "Shor.AFP8.sf_adders_pos_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 416,
+     "name": "Shor.AFP8.sf_side_gen_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 466,
+     "name": "Shor.AFP8.sf_departRet_ext"
+    },
+    {
+     "kind": "def",
+     "line": 487,
+     "name": "Shor.AFP8.SfOk"
+    },
+    {
+     "kind": "theorem",
+     "line": 496,
+     "name": "Shor.AFP8.sf_majHalf_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 508,
+     "name": "Shor.AFP8.sf_umaHalf_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 520,
+     "name": "Shor.AFP8.sf_addNoCarry_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 537,
+     "name": "Shor.AFP8.sf_tapBlock_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 544,
+     "name": "Shor.AFP8.sf_tapsAgainst_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 552,
+     "name": "Shor.AFP8.sf_departWith_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 576,
+     "name": "Shor.AFP8.sf_retOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 589,
+     "name": "Shor.AFP8.sf_compOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 617,
+     "name": "Shor.AFP8.sf_callChild_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 633,
+     "name": "Shor.AFP8.sf_sidePlanExt_ok"
+    },
+    {
+     "kind": "def",
+     "line": 709,
+     "name": "Shor.AFP8.SfSpecOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 714,
+     "name": "Shor.AFP8.sf_lin_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 720,
+     "name": "Shor.AFP8.sf_norm_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 739,
+     "name": "Shor.AFP8.sf_R_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 745,
+     "name": "Shor.AFP8.sf_evalPPzBy_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 772,
+     "name": "Shor.AFP8.sf_evalPPBy_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 801,
+     "name": "Shor.AFP8.sf_nodeOpsBy_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 822,
+     "name": "Shor.AFP8.sf_bodyOpsExt_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 830,
+     "name": "Shor.AFP8.sf_cBodyOpsExt_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 839,
+     "name": "Shor.AFP8.sf_inS_of_SfOk"
+    },
+    {
+     "kind": "theorem",
+     "line": 851,
+     "name": "Shor.AFP8.sf_extOps_children"
+    },
+    {
+     "kind": "theorem",
+     "line": 865,
+     "name": "Shor.AFP8.sf_cextOps_children"
+    },
+    {
+     "kind": "theorem",
+     "line": 880,
+     "name": "Shor.AFP8.sf_extOps_inS"
+    },
+    {
+     "kind": "theorem",
+     "line": 902,
+     "name": "Shor.AFP8.sf_cextOps_inS"
+    },
+    {
+     "kind": "theorem",
+     "line": 933,
+     "name": "Shor.AFP8.sf_n6_norm"
+    },
+    {
+     "kind": "theorem",
+     "line": 937,
+     "name": "Shor.AFP8.sf_n6_evalPP_eq_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 952,
+     "name": "Shor.AFP8.sf_n7_single"
+    },
+    {
+     "kind": "theorem",
+     "line": 973,
+     "name": "Shor.AFP8.sf_point_B_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 982,
+     "name": "Shor.AFP8.sf_n6_R_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 988,
+     "name": "Shor.AFP8.sf_n6_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 994,
+     "name": "Shor.AFP8.sf_point_A_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 1066,
+     "name": "Shor.AFP8.sf_n8_point_A_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 1082,
+     "name": "Shor.AFP8.sf_point_run_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 1114,
+     "name": "Shor.AFP8.sf_n12_core_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 1179,
+     "name": "Shor.AFP8.sf_thm_body"
+    },
+    {
+     "kind": "theorem",
+     "line": 1203,
+     "name": "Shor.AFP8.sf_signedPlanExtOf_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 1208,
+     "name": "Shor.AFP8.sf_signedPlanExtOf_noshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 1214,
+     "name": "Shor.AFP8.sf_signedPlanExtOf_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 1225,
+     "name": "Shor.AFP8.sf_cSignedPlanExtOf_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 1230,
+     "name": "Shor.AFP8.sf_cSignedPlanExtOf_noshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 1237,
+     "name": "Shor.AFP8.sf_cSignedPlanExtOf_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 1251,
+     "name": "Shor.AFP8.sf_ext_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1261,
+     "name": "Shor.AFP8.sf_cext_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1276,
+     "name": "Shor.AFP8.sf_ready_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1303,
+     "name": "Shor.AFP8.sf_cready_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1333,
+     "name": "Shor.AFP8.sf_thm_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1342,
+     "name": "Shor.AFP8.sf_thm_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1358,
+     "name": "Shor.AFP8.sf_foot_of_primOnly"
+    },
+    {
+     "kind": "def",
+     "line": 1377,
+     "name": "Shor.AFP8.sf_Shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1381,
+     "name": "Shor.AFP8.sf_shape_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 1387,
+     "name": "Shor.AFP8.sf_shape_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1396,
+     "name": "Shor.AFP8.sf_shape_CNOT"
+    },
+    {
+     "kind": "theorem",
+     "line": 1402,
+     "name": "Shor.AFP8.sf_shape_Toffoli"
+    },
+    {
+     "kind": "theorem",
+     "line": 1409,
+     "name": "Shor.AFP8.sf_shape_signedBase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1414,
+     "name": "Shor.AFP8.sf_shape_cSignedBase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1421,
+     "name": "Shor.AFP8.sf_opsPlan_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1485,
+     "name": "Shor.AFP8.sf_active_sub_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 1488,
+     "name": "Shor.AFP8.sf_firstFresh_wire"
+    },
+    {
+     "kind": "theorem",
+     "line": 1505,
+     "name": "Shor.AFP8.sf_n14_shape_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 1578,
+     "name": "Shor.AFP8.sf_n14_cshape_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 1656,
+     "name": "Shor.AFP8.sf_foot_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1686,
+     "name": "Shor.AFP8.sf_cfoot_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1718,
+     "name": "Shor.AFP8.sf_thm_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1747,
+     "name": "Shor.AFP8.sf_thm_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1762,
+     "name": "Shor.AFP8.sf_cor_flag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1776,
+     "name": "Shor.AFP8.sf_lem_nv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1791,
+     "name": "Shor.AF.extBody_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1792,
+     "name": "Shor.AF.extCBody_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1794,
+     "name": "Shor.AF.extPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1797,
+     "name": "Shor.AF.extKetExact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1799,
+     "name": "Shor.AF.extFootprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 1801,
+     "name": "Shor.AF.extWalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1804,
+     "name": "Shor.AF.orderFinding_flagBorrow_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 1820,
+     "name": "Shor.AF.ext_nonvacuous"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products with an external dirty borrow: proofs (package P-AF8, M5b, A10)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF8/run1` (`lean/Final.lean`; CHECK 7/7 after a\nmanual check-final re-run, sf-judge re-run 7/7 faithful, reference judge 7/7 faithful). Run declarations verbatim\n(`sf_*`), wrapped in `namespace Shor.AFP8`. The last section adds the reference names of\n`build_scope/packages/P-AF8/_judge/Reference.lean` in `Shor.AF`.\n\nResults: the external node acts as the signed product for every value of the borrowed wire (`ExtBodyRunStmt`, controlled\ntwin); the external plans are ready and ket-exact for every borrow choice; footprint inside operands, control and\n`freshLent J`; walks with no extra qubit once `J` is live; order finding borrowing the flag, unconditionally.",
+   "fsPath": "Implementation/AF/Proofs/External.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Transport.lean",
+    "Lowerer/AFClosed.lean",
+    "Lowerer/AFExternal.lean"
+   ],
+   "kind": "file",
+   "lines": 1826,
+   "name": "External.lean",
+   "path": "AF/Proofs/External.lean"
+  },
+  "AF/Proofs/Hybrid.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Hybrid.AFP9.evalL_lowerOps_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 79,
+     "name": "Hybrid.AFP9.layout_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Hybrid.AFP9.opLow_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 155,
+     "name": "Hybrid.AFP9.afSites_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 182,
+     "name": "Hybrid.AFP9.scaledCT_afMiddle_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 225,
+     "name": "Hybrid.AFP9.walks_of_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 265,
+     "name": "Hybrid.AFP9.dataCarry_work_disj'"
+    },
+    {
+     "kind": "theorem",
+     "line": 274,
+     "name": "Hybrid.AFP9.layout_D"
+    },
+    {
+     "kind": "theorem",
+     "line": 296,
+     "name": "Hybrid.AFP9.hybridBase_card'"
+    },
+    {
+     "kind": "theorem",
+     "line": 334,
+     "name": "Hybrid.AFP9.afMiddle_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 343,
+     "name": "Hybrid.AFP9.afRoot_ctrl_law"
+    },
+    {
+     "kind": "theorem",
+     "line": 358,
+     "name": "Hybrid.AFP9.afRoot_law"
+    },
+    {
+     "kind": "theorem",
+     "line": 372,
+     "name": "Hybrid.AFP9.afProvider_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 395,
+     "name": "Hybrid.AFP9.afCore_eval"
+    },
+    {
+     "kind": "theorem",
+     "line": 408,
+     "name": "Hybrid.AFP9.afProvider_walks"
+    },
+    {
+     "kind": "theorem",
+     "line": 424,
+     "name": "Hybrid.AFP9.afPeak_ofShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 449,
+     "name": "Hybrid.AFP9.afTarget2048_ofShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 455,
+     "name": "Hybrid.AFP9.afTarget2048_reference"
+    },
+    {
+     "kind": "theorem",
+     "line": 459,
+     "name": "Hybrid.AFP9.afCore_eval_ref"
+    },
+    {
+     "kind": "theorem",
+     "line": 475,
+     "name": "Hybrid.AFP9.afBench2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 496,
+     "name": "Hybrid.AFP9.afNV_witness"
+    },
+    {
+     "kind": "theorem",
+     "line": 507,
+     "name": "Hybrid.AFP9.afNV_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 525,
+     "name": "Hybrid.AFProvider.afMiddle_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 529,
+     "name": "Hybrid.AFProvider.afProvider_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 536,
+     "name": "Hybrid.AFProvider.afCore_eval"
+    },
+    {
+     "kind": "theorem",
+     "line": 545,
+     "name": "Hybrid.AFProvider.afProvider_walks"
+    },
+    {
+     "kind": "theorem",
+     "line": 552,
+     "name": "Hybrid.AFProvider.afPeak_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 559,
+     "name": "Hybrid.AFProvider.afPeak2048_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 562,
+     "name": "Hybrid.AFProvider.afPeak2048_afPp"
+    },
+    {
+     "kind": "theorem",
+     "line": 565,
+     "name": "Hybrid.AFProvider.afPeak_cfg2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 573,
+     "name": "Hybrid.AFProvider.afCore_eval_cfg2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 582,
+     "name": "Hybrid.AFProvider.nonvacuous"
+    }
+   ],
+   "docstring": "# The HRS-PP-hybrid core with ancilla-free sites: proofs (package P-AF9, J5 hybrid)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF9/run1` (`lean/Final.lean`; CHECK 10/10,\nreference judge faithful, `cor:peak` stronger). Run declarations verbatim, wrapped in `namespace Hybrid` (so `Hybrid.AFP9.*`).\nThe last section adds the reference names of `build_scope/packages/P-AF9/_judge/Reference.lean` in `Hybrid.AFProvider`.\n\nResults: the AF provider (`hybrid/Hybrid/AFProvider.lean`) is exact and walks at `0` at every configuration (with\n`FullControlIsolated`); its core is `cfg.approxGate`; its peak is `data + work + 4`, i.e. **4,399** at every 2048-bit\nconfiguration (`afBench2048`, the semiclassical readout's recycled control included). Ross\u2013Selinger figure: the\nmixed-fallback engine's one measured ancilla (4,400) is not modelled.\n\nNote: the context-level `AFProviderExactStmt` / `AFProviderWalksStmt` of `AFProvider.lean` are NOT proved here; they are\nlikely false as stated (no layout hypotheses: the control may lie in an operand, `oddPart` may be even, `work.width` may\nbe `0`; walks also lack `L.need = AF.zeroNeed`).",
+   "fsPath": "Implementation/AF/Proofs/Hybrid.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/Sites.lean",
+    "Lowerer/AFClosed.lean",
+    "QubitCount/Proofs/AFReference2048.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
+   ],
+   "kind": "file",
+   "lines": 592,
+   "name": "Hybrid.lean",
+   "path": "AF/Proofs/Hybrid.lean"
+  },
+  "AF/Proofs/Kick.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 29,
+     "name": "Shor.AF11.SF.sf_Gap"
+    },
+    {
+     "kind": "def",
+     "line": 35,
+     "name": "Shor.AF11.SF.sf_valZ"
+    },
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.AF11.SF.sf_err"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.AF11.SF.sf_circDist_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 50,
+     "name": "Shor.AF11.SF.sf_circDist_nonneg"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.AF11.SF.sf_circDist_le_int"
+    },
+    {
+     "kind": "theorem",
+     "line": 77,
+     "name": "Shor.AF11.SF.sf_circDist_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.AF11.SF.sf_circDist_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 94,
+     "name": "Shor.AF11.SF.sf_kick_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 117,
+     "name": "Shor.AF11.SF.sf_naf_aux_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 142,
+     "name": "Shor.AF11.SF.sf_naf_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 147,
+     "name": "Shor.AF11.SF.sf_naf_aux_digits"
+    },
+    {
+     "kind": "theorem",
+     "line": 169,
+     "name": "Shor.AF11.SF.sf_Gap_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 174,
+     "name": "Shor.AF11.SF.sf_naf_aux_gap_strong"
+    },
+    {
+     "kind": "theorem",
+     "line": 199,
+     "name": "Shor.AF11.SF.sf_naf_aux_gap"
+    },
+    {
+     "kind": "theorem",
+     "line": 203,
+     "name": "Shor.AF11.SF.sf_naf_gap"
+    },
+    {
+     "kind": "theorem",
+     "line": 208,
+     "name": "Shor.AF11.SF.sf_gap_count"
+    },
+    {
+     "kind": "theorem",
+     "line": 222,
+     "name": "Shor.AF11.SF.sf_naf_live_count"
+    },
+    {
+     "kind": "theorem",
+     "line": 229,
+     "name": "Shor.AF11.SF.sf_rows_live_count"
+    },
+    {
+     "kind": "theorem",
+     "line": 237,
+     "name": "Shor.AF11.SF.sf_wts_getD"
+    },
+    {
+     "kind": "theorem",
+     "line": 243,
+     "name": "Shor.AF11.SF.sf_sum_pos"
+    },
+    {
+     "kind": "theorem",
+     "line": 253,
+     "name": "Shor.AF11.SF.sf_valZ_range"
+    },
+    {
+     "kind": "theorem",
+     "line": 286,
+     "name": "Shor.AF11.SF.sf_stepOn_kreg"
+    },
+    {
+     "kind": "theorem",
+     "line": 292,
+     "name": "Shor.AF11.SF.sf_foldl_add"
+    },
+    {
+     "kind": "def",
+     "line": 299,
+     "name": "Shor.AF11.SF.sf_T"
+    },
+    {
+     "kind": "theorem",
+     "line": 302,
+     "name": "Shor.AF11.SF.sf_realised_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 308,
+     "name": "Shor.AF11.SF.sf_row_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 344,
+     "name": "Shor.AF11.SF.sf_rows_ind"
+    },
+    {
+     "kind": "theorem",
+     "line": 375,
+     "name": "Shor.AF11.SF.sf_realised_rows"
+    },
+    {
+     "kind": "theorem",
+     "line": 390,
+     "name": "Shor.AF11.SF.sf_naf_sum_Q"
+    },
+    {
+     "kind": "theorem",
+     "line": 402,
+     "name": "Shor.AF11.SF.sf_filter_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 424,
+     "name": "Shor.AF11.SF.sf_rowsOfK_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 431,
+     "name": "Shor.AF11.SF.sf_kConst_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 454,
+     "name": "Shor.AF11.SF.sf_realised_err"
+    },
+    {
+     "kind": "theorem",
+     "line": 490,
+     "name": "Shor.AF11.SF.sf_two_zpow"
+    },
+    {
+     "kind": "theorem",
+     "line": 494,
+     "name": "Shor.AF11.SF.sf_kreg_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 532,
+     "name": "Shor.AF11.SF.sf_stepOn_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 537,
+     "name": "Shor.AF11.SF.sf_stepOn_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 545,
+     "name": "Shor.AF11.SF.sf_op_err"
+    },
+    {
+     "kind": "theorem",
+     "line": 571,
+     "name": "Shor.AF11.SF.sf_stream_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 616,
+     "name": "Shor.AF11.SF.sf_stream"
+    },
+    {
+     "kind": "theorem",
+     "line": 633,
+     "name": "Shor.AF11.SF.sf_rounding"
+    },
+    {
+     "kind": "theorem",
+     "line": 647,
+     "name": "Shor.AF11.SF.sf_flag1"
+    },
+    {
+     "kind": "theorem",
+     "line": 669,
+     "name": "Shor.AF11.SF.sf_flag2"
+    },
+    {
+     "kind": "theorem",
+     "line": 692,
+     "name": "Shor.AF11.SF.sf_flag5"
+    },
+    {
+     "kind": "theorem",
+     "line": 717,
+     "name": "Shor.AF11.SF.sf_flag"
+    },
+    {
+     "kind": "theorem",
+     "line": 725,
+     "name": "Shor.AF11.SF.sf_nv1"
+    },
+    {
+     "kind": "theorem",
+     "line": 726,
+     "name": "Shor.AF11.SF.sf_nv2"
+    },
+    {
+     "kind": "theorem",
+     "line": 727,
+     "name": "Shor.AF11.SF.sf_nv3"
+    },
+    {
+     "kind": "theorem",
+     "line": 729,
+     "name": "Shor.AF11.SF.sf_nv4"
+    },
+    {
+     "kind": "def",
+     "line": 756,
+     "name": "Shor.AF11.SFA.sf_addend"
+    },
+    {
+     "kind": "def",
+     "line": 761,
+     "name": "Shor.AF11.SFA.sf_regRow"
+    },
+    {
+     "kind": "def",
+     "line": 767,
+     "name": "Shor.AF11.SFA.sf_Pgap"
+    },
+    {
+     "kind": "def",
+     "line": 772,
+     "name": "Shor.AF11.SFA.sf_tofTargets"
+    },
+    {
+     "kind": "def",
+     "line": 776,
+     "name": "Shor.AF11.SFA.sf_toggle"
+    },
+    {
+     "kind": "def",
+     "line": 780,
+     "name": "Shor.AF11.SFA.sf_S"
+    },
+    {
+     "kind": "theorem",
+     "line": 784,
+     "name": "Shor.AF11.SFA.sf_A9_digits"
+    },
+    {
+     "kind": "theorem",
+     "line": 802,
+     "name": "Shor.AF11.SFA.sf_Pgap_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 806,
+     "name": "Shor.AF11.SFA.sf_A9_gap_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 822,
+     "name": "Shor.AF11.SFA.sf_A9_gap"
+    },
+    {
+     "kind": "theorem",
+     "line": 825,
+     "name": "Shor.AF11.SFA.sf_Pgap_filter"
+    },
+    {
+     "kind": "theorem",
+     "line": 834,
+     "name": "Shor.AF11.SFA.sf_A9_rows"
+    },
+    {
+     "kind": "theorem",
+     "line": 844,
+     "name": "Shor.AF11.SFA.sf_tt_append"
+    },
+    {
+     "kind": "def",
+     "line": 849,
+     "name": "Shor.AF11.SFA.sf_andStep"
+    },
+    {
+     "kind": "theorem",
+     "line": 855,
+     "name": "Shor.AF11.SFA.sf_A11a_andCount_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 895,
+     "name": "Shor.AF11.SFA.sf_A11b_palindrome"
+    },
+    {
+     "kind": "theorem",
+     "line": 925,
+     "name": "Shor.AF11.SFA.sf_A11c_andCount_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 953,
+     "name": "Shor.AF11.SFA.sf_tt_rev1"
+    },
+    {
+     "kind": "theorem",
+     "line": 958,
+     "name": "Shor.AF11.SFA.sf_tt_pal"
+    },
+    {
+     "kind": "theorem",
+     "line": 976,
+     "name": "Shor.AF11.SFA.sf_shape_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 988,
+     "name": "Shor.AF11.SFA.sf_shape_core0"
+    },
+    {
+     "kind": "theorem",
+     "line": 999,
+     "name": "Shor.AF11.SFA.sf_tt_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 1000,
+     "name": "Shor.AF11.SFA.sf_tt_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1005,
+     "name": "Shor.AF11.SFA.sf_tt_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1007,
+     "name": "Shor.AF11.SFA.sf_tt_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 1009,
+     "name": "Shor.AF11.SFA.sf_tt_z"
+    },
+    {
+     "kind": "theorem",
+     "line": 1011,
+     "name": "Shor.AF11.SFA.sf_tt_cz"
+    },
+    {
+     "kind": "theorem",
+     "line": 1013,
+     "name": "Shor.AF11.SFA.sf_tt_ph"
+    },
+    {
+     "kind": "theorem",
+     "line": 1016,
+     "name": "Shor.AF11.SFA.sf_A12_site_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1029,
+     "name": "Shor.AF11.SFA.sf_tt_flip"
+    },
+    {
+     "kind": "theorem",
+     "line": 1033,
+     "name": "Shor.AF11.SFA.sf_A12_row_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1055,
+     "name": "Shor.AF11.SFA.sf_A13a_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 1074,
+     "name": "Shor.AF11.SFA.sf_A13a_gap_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1078,
+     "name": "Shor.AF11.SFA.sf_tail_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1107,
+     "name": "Shor.AF11.SFA.sf_A13b_S_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 1133,
+     "name": "Shor.AF11.SFA.sf_regKick_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 1136,
+     "name": "Shor.AF11.SFA.sf_ands"
+    },
+    {
+     "kind": "def",
+     "line": 1178,
+     "name": "Shor.AF11.SFB.sf_valZ"
+    },
+    {
+     "kind": "def",
+     "line": 1182,
+     "name": "Shor.AF11.SFB.sf_pend"
+    },
+    {
+     "kind": "def",
+     "line": 1186,
+     "name": "Shor.AF11.SFB.sf_Pend"
+    },
+    {
+     "kind": "def",
+     "line": 1190,
+     "name": "Shor.AF11.SFB.sf_realiseStep"
+    },
+    {
+     "kind": "def",
+     "line": 1205,
+     "name": "Shor.AF11.SFB.sf_realiseFrom"
+    },
+    {
+     "kind": "def",
+     "line": 1209,
+     "name": "Shor.AF11.SFB.sf_evStep"
+    },
+    {
+     "kind": "def",
+     "line": 1219,
+     "name": "Shor.AF11.SFB.sf_evRun"
+    },
+    {
+     "kind": "def",
+     "line": 1227,
+     "name": "Shor.AF11.SFB.sf_targets"
+    },
+    {
+     "kind": "def",
+     "line": 1235,
+     "name": "Shor.AF11.SFB.sf_EvOK"
+    },
+    {
+     "kind": "def",
+     "line": 1252,
+     "name": "Shor.AF11.SFB.sf_FlagCons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1263,
+     "name": "Shor.AF11.SFB.sf_realise_eq"
+    },
+    {
+     "kind": "def",
+     "line": 1267,
+     "name": "Shor.AF11.SFB.sf_stp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1270,
+     "name": "Shor.AF11.SFB.sf_run_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1272,
+     "name": "Shor.AF11.SFB.sf_stp_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 1277,
+     "name": "Shor.AF11.SFB.sf_foldl_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 1287,
+     "name": "Shor.AF11.SFB.sf_run_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1293,
+     "name": "Shor.AF11.SFB.sf_run_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 1296,
+     "name": "Shor.AF11.SFB.sf_realiseOp_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1320,
+     "name": "Shor.AF11.SFB.sf_evRun_append"
+    },
+    {
+     "kind": "def",
+     "line": 1334,
+     "name": "Shor.AF11.SFB.sf_flipQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1338,
+     "name": "Shor.AF11.SFB.sf_valZ_eq_Lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 1343,
+     "name": "Shor.AF11.SFB.sf_run_single"
+    },
+    {
+     "kind": "theorem",
+     "line": 1345,
+     "name": "Shor.AF11.SFB.sf_run_kicks"
+    },
+    {
+     "kind": "theorem",
+     "line": 1362,
+     "name": "Shor.AF11.SFB.sf_coef_Lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 1372,
+     "name": "Shor.AF11.SFB.sf_kreg'_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1380,
+     "name": "Shor.AF11.SFB.sf_flipQ_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1390,
+     "name": "Shor.AF11.SFB.sf_fan_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1410,
+     "name": "Shor.AF11.SFB.sf_flipQ_flipQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1420,
+     "name": "Shor.AF11.SFB.sf_pend_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1424,
+     "name": "Shor.AF11.SFB.sf_pend_append"
+    },
+    {
+     "kind": "def",
+     "line": 1429,
+     "name": "Shor.AF11.SFB.sf_KeyND"
+    },
+    {
+     "kind": "theorem",
+     "line": 1431,
+     "name": "Shor.AF11.SFB.sf_addAcc_pend_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 1466,
+     "name": "Shor.AF11.SFB.sf_pend_addAcc"
+    },
+    {
+     "kind": "theorem",
+     "line": 1477,
+     "name": "Shor.AF11.SFB.sf_addAcc_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 1503,
+     "name": "Shor.AF11.SFB.sf_addAcc_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1517,
+     "name": "Shor.AF11.SFB.sf_foldAcc"
+    },
+    {
+     "kind": "theorem",
+     "line": 1546,
+     "name": "Shor.AF11.SFB.sf_half_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1552,
+     "name": "Shor.AF11.SFB.sf_ub_fold"
+    },
+    {
+     "kind": "theorem",
+     "line": 1571,
+     "name": "Shor.AF11.SFB.sf_ublock_ops"
+    },
+    {
+     "kind": "theorem",
+     "line": 1579,
+     "name": "Shor.AF11.SFB.sf_ublock_acc"
+    },
+    {
+     "kind": "theorem",
+     "line": 1584,
+     "name": "Shor.AF11.SFB.sf_reg_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1592,
+     "name": "Shor.AF11.SFB.sf_ub_ops_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1604,
+     "name": "Shor.AF11.SFB.sf_geom"
+    },
+    {
+     "kind": "theorem",
+     "line": 1609,
+     "name": "Shor.AF11.SFB.sf_wts_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1620,
+     "name": "Shor.AF11.SFB.sf_wts_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1624,
+     "name": "Shor.AF11.SFB.sf_wts_getD_range"
+    },
+    {
+     "kind": "theorem",
+     "line": 1631,
+     "name": "Shor.AF11.SFB.sf_flip_ident"
+    },
+    {
+     "kind": "theorem",
+     "line": 1672,
+     "name": "Shor.AF11.SFB.sf_term_ident"
+    },
+    {
+     "kind": "theorem",
+     "line": 1677,
+     "name": "Shor.AF11.SFB.sf_ub_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1700,
+     "name": "Shor.AF11.SFB.sf_ublock_run"
+    },
+    {
+     "kind": "def",
+     "line": 1729,
+     "name": "Shor.AF11.SFB.sf_P"
+    },
+    {
+     "kind": "theorem",
+     "line": 1732,
+     "name": "Shor.AF11.SFB.sf_pend_eq_P"
+    },
+    {
+     "kind": "theorem",
+     "line": 1734,
+     "name": "Shor.AF11.SFB.sf_qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1737,
+     "name": "Shor.AF11.SFB.sf_valZ_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1745,
+     "name": "Shor.AF11.SFB.sf_P_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1750,
+     "name": "Shor.AF11.SFB.sf_P_filter"
+    },
+    {
+     "kind": "theorem",
+     "line": 1764,
+     "name": "Shor.AF11.SFB.sf_flip_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 1767,
+     "name": "Shor.AF11.SFB.sf_flip_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 1769,
+     "name": "Shor.AF11.SFB.sf_flip_flip"
+    },
+    {
+     "kind": "theorem",
+     "line": 1775,
+     "name": "Shor.AF11.SFB.sf_run_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1779,
+     "name": "Shor.AF11.SFB.sf_run_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1784,
+     "name": "Shor.AF11.SFB.sf_block_empty"
+    },
+    {
+     "kind": "theorem",
+     "line": 1788,
+     "name": "Shor.AF11.SFB.sf_block_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 1795,
+     "name": "Shor.AF11.SFB.sf_block_and"
+    },
+    {
+     "kind": "theorem",
+     "line": 1802,
+     "name": "Shor.AF11.SFB.sf_block_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1813,
+     "name": "Shor.AF11.SFB.sf_foldAcc_key"
+    },
+    {
+     "kind": "theorem",
+     "line": 1820,
+     "name": "Shor.AF11.SFB.sf_foldAcc_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1835,
+     "name": "Shor.AF11.SFB.sf_ublock_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 1839,
+     "name": "Shor.AF11.SFB.sf_ublock_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1845,
+     "name": "Shor.AF11.SFB.sf_block_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1890,
+     "name": "Shor.AF11.SFB.sf_P_half"
+    },
+    {
+     "kind": "theorem",
+     "line": 1898,
+     "name": "Shor.AF11.SFB.sf_P_neghalf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1908,
+     "name": "Shor.AF11.SFB.sf_block_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2069,
+     "name": "Shor.AF11.SFB.sf_flush_regs"
+    },
+    {
+     "kind": "theorem",
+     "line": 2079,
+     "name": "Shor.AF11.SFB.sf_flush_run"
+    },
+    {
+     "kind": "def",
+     "line": 2115,
+     "name": "Shor.AF11.SFB.sf_AccInv"
+    },
+    {
+     "kind": "def",
+     "line": 2121,
+     "name": "Shor.AF11.SFB.sf_evRegs"
+    },
+    {
+     "kind": "theorem",
+     "line": 2125,
+     "name": "Shor.AF11.SFB.sf_realiseStep_ops"
+    },
+    {
+     "kind": "theorem",
+     "line": 2133,
+     "name": "Shor.AF11.SFB.sf_realiseFrom_ops"
+    },
+    {
+     "kind": "theorem",
+     "line": 2148,
+     "name": "Shor.AF11.SFB.sf_realiseFrom_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 2152,
+     "name": "Shor.AF11.SFB.sf_FlagCons_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 2157,
+     "name": "Shor.AF11.SFB.sf_op_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 2174,
+     "name": "Shor.AF11.SFB.sf_Pend_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 2188,
+     "name": "Shor.AF11.SFB.sf_inv_step"
+    },
+    {
+     "kind": "def",
+     "line": 2258,
+     "name": "Shor.AF11.SFB.sf_noTap"
+    },
+    {
+     "kind": "theorem",
+     "line": 2263,
+     "name": "Shor.AF11.SFB.sf_noTap_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 2267,
+     "name": "Shor.AF11.SFB.sf_op_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 2282,
+     "name": "Shor.AF11.SFB.sf_step_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 2338,
+     "name": "Shor.AF11.SFB.sf_segment_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 2377,
+     "name": "Shor.AF11.SFB.sf_segment"
+    },
+    {
+     "kind": "theorem",
+     "line": 2395,
+     "name": "Shor.AF11.SFB.sf_segment_flush"
+    },
+    {
+     "kind": "theorem",
+     "line": 2418,
+     "name": "Shor.AF11.SFB.sf_realise_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 2426,
+     "name": "Shor.AF11.SFB.sf_evRun_blks"
+    },
+    {
+     "kind": "theorem",
+     "line": 2442,
+     "name": "Shor.AF11.SFB.sf_leaf_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 2453,
+     "name": "Shor.AF11.SFB.sf_leaf_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2505,
+     "name": "Shor.AF11.SFB.sf_evRun_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 2507,
+     "name": "Shor.AF11.SFB.sf_evRun_mapOp"
+    },
+    {
+     "kind": "def",
+     "line": 2519,
+     "name": "Shor.AF11.SFB.sf_Sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 2522,
+     "name": "Shor.AF11.SFB.sf_Sim_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 2527,
+     "name": "Shor.AF11.SFB.sf_Sim_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 2535,
+     "name": "Shor.AF11.SFB.sf_Sim_mapOp"
+    },
+    {
+     "kind": "theorem",
+     "line": 2540,
+     "name": "Shor.AF11.SFB.sf_Lam_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 2543,
+     "name": "Shor.AF11.SFB.sf_Lam_scale"
+    },
+    {
+     "kind": "theorem",
+     "line": 2551,
+     "name": "Shor.AF11.SFB.sf_regs_lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 2568,
+     "name": "Shor.AF11.SFB.sf_regsOf_lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 2576,
+     "name": "Shor.AF11.SFB.sf_blocks_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2587,
+     "name": "Shor.AF11.SFB.sf_departWith_run"
+    },
+    {
+     "kind": "def",
+     "line": 2603,
+     "name": "Shor.AF11.SFB.sf_Clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 2606,
+     "name": "Shor.AF11.SFB.sf_Clean_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 2608,
+     "name": "Shor.AF11.SFB.sf_Clean_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 2614,
+     "name": "Shor.AF11.SFB.sf_Clean_op"
+    },
+    {
+     "kind": "theorem",
+     "line": 2619,
+     "name": "Shor.AF11.SFB.sf_Clean_mapOp"
+    },
+    {
+     "kind": "theorem",
+     "line": 2624,
+     "name": "Shor.AF11.SFB.sf_Clean_fl"
+    },
+    {
+     "kind": "theorem",
+     "line": 2629,
+     "name": "Shor.AF11.SFB.sf_Clean_callChildK"
+    },
+    {
+     "kind": "theorem",
+     "line": 2636,
+     "name": "Shor.AF11.SFB.sf_Clean_evalPPzK"
+    },
+    {
+     "kind": "theorem",
+     "line": 2647,
+     "name": "Shor.AF11.SFB.sf_Clean_evalPPK"
+    },
+    {
+     "kind": "theorem",
+     "line": 2659,
+     "name": "Shor.AF11.SFB.sf_point_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 2665,
+     "name": "Shor.AF11.SFB.sf_blk_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 2676,
+     "name": "Shor.AF11.SFB.sf_tap_valZ"
+    },
+    {
+     "kind": "theorem",
+     "line": 2686,
+     "name": "Shor.AF11.SFB.sf_qAt_take"
+    },
+    {
+     "kind": "theorem",
+     "line": 2689,
+     "name": "Shor.AF11.SFB.sf_tap_take"
+    },
+    {
+     "kind": "theorem",
+     "line": 2701,
+     "name": "Shor.AF11.SFB.sf_lastQ_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 2706,
+     "name": "Shor.AF11.SFB.sf_lastQ_not_take"
+    },
+    {
+     "kind": "theorem",
+     "line": 2715,
+     "name": "Shor.AF11.SFB.sf_EvOK_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 2722,
+     "name": "Shor.AF11.SFB.sf_EvOK_blk"
+    },
+    {
+     "kind": "theorem",
+     "line": 2736,
+     "name": "Shor.AF11.SFB.sf_FlagCons_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 2746,
+     "name": "Shor.AF11.SFB.sf_callChild_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 2758,
+     "name": "Shor.AF11.SFB.sf_callChild_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 2851,
+     "name": "Shor.AF11.SFB.sf_foldl_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 2858,
+     "name": "Shor.AF11.SFB.sf_accum_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 2872,
+     "name": "Shor.AF11.SFB.sf_maj_targets"
+    },
+    {
+     "kind": "theorem",
+     "line": 2899,
+     "name": "Shor.AF11.SFB.sf_side_targets"
+    },
+    {
+     "kind": "theorem",
+     "line": 2983,
+     "name": "Shor.AF11.SFB.sf_ho_of_ops0"
+    },
+    {
+     "kind": "theorem",
+     "line": 2988,
+     "name": "Shor.AF11.SFB.sf_realise_ops"
+    },
+    {
+     "kind": "theorem",
+     "line": 3002,
+     "name": "Shor.AF11.SFB.sf_retOps_ops0"
+    },
+    {
+     "kind": "theorem",
+     "line": 3011,
+     "name": "Shor.AF11.SFB.sf_depart_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 3040,
+     "name": "Shor.AF11.SFB.sf_depart_FlagCons"
+    },
+    {
+     "kind": "theorem",
+     "line": 3063,
+     "name": "Shor.AF11.SFB.sf_depart_EvOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 3115,
+     "name": "Shor.AF11.SFB.sf_depart_Sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 3123,
+     "name": "Shor.AF11.SFB.sf_glue"
+    },
+    {
+     "kind": "theorem",
+     "line": 3141,
+     "name": "Shor.AF11.SFB.sf_getD_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 3148,
+     "name": "Shor.AF11.SFB.sf_regsOf_row_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 3181,
+     "name": "Shor.AF11.SFB.sf_pointZ"
+    },
+    {
+     "kind": "theorem",
+     "line": 3215,
+     "name": "Shor.AF11.SFB.sf_point_row"
+    },
+    {
+     "kind": "theorem",
+     "line": 3249,
+     "name": "Shor.AF11.SFB.sf_point_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 3297,
+     "name": "Shor.AF11.SFB.sf_run_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 3312,
+     "name": "Shor.AF11.SFB.sf_node_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 3347,
+     "name": "Shor.AF11.SFB.sf_node"
+    },
+    {
+     "kind": "theorem",
+     "line": 3368,
+     "name": "Shor.AF11.SFB.sf_leaf"
+    },
+    {
+     "kind": "def",
+     "line": 3397,
+     "name": "Shor.AF11.SFS.sf_step"
+    },
+    {
+     "kind": "def",
+     "line": 3408,
+     "name": "Shor.AF11.SFS.sf_simK"
+    },
+    {
+     "kind": "def",
+     "line": 3412,
+     "name": "Shor.AF11.SFS.sf_bits"
+    },
+    {
+     "kind": "def",
+     "line": 3417,
+     "name": "Shor.AF11.SFS.sf_maj"
+    },
+    {
+     "kind": "def",
+     "line": 3420,
+     "name": "Shor.AF11.SFS.sf_cy"
+    },
+    {
+     "kind": "def",
+     "line": 3425,
+     "name": "Shor.AF11.SFS.sf_val"
+    },
+    {
+     "kind": "def",
+     "line": 3428,
+     "name": "Shor.AF11.SFS.sf_alpha"
+    },
+    {
+     "kind": "def",
+     "line": 3434,
+     "name": "Shor.AF11.SFS.sf_rstep"
+    },
+    {
+     "kind": "def",
+     "line": 3444,
+     "name": "Shor.AF11.SFS.sf_chainF"
+    },
+    {
+     "kind": "def",
+     "line": 3447,
+     "name": "Shor.AF11.SFS.sf_chainB"
+    },
+    {
+     "kind": "def",
+     "line": 3451,
+     "name": "Shor.AF11.SFS.sf_rowMid"
+    },
+    {
+     "kind": "def",
+     "line": 3463,
+     "name": "Shor.AF11.SFS.sf_ChainOK"
+    },
+    {
+     "kind": "def",
+     "line": 3473,
+     "name": "Shor.AF11.SFS.sf_addend"
+    },
+    {
+     "kind": "def",
+     "line": 3478,
+     "name": "Shor.AF11.SFS.sf_regRow"
+    },
+    {
+     "kind": "def",
+     "line": 3484,
+     "name": "Shor.AF11.SFS.sf_vOf"
+    },
+    {
+     "kind": "def",
+     "line": 3488,
+     "name": "Shor.AF11.SFS.sf_rowTerm"
+    },
+    {
+     "kind": "def",
+     "line": 3493,
+     "name": "Shor.AF11.SFS.sf_RegOK"
+    },
+    {
+     "kind": "def",
+     "line": 3500,
+     "name": "Shor.AF11.SFS.sf_sigmaSite"
+    },
+    {
+     "kind": "def",
+     "line": 3504,
+     "name": "Shor.AF11.SFS.sf_sigmaReg"
+    },
+    {
+     "kind": "def",
+     "line": 3507,
+     "name": "Shor.AF11.SFS.sf_Pgap"
+    },
+    {
+     "kind": "def",
+     "line": 3512,
+     "name": "Shor.AF11.SFS.sf_tofTargets"
+    },
+    {
+     "kind": "def",
+     "line": 3516,
+     "name": "Shor.AF11.SFS.sf_toggle"
+    },
+    {
+     "kind": "def",
+     "line": 3520,
+     "name": "Shor.AF11.SFS.sf_S"
+    },
+    {
+     "kind": "theorem",
+     "line": 3525,
+     "name": "Shor.AF11.SFS.sf_step_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 3529,
+     "name": "Shor.AF11.SFS.sf_foldl_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 3543,
+     "name": "Shor.AF11.SFS.sf_simK_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 3545,
+     "name": "Shor.AF11.SFS.sf_simK_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 3551,
+     "name": "Shor.AF11.SFS.sf_simK_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 3562,
+     "name": "Shor.AF11.SFS.sf_A3_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3575,
+     "name": "Shor.AF11.SFS.sf_A3_bwd_row"
+    },
+    {
+     "kind": "theorem",
+     "line": 3589,
+     "name": "Shor.AF11.SFS.sf_A3_fwd_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 3596,
+     "name": "Shor.AF11.SFS.sf_A3_bwd_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 3608,
+     "name": "Shor.AF11.SFS.sf_A3_first_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3615,
+     "name": "Shor.AF11.SFS.sf_A3_first_bwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3629,
+     "name": "Shor.AF11.SFS.sf_val_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 3632,
+     "name": "Shor.AF11.SFS.sf_val_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 3641,
+     "name": "Shor.AF11.SFS.sf_val_testBit"
+    },
+    {
+     "kind": "theorem",
+     "line": 3654,
+     "name": "Shor.AF11.SFS.sf_val_testBit_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 3662,
+     "name": "Shor.AF11.SFS.sf_simK_congr_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 3667,
+     "name": "Shor.AF11.SFS.sf_cnot_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 3676,
+     "name": "Shor.AF11.SFS.sf_A3_bwd_site_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3687,
+     "name": "Shor.AF11.SFS.sf_rstep_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3721,
+     "name": "Shor.AF11.SFS.sf_rstep_bwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3770,
+     "name": "Shor.AF11.SFS.sf_ChainOK_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 3780,
+     "name": "Shor.AF11.SFS.sf_chainF_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 3784,
+     "name": "Shor.AF11.SFS.sf_chainB_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 3788,
+     "name": "Shor.AF11.SFS.sf_A4_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3858,
+     "name": "Shor.AF11.SFS.sf_A4_bwd_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 3938,
+     "name": "Shor.AF11.SFS.sf_A4_bwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 3955,
+     "name": "Shor.AF11.SFS.sf_A4_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 3972,
+     "name": "Shor.AF11.SFS.sf_A3_bwd_site_eq'"
+    },
+    {
+     "kind": "theorem",
+     "line": 3980,
+     "name": "Shor.AF11.SFS.sf_simK_ph"
+    },
+    {
+     "kind": "theorem",
+     "line": 3984,
+     "name": "Shor.AF11.SFS.sf_simK_rev_flatMap_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 3996,
+     "name": "Shor.AF11.SFS.sf_flatMap_fst_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 4004,
+     "name": "Shor.AF11.SFS.sf_A4b_site_unfold"
+    },
+    {
+     "kind": "theorem",
+     "line": 4030,
+     "name": "Shor.AF11.SFS.sf_A5_site_action"
+    },
+    {
+     "kind": "theorem",
+     "line": 4124,
+     "name": "Shor.AF11.SFS.sf_A6_site_arith"
+    },
+    {
+     "kind": "theorem",
+     "line": 4194,
+     "name": "Shor.AF11.SFS.sf_exp_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 4202,
+     "name": "Shor.AF11.SFS.sf_phase_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 4213,
+     "name": "Shor.AF11.SFS.sf_step_low"
+    },
+    {
+     "kind": "theorem",
+     "line": 4280,
+     "name": "Shor.AF11.SFS.sf_A1_ket_law"
+    },
+    {
+     "kind": "theorem",
+     "line": 4309,
+     "name": "Shor.AF11.SFS.sf_qAt_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 4315,
+     "name": "Shor.AF11.SFS.sf_A2a_bit_writeNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 4330,
+     "name": "Shor.AF11.SFS.sf_evalL_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 4340,
+     "name": "Shor.AF11.SFS.sf_A2_transport"
+    },
+    {
+     "kind": "theorem",
+     "line": 4406,
+     "name": "Shor.AF11.SFS.sf_val_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 4410,
+     "name": "Shor.AF11.SFS.sf_qAt_idxOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 4415,
+     "name": "Shor.AF11.SFS.sf_siteKick"
+    },
+    {
+     "kind": "theorem",
+     "line": 4555,
+     "name": "Shor.AF.siteKick_gradient"
+    },
+    {
+     "kind": "theorem",
+     "line": 4560,
+     "name": "Shor.AF.kick_ands_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 4563,
+     "name": "Shor.AF.nodeKick_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 4566,
+     "name": "Shor.AF.leafKick_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 4569,
+     "name": "Shor.AF.kick_rounding"
+    },
+    {
+     "kind": "theorem",
+     "line": 4572,
+     "name": "Shor.AF.flag_hosts_transient"
+    },
+    {
+     "kind": "theorem",
+     "line": 4575,
+     "name": "Shor.AF.kick_nonvacuous"
+    }
+   ],
+   "docstring": "# P-AF11 proofs: the catalytic kicks (promoted from `sf_runs/P-AF11/run1`)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF11/run1` (`lean/Final.lean`; 7/8 kernel-checked\nand judged faithful, $21.76). Run declarations verbatim, wrapped in `namespace Shor.AF11` (the run's `SF`, `SFA`, `SFB`,\n`SFS` sat at the root); one docstring reworded. The last section gives the reference names of\n`build_scope/packages/P-AF11/_judge/Reference.lean` in `Shor.AF`.\n\nProved: `thm:site` (`Kick.SiteKickStmt`), `thm:ands`, `thm:node`, `thm:leaf`, `thm:round`, `thm:flag`, `lem:nv`, and the\nA-chain node lemmas of the site and AND paths (A1\u2013A6, A9, A11\u2013A13: `SFS.sf_A*`, `SFA.sf_A*`), available to P-AF11b.\n**Not proved:** `thm:reg`. As first stated it was false (`signed = true`, `V` of width 0: the sign-extension fallback is\nphysical qubit `0`; `build_scope/packages/P-AF11/REFUTE_reg.md`); `Kick.RegKickStmt` now carries `signed = true \u2192 0 < V.width`,\nand its proof is P-AF11b's.",
+   "fsPath": "Implementation/AF/Proofs/Kick.lean",
+   "importedBy": [
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickLemmas.lean",
+    "AF/Proofs/KickReg.lean"
+   ],
+   "imports": [
+    "AF/KickForm.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Transport.lean",
+    "Reference/Standard/Main.lean"
+   ],
+   "kind": "file",
+   "lines": 4590,
+   "name": "Kick.lean",
+   "path": "AF/Proofs/Kick.lean"
+  },
+  "AF/Proofs/KickBoardHand.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 19,
+     "name": "Shor.AF.SF17p.lower_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.AF.SF17p.lowPrim_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.AF.SF17p.opsLow_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 65,
+     "name": "Shor.AF.SF17p.config_mstar"
+    },
+    {
+     "kind": "theorem",
+     "line": 69,
+     "name": "Shor.AF.SF17p.opsSupp_of_OKo"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.AF.SF17p.real_gadget"
+    },
+    {
+     "kind": "theorem",
+     "line": 133,
+     "name": "Shor.AF.SF17p.site_proof"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks: the walk nodes proved by hand (lane K, P-AF17p)\n\n* `opsLow_LW`: a gadget fold whose ops name the live set (kicks: the live set and the carries) is a well-formed\n  walk returning `L` and peaking at most `carries` above it (lane Q's `sf5_opsLow`, for both forms).\n* `opsSupp_of_OKo`: the support condition from the stream facts (`sf_OKo`) of `siteOps` / `prodOps`.\n* `site_proof : site_Stmt`.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardHand.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickBoardRound.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickHybPeakHand.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 165,
+   "name": "KickBoardHand.lean",
+   "path": "AF/Proofs/KickBoardHand.lean"
+  },
+  "AF/Proofs/KickBoardHybLabel.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.KickBoardQ.leaf_of_stmtForm"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF.KickBoardQ.hybCohRHS"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.KickBoardQ.hybCohRHS_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 56,
+     "name": "Shor.AF.KickBoardQ.hybMeas_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 67,
+     "name": "Shor.AF.KickBoardQ.hybCoh_any"
+    },
+    {
+     "kind": "theorem",
+     "line": 78,
+     "name": "Shor.AF.KickBoardQ.hybCoh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.AF.KickBoardQ.hybCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 109,
+     "name": "Shor.AF.KickBoardQ.cutMeas_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 118,
+     "name": "Shor.AF.KickBoardQ.flagMeas_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 126,
+     "name": "Shor.AF.KickBoardQ.cutCoh_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.AF.KickBoardQ.flagCoh_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 151,
+     "name": "Shor.AF.KickBoardQ.cutMeas_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 163,
+     "name": "Shor.AF.KickBoardQ.flagMeas_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 173,
+     "name": "Shor.AF.KickBoardQ.treeCutMeas_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 185,
+     "name": "Shor.AF.KickBoardQ.treeFlagMeas_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 197,
+     "name": "Shor.AF.KickBoardQ.cutCoh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 211,
+     "name": "Shor.AF.KickBoardQ.cutCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 224,
+     "name": "Shor.AF.KickBoardQ.flagCoh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 237,
+     "name": "Shor.AF.KickBoardQ.flagCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 250,
+     "name": "Shor.AF.KickBoardQ.treeCutCoh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 264,
+     "name": "Shor.AF.KickBoardQ.treeCutCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 278,
+     "name": "Shor.AF.KickBoardQ.treeFlagCoh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 292,
+     "name": "Shor.AF.KickBoardQ.treeFlagCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 308,
+     "name": "Shor.AF.KickBoardQ.hybPartialHigh_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 311,
+     "name": "Shor.AF.KickBoardQ.noB3_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 319,
+     "name": "Shor.AF.KickBoardQ.kicked_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 327,
+     "name": "Shor.AF.KickBoardQ.hybPartial_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 348,
+     "name": "Shor.AF.KickBoardQ.treeHybPartial_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 370,
+     "name": "Shor.AF.KickBoardQ.hybCells_\u03c3"
+    },
+    {
+     "kind": "theorem",
+     "line": 373,
+     "name": "Shor.AF.KickBoardQ.sameScopes_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 381,
+     "name": "Shor.AF.KickBoardQ.cutCmp_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 390,
+     "name": "Shor.AF.KickBoardQ.treeCutCmp_printed"
+    }
+   ],
+   "docstring": "# The hybrid boards' peaks against the printed full-board label (lane G, G20b)\n\nThe bridges `KickBoardQ.peakBridge` names for the policy hybrid (K20a) and the #17h cut and flag-carry runs (K20c on\nthe policy board, D1tree `KickTreeCutPeakFinal` on the tree): under `covered`'s conditions (one form on every scope,\n`4 \u2264 W \u2264 64`, `stmtQ = Q`) the printed circuit, at the printed `W, g` and the effective cut record `a`, peaks at the\nprinted `Q`; coherent at the benchmark's exponent width, one more above it. And the partial-map bridges for\n`KickBoardQ.hybPartialCovered`: the printer's bounds are `SF17p.hybrid_measured_mixed`'s /\n`tree_hybrid_measured_mixed`'s at the run's layout, and its cell scope maps are K2's.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardHybLabel.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickBoardK2HybMixedCells.lean",
+    "AF/Proofs/KickBoardTreeHybCells.lean",
+    "AF/Proofs/KickBoardTreeLabel.lean",
+    "AF/Proofs/KickCutPeakFinal.lean",
+    "AF/Proofs/KickHybPeakFinal.lean",
+    "AF/Proofs/KickHybridComparatorCutPeak.lean",
+    "AF/Proofs/KickTreeCutPeakFinal.lean"
+   ],
+   "kind": "file",
+   "lines": 402,
+   "name": "KickBoardHybLabel.lean",
+   "path": "AF/Proofs/KickBoardHybLabel.lean"
+  },
+  "AF/Proofs/KickBoardK2Cells.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 29,
+     "name": "Shor.AF.SF17p.k2\u03c3K2"
+    },
+    {
+     "kind": "def",
+     "line": 32,
+     "name": "Shor.AF.SF17p.k2\u03c3F8"
+    },
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.AF.SF17p.k2\u03c3K2_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.AF.SF17p.k2\u03c3F8_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.AF.SF17p.j5_K2_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 72,
+     "name": "Shor.AF.SF17p.j5_F8_peak"
+    },
+    {
+     "kind": "def",
+     "line": 98,
+     "name": "Shor.AF.SF17p.k2\u03c3W"
+    },
+    {
+     "kind": "def",
+     "line": 101,
+     "name": "Shor.AF.SF17p.k2\u03c3W3"
+    },
+    {
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.AF.SF17p.k2\u03c3W4"
+    },
+    {
+     "kind": "theorem",
+     "line": 106,
+     "name": "Shor.AF.SF17p.k2\u03c3W_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
+     "name": "Shor.AF.SF17p.k2\u03c3W3_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 115,
+     "name": "Shor.AF.SF17p.k2\u03c3W4_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 121,
+     "name": "Shor.AF.SF17p.j5_W2_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 146,
+     "name": "Shor.AF.SF17p.j5_W3_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 171,
+     "name": "Shor.AF.SF17p.j5_W4_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 197,
+     "name": "Shor.AF.SF17p.j5_W1_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 223,
+     "name": "Shor.AF.SF17p.j5_W1_peak_4095"
+    }
+   ],
+   "docstring": "# The partially kicked J5 cells K-2 and F-8 at their printed `(W, g)` (lane K2)\n\nThe printed scope maps are the cells' declarations through `KScopes.ofDecl false` (`ShaveMenuPilot`):\n* **K-2**, `shD { step1 := catalytic ceil25e5 (some 13) }`, semiclassical: `step1 \u21a6 b2r 13`, every other scope plain\n  (the leaf is Ross\u2013Selinger, so the default form is `none`);\n* **F-8**, `shD { data := catalytic exact }`: `qftData \u21a6 b2r 0`, every other scope plain.\n\nThe printer's choices are `W = 44, g = 3` and `W = 45, g = 4` (`lanes/G/print`, locked in `lanes/K2/PREDICT_20c.md`).\nIn both cases the run's layout is AF-B2r, so `cat = W` and `car = W \u2212 2`: 44 / 42 and 45 / 43, as printed.\n\n* `j5_K2_peak`: `8843 \u2264 peak \u2264 8882`. The printed 8,882 is a **proved upper bound**, not an equality. The site's\n  reach is unproved; the proved lower bound is Step 3's window.\n* `j5_F8_peak`: `peak = 8886`, **exact**, equal to the printed figure.\n\nBoth hold for every admissible policy at the one-qubit negation and every 2048-bit instance.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Cells.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2HybCells.lean",
+    "AF/Proofs/KickBoardK2TreeCells.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Partial.lean",
+    "AF/Proofs/KickBoardK2PartialCoh.lean"
+   ],
+   "kind": "file",
+   "lines": 232,
+   "name": "KickBoardK2Cells.lean",
+   "path": "AF/Proofs/KickBoardK2Cells.lean"
+  },
+  "AF/Proofs/KickBoardK2Final.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 24,
+     "name": "Shor.AF.j5_kick_round"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.j5_semiclassical_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.AF.j5_coherent_kick_peak"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks at 2048, closed (policy board; lane K2)\n\n* `AF.j5_semiclassical_kick_peak P : KickCert.J5SemiclassicalKickPeak2048Stmt P`;\n* `AF.j5_coherent_kick_peak P : KickCert.J5CoherentKickPeak2048Stmt P`.\n\nThe workbench statements verbatim, every policy, no hypotheses. Assembled from the proved nodes: lane K's\n`site_proof`, `qft_proof`, `qftPre_proof` (`KickBoardHand`, `KickBoardQFT`), `round_of` (`KickBoardRound`),\n`setupSC_proof` / `setupCoh_proof` (`KickBoardSetup`), `j5_semiclassical_peak_of` (`KickBoardSkel`); K2's\n`LaneK.step3_proof`, `LaneK.diff_proof` (`KickBoardK2S`) and `LaneK.j5_coherent_peak` (`KickBoardK2J5`).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Final.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Label.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickBoardRound.lean"
+   ],
+   "kind": "file",
+   "lines": 36,
+   "name": "KickBoardK2Final.lean",
+   "path": "AF/Proofs/KickBoardK2Final.lean"
+  },
+  "AF/Proofs/KickBoardK2Hyb.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.AF.SF17p.k2_hybRun_lay"
+    },
+    {
+     "kind": "theorem",
+     "line": 36,
+     "name": "Shor.AF.SF17p.k2_measuredBaseK_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 59,
+     "name": "Shor.AF.SF17p.k2_coherentLive_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 77,
+     "name": "Shor.AF.SF17p.k2_lowSteps_kW"
+    },
+    {
+     "kind": "theorem",
+     "line": 87,
+     "name": "Shor.AF.SF17p.k2_kW_of_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.AF.LaneK.hybrid_measured_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 154,
+     "name": "Shor.AF.LaneK.hybrid_coherent_peak"
+    }
+   ],
+   "docstring": "# The hybrid kick board peaks at 2048: the two assemblies (P-AF17pHA, by hand; lane K2)\n\n* `LaneK.hybrid_measured_peak (h_hybCoreM : SF17p.hybCoreM_Stmt) P : KickCert.HybridMeasuredKickPeak2048Stmt P`;\n* `LaneK.hybrid_coherent_peak (h_hybCoreC : SF17p.hybCoreC_Stmt) (h_qft : SF17p.qft_Stmt) P :\n  KickCert.HybridCoherentKickPeak2048Stmt P`.\n\nThe package's claims, verbatim. The measured one is P-AF15's printed proof (`measuredCircuit_fact`) with lane K's\nround node `hybCoreM` in place of `round_walk`; the base is the printed base plus the catalyst, which lies above\n`layoutTop` (`lk_hybrid_hB`).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Hyb.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2HybPartial.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickHybPeakFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickHybSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 284,
+   "name": "KickBoardK2Hyb.lean",
+   "path": "AF/Proofs/KickBoardK2Hyb.lean"
+  },
+  "AF/Proofs/KickBoardK2HybCells.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 31,
+     "name": "Shor.AF.SF17p.k2\u03c3K3"
+    },
+    {
+     "kind": "theorem",
+     "line": 33,
+     "name": "Shor.AF.SF17p.k2\u03c3K3_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.AF.SF17p.hyb_K3_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 61,
+     "name": "Shor.AF.SF17p.hyb_HS1_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.AF.SF17p.hyb_HD_peak"
+    }
+   ],
+   "docstring": "# The partially kicked measured hybrid cells K-3, HS1 and HD at their printed `(W, g)` (lane K2)\n\nThe scope maps are the cells' declarations through `KScopes.ofDecl false` (`ShaveMenuPilot`); every other scope is\nplain (the leaf is Ross\u2013Selinger):\n* **K-3**, `{ shD { comparator := catalytic exact } with comparator := .hrsPPHybrid }`: `qftComparator \u21a6 b2r 0`;\n* **HS1**, the same with `shD { step1 := catalytic ceil25e5 (some 13) }`: `step1 \u21a6 b2r 13` (K-2's map, `k2\u03c3K2`);\n* **HD**, the same with `shD { data := catalytic exact }`: `qftData \u21a6 b2r 0` (F-8's map, `k2\u03c3F8`).\n\nThe printer's choices are `W = 48, g = 4`, `W = 44, g = 3` and `W = 45, g = 4` (`lanes/K2/chk/w/H1.lean`, locked in\n`lanes/K2/PREDICT_20e.md`). The run's layout is AF-B2r in each case, so `cat = W` and `car = W \u2212 2`.\n\n* `hyb_K3_peak`: `4447 \u2264 peak \u2264 4493`. The printed 4,493 is a **proved upper bound**, not an equality.\n* `hyb_HS1_peak`: `peak = 4486`, **exact**, equal to the printed figure.\n* `hyb_HD_peak`: `4444 \u2264 peak \u2264 4487`. The printed 4,487 is a **proved upper bound**.\n\nAll three hold for every admissible policy and every 2048-bit instance.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2HybCells.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardTreeHybCells.lean",
+    "AF/Proofs/KickHybridComparatorCutPeak.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Cells.lean",
+    "AF/Proofs/KickBoardK2HybPartial.lean"
+   ],
+   "kind": "file",
+   "lines": 102,
+   "name": "KickBoardK2HybCells.lean",
+   "path": "AF/Proofs/KickBoardK2HybCells.lean"
+  },
+  "AF/Proofs/KickBoardK2HybMixed.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.AF.SF17p.usingOps_LWL"
+    },
+    {
+     "kind": "theorem",
+     "line": 60,
+     "name": "Shor.AF.SF17p.mid_proofL"
+    },
+    {
+     "kind": "theorem",
+     "line": 74,
+     "name": "Shor.AF.SF17p.root_proofL"
+    },
+    {
+     "kind": "theorem",
+     "line": 115,
+     "name": "Shor.AF.SF17p.ct_proofL"
+    },
+    {
+     "kind": "theorem",
+     "line": 160,
+     "name": "Shor.AF.SF17p.sf4_mid_walkL"
+    },
+    {
+     "kind": "theorem",
+     "line": 205,
+     "name": "Shor.AF.SF17p.sf_usingOps_LWEqL"
+    },
+    {
+     "kind": "theorem",
+     "line": 243,
+     "name": "Shor.AF.SF17p.k2hm_N2"
+    },
+    {
+     "kind": "theorem",
+     "line": 344,
+     "name": "Shor.AF.SF17p.k2hm_N4"
+    },
+    {
+     "kind": "theorem",
+     "line": 493,
+     "name": "Shor.AF.SF17p.k2hm_N5"
+    },
+    {
+     "kind": "theorem",
+     "line": 559,
+     "name": "Shor.AF.SF17p.k2hm_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 591,
+     "name": "Shor.AF.SF17p.hybrid_measured_mixed"
+    }
+   ],
+   "docstring": "# The measured hybrid kick board with a mixed scope map, at 2048 (lane K2)\n\n`KickBoardK2HybPartial` needs every kicked scope in one form, because lane K's `mid_proof`, `root_proof` and\n`ct_proof` take the exact `LayoutFits`. On a mixed AF-B2u / AF-B2r run the layout is the AF-B2r one (`cat = W`,\n`car = W \u2212 2`), so an AF-B2u scope has `cat \u2260 W \u2212 3` and the exact fit fails. This module restates the three nodes,\n`sf4_mid_walk` and `sf_usingOps_LWEq` with K2_20c's loose fit `k2LooseFits` (lower bounds on the widths, through\n`opsSupp_of_OKoL`). Their proofs are lane K's, with only the fit swapped. A kicked gadget still peaks exactly\n`carries` above its live set (`sf_opsLow_gadget_fwd` needs only the support), so the reach is unchanged.\n\n* `hybrid_measured_mixed`: for any \u03c3 with no AF-B3 scope and some kicked scope,\n  `4399 + |cat| + (step1 kicked ? car + 1 : 0) \u2264 peak \u2264 4399 + |cat| + k2hE \u03c3 car`.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2HybMixed.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2HybMixedCells.lean",
+    "AF/Proofs/KickBoardTreeHybPartial.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2HybPartial.lean",
+    "AF/Proofs/KickBoardK2Loose.lean"
+   ],
+   "kind": "file",
+   "lines": 657,
+   "name": "KickBoardK2HybMixed.lean",
+   "path": "AF/Proofs/KickBoardK2HybMixed.lean"
+  },
+  "AF/Proofs/KickBoardK2HybMixedCells.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 26,
+     "name": "Shor.AF.SF17p.k2\u03c3HMx"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.SF17p.k2\u03c3HMx_ofDecl"
+    },
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.AF.SF17p.hyb_HMx_peak"
+    }
+   ],
+   "docstring": "# The mixed measured hybrid cell HMx at its printed `(W, g)` (lane K2)\n\n**HMx** is `{ shD { comparator := catalytic exact } with comparator := .hrsPPHybrid, leaf := .uniform }`. Through\n`KScopes.ofDecl false`, its scope map sends `qftComparator \u21a6 b2r 0` and every other scope to `b2u`\n(`k2\u03c3HMx_ofDecl`). The printer's choice is `W = 49, g = 4` (`lanes/K2/chk/w/H1.lean`, locked in\n`lanes/K2/PREDICT_20e.md`). The run is AF-B2r (`anyB2r`), so `cat = W = 49` and `car = W \u2212 2 = 47`. The AF-B2u scopes\nfit only loosely.\n\n* `hyb_HMx_peak`: `peak = 4496`, **exact**, equal to the printed figure. The lower bound is the kicked load's\n  window; the upper bound is `k2hE = max 47 48`.\n\nThe result holds for every admissible policy and every 2048-bit instance.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2HybMixedCells.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2HybMixed.lean"
+   ],
+   "kind": "file",
+   "lines": 56,
+   "name": "KickBoardK2HybMixedCells.lean",
+   "path": "AF/Proofs/KickBoardK2HybMixedCells.lean"
+  },
+  "AF/Proofs/KickBoardK2HybPartial.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 29,
+     "name": "Shor.AF.SF17p.k2hsK"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.SF17p.k2hrK"
+    },
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.AF.SF17p.k2hE"
+    },
+    {
+     "kind": "theorem",
+     "line": 39,
+     "name": "Shor.AF.SF17p.k2hE_slot"
+    },
+    {
+     "kind": "theorem",
+     "line": 49,
+     "name": "Shor.AF.SF17p.k2hE_root"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.AF.SF17p.k2hp_relabel"
+    },
+    {
+     "kind": "theorem",
+     "line": 73,
+     "name": "Shor.AF.SF17p.k2hp_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 89,
+     "name": "Shor.AF.SF17p.k2hp_N2"
+    },
+    {
+     "kind": "theorem",
+     "line": 186,
+     "name": "Shor.AF.SF17p.k2hp_N4"
+    },
+    {
+     "kind": "theorem",
+     "line": 338,
+     "name": "Shor.AF.SF17p.k2hp_N5"
+    },
+    {
+     "kind": "theorem",
+     "line": 404,
+     "name": "Shor.AF.SF17p.k2hp_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 436,
+     "name": "Shor.AF.SF17p.hybrid_measured_partial"
+    }
+   ],
+   "docstring": "# The measured hybrid kick board with a partial scope map, at 2048 (lane K2)\n\nLane K's measured hybrid core walk (`PHM`, P-AF17pHM run 1, `KickHybCoreM`) is stated for a constant scope map. This\nmodule runs the same walk for any scope map `\u03c3` whose kicked scopes share one non-AF-B3 form `f`. Unkicked slots\nare the plain AF lowering and walk at `0` (P-AF9's `afSites_walk`, `scaledCT_afMiddle_walk`); kicked slots use lane\nK's `mid_proof`, `root_proof`, `ct_proof`. Lane K's helpers are reused, not restated; only `sf_N2` and `sf_N5`\n(stated there for a constant map) are restated here for one kicked scope (`k2hp_N2`, `k2hp_N5`).\n\n* `hybrid_measured_partial`: `|L0| + (step1 kicked ? car + 1 : 0) \u2264 peak \u2264 |L0| + k2hE \u03c3 car`, where\n  `|L0| = 4399 + |cat|` and `k2hE \u03c3 car = max (slot kicked ? car : 0) (controlled root kicked ? car + 1 : 0)`.\n* Cells at their printed `(W, g)`: `hyb_K3_peak` (`\u2264 4493`), `hyb_HS1_peak` (`= 4486`), `hyb_HD_peak` (`\u2264 4487`).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2HybPartial.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2HybCells.lean",
+    "AF/Proofs/KickBoardK2HybMixed.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickHybCoreM.lean"
+   ],
+   "kind": "file",
+   "lines": 502,
+   "name": "KickBoardK2HybPartial.lean",
+   "path": "AF/Proofs/KickBoardK2HybPartial.lean"
+  },
+  "AF/Proofs/KickBoardK2J5.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 23,
+     "name": "Shor.AF.SF17p.k2_kW_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.AF.SF17p.k2_Hreg_kW"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.AF.SF17p.k2_initY1_kW"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.SF17p.k2_modExp_kW"
+    },
+    {
+     "kind": "theorem",
+     "line": 98,
+     "name": "Shor.AF.SF17p.k2_cls_qft_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 113,
+     "name": "Shor.AF.LaneK.j5_coherent_peak"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks: the coherent assembly (P-AF17pC, by hand; lane K2)\n\n`LaneK.j5_coherent_peak (h_round : SF17p.round_Stmt) (h_qft : SF17p.qft_Stmt) (h_setupCoh : SF17p.setupCoh_Stmt) P :\nKickCert.J5CoherentKickPeak2048Stmt P`, the package's claim, verbatim.\n\nThe coherent J5 gate is `H_reg x ;; initY1 y ;; modExp ;; IQFT x`; `lowerGateK` lowers each `seq` part by part (no\nmacro at the top). The Hadamards and `initY1` walk at `+0` on live qubits, each multiplication is `round_Stmt` (its\n`J5Ctx` from `setupCoh_Stmt`, every exponent qubit as control), the exponent inverse QFT is `qft_Stmt` reversed\n(`backward_of_forward`). The peak is reached at the first multiplication (`round_Stmt`'s lower bound).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2J5.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Final.lean",
+    "AF/Proofs/KickBoardK2PartialCoh.lean",
+    "AF/Proofs/KickBoardTree.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickJ5N2.lean"
+   ],
+   "kind": "file",
+   "lines": 274,
+   "name": "KickBoardK2J5.lean",
+   "path": "AF/Proofs/KickBoardK2J5.lean"
+  },
+  "AF/Proofs/KickBoardK2Label.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.AF.KickBoardQ.k2_stmtForm_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.AF.KickBoardQ.k2_leaf_of_form"
+    },
+    {
+     "kind": "theorem",
+     "line": 65,
+     "name": "Shor.AF.KickBoardQ.j5Semi_label"
+    },
+    {
+     "kind": "theorem",
+     "line": 81,
+     "name": "Shor.AF.KickBoardQ.j5Coh_label_any"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.AF.KickBoardQ.j5Coh_label"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
+     "name": "Shor.AF.KickBoardQ.k2_xW_rounds_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 128,
+     "name": "Shor.AF.KickBoardQ.j5Coh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 148,
+     "name": "Shor.AF.KickBoardQ.j5Semi_printed"
+    },
+    {
+     "kind": "instance",
+     "line": 165,
+     "name": "Shor.AF.KickBoardQ.whose"
+    },
+    {
+     "kind": "theorem",
+     "line": 166,
+     "name": "Shor.AF.KickBoardQ.j5Coh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 206,
+     "name": "Shor.AF.KickBoardQ.k2_noReg_gap"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks against the printed full-board label (lane K2; lane G's `KickBoardQ`, G19)\n\nThe printer (`KickBoardQ.choose`, `covered`) claims a peak statement for a printed choice when the scopes take one\nform `f` on every scope (`stmtForm`), `4 \u2264 W \u2264 64`, and the statement's right-hand side (`stmtQ`) equals the printed\n`Q`. This module proves that this rule is sound for the two policy J5 boards:\n\n* `k2_stmtForm_spec`: `stmtForm` returns `f` only on the constant scope map `fun _ => some f`, `f \u2260 AF-B3`, and on\n  J5 only at the one-qubit negation;\n* `k2_leaf_of_form`: that map is `leafScopes l` for a leaf `l` with `LeafForm l f` (AF-B2u: `uniform`; AF-B2r at\n  threshold `j`: `cma _ (some j)`), so the statements' circuit is the printed one;\n* `j5Semi_label`, `j5Coh_label`: the printed scope map's circuit peaks at `stmtQ`, for every policy, every `p` with\n  `4 \u2264 W \u2264 64`, every 2048-bit instance (the coherent one where `referenceXWidth inst = KickBoardQ.rounds = 4095`,\n  the printer's constant; otherwise the peak is `stmtQ + (referenceXWidth inst \u2212 4095)`, `j5Coh_label_any`);\n* `j5Semi_printed`, `j5Coh_printed`: under `covered`'s own conditions on a printed choice `k` (minus the theorem\n  name), the printed circuit at the printed `k.p` peaks at the printed `k.Q`;\n* the audited cells' arithmetic (`PREDICT.md`) and two uncovered scope sets, as `example`s.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Label.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardTreeLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Final.lean"
+   ],
+   "kind": "file",
+   "lines": 217,
+   "name": "KickBoardK2Label.lean",
+   "path": "AF/Proofs/KickBoardK2Label.lean"
+  },
+  "AF/Proofs/KickBoardK2Loose.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 23,
+     "name": "Shor.AF.SF17p.k2LooseFits"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.SF17p.k2_looseFits_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 39,
+     "name": "Shor.AF.SF17p.opsSupp_of_OKoL"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.AF.SF17p.site_proofL"
+    },
+    {
+     "kind": "theorem",
+     "line": 139,
+     "name": "Shor.AF.SF17p.midCut_walkL"
+    },
+    {
+     "kind": "theorem",
+     "line": 202,
+     "name": "Shor.AF.SF17p.qft_genL"
+    },
+    {
+     "kind": "theorem",
+     "line": 219,
+     "name": "Shor.AF.SF17p.qftPre_genL"
+    },
+    {
+     "kind": "theorem",
+     "line": 280,
+     "name": "Shor.AF.SF17p.qft_proofL"
+    },
+    {
+     "kind": "theorem",
+     "line": 293,
+     "name": "Shor.AF.SF17p.qftPre_proofL"
+    },
+    {
+     "kind": "theorem",
+     "line": 305,
+     "name": "Shor.AF.SF17p.k2_looseFits_runLayout"
+    }
+   ],
+   "docstring": "# Kicked sites and QFTs under a loose layout fit (lane K2)\n\nLane K's `site_proof`, `qft_gen` and `qftPre_gen` (`KickBoardHand`, `KickBoardQFT`) take `LayoutFits f`: the\ncatalyst exactly the form's width. A run whose scope map mixes AF-B2u and AF-B2r scopes has an AF-B2r layout\n(`cat = W`, `car = W \u2212 2`), and an AF-B2u scope does not fit it exactly. The proofs use only the lower bounds\n`W \u2212 3 \u2264 cat, car` (AF-B2u) and `W \u2264 cat`, `W \u2212 2 \u2264 car` (AF-B2r). `k2LooseFits` states those bounds, and the\ndeclarations below are lane K's text with `LayoutFits` replaced by `k2LooseFits` (suffix `L`).\n`k2_looseFits_runLayout`: every non-AF-B3 form of a kicked scope fits its run's layout loosely, at `4 \u2264 W`.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Loose.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2HybMixed.lean",
+    "AF/Proofs/KickBoardK2Partial.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardQFT.lean"
+   ],
+   "kind": "file",
+   "lines": 337,
+   "name": "KickBoardK2Loose.lean",
+   "path": "AF/Proofs/KickBoardK2Loose.lean"
+  },
+  "AF/Proofs/KickBoardK2Partial.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AF.SF17p.k2J5Scope"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.SF17p.k2qK"
+    },
+    {
+     "kind": "def",
+     "line": 48,
+     "name": "Shor.AF.SF17p.k2sK"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.AF.SF17p.k2qT"
+    },
+    {
+     "kind": "def",
+     "line": 51,
+     "name": "Shor.AF.SF17p.k2sT"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.AF.SF17p.k2_qK_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AF.SF17p.k2_sK_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 61,
+     "name": "Shor.AF.SF17p.k2_scope_qft"
+    },
+    {
+     "kind": "theorem",
+     "line": 64,
+     "name": "Shor.AF.SF17p.k2_scope_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.SF17p.k2_cls_qft_round"
+    },
+    {
+     "kind": "theorem",
+     "line": 76,
+     "name": "Shor.AF.SF17p.k2_cls_site"
+    },
+    {
+     "kind": "structure",
+     "line": 85,
+     "name": "Shor.AF.SF17p.J5CtxP"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AF.SF17p.J5CtxP.carL"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.AF.SF17p.J5CtxP.carD"
+    },
+    {
+     "kind": "theorem",
+     "line": 115,
+     "name": "Shor.AF.SF17p.J5CtxP.carW"
+    },
+    {
+     "kind": "theorem",
+     "line": 123,
+     "name": "Shor.AF.SF17p.J5CtxP.carS"
+    },
+    {
+     "kind": "theorem",
+     "line": 131,
+     "name": "Shor.AF.SF17p.J5CtxP.dataActW"
+    },
+    {
+     "kind": "theorem",
+     "line": 138,
+     "name": "Shor.AF.SF17p.rdP_qft"
+    },
+    {
+     "kind": "theorem",
+     "line": 170,
+     "name": "Shor.AF.SF17p.rdP_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 201,
+     "name": "Shor.AF.SF17p.rdP_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 209,
+     "name": "Shor.AF.SF17p.rdP_qft_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 228,
+     "name": "Shor.AF.SF17p.rdP_cls_data"
+    },
+    {
+     "kind": "theorem",
+     "line": 233,
+     "name": "Shor.AF.SF17p.rdP_cls_scratch"
+    },
+    {
+     "kind": "theorem",
+     "line": 239,
+     "name": "Shor.AF.SF17p.rdP_cls_work"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.AF.SF17p.rdP_steps125"
+    },
+    {
+     "kind": "theorem",
+     "line": 312,
+     "name": "Shor.AF.SF17p.rdP_plainPre"
+    },
+    {
+     "kind": "theorem",
+     "line": 326,
+     "name": "Shor.AF.SF17p.rdP_step4"
+    },
+    {
+     "kind": "theorem",
+     "line": 459,
+     "name": "Shor.AF.SF17p.k2_round_partial"
+    },
+    {
+     "kind": "theorem",
+     "line": 483,
+     "name": "Shor.AF.SF17p.k2_round_lb3"
+    },
+    {
+     "kind": "theorem",
+     "line": 504,
+     "name": "Shor.AF.SF17p.k2_round_lbQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 638,
+     "name": "Shor.AF.SF17p.k2_regs2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 668,
+     "name": "Shor.AF.SF17p.j5_semiclassical_partial"
+    }
+   ],
+   "docstring": "# The semiclassical J5 kick board at 2048 for every scope map (partial and mixed scopes; lane K2)\n\nLane K's round (`KickBoardRound`) takes one form on every scope (`J5Ctx`). Here the scope map `\u03c3` is arbitrary: mixed\nAF-B2u / AF-B2r forms, partial kicks, any thresholds. The only condition is that no J5 scope is AF-B3, a form\n`KScopes.ofDecl false` never prints. The loose fit `k2LooseFits` (`KickBoardK2Loose`) always holds. The\nlayout is the run's own (`runLayout \u03c3`), so off-board scopes (`product`, `hybridSite`, `qftComparator`, and\n`qftExponent` on this readout) count through the catalyst and carries they allocate.\n\nPer round, with `car` the carries' width:\n* Step 3 is `step3Peak` (3 at the one-qubit negation). It is always reached.\n* Each QFT is `2` plain or `2 + car` kicked; `k2qT \u03c3 car` is `2 + car` iff a work, data or scratch QFT is kicked.\n* Each macro site is `0` plain or `\u2264 car` kicked (`site_Stmt`); `k2sT \u03c3 car` is `car` iff a step scope is kicked.\n\nResults:\n* `k2_round_partial` (upper bound): one multiplication returns its live set and peaks at most\n  `max step3Peak (max qT sT)` above it.\n* `k2_round_lb3`: it reaches `step3Peak`.\n* `k2_round_lbQ`: it reaches `2 + car` when a work, data or scratch QFT is kicked.\n* `j5_semiclassical_partial` (the board, 2048 bits, every policy at the one-qubit negation, `4 \u2264 W \u2264 64`):\n  `8796 + |cat| + (qK ? max 3 (2 + car) : 3) \u2264 peak \u2264 8796 + |cat| + max 3 (max qT sT)`.\n  This is an equality unless a step site is kicked, no QFT is, and `car > 3`. In that case only the upper bound is\n  proved; no kicked-site reach node exists.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Partial.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Cells.lean",
+    "AF/Proofs/KickBoardK2PartialCoh.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Loose.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickBoardRound.lean"
+   ],
+   "kind": "file",
+   "lines": 726,
+   "name": "KickBoardK2Partial.lean",
+   "path": "AF/Proofs/KickBoardK2Partial.lean"
+  },
+  "AF/Proofs/KickBoardK2PartialCoh.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 25,
+     "name": "Shor.AF.SF17p.k2qKc"
+    },
+    {
+     "kind": "def",
+     "line": 27,
+     "name": "Shor.AF.SF17p.k2qTc"
+    },
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.AF.SF17p.k2_qT_le_qTc"
+    },
+    {
+     "kind": "theorem",
+     "line": 38,
+     "name": "Shor.AF.SF17p.k2_regsAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 75,
+     "name": "Shor.AF.SF17p.j5_coherent_partial"
+    }
+   ],
+   "docstring": "# The coherent J5 kick board at 2048 for every scope map (lane K2)\n\n`j5_coherent_partial` is the coherent twin of `j5_semiclassical_partial`. The scope map is arbitrary (no J5 scope is\nAF-B3), and the layout is the run's own, off-board scopes included. The exponent inverse QFT adds its window: `2`\nplain, `2 + car` kicked. Write `qKc` for \"a work, data, scratch or exponent QFT is kicked\", and set\n`qTc = qKc ? 2 + car : 2`. Then:\n\n`xW + 8795 + |cat| + (qKc ? max 3 (2 + car) : 3) \u2264 peak \u2264 xW + 8795 + |cat| + max 3 (max qTc sT)`.\n\nThe two sides are equal unless a step site is kicked, no QFT is, and `car > 3`.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2PartialCoh.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Cells.lean",
+    "AF/Proofs/KickBoardK2Tree.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2Partial.lean"
+   ],
+   "kind": "file",
+   "lines": 295,
+   "name": "KickBoardK2PartialCoh.lean",
+   "path": "AF/Proofs/KickBoardK2PartialCoh.lean"
+  },
+  "AF/Proofs/KickBoardK2S.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF.SF17p.k2_step3_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.AF.SF17p.k2_diff_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.LaneK.step3_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 55,
+     "name": "Shor.AF.LaneK.diff_proof"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks: the printed Step 3 and difference block (P-AF17pS, by hand; lane K2)\n\n* `LaneK.step3_proof : SF17p.step3_Stmt`;\n* `LaneK.diff_proof : SF17p.diff_Stmt`.\n\nThe package's claims, verbatim. Neither gate has a macro site, a QFT or a bare product, so `lowerGateK` is the\nprinted `lowerGate` (`k2_step3_K`, `k2_diff_K`, by computation). The printed walks are upstream's: `step3_factL` and\n`diff_factsL` (`QubitCount/Proofs/ModMulL`) through `lower_walkL` with the policy lowerer's walk facts.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2S.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Final.lean",
+    "AF/Proofs/KickBoardK2Partial.lean",
+    "AF/Proofs/KickBoardTree.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 74,
+   "name": "KickBoardK2S.lean",
+   "path": "AF/Proofs/KickBoardK2S.lean"
+  },
+  "AF/Proofs/KickBoardK2Tree.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 33,
+     "name": "Shor.AF.SF17p.qft_proofLTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.AF.SF17p.qftPre_proofLTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 63,
+     "name": "Shor.AF.SF17p.rdP_qftTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.AF.SF17p.rdP_siteTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 126,
+     "name": "Shor.AF.SF17p.rdP_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 134,
+     "name": "Shor.AF.SF17p.rdP_qft_exactTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.SF17p.rdP_steps125Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 221,
+     "name": "Shor.AF.SF17p.rdP_plainPreTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 237,
+     "name": "Shor.AF.SF17p.rdP_step4Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 361,
+     "name": "Shor.AF.SF17p.k2_round_partialTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 385,
+     "name": "Shor.AF.SF17p.k2_round_lb3Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 406,
+     "name": "Shor.AF.SF17p.k2_round_lbQTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 538,
+     "name": "Shor.AF.SF17p.k2_regs2048Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 568,
+     "name": "Shor.AF.SF17p.j5_tree_semiclassical_partial"
+    },
+    {
+     "kind": "theorem",
+     "line": 627,
+     "name": "Shor.AF.SF17p.k2_regsAFTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 664,
+     "name": "Shor.AF.SF17p.j5_tree_coherent_partial"
+    }
+   ],
+   "docstring": "# The tree J5 kick boards at 2048 for every scope map (partial and mixed scopes; lane K2)\n\nThese are the tree twins of `KickBoardK2Partial` and `KickBoardK2PartialCoh`, on the board `ofTreeShaved P t` with\nkick tree `t`. They follow the Q20 / Q20b convention: original name plus `Tq`, the text otherwise unchanged.\n\n* **Lowerer-free declarations are reused:** `J5CtxP`, the scope terms `k2qK` / `k2sK` / `k2qT` / `k2sT` / `k2qKc` /\n  `k2qTc`, and the classifier lemmas.\n* **Policy facts go to their tree twins:** lane Q's `sf8_strip_LWT`, `sf8_plainQFTT`, `sf_C2_N11bT`,\n  `sf16r2_lowerGateK_seqTq`, `k2_*_kWTq`, `planIsMiddle_tree`, `setupSC_proofTq` / `setupCoh_proofTq`, and\n  `step3_proofTq` / `diff_proofTq` (Q20 / Q20b).\n* **The loose QFT walks** are `qft_genL` / `qftPre_genL` at the tree lowerer.\n\nThe results are `j5_tree_semiclassical_partial` and `j5_tree_coherent_partial`: the same bounds as on the policy\nboard, for every tree.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2Tree.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2TreeCells.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2PartialCoh.lean",
+    "AF/Proofs/KickBoardTree.lean"
+   ],
+   "kind": "file",
+   "lines": 884,
+   "name": "KickBoardK2Tree.lean",
+   "path": "AF/Proofs/KickBoardK2Tree.lean"
+  },
+  "AF/Proofs/KickBoardK2TreeCells.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.SF17p.j5_tree_K2_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.AF.SF17p.j5_tree_F8_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 78,
+     "name": "Shor.AF.SF17p.j5_tree_W2_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 103,
+     "name": "Shor.AF.SF17p.j5_tree_W3_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 128,
+     "name": "Shor.AF.SF17p.j5_tree_W4_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.SF17p.j5_tree_W1_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.AF.SF17p.j5_tree_W1_peak_4095"
+    }
+   ],
+   "docstring": "# The tree J5 cells with partial or mixed scope maps, at their printed `(W, g)` (lane K2)\n\nThe cells are the tree versions of K2_20c's. Their scope maps are the same declarations (`k2\u03c3K2_ofDecl` and the\nothers), and their `(W, g)` are the printer's, locked in `lanes/K2/PREDICT_20d.md`. Every theorem holds for every\nadmissible policy at the one-qubit negation, every kick tree `t`, and every 2048-bit instance.\n\n* TK2 (`step1` \u21a6 b2r 13; W 44, g 3): `8843 \u2264 peak \u2264 8882`. This is a named upper bound, equal to the printed 8,882.\n* TF8 (`qftData` \u21a6 b2r auto; W 45, g 4): exactly 8,886.\n* TW1 (`cma` 4096, coherent; W 47, g 0): exactly `xW + 8889`, which is 12,984 at `xW = 4095`.\n* TW2 (`cma` 4096, semiclassical; W 48, g 0): exactly 8,892.\n* TW3 (`step1` \u21a6 b2r 4096; W 44, g 0): `8843 \u2264 peak \u2264 8882`, a named upper bound.\n* TW4 (`uniform` leaf, `step1` \u21a6 b2r 13, mixed; W 49, g 4): exactly 8,894.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardK2TreeCells.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickBoardK2Cells.lean",
+    "AF/Proofs/KickBoardK2Tree.lean"
+   ],
+   "kind": "file",
+   "lines": 188,
+   "name": "KickBoardK2TreeCells.lean",
+   "path": "AF/Proofs/KickBoardK2TreeCells.lean"
+  },
+  "AF/Proofs/KickBoardQFT.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 22,
+     "name": "Shor.AF.SF17p.planK_congr"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.AF.SF17p.midCut"
+    },
+    {
+     "kind": "theorem",
+     "line": 73,
+     "name": "Shor.AF.SF17p.midCut_walk"
+    },
+    {
+     "kind": "def",
+     "line": 133,
+     "name": "Shor.AF.SF17p.PlanIsMiddle"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.AF.SF17p.planIsMiddle_policy"
+    },
+    {
+     "kind": "theorem",
+     "line": 141,
+     "name": "Shor.AF.SF17p.lowerQFTK_cut"
+    },
+    {
+     "kind": "theorem",
+     "line": 155,
+     "name": "Shor.AF.SF17p.qft_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 172,
+     "name": "Shor.AF.SF17p.qft_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.AF.SF17p.qftPre_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 238,
+     "name": "Shor.AF.SF17p.qftPre_proof"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks: the kicked QFT walks, both forms (lane K, P-AF17p)\n\n`qft_proof : qft_Stmt`, `qftPre_proof : qftPre_Stmt`, by hand, on lane Q's QFT plan walk (`qftPlan_walkK`,\n`qftPeak_claimK`) with a middle walk at `carries`:\n* the middle is the gadget fold of `prodOps` (`opsLow_LW`, equality from a kick: `SF17.sf_N9_prodOps`);\n* `MidWalkK` quantifies over every operand, and under AF-B2u an operand of width at least `bigMstar` would carry\n  register kicks, so the plan is walked with the middle cut off at `bigMstar` (`midCut`: an empty carry window above\n  it), which agrees with the run's middle on every twiddle of a register below `bigMstar` (`planK_congr`).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardQFT.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Final.lean",
+    "AF/Proofs/KickBoardK2Loose.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickCutPeakFinal.lean",
+    "AF/Proofs/KickHybPeakFinal.lean",
+    "AF/Quotient/Proofs/KickSteps.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardHand.lean"
+   ],
+   "kind": "file",
+   "lines": 242,
+   "name": "KickBoardQFT.lean",
+   "path": "AF/Proofs/KickBoardQFT.lean"
+  },
+  "AF/Proofs/KickBoardRound.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.SF17p.J5Ctx.carL"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.SF17p.J5Ctx.carD"
+    },
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.AF.SF17p.J5Ctx.carW"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AF.SF17p.J5Ctx.carS"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.AF.SF17p.J5Ctx.dataActW"
+    },
+    {
+     "kind": "theorem",
+     "line": 55,
+     "name": "Shor.AF.SF17p.rd_qft"
+    },
+    {
+     "kind": "theorem",
+     "line": 73,
+     "name": "Shor.AF.SF17p.rd_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF.SF17p.rd_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.AF.SF17p.rd_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 103,
+     "name": "Shor.AF.SF17p.rd_steps125"
+    },
+    {
+     "kind": "theorem",
+     "line": 168,
+     "name": "Shor.AF.SF17p.rd_step1_lb"
+    },
+    {
+     "kind": "theorem",
+     "line": 207,
+     "name": "Shor.AF.SF17p.rd_sign_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 212,
+     "name": "Shor.AF.SF17p.rd_step4"
+    },
+    {
+     "kind": "theorem",
+     "line": 325,
+     "name": "Shor.AF.SF17p.round_of"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks: one multiplication from the walk nodes (lane K, P-AF17p)\n\n`round_of : site_Stmt \u2192 qft_Stmt \u2192 qftPre_Stmt \u2192 step3_Stmt \u2192 diff_Stmt \u2192 round_Stmt`, by hand: the five steps\n(`sf_C2_N7c`), Steps 1, 2, 5 from the kicked sites and QFTs (`\u2264 2 + carries`), Step 3 (ends with the scratch's first\nreserve qubit live, `step3Peak`), Step 4 (`mul ;; diff ;; CNOT ;; \u2020diff ;; \u2020mul`, its first QFT from the Step-3 set),\ncomposed with `kW_seq`; the peak reaches Step 1's kicked work QFT and Step 3.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardRound.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Final.lean",
+    "AF/Proofs/KickBoardK2Partial.lean",
+    "AF/Proofs/KickBoardTree.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardHand.lean"
+   ],
+   "kind": "file",
+   "lines": 354,
+   "name": "KickBoardRound.lean",
+   "path": "AF/Proofs/KickBoardRound.lean"
+  },
+  "AF/Proofs/KickBoardSetup.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 31,
+     "name": "Shor.SF17pJ.sf17pj_interval_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.SF17pJ.sf17pj_top"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.SF17pJ.sf17pj_mul_union"
+    },
+    {
+     "kind": "theorem",
+     "line": 66,
+     "name": "Shor.SF17pJ.sf_setupSC"
+    },
+    {
+     "kind": "theorem",
+     "line": 219,
+     "name": "Shor.SF17pJ.sf17pj_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 238,
+     "name": "Shor.SF17pJ.sf_setupCoh"
+    },
+    {
+     "kind": "theorem",
+     "line": 424,
+     "name": "Shor.AF.SF17p.setupSC_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 431,
+     "name": "Shor.AF.SF17p.setupCoh_proof"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks: the two 2048-bit layout nodes (P-AF17pJ run 1, promoted by lane K)\n\n`Shor.SF17pJ.sf_setupSC`, `sf_setupCoh` are the run's theorems, verbatim (`sf_runs/P-AF17pJ/run1/lean/Final.lean`). The\nrun stated them from the package prose (the node `Prop`s were judge-side only); the bridges at the end derive lane K's\nnode statements `SF17p.setupSC_Stmt`, `setupCoh_Stmt` from them.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardSetup.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCore2.lean",
+    "AF/Proofs/KickCutPeakA.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickTreeCutCore.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 446,
+   "name": "KickBoardSetup.lean",
+   "path": "AF/Proofs/KickBoardSetup.lean"
+  },
+  "AF/Proofs/KickBoardSkel.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 35,
+     "name": "Shor.AF.SF17p.kW"
+    },
+    {
+     "kind": "theorem",
+     "line": 38,
+     "name": "Shor.AF.SF17p.kW_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.AF.SF17p.kW_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 49,
+     "name": "Shor.AF.SF17p.kW_of_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.AF.SF17p.kW_rounds"
+    },
+    {
+     "kind": "structure",
+     "line": 97,
+     "name": "Shor.AF.SF17p.J5Ctx"
+    },
+    {
+     "kind": "abbrev",
+     "line": 118,
+     "name": "Shor.AF.SF17p.site_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 130,
+     "name": "Shor.AF.SF17p.qft_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 143,
+     "name": "Shor.AF.SF17p.qftPre_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 154,
+     "name": "Shor.AF.SF17p.step3_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 167,
+     "name": "Shor.AF.SF17p.diff_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 178,
+     "name": "Shor.AF.SF17p.round_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 194,
+     "name": "Shor.AF.SF17p.setupSC_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 212,
+     "name": "Shor.AF.SF17p.setupCoh_Stmt"
+    },
+    {
+     "kind": "structure",
+     "line": 229,
+     "name": "Shor.AF.SF17p.J5PeakNodes"
+    },
+    {
+     "kind": "theorem",
+     "line": 239,
+     "name": "Shor.AF.SF17p.sf_width_interval_lk"
+    },
+    {
+     "kind": "theorem",
+     "line": 243,
+     "name": "Shor.AF.SF17p.leafScopes_form"
+    },
+    {
+     "kind": "theorem",
+     "line": 250,
+     "name": "Shor.AF.SF17p.j5Run_lay"
+    },
+    {
+     "kind": "theorem",
+     "line": 271,
+     "name": "Shor.AF.SF17p.J5Ctx.mk'"
+    },
+    {
+     "kind": "theorem",
+     "line": 284,
+     "name": "Shor.AF.SF17p.step3Peak_oneQubit"
+    },
+    {
+     "kind": "theorem",
+     "line": 287,
+     "name": "Shor.AF.SF17p.j5_semiclassical_peak_of"
+    }
+   ],
+   "docstring": "# The J5 kick board peaks at 2048: walk predicates, node statements and the assembly (lane K, P-AF17p)\n\nThe two J5 board peaks (`KickCert.J5SemiclassicalKickPeak2048Stmt`, `J5CoherentKickPeak2048Stmt`) are proved here from\nnode statements, each a `Prop` `X_Stmt`:\n\n* `site_Stmt`: a kicked macro site walks `carries` above a live set holding its operands, control, transient and the\n  catalyst (both forms; any tree and lowerer).\n* `qft_Stmt`, `qftPre_Stmt`: a kicked QFT walks `2 + carries` above a live set holding its register (`qftPre`: with\n  the first reserve qubit already live, as Step 3 leaves the scratch's).\n* `step3_Stmt`, `diff_Stmt`: the printed Step 3 and the comparator's difference block, through `lowerGateK`.\n* `round_Stmt`: one multiplication on the J5 run, from a live set satisfying `J5Ctx`: returns it, peaks\n  `max (step3Peak) (2 + carries)` above it, and reaches that.\n* `setupSC_Stmt`, `setupCoh_Stmt`: the 2048-bit layouts satisfy `J5Ctx` at the printed base sets plus the catalyst,\n  with the base set's size.\n\nWalks are lane Q's `sf_LW` (well formed, returns `L`, bound) where an adjoint needs them, else `kW` (forward walk\n`Lin \u2192 Lout`, absolute bound).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardSkel.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakSkel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickPeakHand.lean",
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "QubitCount/Proofs/AFReferenceBoard.lean"
+   ],
+   "kind": "file",
+   "lines": 325,
+   "name": "KickBoardSkel.lean",
+   "path": "AF/Proofs/KickBoardSkel.lean"
+  },
+  "AF/Proofs/KickBoardTree.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 58,
+     "name": "Shor.AF.SF17p.qft_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 72,
+     "name": "Shor.AF.SF17p.qftPre_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 83,
+     "name": "Shor.AF.SF17p.step3_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 96,
+     "name": "Shor.AF.SF17p.diff_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 108,
+     "name": "Shor.AF.SF17p.round_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 125,
+     "name": "Shor.AF.SF17p.setupSC_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 144,
+     "name": "Shor.AF.SF17p.setupCoh_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AF.SF17p.j5_semiclassical_peak_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 240,
+     "name": "Shor.AF.SF17p.rd_qftTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 258,
+     "name": "Shor.AF.SF17p.rd_siteTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 276,
+     "name": "Shor.AF.SF17p.rd_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 284,
+     "name": "Shor.AF.SF17p.rd_steps125Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 349,
+     "name": "Shor.AF.SF17p.rd_step1_lbTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 388,
+     "name": "Shor.AF.SF17p.rd_step4Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 501,
+     "name": "Shor.AF.SF17p.round_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 552,
+     "name": "Shor.AF.SF17p.qft_genTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 569,
+     "name": "Shor.AF.SF17p.qftPre_genTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 648,
+     "name": "Shor.AF.SF17p.hybCoreM_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 663,
+     "name": "Shor.AF.SF17p.hybCoreC_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 702,
+     "name": "Shor.AF.SF17p.k2_step3_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 708,
+     "name": "Shor.AF.SF17p.k2_diff_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 741,
+     "name": "Shor.AF.SF17p.k2_Hreg_kWTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 766,
+     "name": "Shor.AF.SF17p.k2_initY1_kWTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 782,
+     "name": "Shor.AF.SF17p.k2_modExp_kWTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 824,
+     "name": "Shor.AF.LaneK.j5_coherent_peakTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1000,
+     "name": "Shor.AF.SF17p.k2_hybRun_layTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1009,
+     "name": "Shor.AF.SF17p.k2_measuredBaseK_ltTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1032,
+     "name": "Shor.AF.SF17p.k2_coherentLive_ltTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1063,
+     "name": "Shor.AF.LaneK.hybrid_measured_peakTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1115,
+     "name": "Shor.AF.LaneK.hybrid_coherent_peakTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1256,
+     "name": "Shor.AF.SF17p.planIsMiddle_tree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1260,
+     "name": "Shor.AF.SF17p.qft_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1266,
+     "name": "Shor.AF.SF17p.qftPre_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1272,
+     "name": "Shor.AF.SF17p.setupSC_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1275,
+     "name": "Shor.AF.SF17p.setupCoh_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1278,
+     "name": "Shor.AF.SF17p.step3_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1281,
+     "name": "Shor.AF.SF17p.diff_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1284,
+     "name": "Shor.AF.SF17p.round_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1289,
+     "name": "Shor.AF.SF17p.hybCoreM_of_tree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1292,
+     "name": "Shor.AF.SF17p.hybCoreC_of_tree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1303,
+     "name": "Shor.AF.j5_tree_semiclassical_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 1308,
+     "name": "Shor.AF.j5_tree_coherent_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 1313,
+     "name": "Shor.AF.tree_hybrid_measured_kick_peak_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1318,
+     "name": "Shor.AF.tree_hybrid_coherent_kick_peak_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1340,
+     "name": "Shor.AF.SF17p.sf_ofWFTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1343,
+     "name": "Shor.AF.SF17p.sf_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1347,
+     "name": "Shor.AF.SF17p.sf_seq3Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1350,
+     "name": "Shor.AF.SF17p.sf_load\u2082Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1355,
+     "name": "Shor.AF.SF17p.sf_subtract\u2082Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1360,
+     "name": "Shor.AF.SF17p.sf_fourierTranslateTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1364,
+     "name": "Shor.AF.SF17p.sf_computeCopyUncomputeTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1368,
+     "name": "Shor.AF.SF17p.sf_splitActionsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1373,
+     "name": "Shor.AF.SF17p.sf_fourierMulGTq"
+    },
+    {
+     "kind": "def",
+     "line": 1378,
+     "name": "Shor.AF.SF17p.sf_SiteWTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1381,
+     "name": "Shor.AF.SF17p.sf_splitTransferWithHighGTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1392,
+     "name": "Shor.AF.SF17p.sf_streamedComparatorGTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1401,
+     "name": "Shor.AF.SF17p.sf_scaledTranslationGTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1406,
+     "name": "Shor.AF.SF17p.sf_step3GTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1418,
+     "name": "Shor.AF.SF17p.sf_coreForTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1444,
+     "name": "Shor.AF.SF17p.sf_kickSizeTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1451,
+     "name": "Shor.AF.SF17p.sf_take1Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1456,
+     "name": "Shor.AF.SF17p.sf_grow_memTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1463,
+     "name": "Shor.AF.SF17p.hybCoreC_proofTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 1665,
+     "name": "Shor.AF.SF17p.sfCtxTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 1670,
+     "name": "Shor.AF.SF17p.sfL0Tq"
+    },
+    {
+     "kind": "structure",
+     "line": 1674,
+     "name": "Shor.AF.SF17p.sf_WalksAtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1692,
+     "name": "Shor.AF.SF17p.sf_work_posTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1707,
+     "name": "Shor.AF.SF17p.sf_N1Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1730,
+     "name": "Shor.AF.SF17p.sf_base_ltTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1749,
+     "name": "Shor.AF.SF17p.sf_kickSizeOKTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1757,
+     "name": "Shor.AF.SF17p.sf_relabel_idTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1768,
+     "name": "Shor.AF.SF17p.sf_N2Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1863,
+     "name": "Shor.AF.SF17p.sf_N3aTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1879,
+     "name": "Shor.AF.SF17p.sf_N3bTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1886,
+     "name": "Shor.AF.SF17p.sf_N3cTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1902,
+     "name": "Shor.AF.SF17p.sf_N3dTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1917,
+     "name": "Shor.AF.SF17p.sf4_expandAux_memTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1951,
+     "name": "Shor.AF.SF17p.sf4_usingOps_kickTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1985,
+     "name": "Shor.AF.SF17p.sf4_usingOps_nilTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1990,
+     "name": "Shor.AF.SF17p.sf4_mid_walkTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2030,
+     "name": "Shor.AF.SF17p.sf4_dimsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2048,
+     "name": "Shor.AF.SF17p.sf_N4Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2145,
+     "name": "Shor.AF.SF17p.sf_ublock_kickTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2150,
+     "name": "Shor.AF.SF17p.sf_block_kickTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2168,
+     "name": "Shor.AF.SF17p.sf_expandAux_memTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2182,
+     "name": "Shor.AF.SF17p.sf_N6Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2203,
+     "name": "Shor.AF.SF17p.sf_usingOps_LWEqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2240,
+     "name": "Shor.AF.SF17p.sf_N5Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2304,
+     "name": "Shor.AF.SF17p.hybCoreM_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2335,
+     "name": "Shor.AF.tree_hybrid_measured_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 2341,
+     "name": "Shor.AF.tree_hybrid_coherent_kick_peak"
+    }
+   ],
+   "docstring": "# The tree kick board peaks at 2048 (lane Q, by hand)\n\nK19's tree statements (`Submission/ShaveKickTreeCert.lean`), verbatim:\n\n* `AF.j5_tree_semiclassical_kick_peak P t : J5TreeSemiclassicalKickPeak2048Stmt P t` (closed);\n* `AF.j5_tree_coherent_kick_peak P t : J5TreeCoherentKickPeak2048Stmt P t` (closed);\n* `AF.tree_hybrid_measured_kick_peak P t : TreeHybridMeasuredKickPeak2048Stmt P t` (closed);\n* `AF.tree_hybrid_coherent_kick_peak P t : TreeHybridCoherentKickPeak2048Stmt P t` (closed). Their tree core nodes\n  `SF17p.hybCoreM_StmtTq t` / `hybCoreC_StmtTq t` are P-AF17pHM's / P-AF17pHC's proofs twinned (`hybCoreM_proofTq`,\n  `hybCoreC_proofTq`; every run declaration carries the suffix `Tq`, so the runs' own names stay free for their\n  promotion). The conditional forms `tree_hybrid_{measured,coherent}_kick_peak_of` remain.\n\nLane K's and K2's board-peak proofs (`KickBoardSkel` to `KickBoardK2Hyb`) fix the lowerer `ofPolicyShaved P` and the\nkick tree `.bands`. Each declaration that depends on them is restated here for `ofTreeShaved P t` and the tree `t`,\nwith the suffix `Tq` and the original text otherwise unchanged. The nodes the tree shares with the policy board are\nreused, not restated: `site`, `mid`, `root` and `ct` (any tree and lowerer); `qft` / `qftPre` (lane K's `qft_gen` at\nthe tree lowerer, whose plan is a middle: `hmidT`); the setups, `step3` and `diff` (the policy proofs, by `:=`). At\n`t = .bands` the tree's core nodes are the policy board's by definition (`hybCoreM_of_tree`).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardTree.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Tree.lean",
+    "AF/Proofs/KickBoardTreeHybPartial.lean",
+    "AF/Proofs/KickBoardTreeLabel.lean",
+    "AF/Proofs/KickTreeCutPeakA.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickBoardRound.lean",
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakHand.lean",
+    "AF/Proofs/KickHybSkel.lean",
+    "AF/Proofs/KickTreeHyb.lean",
+    "AF/Quotient/Proofs/KickCorrectTree.lean"
+   ],
+   "kind": "file",
+   "lines": 2345,
+   "name": "KickBoardTree.lean",
+   "path": "AF/Proofs/KickBoardTree.lean"
+  },
+  "AF/Proofs/KickBoardTreeHybCells.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 10,
+     "name": "Shor.AF.SF17p.hyb_T17f_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.AF.SF17p.hyb_T17s_peak"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickBoardTreeHybCells.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2HybCells.lean",
+    "AF/Proofs/KickBoardTreeHybPartial.lean"
+   ],
+   "kind": "file",
+   "lines": 56,
+   "name": "KickBoardTreeHybCells.lean",
+   "path": "AF/Proofs/KickBoardTreeHybCells.lean"
+  },
+  "AF/Proofs/KickBoardTreeHybPartial.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 23,
+     "name": "Shor.AF.SF17p.uncut_tree_measured"
+    },
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.AF.SF17p.k2hm_N2Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.SF17p.k2hm_N4Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 193,
+     "name": "Shor.AF.SF17p.k2hm_N5Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 259,
+     "name": "Shor.AF.SF17p.k2hm_coreTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 291,
+     "name": "Shor.AF.SF17p.tree_hybrid_measured_mixed"
+    },
+    {
+     "kind": "theorem",
+     "line": 360,
+     "name": "Shor.AF.SF17p.tree_hybrid_measured_partial"
+    },
+    {
+     "kind": "theorem",
+     "line": 373,
+     "name": "Shor.AF.SF17p.tree_hybrid_measured_load"
+    }
+   ],
+   "docstring": "# Measured tree hybrid with partial kick scopes\n\nThe layout-only facts in K2_20e/f carry over definitionally. Slot walks use\nthe tree compiler's zero-reserve walks for plain sites and K2_20f's loose-fit\nlemmas for kicked sites, composed by Q20b's tree walk helpers. The ordinary Step 3 and no cuts give exactly the\ncorresponding #17h round, but its constant-scope walk is not assumed here.",
+   "fsPath": "Implementation/AF/Proofs/KickBoardTreeHybPartial.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardTreeHybCells.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2HybMixed.lean",
+    "AF/Proofs/KickBoardTree.lean"
+   ],
+   "kind": "file",
+   "lines": 389,
+   "name": "KickBoardTreeHybPartial.lean",
+   "path": "AF/Proofs/KickBoardTreeHybPartial.lean"
+  },
+  "AF/Proofs/KickBoardTreeLabel.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "Shor.AF.KickBoardQ.j5TreeSemi_label"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AF.KickBoardQ.j5TreeCoh_label_any"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AF.KickBoardQ.j5TreeCoh_label"
+    },
+    {
+     "kind": "theorem",
+     "line": 71,
+     "name": "Shor.AF.KickBoardQ.j5TreeCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF.KickBoardQ.j5TreeSemi_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 109,
+     "name": "Shor.AF.KickBoardQ.j5TreeCoh_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 131,
+     "name": "Shor.AF.KickBoardQ.treeHybMeas_label"
+    },
+    {
+     "kind": "theorem",
+     "line": 145,
+     "name": "Shor.AF.KickBoardQ.treeHybCoh_label_any"
+    },
+    {
+     "kind": "theorem",
+     "line": 161,
+     "name": "Shor.AF.KickBoardQ.treeHybCoh_label"
+    },
+    {
+     "kind": "theorem",
+     "line": 175,
+     "name": "Shor.AF.KickBoardQ.treeHybCoh_label_4096"
+    },
+    {
+     "kind": "theorem",
+     "line": 195,
+     "name": "Shor.AF.KickBoardQ.treeHybMeas_printed"
+    },
+    {
+     "kind": "theorem",
+     "line": 210,
+     "name": "Shor.AF.KickBoardQ.treeHybCoh_printed"
+    }
+   ],
+   "docstring": "# The tree's kick board peaks against the printed full-board label (lane G; K2's `KickBoardK2Label`, the tree twin)\n\nLane Q's `AF.j5_tree_semiclassical_kick_peak` / `j5_tree_coherent_kick_peak` (Q20b) are K19's tree statements for\nevery policy and tree. As K2's `j5Semi_label` / `j5Coh_label` do for the policy board, this module proves that the\nprinter's rule (`KickBoardQ.covered`: one form on every scope, `4 \u2264 W \u2264 64`, `stmtQ = Q`) is sound on the tree board:\nthe printed scope map is a leaf's (`k2_stmtForm_spec`, `k2_leaf_of_form`, board-independent), so the tree statements'\ncircuit is the printed one at the printed `W, g`, and its peak is the printed `Q`. The coherent figure is the\nbenchmark width's (`referenceXWidth inst = 4095`; one more above it, `j5TreeCoh_label_4096`). The same for the tree's\nplain hybrid (Q20b v2: `AF.tree_hybrid_measured_kick_peak`, `tree_hybrid_coherent_kick_peak`; coherent at odd `N`).",
+   "fsPath": "Implementation/AF/Proofs/KickBoardTreeLabel.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Label.lean",
+    "AF/Proofs/KickBoardTree.lean"
+   ],
+   "kind": "file",
+   "lines": 229,
+   "name": "KickBoardTreeLabel.lean",
+   "path": "AF/Proofs/KickBoardTreeLabel.lean"
+  },
+  "AF/Proofs/KickBridge.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 30,
+     "name": "Shor.AF.AF15.sf_ChildSafe"
+    },
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.AF.AF15.sf_ublock_nochild"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.AF15.sf_block_nochild"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF.AF15.sf_flush_nochild"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AF.AF15.sf_realise_child_src"
+    },
+    {
+     "kind": "theorem",
+     "line": 163,
+     "name": "Shor.AF.AF15.sf_departWith_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.AF.AF15.sf_callChildK_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 194,
+     "name": "Shor.AF.AF15.sf_evalPPzK_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 216,
+     "name": "Shor.AF.AF15.sf_evalPPK_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 243,
+     "name": "Shor.AF.AF15.sf_evalPPK_child"
+    },
+    {
+     "kind": "theorem",
+     "line": 251,
+     "name": "Shor.AF.AF15.sf_nodeOpsK_child_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 273,
+     "name": "Shor.AF.AF15.sf_ofReg_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 276,
+     "name": "Shor.AF.AF15.sf_sub_prodHyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 293,
+     "name": "Shor.AF.AF15.sf_child_static"
+    },
+    {
+     "kind": "theorem",
+     "line": 324,
+     "name": "Shor.AF.AF15.sf_g3_run_cons_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 328,
+     "name": "Shor.AF.AF15.sf_g3_run_append_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 332,
+     "name": "Shor.AF.AF15.sf_ChildSafe_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 342,
+     "name": "Shor.AF.AF15.sf_ChildSafe_childfree"
+    },
+    {
+     "kind": "def",
+     "line": 351,
+     "name": "Shor.AF.AF15.sf_Fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 353,
+     "name": "Shor.AF.AF15.sf_Fix_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 355,
+     "name": "Shor.AF.AF15.sf_Fix_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 363,
+     "name": "Shor.AF.AF15.sf_Fix_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 373,
+     "name": "Shor.AF.AF15.sf_Fix_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 378,
+     "name": "Shor.AF.AF15.sf_Fix_kreg'"
+    },
+    {
+     "kind": "def",
+     "line": 388,
+     "name": "Shor.AF.AF15.sf_cx"
+    },
+    {
+     "kind": "theorem",
+     "line": 390,
+     "name": "Shor.AF.AF15.sf_run_cnot_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 396,
+     "name": "Shor.AF.AF15.sf_cx_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 401,
+     "name": "Shor.AF.AF15.sf_cx_invol"
+    },
+    {
+     "kind": "theorem",
+     "line": 407,
+     "name": "Shor.AF.AF15.sf_cx_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 415,
+     "name": "Shor.AF.AF15.sf_fan_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 425,
+     "name": "Shor.AF.AF15.sf_fold_cx_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 435,
+     "name": "Shor.AF.AF15.sf_fold_cx_twice"
+    },
+    {
+     "kind": "theorem",
+     "line": 445,
+     "name": "Shor.AF.AF15.sf_Fix_fan"
+    },
+    {
+     "kind": "theorem",
+     "line": 456,
+     "name": "Shor.AF.AF15.sf_Fix_ublock"
+    },
+    {
+     "kind": "def",
+     "line": 461,
+     "name": "Shor.AF.AF15.sf_tx"
+    },
+    {
+     "kind": "theorem",
+     "line": 464,
+     "name": "Shor.AF.AF15.sf_run_tof_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 471,
+     "name": "Shor.AF.AF15.sf_tx_invol"
+    },
+    {
+     "kind": "theorem",
+     "line": 477,
+     "name": "Shor.AF.AF15.sf_Fix_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 488,
+     "name": "Shor.AF.AF15.sf_Fix_cnotPair"
+    },
+    {
+     "kind": "theorem",
+     "line": 501,
+     "name": "Shor.AF.AF15.sf_Fix_block"
+    },
+    {
+     "kind": "theorem",
+     "line": 513,
+     "name": "Shor.AF.AF15.sf_Fix_flush"
+    },
+    {
+     "kind": "def",
+     "line": 524,
+     "name": "Shor.AF.AF15.sf_Good"
+    },
+    {
+     "kind": "theorem",
+     "line": 527,
+     "name": "Shor.AF.AF15.sf_Good_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 529,
+     "name": "Shor.AF.AF15.sf_Good_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 536,
+     "name": "Shor.AF.AF15.sf_Good_of_Fix"
+    },
+    {
+     "kind": "def",
+     "line": 540,
+     "name": "Shor.AF.AF15.sf_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 548,
+     "name": "Shor.AF.AF15.sf_Good_chunk"
+    },
+    {
+     "kind": "theorem",
+     "line": 586,
+     "name": "Shor.AF.AF15.sf_Good_realiseFrom"
+    },
+    {
+     "kind": "theorem",
+     "line": 603,
+     "name": "Shor.AF.AF15.sf_realise_childSafe"
+    },
+    {
+     "kind": "theorem",
+     "line": 609,
+     "name": "Shor.AF.AF15.sf_opT_of_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 616,
+     "name": "Shor.AF.AF15.sf_depart_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 630,
+     "name": "Shor.AF.AF15.sf_ret_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 638,
+     "name": "Shor.AF.AF15.sf_callChildK_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 642,
+     "name": "Shor.AF.AF15.sf_evalPPzK_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 666,
+     "name": "Shor.AF.AF15.sf_evalPPK_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 694,
+     "name": "Shor.AF.AF15.sf_nodeOpsK_opT"
+    },
+    {
+     "kind": "theorem",
+     "line": 714,
+     "name": "Shor.AF.AF15.sf_node_childSafe"
+    },
+    {
+     "kind": "theorem",
+     "line": 732,
+     "name": "Shor.AF.AF15.sf_run_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 757,
+     "name": "Shor.AF.AF15.sf_run_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 764,
+     "name": "Shor.AF.AF15.sf_operand_values"
+    },
+    {
+     "kind": "theorem",
+     "line": 787,
+     "name": "Shor.AF.AF15.sf_leaf_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 802,
+     "name": "Shor.AF.AF15.sf_pick_hyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 828,
+     "name": "Shor.AF.AF15.sf_expandAux_childfree"
+    },
+    {
+     "kind": "theorem",
+     "line": 869,
+     "name": "Shor.AF.AF15.sf_run_expandAux"
+    },
+    {
+     "kind": "theorem",
+     "line": 927,
+     "name": "Shor.AF.AF15.sf_lowKOps_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 955,
+     "name": "Shor.AF.AF15.sf_stream"
+    },
+    {
+     "kind": "theorem",
+     "line": 961,
+     "name": "Shor.AF.AF15.sf_kreg'_cf"
+    },
+    {
+     "kind": "theorem",
+     "line": 970,
+     "name": "Shor.AF.AF15.sf_ublock_cf"
+    },
+    {
+     "kind": "theorem",
+     "line": 999,
+     "name": "Shor.AF.AF15.sf_block_cf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1014,
+     "name": "Shor.AF.AF15.sf_flush_cf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1026,
+     "name": "Shor.AF.AF15.sf_realise_noop_cf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1067,
+     "name": "Shor.AF.AF15.sf_leafOps_cf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1076,
+     "name": "Shor.AF.AF15.sf_lowKOps_childfree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1093,
+     "name": "Shor.AF.AF15.sf_phase_sum_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1110,
+     "name": "Shor.AF.AF15.sf_zip_valZ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1132,
+     "name": "Shor.AF.AF15.sf_prim_exact_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1191,
+     "name": "Shor.AF.AF15.sf_run_cons_g4"
+    },
+    {
+     "kind": "theorem",
+     "line": 1197,
+     "name": "Shor.AF.AF15.sf_ops_exact_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1226,
+     "name": "Shor.AF.AF15.sf_exact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1243,
+     "name": "Shor.AF.AF15.sf_cnotBasis_writeNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 1264,
+     "name": "Shor.AF.AF15.sf_toffoliBasis_writeNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 1289,
+     "name": "Shor.AF.AF15.sf_classical_gate_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1310,
+     "name": "Shor.AF.AF15.sf_gradient_gates"
+    },
+    {
+     "kind": "theorem",
+     "line": 1342,
+     "name": "Shor.AF.AF15.sf_window_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1358,
+     "name": "Shor.AF.AF15.sf_rounding_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1405,
+     "name": "Shor.AF.AF15.sf_kreg_value"
+    },
+    {
+     "kind": "theorem",
+     "line": 1422,
+     "name": "Shor.AF.AF15.sf_g5_stp_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 1438,
+     "name": "Shor.AF.AF15.sf_g5_foldl_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 1448,
+     "name": "Shor.AF.AF15.sf_carries_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 1456,
+     "name": "Shor.AF.AF15.sf_g5_foldl_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 1469,
+     "name": "Shor.AF.AF15.sf_g5_foldl_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1483,
+     "name": "Shor.AF.AF15.sf_g5_rr_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1498,
+     "name": "Shor.AF.AF15.sf_g5_bits_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1510,
+     "name": "Shor.AF.AF15.sf_g5_bits_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1527,
+     "name": "Shor.AF.AF15.sf_gadget_op"
+    },
+    {
+     "kind": "theorem",
+     "line": 1601,
+     "name": "Shor.AF.AF15.sf_gadget_fold"
+    },
+    {
+     "kind": "theorem",
+     "line": 1652,
+     "name": "Shor.AF.AF15.sf_transport"
+    },
+    {
+     "kind": "theorem",
+     "line": 1670,
+     "name": "Shor.AF.AF15.sfL_foldl_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 1686,
+     "name": "Shor.AF.AF15.sfL_run_single"
+    },
+    {
+     "kind": "theorem",
+     "line": 1690,
+     "name": "Shor.AF.AF15.sfL_rr_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1700,
+     "name": "Shor.AF.AF15.sf_gadgetLow_op"
+    },
+    {
+     "kind": "theorem",
+     "line": 1768,
+     "name": "Shor.AF.AF15.sf_gadgetLow_fold"
+    },
+    {
+     "kind": "theorem",
+     "line": 1818,
+     "name": "Shor.AF.AF15.sf_transportLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 1838,
+     "name": "Shor.AF.prodOps_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1841,
+     "name": "Shor.AF.prodOps_exactKet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1845,
+     "name": "Shor.AF.gadget_transport"
+    },
+    {
+     "kind": "theorem",
+     "line": 1849,
+     "name": "Shor.AF.gadget_transportLow"
+    }
+   ],
+   "docstring": "# The kick-form bridge (package P-AF15, promoted; `sf_runs/P-AF15/run1`, 4/4)\n\nThe run's declarations are in `Shor.AF.AF15` (renamed from `Shor.AF`, which the run used, so that they stay apart\nfrom `Shor.AF11.*`). The P-AF15a lemmas the run took as hypotheses are discharged here, so the chain is closed:\n* `AF.prodOps_run` (`thm:stream`): `KickLower.ProdOpsRunStmt`;\n* `AF.prodOps_exactKet` (`thm:exact`): `KickLower.ProdExactKetStmt qs`;\n* `AF.gadget_transport` (`thm:transport`): `KickLower.GadgetTransportStmt qs`;\n* `AF.gadget_transportLow` (`thm:transportLow`): `KickLower.GadgetTransportLowStmt qs`.\nNo `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickBridge.lean",
+   "importedBy": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5Parts.lean",
+    "AF/Proofs/KickPeakParts.lean",
+    "PhaseTripleProduct/AF/KickProofs.lean"
+   ],
+   "imports": [
+    "AF/KickCert.lean",
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/KickLemmas.lean",
+    "AF/Proofs/KickReg.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Transport.lean"
+   ],
+   "kind": "file",
+   "lines": 1853,
+   "name": "KickBridge.lean",
+   "path": "AF/Proofs/KickBridge.lean"
+  },
+  "AF/Proofs/KickCertFinal.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 22,
+     "name": "Shor.AF.j5_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.j5_semiclassical_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.hybrid_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 60,
+     "name": "Shor.AF.hybrid_measured_kick"
+    }
+   ],
+   "docstring": "# The K5 kick-form correctness certificates, closed (lane K)\n\nWorkbench statements verbatim, no hypotheses:\n* `AF.j5_coherent_kick P : KickCert.J5CoherentKickCorrectStmt P`;\n* `AF.j5_semiclassical_kick P : KickCert.J5SemiclassicalKickCorrectStmt P`;\n* `AF.hybrid_coherent_kick P : KickCert.HybridCoherentKickCorrectStmt P`;\n* `AF.hybrid_measured_kick P : KickCert.HybridMeasuredKickCorrectStmt P`.\nFrom `SF16.sf_qk_main` (P-AF16q), `SF16.sf_m16_MKTrA_j5_of_qft` (P-AF16m), `KickJ5Final`, and P-AF16hq's nodes.",
+   "fsPath": "Implementation/AF/Proofs/KickCertFinal.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCore2.lean",
+    "AF/Proofs/KickTreeCutCore.lean",
+    "AF/Quotient/Proofs/KickCorrect.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickHybQ.lean",
+    "AF/Proofs/KickJ5M.lean",
+    "AF/Proofs/KickJ5Q.lean"
+   ],
+   "kind": "file",
+   "lines": 77,
+   "name": "KickCertFinal.lean",
+   "path": "AF/Proofs/KickCertFinal.lean"
+  },
+  "AF/Proofs/KickCutCertD.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "Shor.AF.PHD.sf_cm_cutCoreFor_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 35,
+     "name": "Shor.AF.PHD.sf_cm_h3"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.AF.PHD.sf_cm_cutCoreAt_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.PHD.sf_cm_static_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 85,
+     "name": "Shor.AF.PHD.sf_cm_meas_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 106,
+     "name": "Shor.AF.PHD.sf_cm_meas_l2_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 124,
+     "name": "Shor.AF.PHD.sf_cm_meas_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 172,
+     "name": "Shor.AF.PHD.sf_cm_meas_dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 297,
+     "name": "Shor.AF.PHD.cut_measured_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 322,
+     "name": "Shor.AF.PHD.sf_cc_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 341,
+     "name": "Shor.AF.PHD.sf_cc_core_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 367,
+     "name": "Shor.AF.PHD.sf_cc_static_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 381,
+     "name": "Shor.AF.PHD.sf_cc_static_reserve"
+    },
+    {
+     "kind": "theorem",
+     "line": 405,
+     "name": "Shor.AF.PHD.sf_cc_coh_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 436,
+     "name": "Shor.AF.PHD.sf_cc_coh_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 483,
+     "name": "Shor.AF.PHD.sf_cc_coh_dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 581,
+     "name": "Shor.AF.PHD.cut_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 625,
+     "name": "Shor.AF.PHD.sf_fm_core_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 638,
+     "name": "Shor.AF.PHD.sf_fm_core_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 653,
+     "name": "Shor.AF.PHD.sf_fm_meas_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 672,
+     "name": "Shor.AF.PHD.sf_fm_l2_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 691,
+     "name": "Shor.AF.PHD.sf_fm_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 738,
+     "name": "Shor.AF.PHD.sf_fm_dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 865,
+     "name": "Shor.AF.PHD.flag_measured_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 892,
+     "name": "Shor.AF.PHD.sf_fc_core_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 905,
+     "name": "Shor.AF.PHD.sf_fc_static_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 918,
+     "name": "Shor.AF.PHD.sf_fc_static_reserve"
+    },
+    {
+     "kind": "theorem",
+     "line": 938,
+     "name": "Shor.AF.PHD.sf_fc_coh_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 968,
+     "name": "Shor.AF.PHD.sf_fc_coh_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1014,
+     "name": "Shor.AF.PHD.sf_fc_coh_dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 1111,
+     "name": "Shor.AF.PHD.flag_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 1165,
+     "name": "Shor.AF.cut_measured_kick_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1171,
+     "name": "Shor.AF.cut_coherent_kick_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1177,
+     "name": "Shor.AF.flag_measured_kick_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1182,
+     "name": "Shor.AF.flag_coherent_kick_of_core"
+    }
+   ],
+   "docstring": "# #17h: the cut and flag kick certificates (policy board) from their core transports (P-AF17hD run 1, promoted by lane K)\n\n`sf_runs/P-AF17hD/run1/lean/Final.lean`, approved (kernel 4/4, judges faithful). Its declarations are kept verbatim,\nmoved into the namespace `Shor.AF.PHD` so that the run's helpers (`sf_cm_*`, `sf_cc_*`, `sf_fm_*`, `sf_fc_*`) cannot\nclash with other runs'. The four claims are re-exported in `Shor.AF` at the end of the file as `\u2026_of_core` (the core transport as a\nhypothesis; closed in `KickCutCertFinal.lean`), matching D1tree's `tree_\u2026_of_core`.",
+   "fsPath": "Implementation/AF/Proofs/KickCutCertD.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutCertFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickHybPeakHand.lean"
+   ],
+   "kind": "file",
+   "lines": 1186,
+   "name": "KickCutCertD.lean",
+   "path": "AF/Proofs/KickCutCertD.lean"
+  },
+  "AF/Proofs/KickCutCertFinal.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 20,
+     "name": "Shor.AF.cut_measured_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "Shor.AF.cut_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.flag_measured_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 35,
+     "name": "Shor.AF.flag_coherent_kick"
+    }
+   ],
+   "docstring": "# #17h: the cut and flag kick certificates on the policy board, closed (lane K)\n\nThe four workbench statements with no hypotheses: P-AF17hD's run-level theorems (`KickCutCertD.lean`, `\u2026_of_core`)\nwith the core transports `SF17h.cutCore2_proof` / `flagCore2_proof` of the clean-room hand proof\n(`KickCutCore2.lean` = `build_scope/lanes/HKclean/HKclean.lean`, SHA-256 `c37ba5db\u20267b75e2a`). The tree board's twins\nare D1tree's `AF.tree_cut_measured_kick` \u2026 (`KickTreeCutFinal.lean`).",
+   "fsPath": "Implementation/AF/Proofs/KickCutCertFinal.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCore2.lean"
+   ],
+   "kind": "file",
+   "lines": 39,
+   "name": "KickCutCertFinal.lean",
+   "path": "AF/Proofs/KickCutCertFinal.lean"
+  },
+  "AF/Proofs/KickCutCore2.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 16,
+     "name": "Shor.AF.SF17h.regSub"
+    },
+    {
+     "kind": "theorem",
+     "line": 20,
+     "name": "Shor.AF.SF17h.ownedOk"
+    },
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "Shor.AF.SF17h.approxPlan"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.AF.SF17h.cutSlot"
+    },
+    {
+     "kind": "theorem",
+     "line": 72,
+     "name": "Shor.AF.SF17h.coreBoth"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.AF.SF17h.layoutValid"
+    },
+    {
+     "kind": "theorem",
+     "line": 133,
+     "name": "Shor.AF.SF17h.cutCore2_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 251,
+     "name": "Shor.AF.SF17h.uncutKick"
+    },
+    {
+     "kind": "theorem",
+     "line": 257,
+     "name": "Shor.AF.SF17h.uncutPrinted"
+    },
+    {
+     "kind": "theorem",
+     "line": 262,
+     "name": "Shor.AF.SF17h.flagCore2_proof"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickCutCore2.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutCertFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickHybPeakHand.lean"
+   ],
+   "kind": "file",
+   "lines": 267,
+   "name": "KickCutCore2.lean",
+   "path": "AF/Proofs/KickCutCore2.lean"
+  },
+  "AF/Proofs/KickCutCoreW.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 31,
+     "name": "Shor.AF.SF17h.PW.approxCT_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 87,
+     "name": "Shor.AF.SF17h.PW.cutSlot_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 98,
+     "name": "Shor.AF.SF17h.PW.memberSlot_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.AF.SF17h.PW.sf_step3FlagG"
+    },
+    {
+     "kind": "theorem",
+     "line": 121,
+     "name": "Shor.AF.SF17h.PW.sf_coreForFlag"
+    },
+    {
+     "kind": "theorem",
+     "line": 147,
+     "name": "Shor.AF.SF17h.PW.cutCore_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 216,
+     "name": "Shor.AF.SF17h.PW.load_lb"
+    },
+    {
+     "kind": "theorem",
+     "line": 236,
+     "name": "Shor.AF.SF17h.afFlagCoreAtLK_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 241,
+     "name": "Shor.AF.SF17h.cutCoreM_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 286,
+     "name": "Shor.AF.SF17h.cutCoreC_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 367,
+     "name": "Shor.AF.SF17h.flagCoreM_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 372,
+     "name": "Shor.AF.SF17h.flagCoreC_proof"
+    }
+   ],
+   "docstring": "# #17h: the cut and flag core walks at 2048, by hand (lane K; package P-AF17hW not run)\n\nThe four core-walk nodes `SF17h.cutCoreM_Stmt`, `cutCoreC_Stmt`, `flagCoreM_Stmt`, `flagCoreC_Stmt`, reusing the\napproved P-AF17pHM / HC proofs:\n* the upper bound is P-AF17pHC's `PHC.sf_coreFor` (the core over any provider at a live set `L`, every slot at most\n  `carries + 1`) and its flag-carry twin `sf_coreForFlag` (here), over `afCutProviderK` with the cut slots\n  (`cutSlot_LW`, `memberSlot_LW`: kicked Cooley-Tukey `ct_proof`, kicked truncated `approxCT_LW`, the printed\n  leading-bit / classic plans at `+0`), from `hybridBase ctx \u2286 L` (`cutCore_LW`);\n* the lower bound is P-AF17pHM's `PHM.sf_N5` (the controlled load root reaches `carries + 1`): the load root and its\n  slot are the hybrid's, and both cores begin with them;\n* the flag hybrid's core is the cut core with no cut and the flag-carry Step 3 (`afFlagCoreAtLK_eq`).\nHelpers are in `Shor.AF.SF17h.PW`.",
+   "fsPath": "Implementation/AF/Proofs/KickCutCoreW.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutPeakFinal.lean",
+    "AF/Proofs/KickHybridComparatorCutPeak.lean",
+    "AF/Proofs/KickTreeCutWalk.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickCutPeakA.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean"
+   ],
+   "kind": "file",
+   "lines": 376,
+   "name": "KickCutCoreW.lean",
+   "path": "AF/Proofs/KickCutCoreW.lean"
+  },
+  "AF/Proofs/KickCutDriver.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 17,
+     "name": "Shor.AF.SF17h.canon_twice"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.AF.SF17h.merged_cut_selection"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF.SF17h.merged_cut_as_explicit"
+    },
+    {
+     "kind": "theorem",
+     "line": 45,
+     "name": "Shor.AF.SF17h.merged_cut_print_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 60,
+     "name": "Shor.AF.SF17h.merged_cut_kick_eq"
+    }
+   ],
+   "docstring": "# HRS hybrid: driver-merged cuts and the explicit-cut path\n\nRe-submitting the effective declaration with the driver omitted selects the\nsame branch. Compare circuit inputs before attesting the declaration's origin.",
+   "fsPath": "Implementation/AF/Proofs/KickCutDriver.lean",
+   "importedBy": [
+    "AF/Proofs/KickHybridWorkBand.lean"
+   ],
+   "imports": [],
+   "kind": "file",
+   "lines": 73,
+   "name": "KickCutDriver.lean",
+   "path": "AF/Proofs/KickCutDriver.lean"
+  },
+  "AF/Proofs/KickCutPeakA.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.SF17h.h17_hybRun_lay"
+    },
+    {
+     "kind": "theorem",
+     "line": 35,
+     "name": "Shor.AF.SF17h.h17_measuredBaseK_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.AF.SF17h.h17_coherentLive_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 76,
+     "name": "Shor.AF.SF17h.h17_lowSteps_kW"
+    },
+    {
+     "kind": "theorem",
+     "line": 86,
+     "name": "Shor.AF.SF17h.h17_kW_of_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF.SF17h.meas_peak_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 155,
+     "name": "Shor.AF.SF17h.coh_peak_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 299,
+     "name": "Shor.AF.SF17h.cut_measured_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AF.SF17h.cut_coherent_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 319,
+     "name": "Shor.AF.SF17h.flag_measured_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 328,
+     "name": "Shor.AF.SF17h.flag_coherent_peak"
+    }
+   ],
+   "docstring": "# #17h: the cut and flag kick peaks at 2048 (policy board), by hand (lane K; package P-AF17hA)\n\n`meas_peak_gen` / `coh_peak_gen`: the hybrid's two peak assemblies (lane K2's `LaneK.hybrid_measured_peak` /\n`hybrid_coherent_peak`, P-AF17pHA) for any round core meeting the round node. The four #17h peaks are their instances at\nthe cut core (`afCutCoreAtLK \u2026 a flag`) and the flag core (`afFlagCoreAtLK`), from the core-walk nodes\n`SF17h.cutCoreM/C_Stmt`, `flagCoreM/C_Stmt` and `SF17p.qft_Stmt`. On the policy board `cutRunL` is the hybrid's run\nand `measuredBaseAtL` / `coherentLiveAtL` are the hybrid's base and live set, by definition.",
+   "fsPath": "Implementation/AF/Proofs/KickCutPeakA.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutCoreW.lean",
+    "AF/Proofs/KickTreeCutPeakA.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickHybSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 336,
+   "name": "KickCutPeakA.lean",
+   "path": "AF/Proofs/KickCutPeakA.lean"
+  },
+  "AF/Proofs/KickCutPeakFinal.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 20,
+     "name": "Shor.AF.SF17h.cutCoreM_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF.SF17h.cutCoreC_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 22,
+     "name": "Shor.AF.SF17h.flagCoreM_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 23,
+     "name": "Shor.AF.SF17h.flagCoreC_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.AF.cut_measured_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF.cut_coherent_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.flag_measured_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.AF.flag_coherent_kick_peak"
+    }
+   ],
+   "docstring": "# #17h: the cut and flag kick board peaks at 2048 (policy board), closed (lane K)\n\nThe four core-walk nodes with their hypotheses discharged by lane K's `mid_proof`, `root_proof`, `ct_proof`\n(`SF17h.cut/flagCoreM/C_closed`), and the four workbench peak statements with no hypotheses\n(`AF.cut_measured_kick_peak` \u2026): the assemblies `SF17h.cut/flag_{measured,coherent}_peak` (`KickCutPeakA.lean`) with\nthe closed cores and `SF17p.qft_proof`. The tree board's twins are D1tree's `AF.tree_cut_{measured,coherent}_kick_peak`\n(`Tree17hPeak.md`).",
+   "fsPath": "Implementation/AF/Proofs/KickCutPeakFinal.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickCutCoreW.lean"
+   ],
+   "kind": "file",
+   "lines": 51,
+   "name": "KickCutPeakFinal.lean",
+   "path": "AF/Proofs/KickCutPeakFinal.lean"
+  },
+  "AF/Proofs/KickCutSkel.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 35,
+     "name": "Shor.AF.SF17h.cutCore2_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 50,
+     "name": "Shor.AF.SF17h.flagCore2_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 66,
+     "name": "Shor.AF.SF17h.cutCoreM_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 83,
+     "name": "Shor.AF.SF17h.cutCoreC_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 97,
+     "name": "Shor.AF.SF17h.flagCoreM_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 112,
+     "name": "Shor.AF.SF17h.flagCoreC_Stmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.AF.SF17h.cutRunL_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 129,
+     "name": "Shor.AF.SF17h.afCutCoreAtLK_none"
+    }
+   ],
+   "docstring": "# #17h: the cut and flag hybrids in kick form, node statements (lane K)\n\nThe policy-board cut and flag kick certificates (`Submission/ShaveKickCutCert.lean`) from node statements, each a\n`Prop` `X_Stmt`, on the K5 hybrid machinery (`KickHybQ.lean`: `sf_HKPL`, `sf17_coreFor`, `sf17_HKPL_scaledCT`,\n`sf17_shared`, `sf17_core2_Stmt`):\n\n* correctness, per round: `cutCore2_Stmt` (`afCutCoreAtLK` against lane B's `afCutCoreAtL`, every cut `a` and both\n  Step 3s), `flagCore2_Stmt` (`afFlagCoreAtLK` against `afFlagCoreAtL`); the hybrid's `sf17_core2_Stmt` with the\n  provider's slots replaced (`.truncated` / members: `approxCTWith` over the kick-form middle; `.leadingBit` /\n  `.classic`: the printed rotation plans, identical on both sides);\n* peaks, per round: `cutCoreM_Stmt`, `cutCoreC_Stmt`, `flagCoreM_Stmt`, `flagCoreC_Stmt` (as the hybrid's\n  `SF17p.hybCoreM_Stmt` / `hybCoreC_Stmt`).\n\nThe circuits' certificates follow from these as the hybrid's (`KickCertFinal.hybrid_*_kick`,\n`sf_hyb_*_dist_of2`) and their peaks as the hybrid's (`HybridMeasured/CoherentKickPeak2048Stmt` from\n`hybCoreM/C_Stmt`); those assemblies are package claims with these `Prop`s as hypotheses.",
+   "fsPath": "Implementation/AF/Proofs/KickCutSkel.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCore2.lean",
+    "AF/Proofs/KickCutPeakA.lean",
+    "AF/Proofs/KickTreeCutSkel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickHybQ.lean"
+   ],
+   "kind": "file",
+   "lines": 134,
+   "name": "KickCutSkel.lean",
+   "path": "AF/Proofs/KickCutSkel.lean"
+  },
+  "AF/Proofs/KickDiag.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_norm_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_normOne"
+    },
+    {
+     "kind": "theorem",
+     "line": 99,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_expDist"
+    },
+    {
+     "kind": "def",
+     "line": 131,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.ChSup"
+    },
+    {
+     "kind": "def",
+     "line": 134,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.OpSup"
+    },
+    {
+     "kind": "def",
+     "line": 142,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.EvSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 148,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_evSup_callChild"
+    },
+    {
+     "kind": "theorem",
+     "line": 186,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_evSup_leaf"
+    },
+    {
+     "kind": "def",
+     "line": 196,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.KeyOK"
+    },
+    {
+     "kind": "def",
+     "line": 199,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 203,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_kreg'_OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 226,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_fan_OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 239,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_addAcc_key"
+    },
+    {
+     "kind": "theorem",
+     "line": 246,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_foldAcc_key'"
+    },
+    {
+     "kind": "theorem",
+     "line": 258,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_ublock_OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 276,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_block_OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 337,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_flush_OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 358,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_step_OQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 455,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_realiseSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 488,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_opok_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 498,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_regsOf_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 516,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_depart_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 536,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_ret_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 543,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.ChSup.mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 552,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.ChSup.swap"
+    },
+    {
+     "kind": "theorem",
+     "line": 557,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.ChSup.sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 563,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.EvSup.mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 595,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_callChild_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 602,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_evalPPzK_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 629,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_evalPPK_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 659,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_evSup_node"
+    },
+    {
+     "kind": "def",
+     "line": 677,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.KSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 683,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_expandAux_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 724,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_len_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 727,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_expandRealiseSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 743,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.KSup.mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 768,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_lowKOps_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 803,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_prodOps_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 808,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripEv_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 845,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_expandProdSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 853,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_siteSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 865,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_KSup_gadget"
+    },
+    {
+     "kind": "theorem",
+     "line": 881,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_KSup_noKreg_b2u"
+    },
+    {
+     "kind": "def",
+     "line": 899,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_SInv"
+    },
+    {
+     "kind": "theorem",
+     "line": 903,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_SInv_swap"
+    },
+    {
+     "kind": "theorem",
+     "line": 908,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_SInv_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 914,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_prodHyps_symm"
+    },
+    {
+     "kind": "theorem",
+     "line": 919,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_SInv_hyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 929,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_callChildK_src"
+    },
+    {
+     "kind": "def",
+     "line": 941,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_bodyEv"
+    },
+    {
+     "kind": "def",
+     "line": 951,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_bodyOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 961,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripEv_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 968,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripOps_succ"
+    },
+    {
+     "kind": "def",
+     "line": 976,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_EvSrc"
+    },
+    {
+     "kind": "theorem",
+     "line": 980,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_blk_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 987,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_bodyEv_src"
+    },
+    {
+     "kind": "theorem",
+     "line": 1007,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripEv_src"
+    },
+    {
+     "kind": "theorem",
+     "line": 1027,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_flat_bridge"
+    },
+    {
+     "kind": "theorem",
+     "line": 1053,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_leafBridge"
+    },
+    {
+     "kind": "theorem",
+     "line": 1067,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_bodyBridge"
+    },
+    {
+     "kind": "theorem",
+     "line": 1092,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripBridge"
+    },
+    {
+     "kind": "theorem",
+     "line": 1111,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripRun"
+    },
+    {
+     "kind": "theorem",
+     "line": 1143,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_callChildK_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1152,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_stripEv_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1186,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_valOn_false"
+    },
+    {
+     "kind": "theorem",
+     "line": 1196,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_siteGen"
+    },
+    {
+     "kind": "theorem",
+     "line": 1211,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_thm_siteRun"
+    },
+    {
+     "kind": "theorem",
+     "line": 1225,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_prodSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1242,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_siteSupG"
+    },
+    {
+     "kind": "theorem",
+     "line": 1257,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.circDist_self'"
+    },
+    {
+     "kind": "theorem",
+     "line": 1263,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_diagGeneric"
+    },
+    {
+     "kind": "theorem",
+     "line": 1299,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_hyps_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1325,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_hypsProd"
+    },
+    {
+     "kind": "theorem",
+     "line": 1346,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_hypsSite"
+    },
+    {
+     "kind": "theorem",
+     "line": 1388,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_thm_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1398,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_thm_prod"
+    },
+    {
+     "kind": "theorem",
+     "line": 1417,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_thm_siteDiag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1439,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_host1"
+    },
+    {
+     "kind": "theorem",
+     "line": 1466,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_host2"
+    },
+    {
+     "kind": "theorem",
+     "line": 1486,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_host5"
+    },
+    {
+     "kind": "theorem",
+     "line": 1509,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_hostSupport"
+    },
+    {
+     "kind": "theorem",
+     "line": 1529,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_toNat_w3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1536,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_disj_of_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1542,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_hostKet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1648,
+     "name": "`Shor.AF16ra`.Shor.AF16ra.sf_thm_host"
+    },
+    {
+     "kind": "theorem",
+     "line": 1660,
+     "name": "`Shor.AF16ra`.Shor.AF.prod_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1664,
+     "name": "`Shor.AF16ra`.Shor.AF.prod_approx"
+    },
+    {
+     "kind": "theorem",
+     "line": 1668,
+     "name": "`Shor.AF16ra`.Shor.AF.site_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1671,
+     "name": "`Shor.AF16ra`.Shor.AF.site_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1675,
+     "name": "`Shor.AF16ra`.Shor.AF.scratch_host"
+    }
+   ],
+   "docstring": "# The restated kick interface (package P-AF16ra, promoted; `sf_runs/P-AF16ra/run1`, 5/5)\n\nRun on `wb-frozen-DL13`; sf-judge and both reference judges rated it faithful. The run's declarations are kept, in\nnamespace `Shor.AF16ra` (the run used `Shor`). The reference names are at the end:\n* `AF.prod_diag` (`thm:diag`): `KickLower.ProdDiagStmt qs`, the lowered product diagonal on `catState`;\n* `AF.prod_approx` (`thm:prod`): `KickLower.ProdApproxStmt qs`, the norm form (AF-B2u below its threshold);\n* `AF.site_run` (`thm:siteRun`): `KickLower.SiteRunStmt`, macro sites and unsigned products at bit level;\n* `AF.site_diag` (`thm:siteDiag`): `KickLower.SiteDiagStmt qs`;\n* `AF.scratch_host` (`thm:host`): `KickCert.ScratchHostStmt`, the J5 transient's host (scratch[0]) is clean.\nNo `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickDiag.lean",
+   "importedBy": [
+    "AF/Proofs/KickHybSkel.lean",
+    "AF/Proofs/KickJ5M.lean",
+    "AF/Proofs/KickJ5N1.lean",
+    "AF/Proofs/KickJ5N2.lean",
+    "AF/Proofs/KickJ5N3.lean",
+    "AF/Proofs/KickJ5Q.lean",
+    "AF/Proofs/KickJ5Skel.lean",
+    "AF/Proofs/KickPeakHand.lean",
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "PhaseTripleProduct/AF/KickProofs.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/Sites.lean",
+    "ModularExponentiation/Proofs/CmpLtNW.lean"
+   ],
+   "kind": "file",
+   "lines": 1678,
+   "name": "KickDiag.lean",
+   "path": "AF/Proofs/KickDiag.lean"
+  },
+  "AF/Proofs/KickHybCoreC.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.AF.SF17p.PHC.sf_ofWF"
+    },
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.AF.SF17p.PHC.sf_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 36,
+     "name": "Shor.AF.SF17p.PHC.sf_seq3"
+    },
+    {
+     "kind": "theorem",
+     "line": 39,
+     "name": "Shor.AF.SF17p.PHC.sf_load\u2082"
+    },
+    {
+     "kind": "theorem",
+     "line": 44,
+     "name": "Shor.AF.SF17p.PHC.sf_subtract\u2082"
+    },
+    {
+     "kind": "theorem",
+     "line": 49,
+     "name": "Shor.AF.SF17p.PHC.sf_fourierTranslate"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.AF.SF17p.PHC.sf_computeCopyUncompute"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AF.SF17p.PHC.sf_splitActions"
+    },
+    {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.AF.SF17p.PHC.sf_fourierMulG"
+    },
+    {
+     "kind": "def",
+     "line": 67,
+     "name": "Shor.AF.SF17p.PHC.sf_SiteW"
+    },
+    {
+     "kind": "theorem",
+     "line": 70,
+     "name": "Shor.AF.SF17p.PHC.sf_splitTransferWithHighG"
+    },
+    {
+     "kind": "theorem",
+     "line": 81,
+     "name": "Shor.AF.SF17p.PHC.sf_streamedComparatorG"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.AF.SF17p.PHC.sf_scaledTranslationG"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.AF.SF17p.PHC.sf_step3G"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AF.SF17p.PHC.sf_coreFor"
+    },
+    {
+     "kind": "theorem",
+     "line": 131,
+     "name": "Shor.AF.SF17p.PHC.sf_kickSize"
+    },
+    {
+     "kind": "theorem",
+     "line": 138,
+     "name": "Shor.AF.SF17p.PHC.sf_take1"
+    },
+    {
+     "kind": "theorem",
+     "line": 143,
+     "name": "Shor.AF.SF17p.PHC.sf_grow_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 150,
+     "name": "Shor.AF.SF17p.PHC.hybCoreC_proof"
+    }
+   ],
+   "docstring": "# The hybrid kick board peak, coherent: the step-core walk (P-AF17pHC run 1, promoted by lane K)\n\n`sf_runs/P-AF17pHC/run1/lean/Final.lean`, approved (kernel 1/1, judges faithful). Its declarations are kept verbatim,\nmoved into the namespace `Shor.AF.SF17p.PHC` so that the run's helpers (`sf_seq`, `sf_coreFor`, \u2026) cannot clash with\nthose of other runs. `PHC.hybCoreC_proof (h_mid h_root h_ct) : SF17p.hybCoreC_Stmt` is the claim.",
+   "fsPath": "Implementation/AF/Proofs/KickHybCoreC.lean",
+   "importedBy": [
+    "AF/Proofs/KickCutCoreW.lean",
+    "AF/Proofs/KickHybPeakFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakHand.lean",
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickHybSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 335,
+   "name": "KickHybCoreC.lean",
+   "path": "AF/Proofs/KickHybCoreC.lean"
+  },
+  "AF/Proofs/KickHybCoreM.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 27,
+     "name": "Shor.AF.SF17p.PHM.sfCtx"
+    },
+    {
+     "kind": "abbrev",
+     "line": 31,
+     "name": "Shor.AF.SF17p.PHM.sfL0"
+    },
+    {
+     "kind": "structure",
+     "line": 35,
+     "name": "Shor.AF.SF17p.PHM.sf_WalksAt"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.AF.SF17p.PHM.sf_work_pos"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.SF17p.PHM.sf_N1"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF.SF17p.PHM.sf_base_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 108,
+     "name": "Shor.AF.SF17p.PHM.sf_kickSizeOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 116,
+     "name": "Shor.AF.SF17p.PHM.sf_relabel_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 126,
+     "name": "Shor.AF.SF17p.PHM.sf_N2"
+    },
+    {
+     "kind": "theorem",
+     "line": 221,
+     "name": "Shor.AF.SF17p.PHM.sf_N3a"
+    },
+    {
+     "kind": "theorem",
+     "line": 237,
+     "name": "Shor.AF.SF17p.PHM.sf_N3b"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.AF.SF17p.PHM.sf_N3c"
+    },
+    {
+     "kind": "theorem",
+     "line": 260,
+     "name": "Shor.AF.SF17p.PHM.sf_N3d"
+    },
+    {
+     "kind": "theorem",
+     "line": 275,
+     "name": "Shor.AF.SF17p.PHM.sf4_expandAux_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AF.SF17p.PHM.sf4_usingOps_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 343,
+     "name": "Shor.AF.SF17p.PHM.sf4_usingOps_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 348,
+     "name": "Shor.AF.SF17p.PHM.sf4_mid_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 388,
+     "name": "Shor.AF.SF17p.PHM.sf4_dims"
+    },
+    {
+     "kind": "theorem",
+     "line": 406,
+     "name": "Shor.AF.SF17p.PHM.sf_N4"
+    },
+    {
+     "kind": "theorem",
+     "line": 503,
+     "name": "Shor.AF.SF17p.PHM.sf_ublock_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 508,
+     "name": "Shor.AF.SF17p.PHM.sf_block_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 526,
+     "name": "Shor.AF.SF17p.PHM.sf_expandAux_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 540,
+     "name": "Shor.AF.SF17p.PHM.sf_N6"
+    },
+    {
+     "kind": "theorem",
+     "line": 561,
+     "name": "Shor.AF.SF17p.PHM.sf_usingOps_LWEq"
+    },
+    {
+     "kind": "theorem",
+     "line": 596,
+     "name": "Shor.AF.SF17p.PHM.sf_N5"
+    },
+    {
+     "kind": "theorem",
+     "line": 660,
+     "name": "Shor.AF.SF17p.PHM.hybCoreM_proof"
+    }
+   ],
+   "docstring": "# The hybrid kick board peak, measured: the round-core walk (P-AF17pHM run 1, promoted by lane K)\n\n`sf_runs/P-AF17pHM/run1/lean/Final.lean`, approved (kernel 1/1, judges faithful). Its declarations are kept verbatim,\nmoved into the namespace `Shor.AF.SF17p.PHM` so that the run's helpers cannot clash with other runs'.\n`PHM.hybCoreM_proof (h_mid h_root h_ct) : SF17p.hybCoreM_Stmt` is the claim.",
+   "fsPath": "Implementation/AF/Proofs/KickHybCoreM.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2HybPartial.lean",
+    "AF/Proofs/KickCutCoreW.lean",
+    "AF/Proofs/KickHybPeakFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickHybPeakHand.lean",
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickHybSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 682,
+   "name": "KickHybCoreM.lean",
+   "path": "AF/Proofs/KickHybCoreM.lean"
+  },
+  "AF/Proofs/KickHybNodes.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 20,
+     "name": "Shor.AF.SF16.sf_hyb_leaf_using_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 39,
+     "name": "Shor.AF.SF16.sf_HKPL_mid_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 51,
+     "name": "Shor.AF.SF16.sf_HKPL_root_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 68,
+     "name": "Shor.AF.SF16.sf_HKPL_core_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 81,
+     "name": "Shor.AF.SF16.sf_HKPL_qftExp_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 100,
+     "name": "Shor.AF.SF16.sf_hyb_coh_dist_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 113,
+     "name": "Shor.AF.SF16.sf_hyb_meas_dist_Stmt"
+    },
+    {
+     "kind": "structure",
+     "line": 125,
+     "name": "Shor.AF.SF16.HybNodes"
+    },
+    {
+     "kind": "theorem",
+     "line": 139,
+     "name": "Shor.AF.sf_hybrid_coherent_kick_of_nodes"
+    },
+    {
+     "kind": "theorem",
+     "line": 170,
+     "name": "Shor.AF.sf_hybrid_measured_kick_of_nodes"
+    }
+   ],
+   "docstring": "# The hybrid kick certificates' open nodes, as statements, and both claims proved from them (lane K)\n\nThe 7 open nodes of P-AF16hn run 1 as `X_Stmt` (bundle `SF16.HybNodes`); `sf_hybrid_coherent_kick_of_nodes`,\n`sf_hybrid_measured_kick_of_nodes` prove the two workbench hybrid claims from the bundle and `KTrA_qft`. Four fields are false as stated (P-AF16hq; marked\nbelow), so the bundle is superseded: `KickCertFinal.lean` closes both claims from P-AF16hq's corrected nodes (the run's\nother hypotheses `leaf_site_error`, `twiddle_leaf_error`, `MKTrA_seq` are unused).",
+   "fsPath": "Implementation/AF/Proofs/KickHybNodes.lean",
+   "importedBy": [
+    "AF/Proofs/KickHybQ.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickHybSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 189,
+   "name": "KickHybNodes.lean",
+   "path": "AF/Proofs/KickHybNodes.lean"
+  },
+  "AF/Proofs/KickHybPeakFinal.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 23,
+     "name": "Shor.AF.SF17p.hybCoreM_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.SF17p.hybCoreC_closed"
+    },
+    {
+     "kind": "theorem",
+     "line": 33,
+     "name": "Shor.AF.hybrid_measured_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF.hybrid_coherent_kick_peak"
+    }
+   ],
+   "docstring": "# The two hybrid kick board peaks at 2048, closed (lane K)\n\n* `SF17p.hybCoreM_closed : hybCoreM_Stmt`, `SF17p.hybCoreC_closed : hybCoreC_Stmt`: P-AF17pHM's `PHM.hybCoreM_proof`\n  and P-AF17pHC's `PHC.hybCoreC_proof`, their three hypotheses discharged by lane K's `mid_proof`, `root_proof`,\n  `ct_proof` (`KickHybPeakHand`).\n* `AF.hybrid_measured_kick_peak P : KickCert.HybridMeasuredKickPeak2048Stmt P` and\n  `AF.hybrid_coherent_kick_peak P : KickCert.HybridCoherentKickPeak2048Stmt P`, the workbench statements with no\n  hypotheses: lane K2's assemblies `LaneK.hybrid_measured_peak` / `hybrid_coherent_peak` (`KickBoardK2Hyb`, K2_20) with\n  the closed cores and `qft_proof` (`KickBoardQFT`).",
+   "fsPath": "Implementation/AF/Proofs/KickHybPeakFinal.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean"
+   ],
+   "kind": "file",
+   "lines": 40,
+   "name": "KickHybPeakFinal.lean",
+   "path": "AF/Proofs/KickHybPeakFinal.lean"
+  },
+  "AF/Proofs/KickHybPeakHand.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF.SF17p.usingOps_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.AF.SF17p.mid_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 60,
+     "name": "Shor.AF.SF17p.regQubitSet_interval_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 64,
+     "name": "Shor.AF.SF17p.root_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 98,
+     "name": "Shor.AF.SF17p.ct_proof"
+    }
+   ],
+   "docstring": "# The hybrid kick board peaks: the component nodes proved by hand (lane K, P-AF17p)\n\n`mid_proof : mid_Stmt`, `root_proof : root_Stmt`, `ct_proof : ct_Stmt`: the kicked middles and roots are gadget folds\nof `usingOps` (`opsLow_LW`, names from `lk_usingOps_ok`, no register kick under AF-B2u from `peakNodes`); a controlled\nroot's fresh transient is one window (`sf_C2_N4b`); a Cooley-Tukey slot is the halving recursion of its middles.",
+   "fsPath": "Implementation/AF/Proofs/KickHybPeakHand.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCore2.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickTreeCutCore.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickHybPeakSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 136,
+   "name": "KickHybPeakHand.lean",
+   "path": "AF/Proofs/KickHybPeakHand.lean"
+  },
+  "AF/Proofs/KickHybPeakSkel.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 33,
+     "name": "Shor.AF.SF17p.mid_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 42,
+     "name": "Shor.AF.SF17p.root_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 53,
+     "name": "Shor.AF.SF17p.ct_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 63,
+     "name": "Shor.AF.SF17p.hybCoreM_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 77,
+     "name": "Shor.AF.SF17p.hybCoreC_Stmt"
+    },
+    {
+     "kind": "structure",
+     "line": 89,
+     "name": "Shor.AF.SF17p.HybPeakNodes"
+    }
+   ],
+   "docstring": "# The hybrid kick board peaks at 2048: node statements (lane K, P-AF17p)\n\nThe two hybrid board peaks (`KickCert.HybridMeasuredKickPeak2048Stmt`, `HybridCoherentKickPeak2048Stmt`) from node\nstatements, each a `Prop` `X_Stmt`:\n\n* `mid_Stmt`: a kicked middle (`middleK`, an uncontrolled unsigned product) walks `carries` above a live set holding\n  its operands and the catalyst.\n* `root_Stmt`: a kicked root (`rootK`); controlled, the fresh transient's window adds one.\n* `ct_Stmt`: a Cooley-Tukey slot over a kicked middle (`scaledCT (middleK \u2026)`) walks at most `carries` above.\n* `hybCoreM_Stmt`: one round's kick-form core (`afCoreAtK`, reference control) from the measured base plus the\n  catalyst: returns it, peaks `carries + 1` above it, and reaches that.\n* `hybCoreC_Stmt`: the same from the coherent live set plus the catalyst, every exponent qubit as control (upper\n  bound; the coherent peak is reached at the exponent QFT).\n\nThe assemblies (`HybridMeasuredKickPeak2048Stmt P`, `HybridCoherentKickPeak2048Stmt P` from these and\n`SF17p.qft_Stmt`) are package claims stated with those workbench `Prop`s as hypotheses.",
+   "fsPath": "Implementation/AF/Proofs/KickHybPeakSkel.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickHybPeakHand.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 96,
+   "name": "KickHybPeakSkel.lean",
+   "path": "AF/Proofs/KickHybPeakSkel.lean"
+  },
+  "AF/Proofs/KickHybQ.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 14,
+     "name": "Shor.AF.SF16.sf17_hyb_printed_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 59,
+     "name": "Shor.AF.SF16.sf_hyb_leaf_using_proof"
+    },
+    {
+     "kind": "def",
+     "line": 162,
+     "name": "Shor.AF.SF16.sf17_Good"
+    },
+    {
+     "kind": "abbrev",
+     "line": 170,
+     "name": "Shor.AF.SF16.sf17_mid_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 180,
+     "name": "Shor.AF.SF16.sf17_root_Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 211,
+     "name": "Shor.AF.SF16.sf17_Ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 213,
+     "name": "Shor.AF.SF16.sf17_Ok_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 222,
+     "name": "Shor.AF.SF16.sf17_Ok_adj"
+    },
+    {
+     "kind": "def",
+     "line": 227,
+     "name": "Shor.AF.SF16.sf17_Env"
+    },
+    {
+     "kind": "theorem",
+     "line": 230,
+     "name": "Shor.AF.SF16.sf17_shared"
+    },
+    {
+     "kind": "theorem",
+     "line": 238,
+     "name": "Shor.AF.SF16.sf17_seq3"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.AF.SF16.sf17_load\u2082"
+    },
+    {
+     "kind": "theorem",
+     "line": 252,
+     "name": "Shor.AF.SF16.sf17_subtract\u2082"
+    },
+    {
+     "kind": "theorem",
+     "line": 258,
+     "name": "Shor.AF.SF16.sf17_fourierTranslate"
+    },
+    {
+     "kind": "theorem",
+     "line": 264,
+     "name": "Shor.AF.SF16.sf17_computeCopyUncompute"
+    },
+    {
+     "kind": "theorem",
+     "line": 270,
+     "name": "Shor.AF.SF16.sf17_splitActions"
+    },
+    {
+     "kind": "theorem",
+     "line": 277,
+     "name": "Shor.AF.SF16.sf17_fourierMulG"
+    },
+    {
+     "kind": "def",
+     "line": 284,
+     "name": "Shor.AF.SF16.sf17_SiteR"
+    },
+    {
+     "kind": "theorem",
+     "line": 287,
+     "name": "Shor.AF.SF16.sf17_splitTransferG"
+    },
+    {
+     "kind": "theorem",
+     "line": 296,
+     "name": "Shor.AF.SF16.sf17_splitTransferRegionG"
+    },
+    {
+     "kind": "theorem",
+     "line": 305,
+     "name": "Shor.AF.SF16.sf17_splitTransferWithHighG"
+    },
+    {
+     "kind": "theorem",
+     "line": 318,
+     "name": "Shor.AF.SF16.sf17_streamedComparatorG"
+    },
+    {
+     "kind": "theorem",
+     "line": 330,
+     "name": "Shor.AF.SF16.sf17_scaledTranslationG"
+    },
+    {
+     "kind": "theorem",
+     "line": 337,
+     "name": "Shor.AF.SF16.sf17_constantTranslationG"
+    },
+    {
+     "kind": "theorem",
+     "line": 344,
+     "name": "Shor.AF.SF16.sf17_comparisonG"
+    },
+    {
+     "kind": "theorem",
+     "line": 361,
+     "name": "Shor.AF.SF16.sf17_step3G"
+    },
+    {
+     "kind": "theorem",
+     "line": 374,
+     "name": "Shor.AF.SF16.sf17_coreFor"
+    },
+    {
+     "kind": "def",
+     "line": 416,
+     "name": "Shor.AF.SF16.sf17_RegOk"
+    },
+    {
+     "kind": "theorem",
+     "line": 418,
+     "name": "Shor.AF.SF16.sf17_grow_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 424,
+     "name": "Shor.AF.SF16.sf17_regs"
+    },
+    {
+     "kind": "theorem",
+     "line": 468,
+     "name": "Shor.AF.SF16.sf17_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 501,
+     "name": "Shor.AF.SF16.sf17_HKPL_scaledCT"
+    },
+    {
+     "kind": "theorem",
+     "line": 571,
+     "name": "Shor.AF.SF16.sf17_sub_size"
+    },
+    {
+     "kind": "theorem",
+     "line": 575,
+     "name": "Shor.AF.SF16.sf17_helper_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 596,
+     "name": "Shor.AF.SF16.sf17_core_aux"
+    },
+    {
+     "kind": "abbrev",
+     "line": 737,
+     "name": "Shor.AF.SF16.sf17_core2_Stmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 748,
+     "name": "Shor.AF.SF16.sf17_core2_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 753,
+     "name": "Shor.AF.SF16.sf17_printed_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 771,
+     "name": "Shor.AF.SF16.sf17_ledger_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 783,
+     "name": "Shor.AF.SF16.sf17_printed_avoid"
+    },
+    {
+     "kind": "theorem",
+     "line": 794,
+     "name": "Shor.AF.SF16.sf17_printed_HKPL"
+    },
+    {
+     "kind": "theorem",
+     "line": 811,
+     "name": "Shor.AF.SF16.sf17_some_HKPL"
+    },
+    {
+     "kind": "theorem",
+     "line": 839,
+     "name": "Shor.AF.SF16.sf17_HKPL_mid_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 877,
+     "name": "Shor.AF.SF16.sf17_HKPL_root_of"
+    },
+    {
+     "kind": "def",
+     "line": 949,
+     "name": "Shor.AF.SF16.sf17_HB"
+    },
+    {
+     "kind": "theorem",
+     "line": 954,
+     "name": "Shor.AF.SF16.sf17_HB_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 982,
+     "name": "Shor.AF.SF16.sf17_lowSteps"
+    },
+    {
+     "kind": "theorem",
+     "line": 995,
+     "name": "Shor.AF.SF16.sf17_ledger_retH"
+    },
+    {
+     "kind": "theorem",
+     "line": 1003,
+     "name": "Shor.AF.SF16.sf17_ledger_hRegLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 1008,
+     "name": "Shor.AF.SF16.sf17_ledger_initY1"
+    },
+    {
+     "kind": "theorem",
+     "line": 1013,
+     "name": "Shor.AF.SF16.sf17_qft_HB"
+    },
+    {
+     "kind": "theorem",
+     "line": 1094,
+     "name": "Shor.AF.SF16.sf17_HKP_upgrade"
+    },
+    {
+     "kind": "theorem",
+     "line": 1108,
+     "name": "Shor.AF.SF16.sf17_HKPL_upgrade"
+    },
+    {
+     "kind": "theorem",
+     "line": 1112,
+     "name": "Shor.AF.SF16.sf_hyb_coh_dist_of2"
+    },
+    {
+     "kind": "theorem",
+     "line": 1205,
+     "name": "Shor.AF.SF16.sf17_ledger_rounds"
+    },
+    {
+     "kind": "theorem",
+     "line": 1215,
+     "name": "Shor.AF.SF16.sf17_ledger_meas"
+    },
+    {
+     "kind": "theorem",
+     "line": 1221,
+     "name": "Shor.AF.SF16.sf17_epsOf_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1227,
+     "name": "Shor.AF.SF16.sf_hyb_meas_dist_of2"
+    },
+    {
+     "kind": "theorem",
+     "line": 1342,
+     "name": "Shor.AF.SF16.sf17_mid_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1345,
+     "name": "Shor.AF.SF16.sf17_root_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1348,
+     "name": "Shor.AF.SF16.sf17_core2_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1350,
+     "name": "Shor.AF.SF16.sf_hyb_coh_dist_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 1352,
+     "name": "Shor.AF.SF16.sf_hyb_meas_dist_proof"
+    }
+   ],
+   "docstring": "# The hybrid kick certificates' nodes (package P-AF16hq, promoted; `sf_runs/P-AF16hq/run1`, 7/7 in corrected form)\n\nFour node statements of `KickHybNodes.lean` are **false as frozen**, and the run proves corrected forms:\n* `HKPL_mid` needs `B \u2264 sentinel` (`sf17_mid_Stmt`);\n* `HKPL_root` needs `B \u2264 sentinel` and `t = tIdle` (`sf17_root_Stmt`);\n* `HKPL_core` needs `Q \u2265 layoutTop` (`sf17_core2_Stmt`);\n* `HKPL_qftExp`'s footprint conjunct is false (`Q \u2287 x.reserve` is the QFT's workspace; witness `a = 2, N = 3, m = 2`); the\n  bound-only `sf17_qft_HB` replaces it.\nThe corrected premises are discharged inside `sf_hyb_coh_dist_proof` / `sf_hyb_meas_dist_proof`, which are the frozen\n`sf_hyb_coh_dist_Stmt` / `sf_hyb_meas_dist_Stmt` **verbatim** (every hybrid instance). `sf_hyb_leaf_using_proof` likewise.\nRun declarations verbatim; no `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickHybQ.lean",
+   "importedBy": [
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Proofs/KickCutSkel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickHybNodes.lean",
+    "AF/Proofs/KickJ5Final.lean"
+   ],
+   "kind": "file",
+   "lines": 1356,
+   "name": "KickHybQ.lean",
+   "path": "AF/Proofs/KickHybQ.lean"
+  },
+  "AF/Proofs/KickHybSkel.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 24,
+     "name": "Shor.AF.SF16.sf_evalL"
+    },
+    {
+     "kind": "def",
+     "line": 29,
+     "name": "Shor.AF.SF16.sf_HKP"
+    },
+    {
+     "kind": "def",
+     "line": 35,
+     "name": "Shor.AF.SF16.sf_HKPL"
+    },
+    {
+     "kind": "def",
+     "line": 40,
+     "name": "Shor.AF.SF16.sf_Good"
+    },
+    {
+     "kind": "theorem",
+     "line": 50,
+     "name": "Shor.AF.SF16.sf_hyb_run_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.AF.SF16.sf_cl_proj_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 101,
+     "name": "Shor.AF.SF16.sf_zero_cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 133,
+     "name": "Shor.AF.SF16.sf_lowGate_cl_pres"
+    },
+    {
+     "kind": "theorem",
+     "line": 141,
+     "name": "Shor.AF.SF16.sf_mlow_cl_pres"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.SF16.sf_evalL_tWindow"
+    },
+    {
+     "kind": "theorem",
+     "line": 167,
+     "name": "Shor.AF.SF16.sf_AttK_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 172,
+     "name": "Shor.AF.SF16.sf_HKP_of_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 180,
+     "name": "Shor.AF.SF16.sf_HKP_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 189,
+     "name": "Shor.AF.SF16.sf_HKP_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 218,
+     "name": "Shor.AF.SF16.sf_HKP_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 248,
+     "name": "Shor.AF.SF16.sf_HKPL_of_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 255,
+     "name": "Shor.AF.SF16.sf_HKPL_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 265,
+     "name": "Shor.AF.SF16.sf_HKPL_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 275,
+     "name": "Shor.AF.SF16.sf_HKPL_scaledCT"
+    },
+    {
+     "kind": "theorem",
+     "line": 350,
+     "name": "Shor.AF.SF16.lk_afFoot"
+    },
+    {
+     "kind": "theorem",
+     "line": 386,
+     "name": "Shor.AF.SF16.lk_afCorePools"
+    },
+    {
+     "kind": "theorem",
+     "line": 391,
+     "name": "Shor.AF.SF16.lk_afCoreAt_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 419,
+     "name": "Shor.AF.SF16.lk_coreOwned_cases"
+    },
+    {
+     "kind": "theorem",
+     "line": 430,
+     "name": "Shor.AF.SF16.lk_hyb_static_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 443,
+     "name": "Shor.AF.SF16.lk_hyb_static_reserve"
+    },
+    {
+     "kind": "theorem",
+     "line": 463,
+     "name": "Shor.AF.SF16.sf_hyb_static_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 471,
+     "name": "Shor.AF.SF16.sf_hyb_static_reserve"
+    },
+    {
+     "kind": "theorem",
+     "line": 479,
+     "name": "Shor.AF.SF16.sf_hyb_static_sentinel"
+    },
+    {
+     "kind": "theorem",
+     "line": 496,
+     "name": "Shor.AF.SF16.sf_measProj_commXL"
+    },
+    {
+     "kind": "theorem",
+     "line": 510,
+     "name": "Shor.AF.SF16.sf_measProj_xStr_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 523,
+     "name": "Shor.AF.SF16.sf_measProj_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 548,
+     "name": "Shor.AF.SF16.sf_measProj_cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 560,
+     "name": "Shor.AF.SF16.sf_probMeas_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 568,
+     "name": "Shor.AF.SF16.sf_retH_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 582,
+     "name": "Shor.AF.SF16.sf_lowSteps_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 595,
+     "name": "Shor.AF.SF16.sf_initY1Low_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 605,
+     "name": "Shor.AF.SF16.sf_coh_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 639,
+     "name": "Shor.AF.SF16.sf_hyb_coh_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 687,
+     "name": "Shor.AF.SF16.sf_hyb_rounds"
+    },
+    {
+     "kind": "theorem",
+     "line": 759,
+     "name": "Shor.AF.SF16.sf_l2_linImpl_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 772,
+     "name": "Shor.AF.SF16.sf_l2_measuredCircuit"
+    },
+    {
+     "kind": "theorem",
+     "line": 778,
+     "name": "Shor.AF.SF16.sf_lowRounds_supp"
+    },
+    {
+     "kind": "theorem",
+     "line": 797,
+     "name": "Shor.AF.SF16.sf_meas_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 818,
+     "name": "Shor.AF.SF16.sf_MState_init_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 829,
+     "name": "Shor.AF.SF16.sf_hyb_meas_l2_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 848,
+     "name": "Shor.AF.SF16.sf_hyb_meas_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 901,
+     "name": "Shor.AF.SF16.lk_hybrid_hB"
+    }
+   ],
+   "docstring": "# The hybrid kick certificates' skeleton (package P-AF16hn run 1, promoted in part; `sf_runs/P-AF16hn/run1`)\n\nThe run (0/2 at its cap) assembled both hybrid claims from 14 nodes; its definitions and proved nodes (N1 run facts,\nN2 frame facts, N3 combinators, `sf_HKPL_scaledCT`, `sf_hyb_rounds`, the catalyst invariants, the measured `l2` norm)\nare here, verbatim in `Shor.AF.SF16`, with N6 (`sf_hyb_static_foot`, `_reserve`, `_sentinel`) proved by hand (`lk_*`:\nthe printed core names only the control, the flag and the data and work registers). The 7 open nodes are `Prop`s in\n`KickHybNodes.lean`. No `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickHybSkel.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickCutPeakA.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickHybNodes.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5NodesHand.lean",
+    "Readout/Proofs/LowFootprintReach.lean"
+   ],
+   "kind": "file",
+   "lines": 924,
+   "name": "KickHybSkel.lean",
+   "path": "AF/Proofs/KickHybSkel.lean"
+  },
+  "AF/Proofs/KickHybridComparatorCutPeak.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 15,
+     "name": "Shor.AF.SF17h.comparator_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 109,
+     "name": "Shor.AF.SF17h.tree_cut_comparator_peak_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 159,
+     "name": "Shor.AF.SF17h.cut_comparator_peak_le"
+    }
+   ],
+   "docstring": "A comparator-only kick has no controlled transient in the load or\n    unload. This proof needs the cut slots themselves, not the plain hybrid\n    peak bound. The layout is common; the providers use the actual tree.",
+   "fsPath": "Implementation/AF/Proofs/KickHybridComparatorCutPeak.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardK2HybCells.lean",
+    "AF/Proofs/KickCutCoreW.lean"
+   ],
+   "kind": "file",
+   "lines": 168,
+   "name": "KickHybridComparatorCutPeak.lean",
+   "path": "AF/Proofs/KickHybridComparatorCutPeak.lean"
+  },
+  "AF/Proofs/KickHybridWorkBand.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 12,
+     "name": "Shor.AF.SF17h.workCuts"
+    },
+    {
+     "kind": "theorem",
+     "line": 17,
+     "name": "Shor.AF.SF17h.work_merge"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.SF17h.work_as_explicit"
+    },
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.AF.SF17h.work_provider_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.SF17h.work_printed_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.AF.SF17h.work_ledger"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.AF.SF17h.work_charge"
+    }
+   ],
+   "docstring": "The HRS hybrid work family has two unsigned CT calls per round. This\n    bridge is for an unoccupied work family, not the signed J5 twiddle.",
+   "fsPath": "Implementation/AF/Proofs/KickHybridWorkBand.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickCutDriver.lean"
+   ],
+   "kind": "file",
+   "lines": 65,
+   "name": "KickHybridWorkBand.lean",
+   "path": "AF/Proofs/KickHybridWorkBand.lean"
+  },
+  "AF/Proofs/KickJ5Final.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 23,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_of_leaf"
+    },
+    {
+     "kind": "theorem",
+     "line": 45,
+     "name": "Shor.AF.j5_coherent_kick_of_qft"
+    },
+    {
+     "kind": "theorem",
+     "line": 94,
+     "name": "Shor.AF.j5_semiclassical_kick_of"
+    }
+   ],
+   "docstring": "# The J5 kick certificates from the proved nodes (lane K)\n\n* `AF.j5_coherent_kick_of_qft (hq : SF16.sf16r2_KTrA_qft_Stmt) P : KickCert.J5CoherentKickCorrectStmt P`: every node of\n  the coherent claim is proved except the kicked QFT plan's transport `KTrA_qft`;\n* `AF.j5_semiclassical_kick_of (h_mj5 : SF16.sf16r2_MKTrA_j5_Stmt) P : KickCert.J5SemiclassicalKickCorrectStmt P`:\n  every node of the semiclassical claim is proved except the whole circuit's measured transport `MKTrA_j5`.\nBoth apply to every printed J5 instance: the statements are the workbench's (`KickSizeOK` is their own hypothesis; the\ncorrected node premises of P-AF16n2 are discharged at the gate). This replaces `KickJ5Nodes.J5Nodes`, whose\n`site_facts` field is false as stated (P-AF16n2). `SF16.sf16r2_KTrA_macro_of_leaf` (moved from K15b) is here. No `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5Final.lean",
+   "importedBy": [
+    "AF/Proofs/KickHybQ.lean",
+    "AF/Proofs/KickJ5M.lean",
+    "AF/Proofs/KickJ5Q.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickJ5N1.lean",
+    "AF/Proofs/KickJ5N2.lean",
+    "AF/Proofs/KickJ5N3.lean"
+   ],
+   "kind": "file",
+   "lines": 112,
+   "name": "KickJ5Final.lean",
+   "path": "AF/Proofs/KickJ5Final.lean"
+  },
+  "AF/Proofs/KickJ5Hand.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 17,
+     "name": "Shor.AF.SF16.sf_N9_printed_site"
+    }
+   ],
+   "docstring": "# The J5 kick certificate: nodes proved by hand (lane K, after P-AF16r run 1)\n\n* N9d `sf_N9_printed_site`: a printed macro site (`fullBoardAF 1` of a `PhaseProdUsing` / `CPhaseProdUsing`\n  occurrence, lowered by `ofPolicyShaved P`) is the lowering of its strip op stream.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5Hand.lean",
+   "importedBy": [
+    "AF/Proofs/KickJ5Skel.lean",
+    "AF/Quotient/Proofs/KickPeak.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickJ5Parts.lean"
+   ],
+   "kind": "file",
+   "lines": 40,
+   "name": "KickJ5Hand.lean",
+   "path": "AF/Proofs/KickJ5Hand.lean"
+  },
+  "AF/Proofs/KickJ5M.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 21,
+     "name": "Shor.AF.SF16.sf_m16_budgetM"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.SF16.sf_m16_budgetM_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 38,
+     "name": "Shor.AF.SF16.sf_m16_budgetM_unitary"
+    },
+    {
+     "kind": "theorem",
+     "line": 43,
+     "name": "Shor.AF.SF16.sf_m16_budgetM_meas"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.AF.SF16.sf_m16_H_atom"
+    },
+    {
+     "kind": "theorem",
+     "line": 74,
+     "name": "Shor.AF.SF16.sf_m16_core_round"
+    },
+    {
+     "kind": "def",
+     "line": 129,
+     "name": "Shor.AF.SF16.sf_m16_h_Agree"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 150,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_of_MPres"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AF.SF16.sf_m16_h_pres_H"
+    },
+    {
+     "kind": "theorem",
+     "line": 170,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_H"
+    },
+    {
+     "kind": "theorem",
+     "line": 178,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_ff"
+    },
+    {
+     "kind": "theorem",
+     "line": 185,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_meas"
+    },
+    {
+     "kind": "theorem",
+     "line": 192,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_U"
+    },
+    {
+     "kind": "theorem",
+     "line": 206,
+     "name": "Shor.AF.SF16.sf_m16_h_support_rounds"
+    },
+    {
+     "kind": "theorem",
+     "line": 223,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_rounds"
+    },
+    {
+     "kind": "theorem",
+     "line": 252,
+     "name": "Shor.AF.SF16.sf_m16_rounds_cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 275,
+     "name": "Shor.AF.SF16.sf_m16_h_seq_MKTrAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 301,
+     "name": "Shor.AF.SF16.sf_m16_rounds_MKTrAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 388,
+     "name": "Shor.AF.SF16.sf_m16_h_gate"
+    },
+    {
+     "kind": "theorem",
+     "line": 505,
+     "name": "Shor.AF.SF16.sf_m16_gate_MKTrAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 545,
+     "name": "Shor.AF.SF16.sf_m16_assembly"
+    },
+    {
+     "kind": "theorem",
+     "line": 617,
+     "name": "Shor.AF.SF16.sf_m16_MKTrA_j5_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 629,
+     "name": "Shor.AF.SF16.sf_m16_MKTrA_j5_of_qft"
+    }
+   ],
+   "docstring": "# The semiclassical J5 measured transport `MKTrA_j5` (package P-AF16m, promoted; `sf_runs/P-AF16m/run1`)\n\n`SF16.sf_m16_MKTrA_j5_of_qft (hqft : sf16r2_KTrA_qft_Stmt) : sf16r2_MKTrA_j5_Stmt` and `sf_m16_MKTrA_j5_of_core`. Run\ndeclarations verbatim; no `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5M.lean",
+   "importedBy": [
+    "AF/Proofs/KickCertFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5Final.lean"
+   ],
+   "kind": "file",
+   "lines": 634,
+   "name": "KickJ5M.lean",
+   "path": "AF/Proofs/KickJ5M.lean"
+  },
+  "AF/Proofs/KickJ5N1.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 24,
+     "name": "Shor.AF.SF16.sf_Att_ket_span0"
+    },
+    {
+     "kind": "theorem",
+     "line": 63,
+     "name": "Shor.AF.SF16.sf_Att_cl0"
+    },
+    {
+     "kind": "theorem",
+     "line": 78,
+     "name": "Shor.AF.SF16.sf_agree_of_cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.AF.SF16.sf_b3_agree_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 97,
+     "name": "Shor.AF.SF16.sf_diag_error_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.AF.SF16.sf_form_cases"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.SF16.sf_catState_b2r_irrel"
+    },
+    {
+     "kind": "theorem",
+     "line": 156,
+     "name": "Shor.AF.SF16.sf_LayoutFits_b2r_irrel"
+    },
+    {
+     "kind": "theorem",
+     "line": 159,
+     "name": "Shor.AF.SF16.sf_Att_b2r_irrel"
+    },
+    {
+     "kind": "theorem",
+     "line": 163,
+     "name": "Shor.AF.SF16.sf_relabel_widths"
+    },
+    {
+     "kind": "theorem",
+     "line": 175,
+     "name": "Shor.AF.SF16.sf_leaf_site_error_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 281,
+     "name": "Shor.AF.SF16.sf_leaf_site_error"
+    },
+    {
+     "kind": "theorem",
+     "line": 283,
+     "name": "Shor.AF.SF16.sf_extToInt_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 289,
+     "name": "Shor.AF.SF16.sf_freshZero_of_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 307,
+     "name": "Shor.AF.SF16.sf_N6_printed_prod_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 348,
+     "name": "Shor.AF.SF16.sf_N7_ledger_prodS"
+    },
+    {
+     "kind": "theorem",
+     "line": 358,
+     "name": "Shor.AF.SF16.sf_twiddle_leaf_error"
+    }
+   ],
+   "docstring": "# J5 kick certificate nodes: the site and twiddle leaf errors (package P-AF16n1, promoted; `sf_runs/P-AF16n1/run1`)\n\n`sf_leaf_site_error : sf16r2_leaf_site_error_Stmt`, `sf_twiddle_leaf_error : sf16r2_twiddle_leaf_error_Stmt` (2 of 3;\nthe run was cut before `KTrA_qft`). Run declarations verbatim; no `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5N1.lean",
+   "importedBy": [
+    "AF/Proofs/KickJ5Final.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5NodesHand.lean"
+   ],
+   "kind": "file",
+   "lines": 460,
+   "name": "KickJ5N1.lean",
+   "path": "AF/Proofs/KickJ5N1.lean"
+  },
+  "AF/Proofs/KickJ5N2.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 21,
+     "name": "Shor.AF.SF16.sf_site_facts_corrStmt"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.SF16.sf_step15_corrStmt"
+    },
+    {
+     "kind": "def",
+     "line": 52,
+     "name": "Shor.AF.SF16.sf_step234_corrStmt"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.AF.SF16.sf_core_corrStmt"
+    },
+    {
+     "kind": "def",
+     "line": 92,
+     "name": "Shor.AF.SF16.sf_modExp_corrStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AF.SF16.sf_tIdle_not_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 113,
+     "name": "Shor.AF.SF16.sf_grow_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 120,
+     "name": "Shor.AF.SF16.sf_active_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 123,
+     "name": "Shor.AF.SF16.sf_scratchHost_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 130,
+     "name": "Shor.AF.SF16.sf_site_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 210,
+     "name": "Shor.AF.SF16.sf_grow_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 213,
+     "name": "Shor.AF.SF16.sf_site_facts_corr"
+    },
+    {
+     "kind": "theorem",
+     "line": 280,
+     "name": "Shor.AF.SF16.sf_leaf_macro"
+    },
+    {
+     "kind": "theorem",
+     "line": 311,
+     "name": "Shor.AF.SF16.sf_leaf_qft"
+    },
+    {
+     "kind": "inductive",
+     "line": 341,
+     "name": "Shor.AF.SF16.sf_HC"
+    },
+    {
+     "kind": "theorem",
+     "line": 345,
+     "name": "Shor.AF.SF16.sf_HC_Hreg"
+    },
+    {
+     "kind": "theorem",
+     "line": 355,
+     "name": "Shor.AF.SF16.sf_macroArgs_seq_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 358,
+     "name": "Shor.AF.SF16.sf_HC_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 382,
+     "name": "Shor.AF.SF16.sf_sentinel_not_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 391,
+     "name": "Shor.AF.SF16.sf_printed_eval"
+    },
+    {
+     "kind": "theorem",
+     "line": 402,
+     "name": "Shor.AF.SF16.sf_seq3_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 454,
+     "name": "Shor.AF.SF16.sf_macroArgs_cppu"
+    },
+    {
+     "kind": "theorem",
+     "line": 459,
+     "name": "Shor.AF.SF16.sf_hcq"
+    },
+    {
+     "kind": "theorem",
+     "line": 548,
+     "name": "Shor.AF.SF16.sf_cppu_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 561,
+     "name": "Shor.AF.SF16.sf_hcq_inst"
+    },
+    {
+     "kind": "theorem",
+     "line": 654,
+     "name": "Shor.AF.SF16.sf_F_shrink"
+    },
+    {
+     "kind": "theorem",
+     "line": 665,
+     "name": "Shor.AF.SF16.sf_T2_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 687,
+     "name": "Shor.AF.SF16.sf_cat_not_work"
+    },
+    {
+     "kind": "theorem",
+     "line": 697,
+     "name": "Shor.AF.SF16.sf_ppu_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 706,
+     "name": "Shor.AF.SF16.sf_T2_facts_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 731,
+     "name": "Shor.AF.SF16.sf_macroArgs_ppu"
+    },
+    {
+     "kind": "theorem",
+     "line": 736,
+     "name": "Shor.AF.SF16.sf_qpq_inst"
+    },
+    {
+     "kind": "theorem",
+     "line": 847,
+     "name": "Shor.AF.SF16.sf_step3_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 860,
+     "name": "Shor.AF.SF16.sf_D_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 877,
+     "name": "Shor.AF.SF16.sf_pres_mono'"
+    },
+    {
+     "kind": "theorem",
+     "line": 880,
+     "name": "Shor.AF.SF16.sf_seq2_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 896,
+     "name": "Shor.AF.SF16.sf_adj_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 917,
+     "name": "Shor.AF.SF16.sf_step4_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 1111,
+     "name": "Shor.AF.SF16.sf_step234"
+    },
+    {
+     "kind": "theorem",
+     "line": 1140,
+     "name": "Shor.AF.SF16.sf_step15"
+    },
+    {
+     "kind": "theorem",
+     "line": 1215,
+     "name": "Shor.AF.SF16.sf_macro_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 1223,
+     "name": "Shor.AF.SF16.sf_w_steps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1247,
+     "name": "Shor.AF.SF16.sf_grow_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 1255,
+     "name": "Shor.AF.SF16.sf_w_out"
+    },
+    {
+     "kind": "theorem",
+     "line": 1304,
+     "name": "Shor.AF.SF16.sf_disjA"
+    },
+    {
+     "kind": "theorem",
+     "line": 1319,
+     "name": "Shor.AF.SF16.sf_disjA0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1337,
+     "name": "Shor.AF.SF16.sf_hop"
+    },
+    {
+     "kind": "theorem",
+     "line": 1358,
+     "name": "Shor.AF.SF16.sf_core_chain"
+    },
+    {
+     "kind": "theorem",
+     "line": 1451,
+     "name": "Shor.AF.SF16.sf_rest_chain"
+    },
+    {
+     "kind": "theorem",
+     "line": 1520,
+     "name": "Shor.AF.SF16.sf_core_supp_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1534,
+     "name": "Shor.AF.SF16.sf_printed_foot_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1539,
+     "name": "Shor.AF.SF16.sf_step3_budget"
+    },
+    {
+     "kind": "theorem",
+     "line": 1557,
+     "name": "Shor.AF.SF16.sf_sitefacts_T0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1563,
+     "name": "Shor.AF.SF16.sf_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1650,
+     "name": "Shor.AF.SF16.sf_core_hop"
+    },
+    {
+     "kind": "theorem",
+     "line": 1695,
+     "name": "Shor.AF.SF16.sf_modExp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1762,
+     "name": "Shor.AF.SF16.sf_hop_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1777,
+     "name": "Shor.AF.SF16.sf_modExp_cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1828,
+     "name": "Shor.AF.SF16.sf_Hreg_K"
+    },
+    {
+     "kind": "theorem",
+     "line": 1847,
+     "name": "Shor.AF.SF16.sf_Hreg_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 1857,
+     "name": "Shor.AF.SF16.sf_initY1_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 1878,
+     "name": "Shor.AF.SF16.sf_disjX"
+    },
+    {
+     "kind": "theorem",
+     "line": 1901,
+     "name": "Shor.AF.SF16.sf_iqft_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 1948,
+     "name": "Shor.AF.SF16.sf_gate_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 2047,
+     "name": "Shor.AF.SF16.sf_gate"
+    }
+   ],
+   "docstring": "# J5 kick certificate nodes: the J5 step transports and the whole gate (package P-AF16n2, promoted)\n\n`sf_runs/P-AF16n2/run1`, 6/6. The run found `sf16r2_site_facts_Stmt` **false as stated** (the layout predicate lacks the\ndata/work/scratch disjointness; counterexample in its notes) and proved the corrected `sf_site_facts_corrStmt` (adds\n`ModMulCircuitWorkspaceOK` and `CmpLtNWWorkspace`). It states step15/step234/core/modExp as `sf_*_corrStmt`. These add\n`layoutTop RL < sentinel`, `sf_widthsOK RL`, and (step15) the control in the exponent register. All are discharged\nat the gate: `sf_gate` is the workbench `sf16r2_KTrA_gate_Stmt` **verbatim**, from `sf16r2_layoutTop_lt_sentinel` and\n`sf_N8_widths` (both from `KickSizeOK`) and the reference layout's own facts. Hypotheses: `KTrA_macro` (from\n`leaf_site_error`, `KickJ5Final`) and `KTrA_qft`. Run declarations verbatim; no `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5N2.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickJ5Final.lean",
+    "AF/Quotient/Proofs/KickSteps.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5NodesHand.lean"
+   ],
+   "kind": "file",
+   "lines": 2060,
+   "name": "KickJ5N2.lean",
+   "path": "AF/Proofs/KickJ5N2.lean"
+  },
+  "AF/Proofs/KickJ5N3.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF.SF16.sf_n3_MLowGate_eval_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.AF.SF16.sf_n3_l2_MLowGate_eval"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.AF.SF16.sf_n3_measureCount_lowerMK"
+    },
+    {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.AF.SF16.sf_n3_measureCount_mapUnitary_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 72,
+     "name": "Shor.AF.SF16.sf_n3_measureCount_lowerM_mapUnitary"
+    },
+    {
+     "kind": "theorem",
+     "line": 77,
+     "name": "Shor.AF.SF16.sf_n3_runState_norm_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.AF.SF16.sf_n3_j5SemiclassicalGate_numMeas"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.AF.SF16.sf_n3_semi_l2_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 129,
+     "name": "Shor.AF.SF16.sf_n3_measProj_commX"
+    },
+    {
+     "kind": "theorem",
+     "line": 143,
+     "name": "Shor.AF.SF16.sf_n3_measProj_xStr_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 157,
+     "name": "Shor.AF.SF16.sf_n3_measProj_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 184,
+     "name": "Shor.AF.SF16.sf_n3_printed_cat_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 216,
+     "name": "Shor.AF.SF16.sf_n3_coh_cat_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 256,
+     "name": "Shor.AF.SF16.sf_n3_MPres_semiclassical"
+    },
+    {
+     "kind": "theorem",
+     "line": 277,
+     "name": "Shor.AF.SF16.sf_n3_semi_cat_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 319,
+     "name": "Shor.AF.SF16.sf_n3_semi_printed_success"
+    },
+    {
+     "kind": "def",
+     "line": 361,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 374,
+     "name": "Shor.AF.SF16.sf_n3_l2_MLowGate_eval_noMeas"
+    },
+    {
+     "kind": "theorem",
+     "line": 391,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_seq_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 444,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_unitary"
+    },
+    {
+     "kind": "theorem",
+     "line": 454,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_meas"
+    },
+    {
+     "kind": "theorem",
+     "line": 482,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 509,
+     "name": "Shor.AF.SF16.sf_n3_MKTrA_seq_of_noMeas"
+    }
+   ],
+   "docstring": "# J5 kick certificate nodes: the semiclassical norms, the success probabilities, the measured combinators\n(package P-AF16n3, promoted; `sf_runs/P-AF16n3/run1/lean/Final_next.lean`, the run's last state, stream cut)\n\n`sf_n3_semi_l2_one : sf16r2_semi_l2_one_Stmt`, `sf_n3_coh_cat_inv : sf16r2_coh_cat_inv_Stmt`,\n`sf_n3_semi_printed_success : sf16r2_semi_printed_success_Stmt`, and the measured-transport combinators\n`sf_n3_MKTrAs_*`, `sf_n3_MKTrA_seq_of_noMeas` (`MKTrA_seq` for measurement-free blocks). Run declarations verbatim;\nno `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5N3.lean",
+   "importedBy": [
+    "AF/Proofs/KickJ5Final.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5NodesHand.lean"
+   ],
+   "kind": "file",
+   "lines": 549,
+   "name": "KickJ5N3.lean",
+   "path": "AF/Proofs/KickJ5N3.lean"
+  },
+  "AF/Proofs/KickJ5Nodes.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 21,
+     "name": "Shor.AF.SF16.sf16r2_Att_comm_M_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 28,
+     "name": "Shor.AF.SF16.sf16r2_leaf_site_error_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 45,
+     "name": "Shor.AF.SF16.sf16r2_site_facts_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 54,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 67,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_unkicked_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 77,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_atom_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 86,
+     "name": "Shor.AF.SF16.sf16r2_twiddle_leaf_error_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 99,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_qft_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 110,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_qft_unkicked_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 119,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_step15_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 136,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_step234_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 156,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_core_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 174,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_modExp_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 189,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_gate_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 202,
+     "name": "Shor.AF.SF16.sf16r2_coh_start_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 209,
+     "name": "Shor.AF.SF16.sf16r2_coh_cat_inv_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 226,
+     "name": "Shor.AF.SF16.sf16r2_coh_printed_success_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 239,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_unitary_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 247,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_seq_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 264,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_meas_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 278,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_j5_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 289,
+     "name": "Shor.AF.SF16.sf16r2_semi_l2_one_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 301,
+     "name": "Shor.AF.SF16.sf16r2_semi_printed_success_Stmt"
+    },
+    {
+     "kind": "structure",
+     "line": 314,
+     "name": "Shor.AF.SF16.J5Nodes"
+    },
+    {
+     "kind": "theorem",
+     "line": 344,
+     "name": "Shor.AF.sf16r2_j5sc_of_nodes"
+    },
+    {
+     "kind": "theorem",
+     "line": 362,
+     "name": "Shor.AF.sf16r2_j5co_of_nodes"
+    }
+   ],
+   "docstring": "# The J5 kick certificate's open nodes, as statements, and both claims proved from them (lane K)\n\nEach open node of P-AF16r2 run 1 (`theorem X \u2026 := sorry`) is the `Prop` `X_Stmt` (its binders, plus the section's `qs`\nand instances, `QSemantics` at universe 0), bundled in `SF16.J5Nodes`. The claims:\n* `sf16r2_j5sc_of_nodes (H : SF16.J5Nodes) P : KickCert.J5SemiclassicalKickCorrectStmt P`;\n* `sf16r2_j5co_of_nodes (H : SF16.J5Nodes) P : KickCert.J5CoherentKickCorrectStmt P`;\nthe run's assembly verbatim, each node `X` read as `H.X`. Discharging a field closes it; the packages P-AF16n1\u2026n4 and\nlane K's hand proofs (`KickJ5NodesHand.lean`) do.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5Nodes.lean",
+   "importedBy": [
+    "AF/Proofs/KickJ5NodesHand.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickJ5Skel.lean"
+   ],
+   "kind": "file",
+   "lines": 406,
+   "name": "KickJ5Nodes.lean",
+   "path": "AF/Proofs/KickJ5Nodes.lean"
+  },
+  "AF/Proofs/KickJ5NodesHand.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 24,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_atom_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_qft_unkicked_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 61,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_unkicked_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.AF.SF16.sf16r2_coh_start_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.AF.SF16.sf16r2_coh_printed_success_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 103,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_unitary_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 108,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_meas_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 118,
+     "name": "Shor.AF.SF16.sf16r2_measProj_xStr_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 132,
+     "name": "Shor.AF.SF16.sf16r2_measProj_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 158,
+     "name": "Shor.AF.SF16.sf16r2_Att_comm_M_proof"
+    }
+   ],
+   "docstring": "# J5 kick certificate: open nodes proved by hand (lane K)\n\nFields of `SF16.J5Nodes` discharged here:\n* `sf16r2_KTrA_atom`, `sf16r2_KTrA_qft_unkicked`, `sf16r2_KTrA_macro_unkicked`: an unkicked leaf is the printed one\n  gate for gate, in every mode, so its error is `0`; its ledger is `0` (no sentinel);\n* `sf16r2_coh_start`: the lowering workspace is clean on `ket 0` (P-AF12's `LoweredShorReady`);\n* `sf16r2_coh_printed_success`: the printed coherent circuit meets the bound (P-AF12's `j5_coherent_correct`);\n* `sf16r2_Att_comm_M`: `Att` commutes with a measured low gate off the catalyst (the Born projectors and `X` of\n  a qubit outside the catalyst commute with the catalyst's `X` strings);\n* `sf16r2_MKTrA_unitary`, `sf16r2_MKTrA_meas`: the measured transport of a unitary block (branch by branch,\n  `Readout.l2_le_of_branch_le`) and of a measurement or feed-forward phase (the same gate on both sides).",
+   "fsPath": "Implementation/AF/Proofs/KickJ5NodesHand.lean",
+   "importedBy": [
+    "AF/Proofs/KickHybSkel.lean",
+    "AF/Proofs/KickJ5N1.lean",
+    "AF/Proofs/KickJ5N2.lean",
+    "AF/Proofs/KickJ5N3.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickJ5Nodes.lean",
+    "Readout/Proofs/LowLocality.lean"
+   ],
+   "kind": "file",
+   "lines": 192,
+   "name": "KickJ5NodesHand.lean",
+   "path": "AF/Proofs/KickJ5NodesHand.lean"
+  },
+  "AF/Proofs/KickJ5Parts.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.AF.SF16.sf_catForm"
+    },
+    {
+     "kind": "def",
+     "line": 44,
+     "name": "Shor.AF.SF16.sf_relabel"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.AF.SF16.sf_CatSpan"
+    },
+    {
+     "kind": "def",
+     "line": 57,
+     "name": "Shor.AF.SF16.sf_S0"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.SF16.sf_Shost"
+    },
+    {
+     "kind": "def",
+     "line": 64,
+     "name": "Shor.AF.SF16.sf_widthsOK"
+    },
+    {
+     "kind": "def",
+     "line": 71,
+     "name": "Shor.AF.SF16.sf_printed"
+    },
+    {
+     "kind": "def",
+     "line": 77,
+     "name": "Shor.AF.SF16.sf_KTr"
+    },
+    {
+     "kind": "def",
+     "line": 84,
+     "name": "Shor.AF.SF16.sf_budget"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.AF.SF16.sf_N1_inner'"
+    },
+    {
+     "kind": "theorem",
+     "line": 135,
+     "name": "Shor.AF.SF16.sf_N1_norm"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.AF.SF16.sf_N1_inner"
+    },
+    {
+     "kind": "theorem",
+     "line": 144,
+     "name": "Shor.AF.SF16.sf_N2_coherent_prob"
+    },
+    {
+     "kind": "theorem",
+     "line": 162,
+     "name": "Shor.AF.SF16.sf_N3_measured_prob"
+    },
+    {
+     "kind": "theorem",
+     "line": 175,
+     "name": "Shor.AF.SF16.sf_N4_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 190,
+     "name": "Shor.AF.SF16.sf_N4_chord"
+    },
+    {
+     "kind": "theorem",
+     "line": 206,
+     "name": "Shor.AF.SF16.sf_N4_eq_of_circDist_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 214,
+     "name": "Shor.AF.SF16.sf_norm_sq_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 225,
+     "name": "Shor.AF.SF16.sf_N5_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 253,
+     "name": "Shor.AF.SF16.sf_ket_writeNat_inner"
+    },
+    {
+     "kind": "theorem",
+     "line": 280,
+     "name": "Shor.AF.SF16.sf_grad_inner"
+    },
+    {
+     "kind": "theorem",
+     "line": 307,
+     "name": "Shor.AF.SF16.sf_grad_orthonormal"
+    },
+    {
+     "kind": "theorem",
+     "line": 319,
+     "name": "Shor.AF.SF16.sf_coef_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 333,
+     "name": "Shor.AF.SF16.sf_grad_coef_norm"
+    },
+    {
+     "kind": "theorem",
+     "line": 344,
+     "name": "Shor.AF.SF16.sf_N5_catState_orthonormal"
+    },
+    {
+     "kind": "theorem",
+     "line": 387,
+     "name": "Shor.AF.SF16.sf_ppu_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 406,
+     "name": "Shor.AF.SF16.sf_qftPlan_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 469,
+     "name": "Shor.AF.SF16.sf_lowerQFT_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 478,
+     "name": "Shor.AF.SF16.sf_lowerGate_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 536,
+     "name": "Shor.AF.SF16.sf_N7_printed_footprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 539,
+     "name": "Shor.AF.SF16.sf_interval_ge"
+    },
+    {
+     "kind": "theorem",
+     "line": 544,
+     "name": "Shor.AF.SF16.sf_runLayout_ge"
+    },
+    {
+     "kind": "theorem",
+     "line": 557,
+     "name": "Shor.AF.SF16.sf_N7_layout_semiclassical"
+    },
+    {
+     "kind": "theorem",
+     "line": 567,
+     "name": "Shor.AF.SF16.sf_steps_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 589,
+     "name": "Shor.AF.SF16.sf_oFA_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 610,
+     "name": "Shor.AF.SF16.sf_foldl_max_ge"
+    },
+    {
+     "kind": "theorem",
+     "line": 627,
+     "name": "Shor.AF.SF16.sf_layoutTop_gt"
+    },
+    {
+     "kind": "theorem",
+     "line": 639,
+     "name": "Shor.AF.SF16.sf_N7_layout_AF"
+    },
+    {
+     "kind": "theorem",
+     "line": 652,
+     "name": "Shor.AF.SF16.sf_regSize_grow_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 657,
+     "name": "Shor.AF.SF16.sf_log2_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 662,
+     "name": "Shor.AF.SF16.sf_ref_widths"
+    },
+    {
+     "kind": "theorem",
+     "line": 701,
+     "name": "Shor.AF.SF16.sf_interval_width"
+    },
+    {
+     "kind": "theorem",
+     "line": 704,
+     "name": "Shor.AF.SF16.sf_interval_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 713,
+     "name": "Shor.AF.SF16.sf_N8_widths"
+    },
+    {
+     "kind": "theorem",
+     "line": 752,
+     "name": "Shor.AF.SF16.sf_N8_layoutFits"
+    },
+    {
+     "kind": "theorem",
+     "line": 807,
+     "name": "Shor.AF.SF16.sf_N8_relabel_same"
+    },
+    {
+     "kind": "theorem",
+     "line": 815,
+     "name": "Shor.AF.SF16.sf_lowerGate_opsGate"
+    },
+    {
+     "kind": "theorem",
+     "line": 827,
+     "name": "Shor.AF.SF16.sf_macroSite_eq"
+    },
+    {
+     "kind": "def",
+     "line": 851,
+     "name": "Shor.AF.SF16.sf_stripSite"
+    },
+    {
+     "kind": "theorem",
+     "line": 854,
+     "name": "Shor.AF.SF16.sf_N9_unkicked_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 917,
+     "name": "Shor.AF.SF16.sf_N9_unkicked"
+    },
+    {
+     "kind": "theorem",
+     "line": 924,
+     "name": "Shor.AF.SF16.sf_N9_qft_unkicked"
+    },
+    {
+     "kind": "theorem",
+     "line": 931,
+     "name": "Shor.AF.SF16.sf_N9_site_ops_mode"
+    },
+    {
+     "kind": "def",
+     "line": 946,
+     "name": "Shor.AF.SF16.sf_evalLin"
+    },
+    {
+     "kind": "theorem",
+     "line": 952,
+     "name": "Shor.AF.SF16.sf_valOn_false"
+    },
+    {
+     "kind": "theorem",
+     "line": 965,
+     "name": "Shor.AF.SF16.sf_toNat_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 985,
+     "name": "Shor.AF.SF16.sf_catState_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1001,
+     "name": "Shor.AF.SF16.sf_evalL_lowerOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1041,
+     "name": "Shor.AF.SF16.sf_N10_printed_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1086,
+     "name": "Shor.AF.SF16.sf_N10_site_error"
+    },
+    {
+     "kind": "theorem",
+     "line": 1165,
+     "name": "Shor.AF.SF16.sf_hybrid_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1174,
+     "name": "Shor.AF.SF16.sf_hybrid_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1209,
+     "name": "Shor.AF.SF16.sf_ledgerUnits_sequence"
+    },
+    {
+     "kind": "theorem",
+     "line": 1215,
+     "name": "Shor.AF.SF16.sf_ledger_opsLow_silent"
+    },
+    {
+     "kind": "theorem",
+     "line": 1224,
+     "name": "Shor.AF.SF16.sf_ledger_opsLow_ledger"
+    },
+    {
+     "kind": "theorem",
+     "line": 1237,
+     "name": "Shor.AF.SF16.sf_N15_ledger_ops"
+    },
+    {
+     "kind": "theorem",
+     "line": 1249,
+     "name": "Shor.AF.SF16.sf_N15_ledger_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 1265,
+     "name": "Shor.AF.SF16.sf_N15_ledger_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1267,
+     "name": "Shor.AF.SF16.sf_N15_ledger_adj"
+    }
+   ],
+   "docstring": "# The J5 kick certificate's proved parts (package P-AF16r run 1, promoted in part; `sf_runs/P-AF16r/run1`)\n\nThe run (0/2 claims: cap, lock wait) proved these nodes, kept verbatim in `Shor.AF.SF16` (deprecated `if_pos`/`if_neg` \u2192 `ite_eq_left`/`ite_eq_right`\nrenamed, one binder `_`-prefixed); its `sorry`'d nodes are dropped (they are P-AF16r2's claims or lane K's hand\nproofs, `KickJ5Hand.lean`). No `sorry`.\n* N1 `sf_N1_inner'`, `sf_N1_norm`, `sf_N1_inner`: every `LowGate` is an isometry;\n* N2/N3 `sf_N2_coherent_prob`, `sf_N3_measured_prob`: the success probability is 2-Lipschitz (coherent, measured);\n* N4 `sf_N4_chord`: `\u2016e^{i\u03c0a} \u2212 e^{i\u03c0b}\u2016 \u2264 \u03c0 \u00b7 circDist a b`;\n* N5 `sf_N5_diag`, `sf_N5_catState_orthonormal`: diagonal error on an orthonormal family; `catState` orthonormality;\n* `sf_hybrid_seq`, `sf_hybrid_adj`: the abstract hybrid steps;\n* N7 `sf_N7_printed_footprint`, `sf_N7_layout_semiclassical`, `sf_N7_layout_AF`: the printed footprint, layout tops;\n* N8 `sf_N8_widths`, `sf_N8_layoutFits`, `sf_N8_relabel_same`: `KickSizeOK` gives the widths, the layout fits;\n* N9 `sf_N9_unkicked`, `sf_N9_qft_unkicked`, `sf_N9_site_ops_mode`: the unkicked skeleton equalities;\n* N10 `sf_N10_printed_diag`, `sf_N10_site_error`: the per-site error from `SiteDiagStmt`;\n* N15 `sf_N15_ledger_*`: the ledger identity.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5Parts.lean",
+   "importedBy": [
+    "AF/Proofs/KickJ5Hand.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBridge.lean"
+   ],
+   "kind": "file",
+   "lines": 1280,
+   "name": "KickJ5Parts.lean",
+   "path": "AF/Proofs/KickJ5Parts.lean"
+  },
+  "AF/Proofs/KickJ5Q.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 17,
+     "name": "Shor.AF.SF16.sf_qk_LeafSide"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.SF16.sf_qk_N1a"
+    },
+    {
+     "kind": "theorem",
+     "line": 33,
+     "name": "Shor.AF.SF16.sf_qk_N1b"
+    },
+    {
+     "kind": "theorem",
+     "line": 43,
+     "name": "Shor.AF.SF16.sf_qk_N2a"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AF.SF16.sf_qk_N2b"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.AF.SF16.sf_qk_N2c"
+    },
+    {
+     "kind": "theorem",
+     "line": 86,
+     "name": "Shor.AF.SF16.sf_qk_N2d"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.AF.SF16.sf_qk_N3"
+    },
+    {
+     "kind": "theorem",
+     "line": 159,
+     "name": "Shor.AF.SF16.sf_qk_N4a"
+    },
+    {
+     "kind": "theorem",
+     "line": 192,
+     "name": "Shor.AF.SF16.sf_qk_N4b"
+    },
+    {
+     "kind": "theorem",
+     "line": 227,
+     "name": "Shor.AF.SF16.sf_qk_N4c"
+    },
+    {
+     "kind": "theorem",
+     "line": 269,
+     "name": "Shor.AF.SF16.sf_qk_N4e"
+    },
+    {
+     "kind": "theorem",
+     "line": 280,
+     "name": "Shor.AF.SF16.sf_qk_ublock_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 283,
+     "name": "Shor.AF.SF16.sf_qk_block_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 286,
+     "name": "Shor.AF.SF16.sf_qk_flush_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 289,
+     "name": "Shor.AF.SF16.sf_qk_realise_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 310,
+     "name": "Shor.AF.SF16.sf_qk_expandAux_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 324,
+     "name": "Shor.AF.SF16.sf_qk_leafOps_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 328,
+     "name": "Shor.AF.SF16.sf_qk_lowKOps_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 354,
+     "name": "Shor.AF.SF16.sf_qk_prodOps_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 360,
+     "name": "Shor.AF.SF16.sf_qk_prodOps_noT"
+    },
+    {
+     "kind": "theorem",
+     "line": 385,
+     "name": "Shor.AF.SF16.sf_qk_step_agree"
+    },
+    {
+     "kind": "theorem",
+     "line": 420,
+     "name": "Shor.AF.SF16.sf_qk_run_agree"
+    },
+    {
+     "kind": "theorem",
+     "line": 435,
+     "name": "Shor.AF.SF16.sf_qk_prodOps_run_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 470,
+     "name": "Shor.AF.SF16.sf_qk_diag_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 515,
+     "name": "Shor.AF.SF16.sf_twiddle_leaf_error_noT"
+    },
+    {
+     "kind": "theorem",
+     "line": 622,
+     "name": "Shor.AF.SF16.sf_qk_N6"
+    },
+    {
+     "kind": "theorem",
+     "line": 656,
+     "name": "Shor.AF.SF16.sf_qk_N5"
+    },
+    {
+     "kind": "theorem",
+     "line": 829,
+     "name": "Shor.AF.SF16.sf_qk_main"
+    }
+   ],
+   "docstring": "# The kicked QFT plan transport `KTrA_qft` (package P-AF16q, promoted; `sf_runs/P-AF16q/run1`, 1/1)\n\n`SF16.sf_qk_main : sf16r2_KTrA_qft_Stmt`, verbatim; on the way, `sf_twiddle_leaf_error_noT` (a transient-free twiddle\nleaf). Run declarations verbatim; no `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickJ5Q.lean",
+   "importedBy": [
+    "AF/Proofs/KickCertFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5Final.lean"
+   ],
+   "kind": "file",
+   "lines": 863,
+   "name": "KickJ5Q.lean",
+   "path": "AF/Proofs/KickJ5Q.lean"
+  },
+  "AF/Proofs/KickJ5Skel.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 27,
+     "name": "Shor.AF.SF16.sf16r2_xStr"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.SF16.sf16r2_Att"
+    },
+    {
+     "kind": "def",
+     "line": 48,
+     "name": "Shor.AF.SF16.sf16r2_AttK"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.AF.SF16.sf16r2_catSet"
+    },
+    {
+     "kind": "def",
+     "line": 56,
+     "name": "Shor.AF.SF16.sf16r2_tc"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.SF16.sf16r2_KTrA"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA"
+    },
+    {
+     "kind": "def",
+     "line": 86,
+     "name": "Shor.AF.SF16.sf16r2_SiteFacts"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.AF.SF16.sf16r2_flipBits_flipBit"
+    },
+    {
+     "kind": "theorem",
+     "line": 109,
+     "name": "Shor.AF.SF16.sf16r2_xStr_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 120,
+     "name": "Shor.AF.SF16.sf16r2_xStr_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 171,
+     "name": "Shor.AF.SF16.sf16r2_Att_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 194,
+     "name": "Shor.AF.SF16.sf16r2_xStr_comm_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 209,
+     "name": "Shor.AF.SF16.sf16r2_xStr_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 222,
+     "name": "Shor.AF.SF16.sf16r2_evalL_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 227,
+     "name": "Shor.AF.SF16.sf16r2_Att_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 250,
+     "name": "Shor.AF.SF16.sf16r2_runState_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 255,
+     "name": "Shor.AF.SF16.sf16r2_Att_inner"
+    },
+    {
+     "kind": "theorem",
+     "line": 292,
+     "name": "Shor.AF.SF16.sf16r2_Att_norm"
+    },
+    {
+     "kind": "theorem",
+     "line": 300,
+     "name": "Shor.AF.SF16.sf16r2_CatSpan_of_Att"
+    },
+    {
+     "kind": "theorem",
+     "line": 324,
+     "name": "Shor.AF.SF16.sf16r2_writeSupport_subset"
+    },
+    {
+     "kind": "theorem",
+     "line": 351,
+     "name": "Shor.AF.SF16.sf16r2_ledger_eq_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 368,
+     "name": "Shor.AF.SF16.sf16r2_qftNeed_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 383,
+     "name": "Shor.AF.SF16.sf16r2_defaultPlan_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 407,
+     "name": "Shor.AF.SF16.sf16r2_planNeed_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 421,
+     "name": "Shor.AF.SF16.sf16r2_siteNeed_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 445,
+     "name": "Shor.AF.SF16.sf16r2_log2_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 451,
+     "name": "Shor.AF.SF16.sf16r2_widths_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 492,
+     "name": "Shor.AF.SF16.sf16r2_shorNeed_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 518,
+     "name": "Shor.AF.SF16.sf16r2_foldl_max_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 526,
+     "name": "Shor.AF.SF16.sf16r2_top_of_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 550,
+     "name": "Shor.AF.SF16.sf16r2_layoutTop_lt_sentinel"
+    },
+    {
+     "kind": "def",
+     "line": 616,
+     "name": "Shor.AF.SF16.sf16r2_opA"
+    },
+    {
+     "kind": "theorem",
+     "line": 619,
+     "name": "Shor.AF.SF16.sf16r2_qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 623,
+     "name": "Shor.AF.SF16.sf16r2_opsGate_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 634,
+     "name": "Shor.AF.SF16.sf16r2_tapBlock_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 658,
+     "name": "Shor.AF.SF16.sf16r2_callChild_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 723,
+     "name": "Shor.AF.SF16.sf16r2_strip_body"
+    },
+    {
+     "kind": "theorem",
+     "line": 751,
+     "name": "Shor.AF.SF16.sf16r2_stripOpsFuel_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 776,
+     "name": "Shor.AF.SF16.sf16r2_stripGate_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 780,
+     "name": "Shor.AF.SF16.sf16r2_macroSite_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 810,
+     "name": "Shor.AF.SF16.sf16r2_unextendBy_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 830,
+     "name": "Shor.AF.SF16.sf16r2_fba_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 843,
+     "name": "Shor.AF.SF16.sf16r2_interval_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 851,
+     "name": "Shor.AF.SF16.sf16r2_fits_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 861,
+     "name": "Shor.AF.SF16.sf16r2_catForm_fits"
+    },
+    {
+     "kind": "theorem",
+     "line": 892,
+     "name": "Shor.AF.SF16.sf16r2_lowerM_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 914,
+     "name": "Shor.AF.SF16.sf16r2_mapUnitary_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 929,
+     "name": "Shor.AF.SF16.sf16r2_semiclassical_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 961,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_of_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 969,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 981,
+     "name": "Shor.AF.SF16.sf16r2_printed_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 989,
+     "name": "Shor.AF.SF16.sf16r2_printed_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 996,
+     "name": "Shor.AF.SF16.sf16r2_lowerGateK_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1003,
+     "name": "Shor.AF.SF16.sf16r2_printed_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1018,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1047,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_seq3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1103,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1144,
+     "name": "Shor.AF.SF16.sf16r2_budget_seq_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1164,
+     "name": "Shor.AF.SF16.sf16r2_ket_cl_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1171,
+     "name": "Shor.AF.SF16.sf16r2_host_restore"
+    }
+   ],
+   "docstring": "# The J5 kick certificate's skeleton (package P-AF16r2 run 1, promoted in part; `sf_runs/P-AF16r2/run1`)\n\nThe run (0/2: 23 nodes left `sorry`) assembled both J5 claims from its nodes. Here are its definitions (`sf16r2_xStr`,\n`sf16r2_Att`, `sf16r2_AttK`, `sf16r2_catSet`, `sf16r2_tc`, `sf16r2_KTrA`, `sf16r2_MKTrA`, `sf16r2_SiteFacts`) and every\nproved helper, verbatim in `Shor.AF.SF16`. The open nodes are explicit `Prop`s in `KickJ5Nodes.lean`, where both claims\nare proved from them (`sf16r2_j5sc_of_nodes`, `sf16r2_j5co_of_nodes`). No `sorry`.\n\n`KTrA qs P t k rho cls T G hws b`: for a bare state `w` with `Cl(T \u222a cat) w` and a clean workspace, the kicked circuit\nof `G` on `Att w` is within `b \u00b7 \u2016w\u2016` of the printed circuit on `Att w` (the catalyst enters only through `Att`).",
+   "fsPath": "Implementation/AF/Proofs/KickJ5Skel.lean",
+   "importedBy": [
+    "AF/Proofs/KickJ5Nodes.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5Hand.lean"
+   ],
+   "kind": "file",
+   "lines": 1268,
+   "name": "KickJ5Skel.lean",
+   "path": "AF/Proofs/KickJ5Skel.lean"
+  },
+  "AF/Proofs/KickLemmas.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 22,
+     "name": "Shor.AF11.SFS.sfl_A6"
+    },
+    {
+     "kind": "theorem",
+     "line": 44,
+     "name": "Shor.AF11.SFS.sfl_A2_transport"
+    },
+    {
+     "kind": "theorem",
+     "line": 108,
+     "name": "Shor.AF11.SFS.sfl_siteKickLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 247,
+     "name": "Shor.AF11.SFS.sfr_regOK_W2"
+    },
+    {
+     "kind": "theorem",
+     "line": 277,
+     "name": "Shor.AF11.SFS.sfr_regKick_W2"
+    },
+    {
+     "kind": "def",
+     "line": 402,
+     "name": "Shor.AF11.SF.sfg_err"
+    },
+    {
+     "kind": "theorem",
+     "line": 407,
+     "name": "Shor.AF11.SF.sfg_op_err"
+    },
+    {
+     "kind": "theorem",
+     "line": 432,
+     "name": "Shor.AF11.SF.sfg_stream_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 477,
+     "name": "Shor.AF11.SF.sfg_rounding"
+    },
+    {
+     "kind": "theorem",
+     "line": 491,
+     "name": "Shor.AF11.SFB.sfc_evRun_blks"
+    },
+    {
+     "kind": "theorem",
+     "line": 508,
+     "name": "Shor.AF11.SFB.sfc_leaf_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 561,
+     "name": "Shor.AF11.SFB.sfc_leafRun"
+    },
+    {
+     "kind": "theorem",
+     "line": 581,
+     "name": "Shor.sf15_siteLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 584,
+     "name": "Shor.sf15_regW2"
+    },
+    {
+     "kind": "theorem",
+     "line": 587,
+     "name": "Shor.sf15_roundG"
+    },
+    {
+     "kind": "theorem",
+     "line": 589,
+     "name": "Shor.sf15_leafRun"
+    },
+    {
+     "kind": "theorem",
+     "line": 597,
+     "name": "Shor.AF.siteKick_gradientLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 601,
+     "name": "Shor.AF.regKick_gradientW2"
+    },
+    {
+     "kind": "theorem",
+     "line": 605,
+     "name": "Shor.AF.kick_roundingG"
+    },
+    {
+     "kind": "theorem",
+     "line": 608,
+     "name": "Shor.AF.leafKick_run"
+    }
+   ],
+   "docstring": "# The four kick lemmas of the board layout (package P-AF15a, promoted; `sf_runs/P-AF15a/run1`, 4/4)\n\n* `AF.siteKick_gradientLow` (`thm:siteLow`, O-1): the site kick on the low `W \u2212 3` gradient qubits (AF-B2u's catalyst);\n* `AF.regKick_gradientW2` (`thm:regW2`, O-2): the register kick with `W \u2212 2` carries;\n* `AF.kick_roundingG` (`thm:roundG`, O-3): the rounding bound with a per-register guard;\n* `AF.leafKick_run` (`thm:leafRun`, O-7): the leaf, controlled or not, restores every wire and adds its phase.\n\nThe run's declarations are kept under their names (`Shor.AF11.*`, `Shor.sf15_*`); the reference names are aliases at\nthe end. Adaptations of P-AF11's proofs; no `sorry`.",
+   "fsPath": "Implementation/AF/Proofs/KickLemmas.lean",
+   "importedBy": [
+    "AF/Proofs/KickBridge.lean"
+   ],
+   "imports": [
+    "AF/KickCert.lean",
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/KickReg.lean",
+    "AF/Proofs/Transport.lean"
+   ],
+   "kind": "file",
+   "lines": 611,
+   "name": "KickLemmas.lean",
+   "path": "AF/Proofs/KickLemmas.lean"
+  },
+  "AF/Proofs/KickPeakHand.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 19,
+     "name": "Shor.SF17.lk_callChildK_op"
+    },
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.SF17.lk_usingOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 71,
+     "name": "Shor.SF17.sf_N5c_usingOps_names_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 86,
+     "name": "Shor.SF17.sf_N6_usingOps_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 97,
+     "name": "Shor.SF17.lk_OKo_swap"
+    },
+    {
+     "kind": "theorem",
+     "line": 105,
+     "name": "Shor.SF17.lk_siteOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 167,
+     "name": "Shor.SF17.sf_N5c_siteOps_names_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 182,
+     "name": "Shor.SF17.sf_N6_siteOps_proof"
+    },
+    {
+     "kind": "theorem",
+     "line": 194,
+     "name": "Shor.SF17.peakNodes"
+    }
+   ],
+   "docstring": "# Kick-form qubit peaks: the macro site's and the unsigned product's name nodes, by hand (lane K)\n\n`usingOps` is one `callChildK` (compensation blocks on the operands, a flush, the child) realised, its child\nexpanded through `prodOps`; the run's `prodOps` machinery (`sf_realise_ok`, `sf_expandAux_ok`, `sf_prodOps_ok`)\ngives every op's names, and AF-B2u's threshold excludes register kicks. `siteOps` is the same over the strip\nevents (`AF16ra.sf_stripEv_sup`: blocks and children on one side each). Discharges all four `PeakNodes` fields\n(`peakNodes`).",
+   "fsPath": "Implementation/AF/Proofs/KickPeakHand.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardSkel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickPeakNodes.lean"
+   ],
+   "kind": "file",
+   "lines": 198,
+   "name": "KickPeakHand.lean",
+   "path": "AF/Proofs/KickPeakHand.lean"
+  },
+  "AF/Proofs/KickPeakNodes.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 19,
+     "name": "Shor.SF17.sf_N5c_usingOps_names_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 24,
+     "name": "Shor.SF17.sf_N5c_siteOps_names_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 29,
+     "name": "Shor.SF17.sf_N6_usingOps_Stmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 35,
+     "name": "Shor.SF17.sf_N6_siteOps_Stmt"
+    },
+    {
+     "kind": "structure",
+     "line": 41,
+     "name": "Shor.SF17.PeakNodes"
+    }
+   ],
+   "docstring": "# Kick-form qubit peaks: the open name nodes of the macro sites and unsigned products (lane K)\n\nP-AF17r2 run 1's `usingOps` / `siteOps` variants of its proved `prodOps` facts (`SF17.sf_N5c_prodOps_names`,\n`SF17.sf_N6_prodOps`), as statements. The J5 and hybrid peak statements need them (the full-board sites are\n`siteOps` / `usingOps` streams). The run's N5b (`realise` preserves names) was false as written (a controlled tap\nneeds `ctrl = some c`; a register kick only appears at `cfg.mstar \u2264 Q.length`) and is not restated: the variants\nbelow are what is used.",
+   "fsPath": "Implementation/AF/Proofs/KickPeakNodes.lean",
+   "importedBy": [
+    "AF/Proofs/KickPeakHand.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickPeakParts.lean"
+   ],
+   "kind": "file",
+   "lines": 48,
+   "name": "KickPeakNodes.lean",
+   "path": "AF/Proofs/KickPeakNodes.lean"
+  },
+  "AF/Proofs/KickPeakParts.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 27,
+     "name": "Shor.SF17.sf_kgNames"
+    },
+    {
+     "kind": "def",
+     "line": 36,
+     "name": "Shor.SF17.sf_isKick"
+    },
+    {
+     "kind": "def",
+     "line": 43,
+     "name": "Shor.SF17.sf_Supp"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.SF17.sf_XZA"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.SF17.sf_Names"
+    },
+    {
+     "kind": "def",
+     "line": 64,
+     "name": "Shor.SF17.sf_EvNames"
+    },
+    {
+     "kind": "abbrev",
+     "line": 76,
+     "name": "Shor.SF17.sf_WF"
+    },
+    {
+     "kind": "def",
+     "line": 83,
+     "name": "Shor.SF17.sf_kickBody"
+    },
+    {
+     "kind": "def",
+     "line": 88,
+     "name": "Shor.SF17.sf_kregBody"
+    },
+    {
+     "kind": "theorem",
+     "line": 92,
+     "name": "Shor.SF17.sf_lowKick_gadget"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.SF17.sf_lowKreg_gadget"
+    },
+    {
+     "kind": "def",
+     "line": 99,
+     "name": "Shor.SF17.sf_GadgetSupp"
+    },
+    {
+     "kind": "def",
+     "line": 106,
+     "name": "Shor.SF17.sf_OpsSupp"
+    },
+    {
+     "kind": "theorem",
+     "line": 113,
+     "name": "Shor.SF17.sf_KG_low_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 117,
+     "name": "Shor.SF17.sf_sequence_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.SF17.sf_lower_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 132,
+     "name": "Shor.SF17.sf_allocBits_window"
+    },
+    {
+     "kind": "theorem",
+     "line": 135,
+     "name": "Shor.SF17.sf_window_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 158,
+     "name": "Shor.SF17.sf_prim_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 166,
+     "name": "Shor.SF17.sf_seq_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 176,
+     "name": "Shor.SF17.sf_le_peak_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 186,
+     "name": "Shor.SF17.sf_lowPrim_fwd"
+    },
+    {
+     "kind": "theorem",
+     "line": 215,
+     "name": "Shor.SF17.sf_used_sequence_subset"
+    },
+    {
+     "kind": "theorem",
+     "line": 222,
+     "name": "Shor.SF17.sf_primOnly_wf"
+    },
+    {
+     "kind": "theorem",
+     "line": 252,
+     "name": "Shor.SF17.sf_primOnly_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 261,
+     "name": "Shor.SF17.sf_N1_atom"
+    },
+    {
+     "kind": "theorem",
+     "line": 273,
+     "name": "Shor.SF17.sf_N1_lower"
+    },
+    {
+     "kind": "theorem",
+     "line": 283,
+     "name": "Shor.SF17.sf_N3_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 286,
+     "name": "Shor.SF17.sf_N3_allocBits"
+    },
+    {
+     "kind": "theorem",
+     "line": 289,
+     "name": "Shor.SF17.sf_N3_window"
+    },
+    {
+     "kind": "theorem",
+     "line": 312,
+     "name": "Shor.SF17.sf_sequence_fact_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 320,
+     "name": "Shor.SF17.sf_sequence_fact_max"
+    },
+    {
+     "kind": "theorem",
+     "line": 337,
+     "name": "Shor.SF17.sf_used_le_inWindow"
+    },
+    {
+     "kind": "theorem",
+     "line": 344,
+     "name": "Shor.SF17.sf_lowPrim_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 375,
+     "name": "Shor.SF17.sf_N4_opsLow_gadget_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 399,
+     "name": "Shor.SF17.sf_lowPrim_primOnly0"
+    },
+    {
+     "kind": "theorem",
+     "line": 413,
+     "name": "Shor.SF17.sf_N4_opsLow_gadget_walk0"
+    },
+    {
+     "kind": "theorem",
+     "line": 431,
+     "name": "Shor.SF17.lk_KG_low_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 440,
+     "name": "Shor.SF17.lk_lower_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 448,
+     "name": "Shor.SF17.lk_siteKickOps_names"
+    },
+    {
+     "kind": "theorem",
+     "line": 480,
+     "name": "Shor.SF17.lk_rowOps_names"
+    },
+    {
+     "kind": "theorem",
+     "line": 588,
+     "name": "Shor.SF17.lk_regKickOps_names"
+    },
+    {
+     "kind": "theorem",
+     "line": 606,
+     "name": "Shor.SF17.lk_qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 612,
+     "name": "Shor.SF17.lk_qAt_mem_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 615,
+     "name": "Shor.SF17.lk_inWindow_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 632,
+     "name": "Shor.SF17.sf_N2a_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 642,
+     "name": "Shor.SF17.sf_N2a_reg"
+    },
+    {
+     "kind": "theorem",
+     "line": 662,
+     "name": "Shor.SF17.sf_N2b_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 680,
+     "name": "Shor.SF17.sf_N2b_reg"
+    },
+    {
+     "kind": "theorem",
+     "line": 707,
+     "name": "Shor.SF17.sf_opsLow_gadget_fwd"
+    },
+    {
+     "kind": "def",
+     "line": 732,
+     "name": "Shor.SF17.SideOn"
+    },
+    {
+     "kind": "theorem",
+     "line": 735,
+     "name": "Shor.SF17.SideOn.sub"
+    },
+    {
+     "kind": "def",
+     "line": 742,
+     "name": "Shor.SF17.OneSide"
+    },
+    {
+     "kind": "theorem",
+     "line": 745,
+     "name": "Shor.SF17.OneSide.sub"
+    },
+    {
+     "kind": "def",
+     "line": 752,
+     "name": "Shor.SF17.sf_OKo"
+    },
+    {
+     "kind": "theorem",
+     "line": 757,
+     "name": "Shor.SF17.sf_OKo_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 764,
+     "name": "Shor.SF17.sf_OKo_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 771,
+     "name": "Shor.SF17.sf_OKo_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 778,
+     "name": "Shor.SF17.sf_OKo_kreg"
+    },
+    {
+     "kind": "theorem",
+     "line": 785,
+     "name": "Shor.SF17.sf_kreg'_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 796,
+     "name": "Shor.SF17.sf_addAcc_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 812,
+     "name": "Shor.SF17.sf_ublock_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 851,
+     "name": "Shor.SF17.sf_block_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 905,
+     "name": "Shor.SF17.sf_flush_ok"
+    },
+    {
+     "kind": "def",
+     "line": 930,
+     "name": "Shor.SF17.sf_EvOK"
+    },
+    {
+     "kind": "def",
+     "line": 941,
+     "name": "Shor.SF17.sf_Inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 945,
+     "name": "Shor.SF17.sf_realiseStep_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1002,
+     "name": "Shor.SF17.sf_realise_ok"
+    },
+    {
+     "kind": "def",
+     "line": 1020,
+     "name": "Shor.SF17.sf_EvK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1026,
+     "name": "Shor.SF17.sf_EvK_to_OK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1042,
+     "name": "Shor.SF17.sf_regsOf_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1062,
+     "name": "Shor.SF17.sf_depart_blk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1080,
+     "name": "Shor.SF17.sf_lastQ_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1085,
+     "name": "Shor.SF17.sf_callChildK_blk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1144,
+     "name": "Shor.SF17.sf_evalPPzK_blk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1178,
+     "name": "Shor.SF17.sf_evalPPK_blk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1213,
+     "name": "Shor.SF17.sf_nodeOpsK_ev"
+    },
+    {
+     "kind": "def",
+     "line": 1238,
+     "name": "Shor.SF17.sf_S"
+    },
+    {
+     "kind": "theorem",
+     "line": 1242,
+     "name": "Shor.SF17.sf_S_hKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 1246,
+     "name": "Shor.SF17.sf_S_hct"
+    },
+    {
+     "kind": "theorem",
+     "line": 1252,
+     "name": "Shor.SF17.sf_OKo_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1265,
+     "name": "Shor.SF17.sf_leafOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1281,
+     "name": "Shor.SF17.sf_expandAux_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1332,
+     "name": "Shor.SF17.sf_lowKOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1401,
+     "name": "Shor.SF17.sf_S_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 1419,
+     "name": "Shor.SF17.sf_prodOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1428,
+     "name": "Shor.SF17.sf_N5c_prodOps_names"
+    },
+    {
+     "kind": "theorem",
+     "line": 1447,
+     "name": "Shor.SF17.sf_N5c_lowKOps_names"
+    },
+    {
+     "kind": "theorem",
+     "line": 1477,
+     "name": "Shor.SF17.sf_N6_prodOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1495,
+     "name": "Shor.SF17.sf_inner_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1502,
+     "name": "Shor.SF17.sf_window_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1516,
+     "name": "Shor.SF17.sf_mstar_pos"
+    },
+    {
+     "kind": "theorem",
+     "line": 1534,
+     "name": "Shor.SF17.sf_N7_opsSupp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1608,
+     "name": "Shor.SF17.sf_N7_support_weak"
+    },
+    {
+     "kind": "theorem",
+     "line": 1673,
+     "name": "Shor.SF17.sf_svalAux_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 1684,
+     "name": "Shor.SF17.sf_run_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1699,
+     "name": "Shor.SF17.sf_sval_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 1711,
+     "name": "Shor.SF17.sf_ext_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 1718,
+     "name": "Shor.SF17.sf_N9_prodOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1792,
+     "name": "Shor.SF17.sf_foldl_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1807,
+     "name": "Shor.SF17.sf_chooseB2r_W"
+    },
+    {
+     "kind": "theorem",
+     "line": 1835,
+     "name": "Shor.SF17.sf_chooseB2u_W"
+    },
+    {
+     "kind": "theorem",
+     "line": 1843,
+     "name": "Shor.SF17.sf_ppKick_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1874,
+     "name": "Shor.SF17.sf_N10_ppKick"
+    },
+    {
+     "kind": "theorem",
+     "line": 1893,
+     "name": "Shor.SF17.sf_card_L"
+    },
+    {
+     "kind": "theorem",
+     "line": 1903,
+     "name": "Shor.SF17.sf_N8"
+    },
+    {
+     "kind": "theorem",
+     "line": 1933,
+     "name": "Shor.SF17.sf_mem_interval"
+    },
+    {
+     "kind": "theorem",
+     "line": 1940,
+     "name": "Shor.SF17.sf_width_interval"
+    },
+    {
+     "kind": "theorem",
+     "line": 1944,
+     "name": "Shor.SF17.sf_cfg_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 1948,
+     "name": "Shor.SF17.sf_N11"
+    },
+    {
+     "kind": "theorem",
+     "line": 2060,
+     "name": "Shor.AF.pp_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 2063,
+     "name": "Shor.AF.pp_kick_peak2048"
+    }
+   ],
+   "docstring": "# Kick-form qubit peaks, product level: proved (P-AF17r2 run 1, completed by hand; lane K)\n\n`sf_runs/P-AF17r2/run1/lean/nodes/{NA,NB,NC}.lean` merged (first definition wins); the run's open gadget-name\nnodes N2a/N2b (site and register kick: every gate names the kicked qubit/register, the catalyst and the carries, or\n`0` for an out-of-range `qAt`) are proved here by hand (`lk_*`, from `Kick.siteKickOps`/`rowOps`/`regKickOps`). The\nrun's other open nodes (N5a, N5b, false as written, and the `usingOps`/`siteOps` variants N5c/N6) are not used by\nthese theorems and are dropped (`KickPeakNodes.lean` states the variants the board peaks need). No `sorry`.\n\n* `AF.pp_kick_peak : KickLower.PPKickPeakStmt` (`thm:pp`);\n* `AF.pp_kick_peak2048 : KickCert.PPKick2048Stmt` (`thm:pp2048`).",
+   "fsPath": "Implementation/AF/Proofs/KickPeakParts.lean",
+   "importedBy": [
+    "AF/Proofs/KickPeakNodes.lean",
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "PhaseTripleProduct/AF/KickProofs.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBridge.lean",
+    "QubitCount/Proofs/AFReferenceBoard.lean"
+   ],
+   "kind": "file",
+   "lines": 2066,
+   "name": "KickPeakParts.lean",
+   "path": "AF/Proofs/KickPeakParts.lean"
+  },
+  "AF/Proofs/KickReg.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 18,
+     "name": "Shor.AF11.SFS.sfr_val_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF11.SFS.sfr_flip_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 63,
+     "name": "Shor.AF11.SFS.sfr_val_compl"
+    },
+    {
+     "kind": "theorem",
+     "line": 73,
+     "name": "Shor.AF11.SFS.sfr_rowOps_unfold"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
+     "name": "Shor.AF11.SFS.sfr_rowMid_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 191,
+     "name": "Shor.AF11.SFS.sfr_rowMid_action"
+    },
+    {
+     "kind": "theorem",
+     "line": 205,
+     "name": "Shor.AF11.SFS.sfr_row_core_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 315,
+     "name": "Shor.AF11.SFS.sfr_row_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 332,
+     "name": "Shor.AF11.SFS.sfr_row_action"
+    },
+    {
+     "kind": "theorem",
+     "line": 435,
+     "name": "Shor.AF11.SFS.sfr_addend_alpha"
+    },
+    {
+     "kind": "theorem",
+     "line": 444,
+     "name": "Shor.AF11.SFS.sfr_uvalAux_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 452,
+     "name": "Shor.AF11.SFS.sfr_svalAux_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 460,
+     "name": "Shor.AF11.SFS.sfr_vOf_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 467,
+     "name": "Shor.AF11.SFS.sfr_vOf_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 475,
+     "name": "Shor.AF11.SFS.sfr_val_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 485,
+     "name": "Shor.AF11.SFS.sfr_uvalAux_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 495,
+     "name": "Shor.AF11.SFS.sfr_svalAux_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 516,
+     "name": "Shor.AF11.SFS.sfr_vOf_formula"
+    },
+    {
+     "kind": "theorem",
+     "line": 537,
+     "name": "Shor.AF11.SFS.sfr_val_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 544,
+     "name": "Shor.AF11.SFS.sfr_val_split'"
+    },
+    {
+     "kind": "theorem",
+     "line": 552,
+     "name": "Shor.AF11.SFS.sfr_ext_E"
+    },
+    {
+     "kind": "theorem",
+     "line": 583,
+     "name": "Shor.AF11.SFS.sfr_addend_val"
+    },
+    {
+     "kind": "theorem",
+     "line": 629,
+     "name": "Shor.AF11.SFS.sfr_row_scale"
+    },
+    {
+     "kind": "theorem",
+     "line": 650,
+     "name": "Shor.AF11.SFS.sfr_regRow_action"
+    },
+    {
+     "kind": "theorem",
+     "line": 744,
+     "name": "Shor.AF11.SFS.sfr_rows_action"
+    },
+    {
+     "kind": "theorem",
+     "line": 786,
+     "name": "Shor.AF11.SFS.sfr_sigmaReg_bij"
+    },
+    {
+     "kind": "theorem",
+     "line": 825,
+     "name": "Shor.AF11.SFS.sfr_reg_phase"
+    },
+    {
+     "kind": "theorem",
+     "line": 891,
+     "name": "Shor.AF11.SFS.sfr_regOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 921,
+     "name": "Shor.AF11.SFS.sfr_Pf_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 952,
+     "name": "Shor.AF11.SFS.sfr_regKick"
+    },
+    {
+     "kind": "theorem",
+     "line": 1079,
+     "name": "Shor.AF.regKick_gradient"
+    }
+   ],
+   "docstring": "# P-AF11b proof: the register kick (`thm:reg`, corrected statement)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF11b/run1` (`lean/Final.lean`; kernel-checked,\nsf-judge and reference judges faithful, $5.12). Beside `AF/Proofs/Kick.lean` (P-AF11), which it imports; run declarations\nverbatim (`sfr_*` in `Shor.AF11.SFS`, none colliding). Proves `Kick.RegKickStmt` as corrected after\n`build_scope/packages/P-AF11/REFUTE_reg.md` (`signed = true \u2192 0 < V.width`). The last section gives the reference name of\n`build_scope/packages/P-AF11b/_judge/Reference.lean` in `Shor.AF`.",
+   "fsPath": "Implementation/AF/Proofs/KickReg.lean",
+   "importedBy": [
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickLemmas.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/Transport.lean"
+   ],
+   "kind": "file",
+   "lines": 1084,
+   "name": "KickReg.lean",
+   "path": "AF/Proofs/KickReg.lean"
+  },
+  "AF/Proofs/KickTreeCutCore.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF.SF17h.TreeCut.regSub"
+    },
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "Shor.AF.SF17h.TreeCut.ownedOk"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.SF17h.TreeCut.approxPlan"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.AF.SF17h.TreeCut.cutSlot"
+    },
+    {
+     "kind": "theorem",
+     "line": 77,
+     "name": "Shor.AF.SF17h.TreeCut.coreBoth"
+    },
+    {
+     "kind": "theorem",
+     "line": 130,
+     "name": "Shor.AF.SF17h.TreeCut.layoutValid"
+    },
+    {
+     "kind": "theorem",
+     "line": 138,
+     "name": "Shor.AF.SF17h.TreeCut.cutCore"
+    },
+    {
+     "kind": "theorem",
+     "line": 258,
+     "name": "Shor.AF.SF17h.cutCore2_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 260,
+     "name": "Shor.AF.SF17h.flagCore2_proofTq"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutCore.lean",
+   "importedBy": [
+    "AF/Proofs/KickTreeCutFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Proofs/KickHybPeakHand.lean",
+    "AF/Proofs/KickTreeCutSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 263,
+   "name": "KickTreeCutCore.lean",
+   "path": "AF/Proofs/KickTreeCutCore.lean"
+  },
+  "AF/Proofs/KickTreeCutFinal.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 9,
+     "name": "Shor.AF.tree_cut_measured_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 15,
+     "name": "Shor.AF.tree_cut_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 21,
+     "name": "Shor.AF.tree_flag_measured_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.tree_flag_coherent_kick"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutFinal.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickTreeCutCore.lean",
+    "AF/Proofs/KickTreeCutRun.lean"
+   ],
+   "kind": "file",
+   "lines": 30,
+   "name": "KickTreeCutFinal.lean",
+   "path": "AF/Proofs/KickTreeCutFinal.lean"
+  },
+  "AF/Proofs/KickTreeCutPeakA.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 25,
+     "name": "Shor.AF.SF17h.cutCoreM_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 42,
+     "name": "Shor.AF.SF17h.cutCoreC_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 56,
+     "name": "Shor.AF.SF17h.flagCoreM_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 71,
+     "name": "Shor.AF.SF17h.flagCoreC_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 84,
+     "name": "Shor.AF.SF17h.coh_peak_genTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 227,
+     "name": "Shor.AF.SF17h.cut_measured_peakTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 236,
+     "name": "Shor.AF.SF17h.cut_coherent_peakTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 245,
+     "name": "Shor.AF.SF17h.flag_measured_peakTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 253,
+     "name": "Shor.AF.SF17h.flag_coherent_peakTq"
+    }
+   ],
+   "docstring": "# #17h tree peak assembly\n\nK20a's measured assembly takes an arbitrary round circuit, and the reference\nlayout is definitionally the tree layout. Coherent readout instead requires\nthe actual tree exponent IQFT; its attained peak comes from Q20b.",
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutPeakA.lean",
+   "importedBy": [
+    "AF/Proofs/KickTreeCutWalk.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickCutPeakA.lean"
+   ],
+   "kind": "file",
+   "lines": 261,
+   "name": "KickTreeCutPeakA.lean",
+   "path": "AF/Proofs/KickTreeCutPeakA.lean"
+  },
+  "AF/Proofs/KickTreeCutPeakFinal.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 8,
+     "name": "Shor.AF.tree_cut_measured_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 14,
+     "name": "Shor.AF.tree_cut_coherent_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 19,
+     "name": "Shor.AF.tree_flag_measured_kick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 23,
+     "name": "Shor.AF.tree_flag_coherent_kick_peak"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutPeakFinal.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardHybLabel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickTreeCutWalk.lean"
+   ],
+   "kind": "file",
+   "lines": 27,
+   "name": "KickTreeCutPeakFinal.lean",
+   "path": "AF/Proofs/KickTreeCutPeakFinal.lean"
+  },
+  "AF/Proofs/KickTreeCutRun.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 22,
+     "name": "Shor.AF.Tree17hRun.TreeRound"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF.Tree17hRun.sf_cm_cutCoreFor_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.AF.Tree17hRun.sf_cm_h3"
+    },
+    {
+     "kind": "theorem",
+     "line": 65,
+     "name": "Shor.AF.Tree17hRun.sf_cm_cutCoreAt_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 80,
+     "name": "Shor.AF.Tree17hRun.sf_cm_static_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 97,
+     "name": "Shor.AF.Tree17hRun.sf_cm_meas_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 118,
+     "name": "Shor.AF.Tree17hRun.sf_cm_meas_l2_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 136,
+     "name": "Shor.AF.Tree17hRun.sf_cm_meas_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 184,
+     "name": "Shor.AF.Tree17hRun.sf_cm_meas_dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 308,
+     "name": "Shor.AF.Tree17hRun.sf_cc_static_reserve"
+    },
+    {
+     "kind": "theorem",
+     "line": 330,
+     "name": "Shor.AF.Tree17hRun.sf_cc_coh_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 361,
+     "name": "Shor.AF.Tree17hRun.sf_cc_coh_catinv"
+    },
+    {
+     "kind": "theorem",
+     "line": 408,
+     "name": "Shor.AF.Tree17hRun.sf_cc_coh_dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 510,
+     "name": "Shor.AF.tree_cut_measured_kick_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 527,
+     "name": "Shor.AF.tree_cut_coherent_kick_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 553,
+     "name": "Shor.AF.flagRound"
+    },
+    {
+     "kind": "theorem",
+     "line": 560,
+     "name": "Shor.AF.flagMeasured"
+    },
+    {
+     "kind": "theorem",
+     "line": 564,
+     "name": "Shor.AF.flagCoherent"
+    },
+    {
+     "kind": "theorem",
+     "line": 569,
+     "name": "Shor.AF.tree_flag_measured_kick_of_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 586,
+     "name": "Shor.AF.tree_flag_coherent_kick_of_core"
+    }
+   ],
+   "docstring": "# Tree #17h: measured and coherent cut and flag drivers\n\nBoth telescopes use a single instance of the core estimate. With empty cuts and\nflag-carry Step 3, the cut and flag circuits coincide definitionally, including\ntheir ledger modes. Each board still uses its own printed success theorem.",
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutRun.lean",
+   "importedBy": [
+    "AF/Proofs/KickTreeCutFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickTreeCutSkel.lean"
+   ],
+   "kind": "file",
+   "lines": 612,
+   "name": "KickTreeCutRun.lean",
+   "path": "AF/Proofs/KickTreeCutRun.lean"
+  },
+  "AF/Proofs/KickTreeCutSkel.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 10,
+     "name": "Shor.AF.SF17h.cutCore2_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 25,
+     "name": "Shor.AF.SF17h.flagCore2_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 38,
+     "name": "Shor.AF.SF17h.cutRunL_eqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 43,
+     "name": "Shor.AF.SF17h.afCutCoreAtL_flag"
+    },
+    {
+     "kind": "theorem",
+     "line": 50,
+     "name": "Shor.AF.SF17h.flagCore2_of_cutTq"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutSkel.lean",
+   "importedBy": [
+    "AF/Proofs/KickTreeCutCore.lean",
+    "AF/Proofs/KickTreeCutRun.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickTreeHyb.lean"
+   ],
+   "kind": "file",
+   "lines": 56,
+   "name": "KickTreeCutSkel.lean",
+   "path": "AF/Proofs/KickTreeCutSkel.lean"
+  },
+  "AF/Proofs/KickTreeCutWalk.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 14,
+     "name": "Shor.AF.SF17h.load_lower"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.SF17h.cat_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 36,
+     "name": "Shor.AF.SF17h.cutCoreM_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.AF.SF17h.coherentSub"
+    },
+    {
+     "kind": "theorem",
+     "line": 79,
+     "name": "Shor.AF.SF17h.cutCoreC_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 123,
+     "name": "Shor.AF.SF17h.flagCoreM_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 126,
+     "name": "Shor.AF.SF17h.flagCoreC_proofTq"
+    }
+   ],
+   "docstring": null,
+   "fsPath": "Implementation/AF/Proofs/KickTreeCutWalk.lean",
+   "importedBy": [
+    "AF/Proofs/KickTreeCutPeakFinal.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickCutCoreW.lean",
+    "AF/Proofs/KickTreeCutPeakA.lean"
+   ],
+   "kind": "file",
+   "lines": 129,
+   "name": "KickTreeCutWalk.lean",
+   "path": "AF/Proofs/KickTreeCutWalk.lean"
+  },
+  "AF/Proofs/KickTreeHyb.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 36,
+     "name": "Shor.AF.SF16.sf_hyb_run_factsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.AF.SF16.lk_afFootTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.AF.SF16.lk_afCoreAt_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.SF16.lk_coreOwned_casesTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 164,
+     "name": "Shor.AF.SF16.lk_hyb_static_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.AF.SF16.lk_hyb_static_reserveTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 197,
+     "name": "Shor.AF.SF16.sf_hyb_static_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 205,
+     "name": "Shor.AF.SF16.sf_hyb_static_reserveTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 225,
+     "name": "Shor.AF.SF16.sf_coh_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 259,
+     "name": "Shor.AF.SF16.sf_hyb_coh_catinvTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 311,
+     "name": "Shor.AF.SF16.sf_meas_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 335,
+     "name": "Shor.AF.SF16.sf_hyb_meas_l2_oneTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 354,
+     "name": "Shor.AF.SF16.sf_hyb_meas_catinvTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 409,
+     "name": "Shor.AF.SF16.lk_hybrid_hBTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 450,
+     "name": "Shor.AF.SF16.sf_hyb_leaf_using_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 468,
+     "name": "Shor.AF.SF16.sf_hyb_coh_dist_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 482,
+     "name": "Shor.AF.SF16.sf_hyb_meas_dist_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 517,
+     "name": "Shor.AF.SF16.sf17_hyb_printed_diagTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 562,
+     "name": "Shor.AF.SF16.sf_hyb_leaf_using_proofTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 663,
+     "name": "Shor.AF.SF16.sf17_mid_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 673,
+     "name": "Shor.AF.SF16.sf17_root_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 698,
+     "name": "Shor.AF.SF16.sf17_helper_memTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 719,
+     "name": "Shor.AF.SF16.sf17_core_auxTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 858,
+     "name": "Shor.AF.SF16.sf17_core2_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 869,
+     "name": "Shor.AF.SF16.sf17_core2_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 874,
+     "name": "Shor.AF.SF16.sf17_printed_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 894,
+     "name": "Shor.AF.SF16.sf17_printed_avoidTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 905,
+     "name": "Shor.AF.SF16.sf17_printed_HKPLTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 922,
+     "name": "Shor.AF.SF16.sf17_some_HKPLTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 950,
+     "name": "Shor.AF.SF16.sf17_HKPL_mid_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 988,
+     "name": "Shor.AF.SF16.sf17_HKPL_root_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1059,
+     "name": "Shor.AF.SF16.sf17_qft_HBTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1140,
+     "name": "Shor.AF.SF16.sf_hyb_coh_dist_of2Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1232,
+     "name": "Shor.AF.SF16.sf_hyb_meas_dist_of2Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1347,
+     "name": "Shor.AF.SF16.sf17_mid_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1350,
+     "name": "Shor.AF.SF16.sf17_root_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1353,
+     "name": "Shor.AF.SF16.sf17_core2_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1355,
+     "name": "Shor.AF.SF16.sf_hyb_coh_dist_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1357,
+     "name": "Shor.AF.SF16.sf_hyb_meas_dist_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1376,
+     "name": "Shor.AF.hybrid_coherent_kickTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1405,
+     "name": "Shor.AF.hybrid_measured_kickTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1429,
+     "name": "Shor.AF.tree_hybrid_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 1434,
+     "name": "Shor.AF.tree_hybrid_measured_kick"
+    }
+   ],
+   "docstring": "# The tree hybrid's kick certificates (#27k; lane K2, by hand)\n\n* `AF.tree_hybrid_coherent_kick P t : KickCert.TreeHybridCoherentKickCorrectStmt P t`;\n* `AF.tree_hybrid_measured_kick P t : KickCert.TreeHybridMeasuredKickCorrectStmt P t`.\n\nWorkbench statements (`Submission/ShaveKickTreeCert.lean`) verbatim, for every policy and tree, no hypotheses. The\ntree twins of `AF.hybrid_coherent_kick` / `AF.hybrid_measured_kick` (`KickCertFinal`): the lowerer-dependent\ndeclarations of `KickHybSkel`, `KickHybNodes` (the node `Prop`s) and `KickHybQ` (P-AF16hq, the corrected `sf17_*`\nforms) restated for `ofTreeShaved P t` as in Q20 / `KickTreeJ5` (original name plus `Tq`, original text otherwise),\nwith the tree's hybrid (`treeHybridRun`, `afTreeCoreAtK`, `afTree{Measured,Coherent}HybridK`, `ShaveCert.afTreeCoreAt`,\n`afTree{Measured,Coherent}Hybrid`, `afTreeHybrid_*_correct`) and the tree footprint lemmas `Hybrid.AFP14T`.\nLowerer-free declarations are reused. The four node `Prop`s of `KickHybNodes` that are false as frozen\n(`sf_HKPL_{mid,root,core,qftExp}_Stmt`, P-AF16hq) are not twinned; their corrected forms (`sf17_*Tq`) are proved and\ndischarged inside the two frozen distance nodes, which are twinned verbatim.",
+   "fsPath": "Implementation/AF/Proofs/KickTreeHyb.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickTreeCutSkel.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickTreeJ5.lean"
+   ],
+   "kind": "file",
+   "lines": 1439,
+   "name": "KickTreeHyb.lean",
+   "path": "AF/Proofs/KickTreeHyb.lean"
+  },
+  "AF/Proofs/KickTreeJ5.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 65,
+     "name": "Shor.AF.SF16.sf_N7_layout_AFTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 227,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_gate_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 241,
+     "name": "Shor.AF.SF16.sf16r2_coh_start_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 249,
+     "name": "Shor.AF.SF16.sf16r2_coh_cat_inv_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 267,
+     "name": "Shor.AF.SF16.sf16r2_coh_printed_success_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 283,
+     "name": "Shor.AF.SF16.sf16r2_MKTrA_j5_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 295,
+     "name": "Shor.AF.SF16.sf16r2_semi_l2_one_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 325,
+     "name": "Shor.AF.SF16.sf16r2_coh_start_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 338,
+     "name": "Shor.AF.SF16.sf16r2_coh_printed_success_proofTq"
+    },
+    {
+     "kind": "def",
+     "line": 390,
+     "name": "Shor.AF.SF16.sf_modExp_corrStmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 465,
+     "name": "Shor.AF.SF16.sf_core_hopTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 510,
+     "name": "Shor.AF.SF16.sf_modExpTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 578,
+     "name": "Shor.AF.SF16.sf_hop_eqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 593,
+     "name": "Shor.AF.SF16.sf_modExp_clTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 647,
+     "name": "Shor.AF.SF16.sf_iqft_xTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 694,
+     "name": "Shor.AF.SF16.sf_gate_genTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 793,
+     "name": "Shor.AF.SF16.sf_gateTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 819,
+     "name": "Shor.AF.SF16.sf_n3_semi_l2_oneTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 847,
+     "name": "Shor.AF.SF16.sf_n3_printed_cat_cleanTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 879,
+     "name": "Shor.AF.SF16.sf_n3_coh_cat_invTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 942,
+     "name": "Shor.AF.j5_coherent_kick_of_qftTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 991,
+     "name": "Shor.AF.j5_semiclassical_kick_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1061,
+     "name": "Shor.AF.SF16.sf_m16_core_roundTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1118,
+     "name": "Shor.AF.SF16.sf_m16_rounds_clTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1140,
+     "name": "Shor.AF.SF16.sf_m16_h_seq_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1166,
+     "name": "Shor.AF.SF16.sf_m16_rounds_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1253,
+     "name": "Shor.AF.SF16.sf_m16_h_gateTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1370,
+     "name": "Shor.AF.SF16.sf_m16_gate_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1408,
+     "name": "Shor.AF.SF16.sf_m16_MKTrA_j5_of_coreTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1420,
+     "name": "Shor.AF.SF16.sf_m16_MKTrA_j5_of_qftTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1433,
+     "name": "Shor.AF.j5_tree_coherent_kick"
+    },
+    {
+     "kind": "theorem",
+     "line": 1438,
+     "name": "Shor.AF.j5_tree_semiclassical_kick"
+    }
+   ],
+   "docstring": "# The tree-J5 kick certificates (lane K2, by hand)\n\n* `AF.j5_tree_coherent_kick P t : KickCert.J5TreeCoherentKickCorrectStmt P t`;\n* `AF.j5_tree_semiclassical_kick P t : KickCert.J5TreeSemiclassicalKickCorrectStmt P t`.\n\nWorkbench statements (`Submission/ShaveKickTreeCert.lean`) verbatim, for every policy and tree, no hypotheses. These\nare the tree twins of `AF.j5_coherent_kick` / `AF.j5_semiclassical_kick` (`KickCertFinal`). Lane Q's Q20\n(`Quotient/Proofs/KickCorrectTree.lean`) already restates lane K's K5 transport for `ofTreeShaved P t` with the\nsuffix `Tq`; the declarations it does not need (the coherent driver `sf_modExp` / `sf_gate`, the coherent start and\nprinted-success nodes, the measured gate transport of `KickJ5M`, the semiclassical norm node and the two assemblies)\nare restated here the same way: original name plus `Tq`, original text otherwise, with `ofTreeShaved P t` for the\npolicy lowerer, the kick tree `t` for `.bands`, and the tree twins `AFP12T`, `ReferenceAF.ready_treeShaved`,\n`ReferenceAF.j5Tree_coherent_correct`, `KickBoards.j5TreeCoherentK` / `j5TreeCoherentRun`. A declaration that names\nthe tree but has no binder for it takes the section variable `t` as its first explicit argument.",
+   "fsPath": "Implementation/AF/Proofs/KickTreeJ5.lean",
+   "importedBy": [
+    "AF/Proofs/KickTreeHyb.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Proofs/KickCorrectTree.lean"
+   ],
+   "kind": "file",
+   "lines": 1443,
+   "name": "KickTreeJ5.lean",
+   "path": "AF/Proofs/KickTreeJ5.lean"
+  },
+  "AF/Proofs/Lowerer.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AFP3.OpOK"
+    },
+    {
+     "kind": "def",
+     "line": 52,
+     "name": "Shor.AFP3.SpecOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AFP3.limbs_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 74,
+     "name": "Shor.AFP3.qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 77,
+     "name": "Shor.AFP3.carryWire_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 83,
+     "name": "Shor.AFP3.majHalf_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.AFP3.umaHalf_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AFP3.addNoCarry_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.AFP3.accum_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 138,
+     "name": "Shor.AFP3.foldl_accum_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 146,
+     "name": "Shor.AFP3.sideStep_keys"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AFP3.sideFold_keys"
+    },
+    {
+     "kind": "structure",
+     "line": 175,
+     "name": "Shor.AFP3.SideOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 182,
+     "name": "Shor.AFP3.sidePlan_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 217,
+     "name": "Shor.AFP3.sidePlan_R_width"
+    },
+    {
+     "kind": "theorem",
+     "line": 227,
+     "name": "Shor.AFP3.tapBlock_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 234,
+     "name": "Shor.AFP3.tapsAgainst_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 242,
+     "name": "Shor.AFP3.departWith_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 266,
+     "name": "Shor.AFP3.retOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 279,
+     "name": "Shor.AFP3.compOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 306,
+     "name": "Shor.AFP3.callChild_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 320,
+     "name": "Shor.AFP3.lin_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 325,
+     "name": "Shor.AFP3.norm_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 343,
+     "name": "Shor.AFP3.evalPPz_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 369,
+     "name": "Shor.AFP3.evalPP_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 398,
+     "name": "Shor.AFP3.nodeOps_ok0"
+    },
+    {
+     "kind": "theorem",
+     "line": 415,
+     "name": "Shor.AFP3.shaveable_hyp"
+    },
+    {
+     "kind": "theorem",
+     "line": 429,
+     "name": "Shor.AFP3.bodyOps_narrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 441,
+     "name": "Shor.AFP3.cBodyOps_narrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 455,
+     "name": "Shor.AFP3.n1_limbs"
+    },
+    {
+     "kind": "theorem",
+     "line": 470,
+     "name": "Shor.AFP3.n1_limb_narrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 478,
+     "name": "Shor.AFP3.n2_nodeOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 484,
+     "name": "Shor.AFP3.n6_signedPlanOf_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 490,
+     "name": "Shor.AFP3.n6_signedPlanOf_some_noshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 497,
+     "name": "Shor.AFP3.n6_signedPlanOf_some_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 509,
+     "name": "Shor.AFP3.n6_cSignedPlanOf_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 515,
+     "name": "Shor.AFP3.n6_cSignedPlanOf_some_noshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 522,
+     "name": "Shor.AFP3.n6_cSignedPlanOf_some_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 535,
+     "name": "Shor.AFP3.n4_frag_opsGate"
+    },
+    {
+     "kind": "theorem",
+     "line": 543,
+     "name": "Shor.AFP3.ofReg_ownedQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 546,
+     "name": "Shor.AFP3.bitReg_ownedQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 550,
+     "name": "Shor.AFP3.n4_opsGate_support_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 611,
+     "name": "Shor.AFP3.n4_opsGate_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 620,
+     "name": "Shor.AFP3.n4_opsGate_csupport"
+    },
+    {
+     "kind": "theorem",
+     "line": 630,
+     "name": "Shor.AFP3.n5_opsPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 679,
+     "name": "Shor.AFP3.shave_limbs"
+    },
+    {
+     "kind": "theorem",
+     "line": 693,
+     "name": "Shor.AFP3.body_opsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 699,
+     "name": "Shor.AFP3.cBody_opsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 705,
+     "name": "Shor.AFP3.ofReg_ownedDisjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 713,
+     "name": "Shor.AFP3.ofReg_ctrlDisjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 721,
+     "name": "Shor.AFP3.activeDisjoint_of_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 728,
+     "name": "Shor.AFP3.n8_ready_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 758,
+     "name": "Shor.AFP3.n8_cready_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 790,
+     "name": "Shor.AFP3.primOnly_sequence"
+    },
+    {
+     "kind": "theorem",
+     "line": 800,
+     "name": "Shor.AFP3.primOnly_CPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 804,
+     "name": "Shor.AFP3.primOnly_CCPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 814,
+     "name": "Shor.AFP3.primOnly_naive"
+    },
+    {
+     "kind": "theorem",
+     "line": 822,
+     "name": "Shor.AFP3.primOnly_cnaive"
+    },
+    {
+     "kind": "theorem",
+     "line": 830,
+     "name": "Shor.AFP3.used_of_touchIn"
+    },
+    {
+     "kind": "theorem",
+     "line": 842,
+     "name": "Shor.AFP3.touchIn_of_primOnly_used"
+    },
+    {
+     "kind": "def",
+     "line": 860,
+     "name": "Shor.AFP3.Shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 865,
+     "name": "Shor.AFP3.regQubitSet_subset_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 869,
+     "name": "Shor.AFP3.shape_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 875,
+     "name": "Shor.AFP3.shape_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 884,
+     "name": "Shor.AFP3.shape_CNOT"
+    },
+    {
+     "kind": "theorem",
+     "line": 890,
+     "name": "Shor.AFP3.shape_Toffoli"
+    },
+    {
+     "kind": "theorem",
+     "line": 897,
+     "name": "Shor.AFP3.shape_signedBase"
+    },
+    {
+     "kind": "theorem",
+     "line": 902,
+     "name": "Shor.AFP3.shape_cSignedBase"
+    },
+    {
+     "kind": "def",
+     "line": 909,
+     "name": "Shor.AFP3.OpInS"
+    },
+    {
+     "kind": "theorem",
+     "line": 917,
+     "name": "Shor.AFP3.opsPlan_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 980,
+     "name": "Shor.AFP3.opInS_of_opOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 997,
+     "name": "Shor.AFP3.body_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1004,
+     "name": "Shor.AFP3.cbody_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1011,
+     "name": "Shor.AFP3.n7_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1072,
+     "name": "Shor.AFP3.n7_cshape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1142,
+     "name": "Shor.AFP3.walk_of_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1149,
+     "name": "Shor.AFP3.n13_walk_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1157,
+     "name": "Shor.AFP3.n13_cwalk_core"
+    },
+    {
+     "kind": "def",
+     "line": 1166,
+     "name": "Shor.AFP3.Op.eraseTag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1174,
+     "name": "Shor.AFP3.tapBlock_erase_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1190,
+     "name": "Shor.AFP3.tapsAgainst_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1195,
+     "name": "Shor.AFP3.compOps_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1203,
+     "name": "Shor.AFP3.callChild_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1211,
+     "name": "Shor.AFP3.departWith_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1221,
+     "name": "Shor.AFP3.norm_fst"
+    },
+    {
+     "kind": "theorem",
+     "line": 1227,
+     "name": "Shor.AFP3.evalPPz_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1240,
+     "name": "Shor.AFP3.evalPP_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1266,
+     "name": "Shor.AFP3.n15_nodeOps_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1274,
+     "name": "Shor.AFP3.bodyOps_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1279,
+     "name": "Shor.AFP3.cBodyOps_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1285,
+     "name": "Shor.AFP3.opPlan_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1323,
+     "name": "Shor.AFP3.opsPlan_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1359,
+     "name": "Shor.AFP3.signedPlanOf_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1387,
+     "name": "Shor.AFP3.cSignedPlanOf_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1421,
+     "name": "Shor.AFP3C.lem_narrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 1427,
+     "name": "Shor.AFP3C.lem_narrow_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1434,
+     "name": "Shor.AFP3C.lem_root"
+    },
+    {
+     "kind": "theorem",
+     "line": 1454,
+     "name": "Shor.AFP3C.lem_root_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1475,
+     "name": "Shor.AFP3C.thm_readyOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1482,
+     "name": "Shor.AFP3C.thm_readyOf_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1489,
+     "name": "Shor.AFP3C.thm_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1493,
+     "name": "Shor.AFP3C.thm_cready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1497,
+     "name": "Shor.AFP3C.cor_certificate"
+    },
+    {
+     "kind": "theorem",
+     "line": 1519,
+     "name": "Shor.AFP3C.lem_shapeOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1526,
+     "name": "Shor.AFP3C.lem_shapeOf_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1533,
+     "name": "Shor.AFP3C.thm_footprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 1544,
+     "name": "Shor.AFP3C.thm_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1550,
+     "name": "Shor.AFP3C.thm_cwalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1556,
+     "name": "Shor.AFP3C.thm_qubits2n"
+    },
+    {
+     "kind": "theorem",
+     "line": 1563,
+     "name": "Shor.AFP3C.thm_qubits2n_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1577,
+     "name": "Shor.AFP3C.thm_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1584,
+     "name": "Shor.AFP3C.lem_shaves2048_refPp2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1590,
+     "name": "Shor.AFP3C.lem_shaves2048_row6f"
+    },
+    {
+     "kind": "theorem",
+     "line": 1595,
+     "name": "Shor.AFP3C.lem_nvws"
+    },
+    {
+     "kind": "theorem",
+     "line": 1620,
+     "name": "Shor.AF.signedPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1623,
+     "name": "Shor.AF.cSignedPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1626,
+     "name": "Shor.AF.signedPlanOf_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1633,
+     "name": "Shor.AF.cSignedPlanOf_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1641,
+     "name": "Shor.AF.signedPlanOf_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1647,
+     "name": "Shor.AF.cSignedPlanOf_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1654,
+     "name": "Shor.AF.bodyOps_children_narrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 1664,
+     "name": "Shor.AF.signedPlan_root_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 1673,
+     "name": "Shor.AF.shaves2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1679,
+     "name": "Shor.AF.ofPolicyShavedOf_footprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 1685,
+     "name": "Shor.AF.ofPolicyShavedOf_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1692,
+     "name": "Shor.AF.ofPolicyShavedOf_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1698,
+     "name": "Shor.AF.signedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1704,
+     "name": "Shor.AF.cSignedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1712,
+     "name": "Shor.AF.workspace_nonvacuous"
+    }
+   ],
+   "docstring": "# Skeleton for P-AF3 (ancilla-free lowerer: readiness, footprint, walk, angle freedom, 2n count)\n\nEvery claim of `pkg/source/main.tex` is a theorem with its source label as the name;\ninternal nodes of `sketch/SKETCH.md` (N1 .. N17) are lemmas named `nK_...`.\nOnly workbench definitions are used; the one new definition is the predicate `AFP3.OpOK`.",
+   "fsPath": "Implementation/AF/Proofs/Lowerer.lean",
+   "importedBy": [
+    "AF/Proofs/External.lean",
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/MixedTree.lean",
+    "AF/Proofs/Tree.lean",
+    "Lowerer/AFClosed.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Transport.lean",
+    "Lowerer/AF.lean",
+    "Lowerer/AngleFree.lean",
+    "Lowerer/Facts.lean",
+    "Lowerer/Reference/Main.lean",
+    "PhaseProduct/Proofs/Lowering/OffersSemantics.lean",
+    "QubitCount/Proofs/PrimOnly.lean",
+    "QubitCount/Proofs/TreeQubits.lean",
+    "Readout/Proofs/LowFootprintTree.lean"
+   ],
+   "kind": "file",
+   "lines": 1718,
+   "name": "Lowerer.lean",
+   "path": "AF/Proofs/Lowerer.lean"
+  },
+  "AF/Proofs/MixedTree.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 31,
+     "name": "AFP10.sf_n4_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "AFP10.sf_n4_nextWidth_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "AFP10.sf_n4_peak_zero"
+    },
+    {
+     "kind": "def",
+     "line": 116,
+     "name": "Shor.AF.sf_Prim"
+    },
+    {
+     "kind": "def",
+     "line": 122,
+     "name": "Shor.AF.sf_callOp"
+    },
+    {
+     "kind": "theorem",
+     "line": 127,
+     "name": "Shor.AF.sf_majHalf_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 132,
+     "name": "Shor.AF.sf_umaHalf_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 137,
+     "name": "Shor.AF.sf_addNoCarry_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 146,
+     "name": "Shor.AF.sf_tapBlock_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 151,
+     "name": "Shor.AF.sf_tapsAgainst_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 155,
+     "name": "Shor.AF.sf_compOps_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AF.sf_retOps_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 173,
+     "name": "Shor.AF.sf_departWith_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 189,
+     "name": "Shor.AF.sf_callChild_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 201,
+     "name": "Shor.AF.sf_callChild_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 213,
+     "name": "Shor.AF.sf_n3_point"
+    },
+    {
+     "kind": "theorem",
+     "line": 319,
+     "name": "Shor.AF.sf_nodeOps_char"
+    },
+    {
+     "kind": "theorem",
+     "line": 360,
+     "name": "AFP10.sf_n3i_child"
+    },
+    {
+     "kind": "theorem",
+     "line": 371,
+     "name": "AFP10.sf_n3i_cchild"
+    },
+    {
+     "kind": "theorem",
+     "line": 383,
+     "name": "AFP10.sf_n3iii_bodyOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 393,
+     "name": "AFP10.sf_n3iii_cBodyOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 403,
+     "name": "AFP10.sf_n3ii_uncalled"
+    },
+    {
+     "kind": "theorem",
+     "line": 416,
+     "name": "AFP10.sf_n3ii_ucalled"
+    },
+    {
+     "kind": "theorem",
+     "line": 435,
+     "name": "AFP10.sf_n1_grow"
+    },
+    {
+     "kind": "theorem",
+     "line": 442,
+     "name": "AFP10.sf_n1_cgrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 449,
+     "name": "AFP10.sf_n1_shave_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 456,
+     "name": "AFP10.sf_n1_shave_nofit"
+    },
+    {
+     "kind": "theorem",
+     "line": 465,
+     "name": "AFP10.sf_n1_shave_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 481,
+     "name": "AFP10.sf_n1_cshave_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 488,
+     "name": "AFP10.sf_n1_cshave_nofit"
+    },
+    {
+     "kind": "theorem",
+     "line": 497,
+     "name": "AFP10.sf_n1_cshave_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 514,
+     "name": "AFP10.sf_n2_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 522,
+     "name": "AFP10.sf_n2a_lend"
+    },
+    {
+     "kind": "theorem",
+     "line": 531,
+     "name": "AFP10.sf_n2a_cLend"
+    },
+    {
+     "kind": "theorem",
+     "line": 541,
+     "name": "AFP10.sf_n2b_lend"
+    },
+    {
+     "kind": "theorem",
+     "line": 550,
+     "name": "AFP10.sf_n2b_cLend"
+    },
+    {
+     "kind": "theorem",
+     "line": 560,
+     "name": "AFP10.sf_n2c_withReserve_empty"
+    },
+    {
+     "kind": "theorem",
+     "line": 565,
+     "name": "AFP10.sf_n2d_cleanBasis"
+    },
+    {
+     "kind": "theorem",
+     "line": 572,
+     "name": "AFP10.sf_n2d_cleanState"
+    },
+    {
+     "kind": "theorem",
+     "line": 579,
+     "name": "AFP10.sf_n5a_grow"
+    },
+    {
+     "kind": "theorem",
+     "line": 587,
+     "name": "AFP10.sf_n5a_cgrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 593,
+     "name": "AFP10.sf_n5b_lent_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 612,
+     "name": "AFP10.sf_n5b_lent_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 634,
+     "name": "AFP10.sf_n5b_shave_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 668,
+     "name": "AFP10.sf_n5b_cshave_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 705,
+     "name": "AFP10.sf_n5b_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 717,
+     "name": "AFP10.sf_n5b_cshave"
+    },
+    {
+     "kind": "def",
+     "line": 736,
+     "name": "AFP10.sf_opCost"
+    },
+    {
+     "kind": "def",
+     "line": 745,
+     "name": "AFP10.sf_opv"
+    },
+    {
+     "kind": "theorem",
+     "line": 750,
+     "name": "AFP10.sf_walk_of_primshape"
+    },
+    {
+     "kind": "theorem",
+     "line": 758,
+     "name": "AFP10.sf_n14_op"
+    },
+    {
+     "kind": "theorem",
+     "line": 814,
+     "name": "AFP10.sf_n14a_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 877,
+     "name": "AFP10.sf_n14a_opsPlan_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 915,
+     "name": "AFP10.sf_foldr_max_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 922,
+     "name": "AFP10.sf_fold_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 966,
+     "name": "AFP10.sf_n14b_fold"
+    },
+    {
+     "kind": "theorem",
+     "line": 991,
+     "name": "AFP10.sf_n14b_cfold"
+    },
+    {
+     "kind": "def",
+     "line": 1018,
+     "name": "AFP10.sf_WalkAt"
+    },
+    {
+     "kind": "def",
+     "line": 1027,
+     "name": "AFP10.sf_CWalkAt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1039,
+     "name": "AFP10.sf_n16_leaf_bands"
+    },
+    {
+     "kind": "theorem",
+     "line": 1070,
+     "name": "AFP10.sf_n15_grow"
+    },
+    {
+     "kind": "def",
+     "line": 1167,
+     "name": "AFP10.sf_e"
+    },
+    {
+     "kind": "theorem",
+     "line": 1170,
+     "name": "AFP10.sf_opv_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1174,
+     "name": "AFP10.sf_n16_shave_u"
+    },
+    {
+     "kind": "theorem",
+     "line": 1251,
+     "name": "AFP10.sf_n16_shave_c"
+    },
+    {
+     "kind": "theorem",
+     "line": 1326,
+     "name": "AFP10.sf_n16_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 1331,
+     "name": "AFP10.sf_n16_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1349,
+     "name": "AFP10.sfd_n9_toNat_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1360,
+     "name": "AFP10.sfd_n9_reserve_not_active"
+    },
+    {
+     "kind": "theorem",
+     "line": 1370,
+     "name": "AFP10.sfd_n9_clean_basis_of_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1385,
+     "name": "AFP10.sf_n9ii_spp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1394,
+     "name": "AFP10.sf_n9ii_cspp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1407,
+     "name": "AFP10.sf_n9i_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1422,
+     "name": "AFP10.sf_n9i_toffoli"
+    },
+    {
+     "kind": "theorem",
+     "line": 1438,
+     "name": "AFP10.sf_n9_cleanClosure_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1449,
+     "name": "AFP10.sfd_n9_eval_op_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 1462,
+     "name": "AFP10.sfd_n10_opsPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1513,
+     "name": "AFP10.sf_n10_opsPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1535,
+     "name": "AFP10.sfd_n8_opsPlan_stepsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1579,
+     "name": "AFP10.sf_n8_stepsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1621,
+     "name": "AFP10.sf_n8_cstepsOK"
+    },
+    {
+     "kind": "def",
+     "line": 1669,
+     "name": "AFP10.sf_ReadyAt"
+    },
+    {
+     "kind": "def",
+     "line": 1675,
+     "name": "AFP10.sf_CReadyAt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1685,
+     "name": "AFP10.sf_n11_leaf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1692,
+     "name": "AFP10.sf_n11_bands"
+    },
+    {
+     "kind": "theorem",
+     "line": 1705,
+     "name": "AFP10.sf_n11_grow"
+    },
+    {
+     "kind": "theorem",
+     "line": 1745,
+     "name": "AFP10.sf_n11_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 1798,
+     "name": "AFP10.sf_n11_ready"
+    },
+    {
+     "kind": "def",
+     "line": 1819,
+     "name": "AFP10.sf_ViaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 1853,
+     "name": "AFP10.sf_n12_viaOK_toS"
+    },
+    {
+     "kind": "theorem",
+     "line": 1882,
+     "name": "AFP10.sf_n12_lowFoot"
+    },
+    {
+     "kind": "theorem",
+     "line": 1962,
+     "name": "AFP10.sf_n12_ownedFoot"
+    },
+    {
+     "kind": "lemma",
+     "line": 2047,
+     "name": "Shor.sf_viaOKS_cast"
+    },
+    {
+     "kind": "lemma",
+     "line": 2054,
+     "name": "Shor.sf_planCompileAnnotatedOps_viaOKS"
+    },
+    {
+     "kind": "lemma",
+     "line": 2077,
+     "name": "Shor.sf_planCompileAnnotatedOpsC_viaOKS"
+    },
+    {
+     "kind": "lemma",
+     "line": 2100,
+     "name": "Shor.sf_stepPlanL_viaOKS"
+    },
+    {
+     "kind": "lemma",
+     "line": 2117,
+     "name": "Shor.sf_cStepPlanL_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2144,
+     "name": "Shor.Tree.sf_nodePlan_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2178,
+     "name": "Shor.Tree.sf_cNodePlan_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2223,
+     "name": "Shor.sf_lend_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2240,
+     "name": "Shor.sf_clend_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2259,
+     "name": "Shor.sf_opsPlan_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2301,
+     "name": "Shor.sf_e12_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2366,
+     "name": "Shor.sf_e12_cviaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2444,
+     "name": "AFP10.sf_n12_viaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2452,
+     "name": "AFP10.sf_n12_cviaOKS"
+    },
+    {
+     "kind": "theorem",
+     "line": 2462,
+     "name": "AFP10.sf_n13_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 2474,
+     "name": "AFP10.sf_n13_cfoot"
+    },
+    {
+     "kind": "theorem",
+     "line": 2537,
+     "name": "AFP10.sf_thm_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 2543,
+     "name": "AFP10.sf_thm_foot"
+    },
+    {
+     "kind": "theorem",
+     "line": 2551,
+     "name": "AFP10.sf_thm_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 2557,
+     "name": "AFP10.sf_cor_allShave"
+    },
+    {
+     "kind": "theorem",
+     "line": 2573,
+     "name": "AFP10.sf_lem_nv"
+    },
+    {
+     "kind": "theorem",
+     "line": 2584,
+     "name": "AFP10.sf_ofTree_need"
+    },
+    {
+     "kind": "theorem",
+     "line": 2595,
+     "name": "AFP10.sf_ofTree_plan"
+    },
+    {
+     "kind": "theorem",
+     "line": 2611,
+     "name": "AFP10.sf_thm_ofTree"
+    },
+    {
+     "kind": "theorem",
+     "line": 2621,
+     "name": "AFP10.sf_opsPlan_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 2668,
+     "name": "AFP10.sf_lend_lower"
+    },
+    {
+     "kind": "theorem",
+     "line": 2676,
+     "name": "AFP10.sf_shaved_plan"
+    },
+    {
+     "kind": "theorem",
+     "line": 2701,
+     "name": "AFP10.sf_thm_ofTreeShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 2715,
+     "name": "Shor.AF.mixedPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 2718,
+     "name": "Shor.AF.mixedFootprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 2721,
+     "name": "Shor.AF.mixedWalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 2723,
+     "name": "Shor.AF.mixed_ofTree"
+    },
+    {
+     "kind": "theorem",
+     "line": 2725,
+     "name": "Shor.AF.mixed_ofTreeShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 2727,
+     "name": "Shor.AF.mixed_allShave_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 2737,
+     "name": "Shor.AF.mixed_nonvacuous"
+    }
+   ],
+   "docstring": "# Mixed grow/shave trees: proofs (package P-AF10, M7)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF10/run1` (`lean/Final.lean`; check-final 7/7,\nsf-judge 7/7 faithful, reference judges (sonnet + opus) 7/7 faithful). Run declarations verbatim; the run's root-level\ndeclarations (`sf_*`) are wrapped in `namespace AFP10` (opened after each block), its `Shor`, `Shor.AF`, `Shor.Tree`\nblocks are unchanged (all `sf_*` names, none colliding). The last section adds the reference names of\n`build_scope/packages/P-AF10/_judge/Reference.lean` in `Shor.AF`.",
+   "fsPath": "Implementation/AF/Proofs/MixedTree.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/MixedTree.lean",
+    "AF/Proofs/Census.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Tree.lean",
+    "Lowerer/AFTreeClosed.lean",
+    "QubitCount/Proofs/TreeCPeak.lean",
+    "Readout/Proofs/LowFootprintTree.lean"
+   ],
+   "kind": "file",
+   "lines": 2745,
+   "name": "MixedTree.lean",
+   "path": "AF/Proofs/MixedTree.lean"
+  },
+  "AF/Proofs/Node.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.AF.n1_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.AF.n1_flat"
+    },
+    {
+     "kind": "theorem",
+     "line": 56,
+     "name": "Shor.AF.limbs_struct"
+    },
+    {
+     "kind": "theorem",
+     "line": 87,
+     "name": "Shor.AF.n2_svalAux_idx"
+    },
+    {
+     "kind": "theorem",
+     "line": 103,
+     "name": "Shor.AF.n2_wt"
+    },
+    {
+     "kind": "theorem",
+     "line": 124,
+     "name": "Shor.AF.lin_facts_wt"
+    },
+    {
+     "kind": "theorem",
+     "line": 128,
+     "name": "Shor.AF.n2_range_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 132,
+     "name": "Shor.AF.n2_Lam_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.AF.lin_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 191,
+     "name": "Shor.AF.n3_cast_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 197,
+     "name": "Shor.AF.n3_unsigned"
+    },
+    {
+     "kind": "theorem",
+     "line": 207,
+     "name": "Shor.AF.n3_signed"
+    },
+    {
+     "kind": "theorem",
+     "line": 218,
+     "name": "Shor.AF.n3_svalAux_idx"
+    },
+    {
+     "kind": "theorem",
+     "line": 234,
+     "name": "Shor.AF.n3_sval"
+    },
+    {
+     "kind": "theorem",
+     "line": 248,
+     "name": "Shor.AF.n3_fix_comp"
+    },
+    {
+     "kind": "theorem",
+     "line": 257,
+     "name": "Shor.AF.n3_child"
+    },
+    {
+     "kind": "theorem",
+     "line": 267,
+     "name": "Shor.AF.call_child"
+    },
+    {
+     "kind": "theorem",
+     "line": 337,
+     "name": "Shor.AF.sandwich"
+    },
+    {
+     "kind": "theorem",
+     "line": 360,
+     "name": "Shor.AF.n6_norm"
+    },
+    {
+     "kind": "theorem",
+     "line": 364,
+     "name": "Shor.AF.n6_evalPP_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 379,
+     "name": "Shor.AF.n6_R_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 385,
+     "name": "Shor.AF.n6_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 391,
+     "name": "Shor.AF.point_A"
+    },
+    {
+     "kind": "theorem",
+     "line": 458,
+     "name": "Shor.AF.n5_row_lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 477,
+     "name": "Shor.AF.point_B"
+    },
+    {
+     "kind": "theorem",
+     "line": 500,
+     "name": "Shor.AF.point_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 529,
+     "name": "Shor.AF.n8_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 538,
+     "name": "Shor.AF.n8_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 556,
+     "name": "Shor.AF.n8_unsigned"
+    },
+    {
+     "kind": "theorem",
+     "line": 566,
+     "name": "Shor.AF.n8_unshift"
+    },
+    {
+     "kind": "theorem",
+     "line": 576,
+     "name": "Shor.AF.n8_lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 582,
+     "name": "Shor.AF.n8_flags"
+    },
+    {
+     "kind": "theorem",
+     "line": 592,
+     "name": "Shor.AF.n8_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 639,
+     "name": "Shor.AF.sval_limbs"
+    },
+    {
+     "kind": "theorem",
+     "line": 646,
+     "name": "Shor.AF.tc_pure"
+    },
+    {
+     "kind": "theorem",
+     "line": 701,
+     "name": "Shor.AF.n10_row_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 717,
+     "name": "Shor.AF.tcid"
+    },
+    {
+     "kind": "theorem",
+     "line": 779,
+     "name": "Shor.AF.nodeOps_fold"
+    },
+    {
+     "kind": "theorem",
+     "line": 791,
+     "name": "Shor.AF.n12_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 854,
+     "name": "Shor.AF.body_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 861,
+     "name": "Shor.AF.cbody_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 876,
+     "name": "Shor.AF.nv_shipped"
+    },
+    {
+     "kind": "theorem",
+     "line": 907,
+     "name": "Shor.AF.evalPP_point_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 921,
+     "name": "Shor.AF.sval_mul_eq_weighted_points"
+    },
+    {
+     "kind": "theorem",
+     "line": 934,
+     "name": "Shor.AF.cBody_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 943,
+     "name": "Shor.AF.body_nonvacuous"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: point program, shaved node, controlled node (package P-AF2b, claims A4\u2013A8)\n\nPromoted 2026-12-10 from the sketch-first run `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF2b/run1`\n(`lean/Final.lean`; CHECK 5/5, FIDELITY faithful, reference judge 5/5 faithful, no toy definitions). The run's\ndeclarations are kept verbatim; the last section adds the reference names of\n`build_scope/packages/P-AF2b/_judge/Reference.lean` (`\u039b` is `AF.Lam`, `[ctrl]` is `AF.sdCtrl`, both from `AF.Proofs.Adder`).\n\n| claim | run's name | reference name |\n|---|---|---|\n| `lem:point` | `point_run` | `evalPP_point_run` |\n| `lem:tcid` | `tcid` (`Finset.range` sum) | `sval_mul_eq_weighted_points` (`List.range` sum) |\n| `thm:body` | `body_run` | same name |\n| `thm:cbody` | `cbody_run` | `cBody_run` |\n| `lem:nv` | `nv_shipped` | `body_nonvacuous` |\n\nThe two policy imports are needed by `nv_shipped` / `body_nonvacuous` only.",
+   "fsPath": "Implementation/AF/Proofs/Node.lean",
+   "importedBy": [
+    "AF/Proofs/External.lean",
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/MixedTree.lean",
+    "AF/Proofs/Sites.lean",
+    "AF/Proofs/Tree.lean",
+    "PhaseTripleProduct/AF/Proofs.lean"
+   ],
+   "imports": [
+    "AF/Body.lean",
+    "AF/Proofs/Adder.lean",
+    "PhaseProduct/Proofs/Compiler/Interpolation.lean"
+   ],
+   "kind": "file",
+   "lines": 965,
+   "name": "Node.lean",
+   "path": "AF/Proofs/Node.lean"
+  },
+  "AF/Proofs/Sites.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 24,
+     "name": "Shor.AF7aH.um"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF7aH.ket_of_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.AF7aH.A11"
+    },
+    {
+     "kind": "theorem",
+     "line": 59,
+     "name": "Shor.AF7aH.A11c"
+    },
+    {
+     "kind": "theorem",
+     "line": 76,
+     "name": "Shor.AF7aH.A11_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.AF7aH.uA_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF7aH.uA_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 101,
+     "name": "Shor.AF7aH.sA_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
+     "name": "Shor.AF7aH.sA_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 128,
+     "name": "Shor.AF7aH.sA_unsigned"
+    },
+    {
+     "kind": "def",
+     "line": 139,
+     "name": "Shor.AF7aH.V"
+    },
+    {
+     "kind": "theorem",
+     "line": 141,
+     "name": "Shor.AF7aH.V_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 148,
+     "name": "Shor.AF7aH.V_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 173,
+     "name": "Shor.AF7aH.Reg_ext'"
+    },
+    {
+     "kind": "theorem",
+     "line": 176,
+     "name": "Shor.AF7aH.drop_drop'"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.AF7aH.drop_zero'"
+    },
+    {
+     "kind": "def",
+     "line": 181,
+     "name": "Shor.AF7aH.blk"
+    },
+    {
+     "kind": "theorem",
+     "line": 184,
+     "name": "Shor.AF7aH.V_blocks"
+    },
+    {
+     "kind": "theorem",
+     "line": 231,
+     "name": "Shor.AF7aH.V_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 235,
+     "name": "Shor.AF7aH.ceil_blocks"
+    },
+    {
+     "kind": "def",
+     "line": 250,
+     "name": "Shor.AF7aH.StripPost"
+    },
+    {
+     "kind": "theorem",
+     "line": 256,
+     "name": "Shor.AF7aH.strip_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 316,
+     "name": "Shor.AF7aH.strip_post"
+    },
+    {
+     "kind": "theorem",
+     "line": 336,
+     "name": "Shor.AF7aH.eval_eq_of_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 345,
+     "name": "Shor.AF7aH.stripOps_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 351,
+     "name": "Shor.AF7aH.V_true"
+    },
+    {
+     "kind": "theorem",
+     "line": 352,
+     "name": "Shor.AF7aH.V_false"
+    },
+    {
+     "kind": "theorem",
+     "line": 354,
+     "name": "Shor.AF7aH.A12_strip"
+    },
+    {
+     "kind": "theorem",
+     "line": 363,
+     "name": "Shor.AF7aH.A12_cstrip"
+    },
+    {
+     "kind": "theorem",
+     "line": 371,
+     "name": "Shor.AF7aH.A12_using"
+    },
+    {
+     "kind": "theorem",
+     "line": 379,
+     "name": "Shor.AF7aH.A12_cusing"
+    },
+    {
+     "kind": "theorem",
+     "line": 387,
+     "name": "Shor.AF7aH.balance_AF"
+    },
+    {
+     "kind": "lemma",
+     "line": 412,
+     "name": "Shor.AF7aH.step2_PhaseProdUsing_after_QFT_right_AF"
+    },
+    {
+     "kind": "lemma",
+     "line": 547,
+     "name": "Shor.AF7aH.step3_QFT_left_after_step2_AF"
+    },
+    {
+     "kind": "lemma",
+     "line": 684,
+     "name": "Shor.AF7aH.eval_QFT_split_lowLeft_digitRev_ket_AF"
+    },
+    {
+     "kind": "lemma",
+     "line": 781,
+     "name": "Shor.AF7aH.eval_QFT_split_ket_ofReg_AF"
+    },
+    {
+     "kind": "theorem",
+     "line": 955,
+     "name": "Shor.AF7aH.split_AF"
+    },
+    {
+     "kind": "theorem",
+     "line": 965,
+     "name": "Shor.AF7aH.clean_univ"
+    },
+    {
+     "kind": "theorem",
+     "line": 974,
+     "name": "Shor.AF7aH.fresh0"
+    },
+    {
+     "kind": "theorem",
+     "line": 983,
+     "name": "Shor.AF7aH.lowerSPP_zero"
+    },
+    {
+     "kind": "def",
+     "line": 994,
+     "name": "Shor.AF7aH.Good"
+    },
+    {
+     "kind": "theorem",
+     "line": 999,
+     "name": "Shor.AF7aH.evalL_lowerOps_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1028,
+     "name": "Shor.AF7aH.lastQ_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1036,
+     "name": "Shor.AF7aH.qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1042,
+     "name": "Shor.AF7aH.callChild_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1061,
+     "name": "Shor.AF7aH.twiddle_AF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1066,
+     "name": "Shor.AF7aH.leftRight_disj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1069,
+     "name": "Shor.AF7aH.lowerQFTAF_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 1093,
+     "name": "Shor.AF7aH.lowerQFTAF_correct'"
+    },
+    {
+     "kind": "theorem",
+     "line": 1097,
+     "name": "Shor.AF7aH.LowerQFTAFCorrect_thm"
+    },
+    {
+     "kind": "theorem",
+     "line": 1102,
+     "name": "Shor.AF7aH.shaved_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1112,
+     "name": "Shor.AF7aH.shaved_cused"
+    },
+    {
+     "kind": "theorem",
+     "line": 1124,
+     "name": "Shor.AF7aH.used_sequence"
+    },
+    {
+     "kind": "def",
+     "line": 1130,
+     "name": "Shor.AF7aH.cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1135,
+     "name": "Shor.AF7aH.used_lowerOps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1186,
+     "name": "Shor.AF7aH.leftReg_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1188,
+     "name": "Shor.AF7aH.rightReg_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1191,
+     "name": "Shor.AF7aH.lowerQFTAF_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1234,
+     "name": "Shor.AF7a.thm_usingKet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1240,
+     "name": "Shor.AF7a.thm_strip"
+    },
+    {
+     "kind": "theorem",
+     "line": 1244,
+     "name": "Shor.AF7a.thm_passes"
+    },
+    {
+     "kind": "theorem",
+     "line": 1247,
+     "name": "Shor.AF7a.thm_unextend"
+    },
+    {
+     "kind": "theorem",
+     "line": 1249,
+     "name": "Shor.AF7a.lem_nv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1261,
+     "name": "Shor.AF7a.thm_usingQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1269,
+     "name": "Shor.AF7a.thm_usingQubits_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 1277,
+     "name": "Shor.AF7a.thm_qftAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1280,
+     "name": "Shor.AF7a.thm_qftAF_qubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1285,
+     "name": "Shor.AF7a.cor_qftShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 1303,
+     "name": "Shor.AF.phaseProdUsingAF_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1306,
+     "name": "Shor.AF.cPhaseProdUsingAF_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1309,
+     "name": "Shor.AF.phaseProdUsingAF_agrees"
+    },
+    {
+     "kind": "theorem",
+     "line": 1312,
+     "name": "Shor.AF.phaseProdUsingAF_qubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1320,
+     "name": "Shor.AF.strip_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 1324,
+     "name": "Shor.AF.stripUsing_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 1328,
+     "name": "Shor.AF.balanceAF_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 1331,
+     "name": "Shor.AF.unextend_macro"
+    },
+    {
+     "kind": "theorem",
+     "line": 1333,
+     "name": "Shor.AF.lowerQFTAF_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 1336,
+     "name": "Shor.AF.lowerQFTAF_qubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1338,
+     "name": "Shor.AF.lowerQFTAF_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 1345,
+     "name": "Shor.AF.sites_nonvacuous"
+    }
+   ],
+   "docstring": "# Ancilla-free consumer sites: proofs (package P-AF7a, A11, A12, J5)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF7a/run1` (`lean/Final.lean`; CHECK 10/10,\nFIDELITY faithful, reference judge 7/7 faithful). Run declarations verbatim, except that the run's top-level helpers\n(`V`, `Good`, `blk`, `A11`, `A12_*`, `lowerQFTAF_correct`, \u2026, declared directly in `Shor`) are wrapped in\n`namespace Shor.AF7aH` (generic names must not sit in `Shor`); the claims stay in `Shor.AF7a`. The last section adds the\nreference names of `build_scope/packages/P-AF7a/_judge/Reference.lean` in `Shor.AF`.",
+   "fsPath": "Implementation/AF/Proofs/Sites.lean",
+   "importedBy": [
+    "AF/Proofs/Hybrid.lean",
+    "AF/Proofs/KickDiag.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Transport.lean",
+    "AF/Sites.lean",
+    "Lowerer/AFClosed.lean",
+    "Lowerer/QFT.lean",
+    "QFT/Proofs/MacroSemantics.lean"
+   ],
+   "kind": "file",
+   "lines": 1350,
+   "name": "Sites.lean",
+   "path": "AF/Proofs/Sites.lean"
+  },
+  "AF/Proofs/Transport.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.svalAux_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 39,
+     "name": "Shor.AF.sval_eq_extToInt"
+    },
+    {
+     "kind": "theorem",
+     "line": 44,
+     "name": "Shor.AF.uvalAux_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.AF.uval_eq_toNat_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 92,
+     "name": "Shor.AF.uval_eq_toNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 106,
+     "name": "Shor.AF.bits_eq_of_forall"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
+     "name": "Shor.AF.eval_frag_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 224,
+     "name": "Shor.AF.eval_eq_of_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 238,
+     "name": "Shor.AF.eval_frag_spp"
+    },
+    {
+     "kind": "theorem",
+     "line": 253,
+     "name": "Shor.AF.eval_frag_cspp"
+    },
+    {
+     "kind": "theorem",
+     "line": 273,
+     "name": "Shor.AF.nv"
+    },
+    {
+     "kind": "theorem",
+     "line": 299,
+     "name": "Shor.AF.sval_bits_eq_extToInt"
+    },
+    {
+     "kind": "theorem",
+     "line": 304,
+     "name": "Shor.AF.uval_bits_eq_toNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AF.eval_eq_SPP_of_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 317,
+     "name": "Shor.AF.eval_eq_CSPP_of_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 326,
+     "name": "Shor.AF.frag_spp_witness"
+    },
+    {
+     "kind": "theorem",
+     "line": 333,
+     "name": "Shor.AF.frag_spp_witness_eval"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: bit-level transport (package P-AF1, claims T1.1\u2013T1.3)\n\nPromoted 2026-12-10 from the sketch-first run `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF1/run1`\n(`lean/Final.lean`; CHECK 6/6, FIDELITY faithful, reference judge 6/6 faithful). The run's declarations are kept\nverbatim; the section at the end adds the package's reference names (`build_scope/packages/P-AF1/_judge/Reference.lean`)\nas aliases, so later packages cite stable names.\n\n| claim | run's name | reference name |\n|---|---|---|\n| `lem:sval` | `sval_eq_extToInt` | `sval_bits_eq_extToInt` |\n| `lem:uval` | `uval_eq_toNat` | `uval_bits_eq_toNat` |\n| `thm:frag-ket` | `eval_frag_ket` (`qs` implicit) | same name |\n| `thm:frag-spp` | `eval_frag_spp` | `eval_eq_SPP_of_run` (`qs` explicit) |\n| `thm:frag-cspp` | `eval_frag_cspp` | `eval_eq_CSPP_of_run` (`qs` explicit) |\n| `lem:nv` | `nv` | `frag_spp_witness` (+ `frag_spp_witness_eval`) |",
+   "fsPath": "Implementation/AF/Proofs/Transport.lean",
+   "importedBy": [
+    "AF/Proofs/External.lean",
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickLemmas.lean",
+    "AF/Proofs/KickReg.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Sites.lean",
+    "AF/Proofs/Tree.lean"
+   ],
+   "imports": [
+    "AF/Adder.lean",
+    "AF/Bits.lean",
+    "PhaseProduct/Proofs/NaiveLeaf.lean"
+   ],
+   "kind": "file",
+   "lines": 340,
+   "name": "Transport.lean",
+   "path": "AF/Proofs/Transport.lean"
+  },
+  "AF/Proofs/Tree.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.AFP4.tree_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AFP4.tree_noshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 65,
+     "name": "Shor.AFP4.tree_shave"
+    },
+    {
+     "kind": "theorem",
+     "line": 81,
+     "name": "Shor.AFP4.tree_cnone"
+    },
+    {
+     "kind": "theorem",
+     "line": 89,
+     "name": "Shor.AFP4.tree_cnoshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 98,
+     "name": "Shor.AFP4.tree_cshave"
+    },
+    {
+     "kind": "theorem",
+     "line": 116,
+     "name": "Shor.AFP4.lem_treeRoot"
+    },
+    {
+     "kind": "theorem",
+     "line": 126,
+     "name": "Shor.AFP4.lem_treeRoot_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 138,
+     "name": "Shor.AFP4.tree_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 169,
+     "name": "Shor.AFP4.tree_cready"
+    },
+    {
+     "kind": "theorem",
+     "line": 205,
+     "name": "Shor.AFP4.treeReady"
+    },
+    {
+     "kind": "theorem",
+     "line": 212,
+     "name": "Shor.AFP4.treeReady_forest"
+    },
+    {
+     "kind": "theorem",
+     "line": 219,
+     "name": "Shor.AFP4.tree_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 285,
+     "name": "Shor.AFP4.tree_cshape"
+    },
+    {
+     "kind": "theorem",
+     "line": 359,
+     "name": "Shor.AFP4.tree_erase"
+    },
+    {
+     "kind": "theorem",
+     "line": 388,
+     "name": "Shor.AFP4.tree_cerase"
+    },
+    {
+     "kind": "theorem",
+     "line": 417,
+     "name": "Shor.AFP4.treeFacts_footprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 435,
+     "name": "Shor.AFP4.treeFacts_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 444,
+     "name": "Shor.AFP4.treeFacts_cwalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 454,
+     "name": "Shor.AFP4.treeFacts_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 464,
+     "name": "Shor.AFP4.forestFacts_footprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 482,
+     "name": "Shor.AFP4.forestFacts_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 491,
+     "name": "Shor.AFP4.forestFacts_cwalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 501,
+     "name": "Shor.AFP4.forestFacts_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 513,
+     "name": "Shor.AFP4.treeQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 524,
+     "name": "Shor.AFP4.treeQubits_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 546,
+     "name": "Shor.AFP4.treeCertificate"
+    },
+    {
+     "kind": "theorem",
+     "line": 584,
+     "name": "Shor.AF.treeSignedPlanOf_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 590,
+     "name": "Shor.AF.treeCSignedPlanOf_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 598,
+     "name": "Shor.AF.treePlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 602,
+     "name": "Shor.AF.forestPlan_ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 607,
+     "name": "Shor.AF.ofTreeShavedOf_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 617,
+     "name": "Shor.AF.ofForestShavedOf_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 627,
+     "name": "Shor.AF.treeSignedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 634,
+     "name": "Shor.AF.treeCSignedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 642,
+     "name": "Shor.AF.treeSignedPlanOf_node_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 650,
+     "name": "Shor.AF.tree_submission_reference_success"
+    }
+   ],
+   "docstring": "# P-AF4 skeleton: tree/forest readiness, consumer facts, 2n count\n\nStable name list (namespace `Shor.AFP4`), in dependency order:\n* N0   tree_none, tree_noshave, tree_shave, tree_cnone, tree_cnoshave, tree_cshave\n* N1   lem_treeRoot, lem_treeRoot_ctrl                       (lem:treeRoot)\n* N2   tree_ready                                            (thm:treeReadyOf, uncontrolled)\n* N3   tree_cready                                           (thm:treeReadyOf, controlled)\n* N4   treeReady, treeReady_forest                           (thm:treeReady)\n* N5   tree_shape, tree_cshape                               (helper: shape / support)\n* N6   tree_erase, tree_cerase                               (helper: angle erasure)\n* N7   treeFacts_footprint, treeFacts_walk, treeFacts_cwalk, treeFacts_angleFree,\n       forestFacts_footprint, forestFacts_walk, forestFacts_cwalk, forestFacts_angleFree\n                                                             (thm:treeFacts)\n* N8   treeQubits, treeQubits_ctrl                           (thm:treeQubits)\n* N9   treeCertificate                                       (cor:treeCertificate)\n* N10  nv_wellFormed, nv_shaveable (in `TreeWitness.lean`)    (lem:nv)",
+   "fsPath": "Implementation/AF/Proofs/Tree.lean",
+   "importedBy": [
+    "AF/Proofs/MixedTree.lean",
+    "Lowerer/AFTreeClosed.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Transport.lean",
+    "AF/Proofs/TreeWitness.lean",
+    "Lowerer/AF.lean",
+    "Lowerer/AngleFree.lean",
+    "Lowerer/Facts.lean",
+    "Lowerer/Reference/Main.lean",
+    "PhaseProduct/Proofs/Lowering/OffersSemantics.lean",
+    "QubitCount/Proofs/PrimOnly.lean",
+    "QubitCount/Proofs/TreeQubits.lean",
+    "Readout/Proofs/LowFootprintTree.lean"
+   ],
+   "kind": "file",
+   "lines": 671,
+   "name": "Tree.lean",
+   "path": "AF/Proofs/Tree.lean"
+  },
+  "AF/Proofs/TreeWitness.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 16,
+     "name": "Shor.AFP4.ReferenceTree.bands"
+    },
+    {
+     "kind": "def",
+     "line": 22,
+     "name": "Shor.AFP4.ReferenceTree.tree"
+    },
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.AFP4.nv2"
+    },
+    {
+     "kind": "theorem",
+     "line": 35,
+     "name": "Shor.AFP4.nv_wellFormed"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AFP4.nv_shaveable"
+    },
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.AF.template_nonvacuous"
+    }
+   ],
+   "docstring": "# P-AF4 non-vacuity at the fixed reference tree\n\nThe two checked tables in `Submission.Decide` are the original tree example's tables.\nUse the tree example's thresholds (40 and 14) and continuations here. The submission\nbeing checked may have a completely different palette, root arity and tree.",
+   "fsPath": "Implementation/AF/Proofs/TreeWitness.lean",
+   "importedBy": [
+    "AF/Proofs/Tree.lean"
+   ],
+   "imports": [
+    "AF/Body.lean"
+   ],
+   "kind": "file",
+   "lines": 58,
+   "name": "TreeWitness.lean",
+   "path": "AF/Proofs/TreeWitness.lean"
+  },
+  "AF/Quotient": {
+   "children": [
+    "AF/Quotient/Cells.lean",
+    "AF/Quotient/Census.lean",
+    "AF/Quotient/CensusCells.lean",
+    "AF/Quotient/Circuit.lean",
+    "AF/Quotient/KickQ.lean",
+    "AF/Quotient/Ops.lean",
+    "AF/Quotient/Proofs",
+    "AF/Quotient/Statement.lean"
+   ],
+   "declCount": 976,
+   "fileCount": 17,
+   "fsPath": "Implementation/AF/Quotient",
+   "kind": "folder",
+   "name": "Quotient",
+   "path": "AF/Quotient",
+   "readmeHtml": null
+  },
+  "AF/Quotient/Cells.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 15,
+     "name": "Shor.AF.Quotient.Cells.renderOp"
+    },
+    {
+     "kind": "def",
+     "line": 20,
+     "name": "Shor.AF.Quotient.Cells.render"
+    },
+    {
+     "kind": "def",
+     "line": 23,
+     "name": "Shor.AF.Quotient.Cells.applyNat"
+    },
+    {
+     "kind": "def",
+     "line": 28,
+     "name": "Shor.AF.Quotient.Cells.runNat"
+    },
+    {
+     "kind": "def",
+     "line": 32,
+     "name": "Shor.AF.Quotient.Cells.ideal"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.Quotient.Cells.steps"
+    },
+    {
+     "kind": "def",
+     "line": 48,
+     "name": "Shor.AF.Quotient.Cells.semanticOK"
+    }
+   ],
+   "docstring": "# Agreement cells for the W1 quotient stream (generated by `build_scope/lanes/Q/src/gen_cells.py`; do not edit)\n\nGate-by-gate: each Lean list renders to exactly the oracle's list (`x q`, `c ctrl,target`, `t a,b,target`).\nSemantic: Lean's own bitmask run of `step3 ++ step4` equals ForShor's `step3Basis` followed by the `cmpLtNW`\npredicate on **every** basis state of (data, work, flag), with `valid`, `greater` and `index` returned clean; and two\nnegative controls (no restoring chain in `carry`; Step 3 for `N + 2`) are caught.",
+   "fsPath": "Implementation/AF/Quotient/Cells.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Quotient/Ops.lean"
+   ],
+   "kind": "file",
+   "lines": 218,
+   "name": "Cells.lean",
+   "path": "AF/Quotient/Cells.lean"
+  },
+  "AF/Quotient/Census.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 17,
+     "name": "Shor.AF.Quotient.Census.mcx"
+    },
+    {
+     "kind": "def",
+     "line": 19,
+     "name": "Shor.AF.Quotient.Census.ctrlTof"
+    },
+    {
+     "kind": "def",
+     "line": 21,
+     "name": "Shor.AF.Quotient.Census.chain"
+    },
+    {
+     "kind": "def",
+     "line": 23,
+     "name": "Shor.AF.Quotient.Census.carry"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.Quotient.Census.geConst"
+    },
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.AF.Quotient.Census.takahashi"
+    },
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.AF.Quotient.Census.increment"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.Quotient.Census.offsetAux"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.AF.Quotient.Census.offset"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.AF.Quotient.Census.negMod"
+    },
+    {
+     "kind": "def",
+     "line": 57,
+     "name": "Shor.AF.Quotient.Census.visit"
+    },
+    {
+     "kind": "def",
+     "line": 62,
+     "name": "Shor.AF.Quotient.Census.step3"
+    },
+    {
+     "kind": "def",
+     "line": 64,
+     "name": "Shor.AF.Quotient.Census.step4"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.AF.Quotient.Census.carryUB"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.AF.Quotient.Census.offsetUBAux"
+    },
+    {
+     "kind": "def",
+     "line": 82,
+     "name": "Shor.AF.Quotient.Census.offsetUB"
+    },
+    {
+     "kind": "def",
+     "line": 84,
+     "name": "Shor.AF.Quotient.Census.visitUB"
+    },
+    {
+     "kind": "def",
+     "line": 88,
+     "name": "Shor.AF.Quotient.Census.step3UB"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.Quotient.Census.step4UB"
+    }
+   ],
+   "docstring": "# The Toffoli census of W1 (lane Q), in closed form\n\nThe recursion of `build_scope/lanes/Q/src/qs_census.py`, which `tests/test_qs_census.py` checks against the explicit\nlists and Qualtran's `QECGatesCost` matches at every width checked, n = 2048 included (`out/qualtran_v4*.json`). The\nstatement that each closed form counts the Toffolis of its `Ops` list is `Quotient.Statement` (`CensusStmt`). The\nmodulus-free bounds (`*UB`: every constant bit set) give the 2048-bit numerals for every modulus.",
+   "fsPath": "Implementation/AF/Quotient/Census.lean",
+   "importedBy": [
+    "AF/Quotient/CensusCells.lean",
+    "AF/Quotient/Statement.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Ops.lean"
+   ],
+   "kind": "file",
+   "lines": 95,
+   "name": "Census.lean",
+   "path": "AF/Quotient/Census.lean"
+  },
+  "AF/Quotient/CensusCells.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 8,
+     "name": "Shor.AF.Quotient.CensusCells.lay"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.Quotient.CensusCells.N2048"
+    }
+   ],
+   "docstring": "Census cells (generated by `build_scope/lanes/Q/src/gen_census_cells.py`; do not edit).",
+   "fsPath": "Implementation/AF/Quotient/CensusCells.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Quotient/Census.lean"
+   ],
+   "kind": "file",
+   "lines": 56,
+   "name": "CensusCells.lean",
+   "path": "AF/Quotient/CensusCells.lean"
+  },
+  "AF/Quotient/Circuit.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.AF.Quotient.roundSplit"
+    },
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.AF.Quotient.replace34"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.AF.Quotient.qSurgery"
+    },
+    {
+     "kind": "def",
+     "line": 53,
+     "name": "Shor.AF.Quotient.roundCount"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.Quotient.w1On"
+    },
+    {
+     "kind": "def",
+     "line": 66,
+     "name": "Shor.AF.Quotient.w1Low"
+    },
+    {
+     "kind": "def",
+     "line": 74,
+     "name": "Shor.AF.Quotient.w1Ref"
+    },
+    {
+     "kind": "def",
+     "line": 79,
+     "name": "Shor.AF.Quotient.quotientSemiclassical"
+    },
+    {
+     "kind": "def",
+     "line": 83,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassical"
+    },
+    {
+     "kind": "def",
+     "line": 88,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalK"
+    },
+    {
+     "kind": "def",
+     "line": 92,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassicalK"
+    },
+    {
+     "kind": "def",
+     "line": 97,
+     "name": "Shor.AF.Quotient.quotientBaseSet"
+    },
+    {
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.AF.Quotient.QuotientSemiclassicalCorrectStmt"
+    },
+    {
+     "kind": "def",
+     "line": 123,
+     "name": "Shor.AF.Quotient.QuotientTreeSemiclassicalCorrectStmt"
+    },
+    {
+     "kind": "def",
+     "line": 141,
+     "name": "Shor.AF.Quotient.layoutQubits"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.AF.Quotient.QuotientPeak2048Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 157,
+     "name": "Shor.AF.Quotient.QuotientTreePeak2048Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 167,
+     "name": "Shor.AF.Quotient.kickProfiles"
+    },
+    {
+     "kind": "def",
+     "line": 171,
+     "name": "Shor.AF.Quotient.profileScopes"
+    },
+    {
+     "kind": "def",
+     "line": 177,
+     "name": "Shor.AF.Quotient.QuotientSemiclassicalKickPeak2048Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 190,
+     "name": "Shor.AF.Quotient.QuotientTreeSemiclassicalKickPeak2048Stmt"
+    }
+   ],
+   "docstring": "# The quotient-stream board as a Lean circuit: surgery on J5's certified lowered circuit (lane Q, Q-G)\n\nA lowered semiclassical round of J5 is the lowering of `CmodMulInPlaceCore`, `U1 ;; (U2 ;; (U3 ;; (U4 ;; U5)))`. The\nlowering keeps `;;`, so the round is a `LowGate.seq` chain of the five lowered steps. The quotient-stream board is\nthat circuit with Steps 3 and 4 of **every** round replaced by the W1 lists `toLow (step3 ++ step4)`, on the layout's\n`dataCarry`, `work` and `flag`, with `valid`, `greater` and `index` at `F, F+1, F+2, \u2026`. Two consequences:\n* Steps 1, 2 and 5, their QFTs and every phase product are J5's own gates, in plain form (`j5Semiclassical`) or in\n  kick form (`j5SemiclassicalK`, lane K). Nothing is re-lowered, and no workspace proof is needed.\n* The scratch register is no longer touched. It stays in J5's layout but is idle; the peak is taken over the qubits\n  the circuit uses.\n* Step 4's clean qubits (`valid`, `greater`, the index) sit in `zeroExtend` / `zeroDealloc` windows\n  (`KickLower.inWindow`): they are live only while Step 4 runs, as the carries are only inside a kick. The printed\n  round has the same windows (`AFSym.Quotient.step4Windowed`).\n\nCells: `Emit/Tests/ShaveQuotientCircuit.lean`. They check that every round has the five-step shape, that the\nprinted quotient documents' measured schedules agree with these circuits (policy and tree), and the kick form.\nStatements (P-Q4, P-Q5): `QuotientSemiclassicalCorrectStmt`, `QuotientPeak2048Stmt` and their kick and tree twins.",
+   "fsPath": "Implementation/AF/Quotient/Circuit.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/CensusScope.lean"
+   ],
+   "imports": [
+    "AF/Quotient/KickQ.lean",
+    "AF/Quotient/Ops.lean",
+    "Reference/Standard/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 204,
+   "name": "Circuit.lean",
+   "path": "AF/Quotient/Circuit.lean"
+  },
+  "AF/Quotient/KickQ.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 14,
+     "name": "Shor.AF.Quotient.kickQ2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 16,
+     "name": "Shor.AF.Quotient.kickQ2048_eq"
+    }
+   ],
+   "docstring": "The kick-form quotient board's qubit law at n = 2048 (lane Q; `Quotient/Circuit.lean`'s P-Q5 statements, the\nprinted label `Emit/Reflect/AFQuotientKick.lean`).",
+   "fsPath": "Implementation/AF/Quotient/KickQ.lean",
+   "importedBy": [
+    "AF/Quotient/Circuit.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Ops.lean"
+   ],
+   "kind": "file",
+   "lines": 23,
+   "name": "KickQ.lean",
+   "path": "AF/Quotient/KickQ.lean"
+  },
+  "AF/Quotient/Ops.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 27,
+     "name": "Shor.AF.Quotient.QOp"
+    },
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.Quotient.QOp.low"
+    },
+    {
+     "kind": "def",
+     "line": 40,
+     "name": "Shor.AF.Quotient.toLow"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.Quotient.QOp.apply"
+    },
+    {
+     "kind": "def",
+     "line": 51,
+     "name": "Shor.AF.Quotient.run"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.AF.Quotient.inv"
+    },
+    {
+     "kind": "def",
+     "line": 58,
+     "name": "Shor.AF.Quotient.QOp.wires"
+    },
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.AF.Quotient.QOp.isTof"
+    },
+    {
+     "kind": "def",
+     "line": 67,
+     "name": "Shor.AF.Quotient.at!"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.AF.Quotient.mcx"
+    },
+    {
+     "kind": "def",
+     "line": 89,
+     "name": "Shor.AF.Quotient.allX"
+    },
+    {
+     "kind": "def",
+     "line": 96,
+     "name": "Shor.AF.Quotient.ctrlGate"
+    },
+    {
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.AF.Quotient.carryChain"
+    },
+    {
+     "kind": "def",
+     "line": 115,
+     "name": "Shor.AF.Quotient.carry"
+    },
+    {
+     "kind": "def",
+     "line": 139,
+     "name": "Shor.AF.Quotient.geConst"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.AF.Quotient.takahashiAdd"
+    },
+    {
+     "kind": "def",
+     "line": 161,
+     "name": "Shor.AF.Quotient.increment"
+    },
+    {
+     "kind": "def",
+     "line": 170,
+     "name": "Shor.AF.Quotient.addCarryBit"
+    },
+    {
+     "kind": "def",
+     "line": 176,
+     "name": "Shor.AF.Quotient.offsetAux"
+    },
+    {
+     "kind": "def",
+     "line": 193,
+     "name": "Shor.AF.Quotient.offset"
+    },
+    {
+     "kind": "def",
+     "line": 199,
+     "name": "Shor.AF.Quotient.indexWidth"
+    },
+    {
+     "kind": "def",
+     "line": 202,
+     "name": "Shor.AF.Quotient.rotated"
+    },
+    {
+     "kind": "def",
+     "line": 208,
+     "name": "Shor.AF.Quotient.lowBit"
+    },
+    {
+     "kind": "def",
+     "line": 212,
+     "name": "Shor.AF.Quotient.firstDiff"
+    },
+    {
+     "kind": "def",
+     "line": 222,
+     "name": "Shor.AF.Quotient.visit"
+    },
+    {
+     "kind": "def",
+     "line": 235,
+     "name": "Shor.AF.Quotient.step3"
+    },
+    {
+     "kind": "def",
+     "line": 240,
+     "name": "Shor.AF.Quotient.step4"
+    }
+   ],
+   "docstring": "# The ancilla-free quotient-stream Steps 3 and 4 (W1, lane Q)\n\nGate lists over physical qubits (natural numbers), built from `X`, `CNOT` and `Toffoli` only. Every temporary is\n**borrowed dirty** from the idle work register; Step 4 holds three clean persistent pieces (`valid`, `greater`\nand the first-difference `index`) which it returns clean. The constructions follow `build_scope/lanes/Q/src/qs_oracle.py`\ngate for gate (agreement cells: `Quotient/Cells.lean`):\n\n* `mcx`: multi-controlled X with `k - 2` dirty bits (Barenco et al. 1995, Lemma 7.2);\n* `carry`: `t ^= [ctrl] carry_out(a + k)` with `n - 2` dirty bits (H\u00e4ner\u2013Roetteler\u2013Svore 2017, Fig. 2/3);\n* `takahashiAdd`, `increment` (`x - g, \u00acg, x - g, \u00acg`), `addCarryBit`, `offset` (HRS Fig. 5, recursive);\n* `visit`, `step3`, `step4`: the synthesis bench's quotient stream (in-place modular doubling, quotient digit =\n  remainder LSB, first-difference index), Gate 4, with the temporaries above.\n\n`run` is the classical action of a list (`QOp.apply` agrees with `cnotBasis` / `toffoliBasis` on `Model.ModelBasis`,\ndegenerate gates included); `toLow` is the `LowGate`, first op first. Nothing here is a proof.",
+   "fsPath": "Implementation/AF/Quotient/Ops.lean",
+   "importedBy": [
+    "AF/Quotient/Cells.lean",
+    "AF/Quotient/Census.lean",
+    "AF/Quotient/Circuit.lean",
+    "AF/Quotient/KickQ.lean",
+    "AF/Quotient/Statement.lean"
+   ],
+   "imports": [
+    "Framework/AbstractMachine/LowGate.lean"
+   ],
+   "kind": "file",
+   "lines": 248,
+   "name": "Ops.lean",
+   "path": "AF/Quotient/Ops.lean"
+  },
+  "AF/Quotient/Proofs": {
+   "children": [
+    "AF/Quotient/Proofs/Arith.lean",
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/CensusScope.lean",
+    "AF/Quotient/Proofs/CensusSupport.lean",
+    "AF/Quotient/Proofs/KickCorrect.lean",
+    "AF/Quotient/Proofs/KickCorrectTree.lean",
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "AF/Quotient/Proofs/KickSteps.lean",
+    "AF/Quotient/Proofs/Offset.lean",
+    "AF/Quotient/Proofs/Steps34.lean"
+   ],
+   "declCount": 880,
+   "fileCount": 10,
+   "fsPath": "Implementation/AF/Quotient/Proofs",
+   "kind": "folder",
+   "name": "Proofs",
+   "path": "AF/Quotient/Proofs",
+   "readmeHtml": null
+  },
+  "AF/Quotient/Proofs/Arith.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.Quotient.PQ1a.sf_QOp_apply_apply"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 43,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 50,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_inv_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 60,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_run_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 64,
+     "name": "Shor.AF.Quotient.PQ1a.lowStmt"
+    },
+    {
+     "kind": "abbrev",
+     "line": 111,
+     "name": "Shor.AF.Quotient.PQ1a.sf_at"
+    },
+    {
+     "kind": "def",
+     "line": 114,
+     "name": "Shor.AF.Quotient.PQ1a.sf_tgt"
+    },
+    {
+     "kind": "def",
+     "line": 119,
+     "name": "Shor.AF.Quotient.PQ1a.sf_maj"
+    },
+    {
+     "kind": "def",
+     "line": 122,
+     "name": "Shor.AF.Quotient.PQ1a.sf_cy"
+    },
+    {
+     "kind": "def",
+     "line": 127,
+     "name": "Shor.AF.Quotient.PQ1a.sf_val"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.AF.Quotient.PQ1a.sf_sbit"
+    },
+    {
+     "kind": "def",
+     "line": 135,
+     "name": "Shor.AF.Quotient.PQ1a.sf_Pre"
+    },
+    {
+     "kind": "def",
+     "line": 140,
+     "name": "Shor.AF.Quotient.PQ1a.sf_cpl"
+    },
+    {
+     "kind": "def",
+     "line": 143,
+     "name": "Shor.AF.Quotient.PQ1a.sf_cr"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.AF.Quotient.PQ1a.sf_kb"
+    },
+    {
+     "kind": "theorem",
+     "line": 151,
+     "name": "Shor.AF.Quotient.PQ1a.sf_apply_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.Quotient.PQ1a.sf_apply_cnot_of_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 157,
+     "name": "Shor.AF.Quotient.PQ1a.sf_apply_tof_of_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 162,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 180,
+     "name": "Shor.AF.Quotient.PQ1a.sf_at_getElem"
+    },
+    {
+     "kind": "theorem",
+     "line": 183,
+     "name": "Shor.AF.Quotient.PQ1a.sf_at_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 186,
+     "name": "Shor.AF.Quotient.PQ1a.sf_at_inj"
+    },
+    {
+     "kind": "theorem",
+     "line": 191,
+     "name": "Shor.AF.Quotient.PQ1a.sf_at_ne_of_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 198,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_nodup"
+    },
+    {
+     "kind": "theorem",
+     "line": 220,
+     "name": "Shor.AF.Quotient.PQ1a.sf_writeList_of_not_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 230,
+     "name": "Shor.AF.Quotient.PQ1a.sf_T_bit"
+    },
+    {
+     "kind": "theorem",
+     "line": 236,
+     "name": "Shor.AF.Quotient.PQ1a.sf_toNatList_writeList"
+    },
+    {
+     "kind": "theorem",
+     "line": 250,
+     "name": "Shor.AF.Quotient.PQ1a.sf_toNatList_writeList_of_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 254,
+     "name": "Shor.AF.Quotient.PQ1a.sf_T_wl_update"
+    },
+    {
+     "kind": "theorem",
+     "line": 264,
+     "name": "Shor.AF.Quotient.PQ1a.sf_writeList_writeList"
+    },
+    {
+     "kind": "theorem",
+     "line": 276,
+     "name": "Shor.AF.Quotient.PQ1a.sf_writeList_unique"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AF.Quotient.PQ1a.sf_writeList_toNatList"
+    },
+    {
+     "kind": "theorem",
+     "line": 313,
+     "name": "Shor.AF.Quotient.PQ1a.sf_run_map_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 326,
+     "name": "Shor.AF.Quotient.PQ1a.sf_toNatList_cpl"
+    },
+    {
+     "kind": "theorem",
+     "line": 342,
+     "name": "Shor.AF.Quotient.PQ1a.sf_cpl_cpl"
+    },
+    {
+     "kind": "theorem",
+     "line": 348,
+     "name": "Shor.AF.Quotient.PQ1a.sf_val_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 355,
+     "name": "Shor.AF.Quotient.PQ1a.sf_FA"
+    },
+    {
+     "kind": "theorem",
+     "line": 364,
+     "name": "Shor.AF.Quotient.PQ1a.sf_cy_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 370,
+     "name": "Shor.AF.Quotient.PQ1a.sf_sum_mod"
+    },
+    {
+     "kind": "theorem",
+     "line": 376,
+     "name": "Shor.AF.Quotient.PQ1a.sf_T_val_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 385,
+     "name": "Shor.AF.Quotient.PQ1a.sf_toNatList_val"
+    },
+    {
+     "kind": "theorem",
+     "line": 394,
+     "name": "Shor.AF.Quotient.PQ1a.sf_val_testBit"
+    },
+    {
+     "kind": "theorem",
+     "line": 405,
+     "name": "Shor.AF.Quotient.PQ1a.sf_prod_id"
+    },
+    {
+     "kind": "theorem",
+     "line": 408,
+     "name": "Shor.AF.Quotient.PQ1a.sf_prod_id_bot"
+    },
+    {
+     "kind": "def",
+     "line": 414,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mtop"
+    },
+    {
+     "kind": "def",
+     "line": 416,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mdown"
+    },
+    {
+     "kind": "def",
+     "line": 419,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mbottom"
+    },
+    {
+     "kind": "def",
+     "line": 421,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mup"
+    },
+    {
+     "kind": "def",
+     "line": 425,
+     "name": "Shor.AF.Quotient.PQ1a.sf_Dm"
+    },
+    {
+     "kind": "theorem",
+     "line": 427,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mcx_small"
+    },
+    {
+     "kind": "theorem",
+     "line": 447,
+     "name": "Shor.AF.Quotient.PQ1a.sf_M_half"
+    },
+    {
+     "kind": "theorem",
+     "line": 476,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mcx_unfold"
+    },
+    {
+     "kind": "theorem",
+     "line": 492,
+     "name": "Shor.AF.Quotient.PQ1a.sf_M_Dm_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 516,
+     "name": "Shor.AF.Quotient.PQ1a.sf_M_Pre_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 524,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mcx_D"
+    },
+    {
+     "kind": "theorem",
+     "line": 603,
+     "name": "Shor.AF.Quotient.PQ1a.sf_M_Pre_congrC"
+    },
+    {
+     "kind": "theorem",
+     "line": 611,
+     "name": "Shor.AF.Quotient.PQ1a.sf_all_eq_Pre"
+    },
+    {
+     "kind": "theorem",
+     "line": 636,
+     "name": "Shor.AF.Quotient.PQ1a.sf_mcx_big"
+    },
+    {
+     "kind": "theorem",
+     "line": 717,
+     "name": "Shor.AF.Quotient.PQ1a.mcxStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 725,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C1_chain_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 740,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C1_E"
+    },
+    {
+     "kind": "theorem",
+     "line": 751,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C1_F"
+    },
+    {
+     "kind": "theorem",
+     "line": 758,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C1_chain_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 766,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C1_base"
+    },
+    {
+     "kind": "theorem",
+     "line": 778,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C1_cr_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 786,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carryChain_effect"
+    },
+    {
+     "kind": "theorem",
+     "line": 881,
+     "name": "Shor.AF.Quotient.PQ1a.sf_cr_arith"
+    },
+    {
+     "kind": "def",
+     "line": 892,
+     "name": "Shor.AF.Quotient.PQ1a.sf_onT"
+    },
+    {
+     "kind": "def",
+     "line": 895,
+     "name": "Shor.AF.Quotient.PQ1a.sf_lift"
+    },
+    {
+     "kind": "theorem",
+     "line": 898,
+     "name": "Shor.AF.Quotient.PQ1a.sf_ctrlGate_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 913,
+     "name": "Shor.AF.Quotient.PQ1a.sf_ctrlGate_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 935,
+     "name": "Shor.AF.Quotient.PQ1a.sf_lift_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 939,
+     "name": "Shor.AF.Quotient.PQ1a.sf_lift_of_no_target"
+    },
+    {
+     "kind": "theorem",
+     "line": 949,
+     "name": "Shor.AF.Quotient.PQ1a.sf_lift_single"
+    },
+    {
+     "kind": "theorem",
+     "line": 954,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 958,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 972,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_two"
+    },
+    {
+     "kind": "theorem",
+     "line": 989,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_ge3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1013,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2a_cnot_nd"
+    },
+    {
+     "kind": "theorem",
+     "line": 1027,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2a_tof_nd"
+    },
+    {
+     "kind": "theorem",
+     "line": 1054,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2a_all_update"
+    },
+    {
+     "kind": "theorem",
+     "line": 1060,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2a_small2"
+    },
+    {
+     "kind": "theorem",
+     "line": 1122,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2a_small1"
+    },
+    {
+     "kind": "theorem",
+     "line": 1143,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2a_small0"
+    },
+    {
+     "kind": "theorem",
+     "line": 1150,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_small"
+    },
+    {
+     "kind": "theorem",
+     "line": 1160,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_ctrl_all"
+    },
+    {
+     "kind": "theorem",
+     "line": 1166,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_cr_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1175,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_chain_tgt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1218,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_pre"
+    },
+    {
+     "kind": "theorem",
+     "line": 1232,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_post"
+    },
+    {
+     "kind": "theorem",
+     "line": 1242,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_nodup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1253,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_xor_cancel"
+    },
+    {
+     "kind": "theorem",
+     "line": 1255,
+     "name": "Shor.AF.Quotient.PQ1a.sf_C2b_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1417,
+     "name": "Shor.AF.Quotient.PQ1a.sf_carry_big"
+    },
+    {
+     "kind": "theorem",
+     "line": 1463,
+     "name": "Shor.AF.Quotient.PQ1a.carryStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1471,
+     "name": "Shor.AF.Quotient.PQ1a.geConstStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1511,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_run_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 1514,
+     "name": "Shor.AF.Quotient.PQ1a.sf_takahashi_small"
+    },
+    {
+     "kind": "def",
+     "line": 1541,
+     "name": "Shor.AF.Quotient.PQ1a.sf_P1"
+    },
+    {
+     "kind": "def",
+     "line": 1543,
+     "name": "Shor.AF.Quotient.PQ1a.sf_P2"
+    },
+    {
+     "kind": "def",
+     "line": 1545,
+     "name": "Shor.AF.Quotient.PQ1a.sf_P3"
+    },
+    {
+     "kind": "def",
+     "line": 1547,
+     "name": "Shor.AF.Quotient.PQ1a.sf_P4"
+    },
+    {
+     "kind": "def",
+     "line": 1550,
+     "name": "Shor.AF.Quotient.PQ1a.sf_P5"
+    },
+    {
+     "kind": "def",
+     "line": 1552,
+     "name": "Shor.AF.Quotient.PQ1a.sf_P6"
+    },
+    {
+     "kind": "theorem",
+     "line": 1555,
+     "name": "Shor.AF.Quotient.PQ1a.sf_takahashi_eq"
+    },
+    {
+     "kind": "def",
+     "line": 1565,
+     "name": "Shor.AF.Quotient.PQ1a.sf_Dist"
+    },
+    {
+     "kind": "theorem",
+     "line": 1569,
+     "name": "Shor.AF.Quotient.PQ1a.sf_Dist_of_nodup"
+    },
+    {
+     "kind": "def",
+     "line": 1577,
+     "name": "Shor.AF.Quotient.PQ1a.sf_Inv"
+    },
+    {
+     "kind": "def",
+     "line": 1581,
+     "name": "Shor.AF.Quotient.PQ1a.sf_wire"
+    },
+    {
+     "kind": "def",
+     "line": 1584,
+     "name": "Shor.AF.Quotient.PQ1a.sf_fb1"
+    },
+    {
+     "kind": "def",
+     "line": 1585,
+     "name": "Shor.AF.Quotient.PQ1a.sf_fa2"
+    },
+    {
+     "kind": "def",
+     "line": 1586,
+     "name": "Shor.AF.Quotient.PQ1a.sf_fa3"
+    },
+    {
+     "kind": "def",
+     "line": 1587,
+     "name": "Shor.AF.Quotient.PQ1a.sf_fb4"
+    },
+    {
+     "kind": "def",
+     "line": 1588,
+     "name": "Shor.AF.Quotient.PQ1a.sf_fb6"
+    },
+    {
+     "kind": "theorem",
+     "line": 1590,
+     "name": "Shor.AF.Quotient.PQ1a.sf_inv_init"
+    },
+    {
+     "kind": "theorem",
+     "line": 1594,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1600,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_updA"
+    },
+    {
+     "kind": "theorem",
+     "line": 1614,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_updB"
+    },
+    {
+     "kind": "theorem",
+     "line": 1628,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_cnotAB"
+    },
+    {
+     "kind": "theorem",
+     "line": 1637,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_cnotAA"
+    },
+    {
+     "kind": "theorem",
+     "line": 1646,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_tofA"
+    },
+    {
+     "kind": "theorem",
+     "line": 1661,
+     "name": "Shor.AF.Quotient.PQ1a.sf_phase1"
+    },
+    {
+     "kind": "theorem",
+     "line": 1692,
+     "name": "Shor.AF.Quotient.PQ1a.sf_phase2"
+    },
+    {
+     "kind": "theorem",
+     "line": 1728,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_step3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1743,
+     "name": "Shor.AF.Quotient.PQ1a.sf_phase3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1778,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_step4a"
+    },
+    {
+     "kind": "theorem",
+     "line": 1792,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_step4b"
+    },
+    {
+     "kind": "theorem",
+     "line": 1797,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_run_two"
+    },
+    {
+     "kind": "theorem",
+     "line": 1799,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_step4"
+    },
+    {
+     "kind": "theorem",
+     "line": 1811,
+     "name": "Shor.AF.Quotient.PQ1a.sf_phase4"
+    },
+    {
+     "kind": "theorem",
+     "line": 1865,
+     "name": "Shor.AF.Quotient.PQ1a.sf_phase5"
+    },
+    {
+     "kind": "theorem",
+     "line": 1902,
+     "name": "Shor.AF.Quotient.PQ1a.sf_phase6"
+    },
+    {
+     "kind": "theorem",
+     "line": 1934,
+     "name": "Shor.AF.Quotient.PQ1a.sf_K_val_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1942,
+     "name": "Shor.AF.Quotient.PQ1a.sf_takahashi_big"
+    },
+    {
+     "kind": "theorem",
+     "line": 1973,
+     "name": "Shor.AF.Quotient.PQ1a.takahashiStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1981,
+     "name": "Shor.AF.Quotient.PQ1a.sf_E_mod1"
+    },
+    {
+     "kind": "theorem",
+     "line": 1987,
+     "name": "Shor.AF.Quotient.PQ1a.sf_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 2013,
+     "name": "Shor.AF.Quotient.PQ1a.sf_E_mod2"
+    },
+    {
+     "kind": "theorem",
+     "line": 2023,
+     "name": "Shor.AF.Quotient.PQ1a.sf_increment_small"
+    },
+    {
+     "kind": "theorem",
+     "line": 2039,
+     "name": "Shor.AF.Quotient.PQ1a.sf_increment_big"
+    },
+    {
+     "kind": "theorem",
+     "line": 2097,
+     "name": "Shor.AF.Quotient.PQ1a.incrementStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2105,
+     "name": "Shor.AF.Quotient.PQ1a.nonvacuity_mcx_carry"
+    },
+    {
+     "kind": "theorem",
+     "line": 2115,
+     "name": "Shor.AF.Quotient.lowStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2117,
+     "name": "Shor.AF.Quotient.mcxStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2119,
+     "name": "Shor.AF.Quotient.carryStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2121,
+     "name": "Shor.AF.Quotient.geConstStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2123,
+     "name": "Shor.AF.Quotient.takahashiStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2125,
+     "name": "Shor.AF.Quotient.incrementStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 2127,
+     "name": "Shor.AF.Quotient.pQ1a_nonvacuous"
+    }
+   ],
+   "docstring": "# P-Q1a: W1's primitives (lane Q; promoted from `sf_runs/P-Q1a/run1`, 7/7 on wb-frozen-DL13)\n\nThe run's declarations, verbatim, in namespace `Shor.AF.Quotient.PQ1a` (helpers `sf_*`); the reference names in\n`Shor.AF.Quotient` below. sf-judge and both refjudges rated every claim faithful; axioms\n`[propext, Classical.choice, Quot.sound]`.\n\n| Claim | Reference name | Prop |\n|---|---|---|\n| thm:low | `lowStmt` | `LowStmt` (`toLow` / `run` agree with the gate semantics; `inv` undoes a list) |\n| thm:mcx | `mcxStmt` | `McxStmt` (Barenco Lemma 7.2 with `k - 2` dirty bits) |\n| thm:carry | `carryStmt` | `CarryStmt` (HRS dirty CARRY) |\n| thm:ge | `geConstStmt` | `GeConstStmt` |\n| thm:tak | `takahashiStmt` | `TakahashiStmt` (TTK ancilla-free adder) |\n| thm:inc | `incrementStmt` | `IncrementStmt` |\n| lem:nv | `pQ1a_nonvacuous` | the McxStmt / CarryStmt hypotheses are satisfiable |",
+   "fsPath": "Implementation/AF/Quotient/Proofs/Arith.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "AF/Quotient/Proofs/Offset.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 2132,
+   "name": "Arith.lean",
+   "path": "AF/Quotient/Proofs/Arith.lean"
+  },
+  "AF/Quotient/Proofs/Board.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 36,
+     "name": "Shor.AF.Quotient.PQ4.sf_J5Lowerer"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.Quotient.PQ4.sf_Below"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.Quotient.PQ4.sf_bitsOf"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.Quotient.PQ4.sf_idx"
+    },
+    {
+     "kind": "def",
+     "line": 54,
+     "name": "Shor.AF.Quotient.PQ4.sf_Inv"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.Quotient.PQ4.sf_IsRound"
+    },
+    {
+     "kind": "def",
+     "line": 82,
+     "name": "Shor.AF.Quotient.PQ4.sf_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 95,
+     "name": "Shor.AF.Quotient.PQ4.sf_below_dwf"
+    },
+    {
+     "kind": "theorem",
+     "line": 127,
+     "name": "Shor.AF.Quotient.PQ4.sf_writeList_out"
+    },
+    {
+     "kind": "theorem",
+     "line": 138,
+     "name": "Shor.AF.Quotient.PQ4.sf_step3Spec_out"
+    },
+    {
+     "kind": "theorem",
+     "line": 146,
+     "name": "Shor.AF.Quotient.PQ4.sf_step4Spec_out"
+    },
+    {
+     "kind": "theorem",
+     "line": 153,
+     "name": "Shor.AF.Quotient.PQ4.sf_N1_layout"
+    },
+    {
+     "kind": "theorem",
+     "line": 277,
+     "name": "Shor.AF.Quotient.PQ4.sf_N2a_toNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 295,
+     "name": "Shor.AF.Quotient.PQ4.sf_N2b_toLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 352,
+     "name": "Shor.AF.Quotient.PQ4.sf_N2c_inWindow"
+    },
+    {
+     "kind": "theorem",
+     "line": 361,
+     "name": "Shor.AF.Quotient.PQ4.sf_N3_w1_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 405,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_ket_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 411,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_bit_of_fresh"
+    },
+    {
+     "kind": "theorem",
+     "line": 418,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_ws4"
+    },
+    {
+     "kind": "theorem",
+     "line": 431,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_writeList_get"
+    },
+    {
+     "kind": "theorem",
+     "line": 446,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_writeNat_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 458,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_writeFlag"
+    },
+    {
+     "kind": "theorem",
+     "line": 470,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_step3_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 519,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_step4_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 536,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_bits_of_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 550,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_S_of_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 561,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_Tr34"
+    },
+    {
+     "kind": "theorem",
+     "line": 576,
+     "name": "Shor.AF.Quotient.PQ4.sf_N4_j5_steps34_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 673,
+     "name": "Shor.AF.Quotient.PQ4.sf_Ninter_closure"
+    },
+    {
+     "kind": "theorem",
+     "line": 698,
+     "name": "Shor.AF.Quotient.PQ4.sf_N5_w1_eq_steps34"
+    },
+    {
+     "kind": "theorem",
+     "line": 738,
+     "name": "Shor.AF.Quotient.PQ4.sf_fba_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 753,
+     "name": "Shor.AF.Quotient.PQ4.sf_core_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 771,
+     "name": "Shor.AF.Quotient.PQ4.sf_Nshape_round"
+    },
+    {
+     "kind": "theorem",
+     "line": 805,
+     "name": "Shor.AF.Quotient.PQ4.sf_E_bit_of_fresh"
+    },
+    {
+     "kind": "theorem",
+     "line": 814,
+     "name": "Shor.AF.Quotient.PQ4.sf_E_cl_S"
+    },
+    {
+     "kind": "theorem",
+     "line": 827,
+     "name": "Shor.AF.Quotient.PQ4.sf_E_disjoint_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 850,
+     "name": "Shor.AF.Quotient.PQ4.sf_E_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 861,
+     "name": "Shor.AF.Quotient.PQ4.sf_E_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 926,
+     "name": "Shor.AF.Quotient.PQ4.sf_E_N6_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1003,
+     "name": "Shor.AF.Quotient.PQ4.sf_N6_zero_preserved"
+    },
+    {
+     "kind": "theorem",
+     "line": 1024,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_lr125"
+    },
+    {
+     "kind": "theorem",
+     "line": 1064,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_S_of_clean_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 1077,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1091,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_Tr125"
+    },
+    {
+     "kind": "theorem",
+     "line": 1117,
+     "name": "Shor.AF.Quotient.PQ4.sf_N7_round"
+    },
+    {
+     "kind": "theorem",
+     "line": 1189,
+     "name": "Shor.AF.Quotient.PQ4.sf_N8a_surgery_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1201,
+     "name": "Shor.AF.Quotient.PQ4.sf_L_lowerGate_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1205,
+     "name": "Shor.AF.Quotient.PQ4.sf_N8b_surgery_top"
+    },
+    {
+     "kind": "theorem",
+     "line": 1239,
+     "name": "Shor.AF.Quotient.PQ4.sf_N9_surgery_induction"
+    },
+    {
+     "kind": "theorem",
+     "line": 1298,
+     "name": "Shor.AF.Quotient.PQ4.sf_N10_start"
+    },
+    {
+     "kind": "theorem",
+     "line": 1354,
+     "name": "Shor.AF.Quotient.PQ4.sf_roundSplit_eq"
+    },
+    {
+     "kind": "def",
+     "line": 1364,
+     "name": "Shor.AF.Quotient.PQ4.sf_scGate"
+    },
+    {
+     "kind": "theorem",
+     "line": 1374,
+     "name": "Shor.AF.Quotient.PQ4.sf_N11_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1478,
+     "name": "Shor.AF.Quotient.PQ4.sf_N11_eq_policy"
+    },
+    {
+     "kind": "theorem",
+     "line": 1489,
+     "name": "Shor.AF.Quotient.PQ4.sf_N11_eq_tree"
+    },
+    {
+     "kind": "theorem",
+     "line": 1505,
+     "name": "Shor.AF.Quotient.PQ4.quotientSemiclassicalCorrect_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1514,
+     "name": "Shor.AF.Quotient.PQ4.quotientTreeSemiclassicalCorrect_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1550,
+     "name": "Shor.AF.Quotient.PQ4.quotient_nv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1554,
+     "name": "Shor.AF.Quotient.PQ4.sf_toLow_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1577,
+     "name": "Shor.AF.Quotient.PQ4.sf_allocBits_window"
+    },
+    {
+     "kind": "theorem",
+     "line": 1582,
+     "name": "Shor.AF.Quotient.PQ4.sf_inWindow_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 1604,
+     "name": "Shor.AF.Quotient.PQ4.sf_mem_interval"
+    },
+    {
+     "kind": "theorem",
+     "line": 1610,
+     "name": "Shor.AF.Quotient.PQ4.sf_card_interval"
+    },
+    {
+     "kind": "theorem",
+     "line": 1615,
+     "name": "Shor.AF.Quotient.PQ4.sf_w1Low_mfact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1698,
+     "name": "Shor.AF.Quotient.PQ4.sf_baseSet_card"
+    },
+    {
+     "kind": "theorem",
+     "line": 1732,
+     "name": "Shor.AF.Quotient.PQ4.sf_baseSet_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1741,
+     "name": "Shor.AF.Quotient.PQ4.sf_mulSpace_baseSet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1792,
+     "name": "Shor.AF.Quotient.PQ4.sf_baseSet_sub_layout"
+    },
+    {
+     "kind": "theorem",
+     "line": 1824,
+     "name": "Shor.AF.Quotient.PQ4.sf_step1_mfact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1833,
+     "name": "Shor.AF.Quotient.PQ4.sf_step2_mfact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1842,
+     "name": "Shor.AF.Quotient.PQ4.sf_step5_mfact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1855,
+     "name": "Shor.AF.Quotient.PQ4.sf_round_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1887,
+     "name": "Shor.AF.Quotient.PQ4.sf_replace34_round"
+    },
+    {
+     "kind": "theorem",
+     "line": 1904,
+     "name": "Shor.AF.Quotient.PQ4.sf_mfact_useq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1911,
+     "name": "Shor.AF.Quotient.PQ4.sf_round_mfact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1934,
+     "name": "Shor.AF.Quotient.PQ4.sf_qSurgery_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1945,
+     "name": "Shor.AF.Quotient.PQ4.sf_qSurgery_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 1952,
+     "name": "Shor.AF.Quotient.PQ4.sf_qSurgery_init"
+    },
+    {
+     "kind": "theorem",
+     "line": 1965,
+     "name": "Shor.AF.Quotient.PQ4.sf_qround_fact"
+    },
+    {
+     "kind": "theorem",
+     "line": 1979,
+     "name": "Shor.AF.Quotient.PQ4.sf_qrounds_fact"
+    },
+    {
+     "kind": "theorem",
+     "line": 2007,
+     "name": "Shor.AF.Quotient.PQ4.sf_initY1_mfact"
+    },
+    {
+     "kind": "theorem",
+     "line": 2028,
+     "name": "Shor.AF.Quotient.PQ4.sf_quotient_peak_generic"
+    },
+    {
+     "kind": "theorem",
+     "line": 2085,
+     "name": "Shor.AF.Quotient.PQ4.sf_nodup4"
+    },
+    {
+     "kind": "theorem",
+     "line": 2122,
+     "name": "Shor.AF.Quotient.PQ4.sf_step4Layout_ref"
+    },
+    {
+     "kind": "theorem",
+     "line": 2167,
+     "name": "Shor.AF.Quotient.PQ4.sf_peak2048_generic"
+    },
+    {
+     "kind": "theorem",
+     "line": 2227,
+     "name": "Shor.AF.Quotient.PQ4.quotientPeak2048_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 2234,
+     "name": "Shor.AF.Quotient.PQ4.quotientTreePeak2048_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 2248,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalCorrect_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 2253,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalCorrect"
+    },
+    {
+     "kind": "theorem",
+     "line": 2257,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassicalCorrect"
+    },
+    {
+     "kind": "theorem",
+     "line": 2262,
+     "name": "Shor.AF.Quotient.quotientPeak2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 2266,
+     "name": "Shor.AF.Quotient.quotientTreePeak2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 2270,
+     "name": "Shor.AF.Quotient.pQ4_nonvacuous"
+    }
+   ],
+   "docstring": "# P-Q4: the plain quotient-stream board, success bound and 2048 peak (lane Q; promoted from `sf_runs/P-Q4/run1`, 5/5)\n\nThe run proved, on wb-frozen-DL14, the board's order-finding success bound (policy and tree) and its 4,412 peak at\nn = 2048 (policy and tree), with W1's Props as hypotheses (`LowStmt`, `Step3Stmt`, `Step4Stmt`, `SupportStmt`). Its route:\nthe quotient circuit's state equals J5's (W1 acts as J5's Steps 3-4 on every reachable state, the scratch held at zero),\nthen J5's certified `j5_semiclassical_correct` / `j5Tree_semiclassical_correct`; the peak walks the rounds with W1's\nwindows. All three judges rated it faithful ($21.63). Its declarations are here verbatim, in namespace\n`Shor.AF.Quotient.PQ4` (helpers `sf_*`).\n\n**The chain is closed**: P-Q1a (`lowStmt`), P-Q2 (`step3Stmt`, `step4Stmt`) and P-Q3 (`supportStmt`) discharge the\nhypotheses, so the board statements below are unconditional.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/Board.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/KickCorrect.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Quotient/Circuit.lean",
+    "AF/Quotient/Proofs/CensusSupport.lean",
+    "AF/Quotient/Proofs/Steps34.lean",
+    "AF/Quotient/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 2272,
+   "name": "Board.lean",
+   "path": "AF/Quotient/Proofs/Board.lean"
+  },
+  "AF/Quotient/Proofs/CensusScope.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.Quotient.layout_work_two"
+    },
+    {
+     "kind": "theorem",
+     "line": 39,
+     "name": "Shor.AF.Quotient.layout_work_ne_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 44,
+     "name": "Shor.AF.Quotient.layout_work_2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.AF.Quotient.w1Ref_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.AF.Quotient.census_step3_layout"
+    },
+    {
+     "kind": "theorem",
+     "line": 69,
+     "name": "Shor.AF.Quotient.census_step3_2048_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 81,
+     "name": "Shor.AF.Quotient.census_one_work_qubit"
+    }
+   ],
+   "docstring": "# Where the corrected census applies (lane Q, P-Q3; the conditions of the `CensusStmt` amendment)\n\n`CensusStmt`'s Step 3 half takes `2 \u2264 work.length` (amended 2026-12-12). This module shows that every quotient circuit\nForShor prints or prices satisfies it.\n* Every quotient board's W1 is `w1Ref L inst m F` (`quotientSemiclassical`, `quotientTreeSemiclassical` and their kick\n  forms, i.e. all five quotient profiles on the policy and the tree boards). It runs Step 3 on the layout's\n  `(data.grow 1, work, flag)`.\n* That work register has `log\u2082 (2N) + algorithm1ExtraBitsNat m \u2265 2` qubits for **every** lowerer, instance and `m`\n  (`layout_work_two`): an instance has `0 < a < N`, so `N \u2265 2`. At n = 2048 it has 2,347 (`layout_work_2048`).\n* So the census holds for every printed instance (`census_step3_layout`). At 2048 it is bounded by the published\n  `step3UB 2049 = 178,276` (`census_step3_2048_le`).\n\n**The one-qubit case** (`census_one_work_qubit`) is where the original statement fails: one work qubit, six data qubits,\n`N = 63` gives **78** Toffolis against the closed form's 86. No board produces it (`layout_work_ne_one`); it is never\npriced.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/CensusScope.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Quotient/Circuit.lean",
+    "AF/Quotient/Proofs/CensusSupport.lean",
+    "QubitCount/Proofs/Numerals.lean"
+   ],
+   "kind": "file",
+   "lines": 85,
+   "name": "CensusScope.lean",
+   "path": "AF/Quotient/Proofs/CensusScope.lean"
+  },
+  "AF/Quotient/Proofs/CensusSupport.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 31,
+     "name": "Shor.AF.Quotient.PQ3.atb_eq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 34,
+     "name": "Shor.AF.Quotient.PQ3.T"
+    },
+    {
+     "kind": "theorem",
+     "line": 36,
+     "name": "Shor.AF.Quotient.PQ3.T_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 37,
+     "name": "Shor.AF.Quotient.PQ3.T_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 39,
+     "name": "Shor.AF.Quotient.PQ3.T_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.AF.Quotient.PQ3.T_reverse"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AF.Quotient.PQ3.T_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.AF.Quotient.PQ3.isTof_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 43,
+     "name": "Shor.AF.Quotient.PQ3.isTof_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 44,
+     "name": "Shor.AF.Quotient.PQ3.isTof_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.AF.Quotient.PQ3.T_map_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 49,
+     "name": "Shor.AF.Quotient.PQ3.T_map_notTof"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.AF.Quotient.PQ3.T_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 55,
+     "name": "Shor.AF.Quotient.PQ3.sum_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.AF.Quotient.PQ3.T_mcx"
+    },
+    {
+     "kind": "theorem",
+     "line": 71,
+     "name": "Shor.AF.Quotient.PQ3.T_allX"
+    },
+    {
+     "kind": "theorem",
+     "line": 76,
+     "name": "Shor.AF.Quotient.PQ3.T_ctrlGate_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 79,
+     "name": "Shor.AF.Quotient.PQ3.T_ctrlGate_some"
+    },
+    {
+     "kind": "theorem",
+     "line": 85,
+     "name": "Shor.AF.Quotient.PQ3.T_map"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.AF.Quotient.PQ3.countP_const_true"
+    },
+    {
+     "kind": "theorem",
+     "line": 89,
+     "name": "Shor.AF.Quotient.PQ3.countP_const_false"
+    },
+    {
+     "kind": "theorem",
+     "line": 91,
+     "name": "Shor.AF.Quotient.PQ3.T_takahashiAdd"
+    },
+    {
+     "kind": "theorem",
+     "line": 101,
+     "name": "Shor.AF.Quotient.PQ3.T_increment"
+    },
+    {
+     "kind": "def",
+     "line": 114,
+     "name": "Shor.AF.Quotient.PQ3.tgt"
+    },
+    {
+     "kind": "theorem",
+     "line": 119,
+     "name": "Shor.AF.Quotient.PQ3.chain_tgt"
+    },
+    {
+     "kind": "theorem",
+     "line": 156,
+     "name": "Shor.AF.Quotient.PQ3.T_ite"
+    },
+    {
+     "kind": "theorem",
+     "line": 159,
+     "name": "Shor.AF.Quotient.PQ3.T_chain"
+    },
+    {
+     "kind": "theorem",
+     "line": 166,
+     "name": "Shor.AF.Quotient.PQ3.flatMap_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 173,
+     "name": "Shor.AF.Quotient.PQ3.T_ctrlGate_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.AF.Quotient.PQ3.T_ctrlGate_tof"
+    },
+    {
+     "kind": "theorem",
+     "line": 181,
+     "name": "Shor.AF.Quotient.PQ3.T_carry"
+    },
+    {
+     "kind": "theorem",
+     "line": 220,
+     "name": "Shor.AF.Quotient.PQ3.ctrlGate_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 222,
+     "name": "Shor.AF.Quotient.PQ3.T_carry_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 240,
+     "name": "Shor.AF.Quotient.PQ3.T_geConst_none"
+    },
+    {
+     "kind": "theorem",
+     "line": 249,
+     "name": "Shor.AF.Quotient.PQ3.T_addCarryBit"
+    },
+    {
+     "kind": "theorem",
+     "line": 255,
+     "name": "Shor.AF.Quotient.PQ3.nodup_of_count"
+    },
+    {
+     "kind": "theorem",
+     "line": 258,
+     "name": "Shor.AF.Quotient.PQ3.getD_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 261,
+     "name": "Shor.AF.Quotient.PQ3.T_offsetAux"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AF.Quotient.PQ3.T_offset"
+    },
+    {
+     "kind": "theorem",
+     "line": 317,
+     "name": "Shor.AF.Quotient.PQ3.countP_ne_of_nodup"
+    },
+    {
+     "kind": "theorem",
+     "line": 326,
+     "name": "Shor.AF.Quotient.PQ3.length_filter_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 330,
+     "name": "Shor.AF.Quotient.PQ3.length_filter_zipIdx"
+    },
+    {
+     "kind": "theorem",
+     "line": 338,
+     "name": "Shor.AF.Quotient.PQ3.lowBit_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 347,
+     "name": "Shor.AF.Quotient.PQ3.log2_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 350,
+     "name": "Shor.AF.Quotient.PQ3.T_firstDiff"
+    },
+    {
+     "kind": "theorem",
+     "line": 358,
+     "name": "Shor.AF.Quotient.PQ3.rotated_perm"
+    },
+    {
+     "kind": "theorem",
+     "line": 365,
+     "name": "Shor.AF.Quotient.PQ3.rotated_length"
+    },
+    {
+     "kind": "theorem",
+     "line": 368,
+     "name": "Shor.AF.Quotient.PQ3.one_le_length_filter_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 372,
+     "name": "Shor.AF.Quotient.PQ3.one_le_length_drop_filter_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 376,
+     "name": "Shor.AF.Quotient.PQ3.visit_nodup"
+    },
+    {
+     "kind": "theorem",
+     "line": 395,
+     "name": "Shor.AF.Quotient.PQ3.T_visit"
+    },
+    {
+     "kind": "theorem",
+     "line": 413,
+     "name": "Shor.AF.Quotient.PQ3.T_step3"
+    },
+    {
+     "kind": "theorem",
+     "line": 427,
+     "name": "Shor.AF.Quotient.PQ3.T_flatten"
+    },
+    {
+     "kind": "theorem",
+     "line": 429,
+     "name": "Shor.AF.Quotient.PQ3.T_step4"
+    },
+    {
+     "kind": "theorem",
+     "line": 455,
+     "name": "Shor.AF.Quotient.PQ3.chain_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 458,
+     "name": "Shor.AF.Quotient.PQ3.carry_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 474,
+     "name": "Shor.AF.Quotient.PQ3.geConst_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 479,
+     "name": "Shor.AF.Quotient.PQ3.offsetAux_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 494,
+     "name": "Shor.AF.Quotient.PQ3.offset_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 497,
+     "name": "Shor.AF.Quotient.PQ3.visit_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 503,
+     "name": "Shor.AF.Quotient.PQ3.boundStmt'"
+    },
+    {
+     "kind": "theorem",
+     "line": 517,
+     "name": "Shor.AF.Quotient.PQ3.indexWidth_2347"
+    },
+    {
+     "kind": "theorem",
+     "line": 522,
+     "name": "Shor.AF.Quotient.PQ3.numerals2048Stmt'"
+    },
+    {
+     "kind": "theorem",
+     "line": 528,
+     "name": "Shor.AF.Quotient.PQ3.pQ3_nonvacuous'"
+    },
+    {
+     "kind": "def",
+     "line": 535,
+     "name": "Shor.AF.Quotient.PQ3.Sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 537,
+     "name": "Shor.AF.Quotient.PQ3.Sup_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 539,
+     "name": "Shor.AF.Quotient.PQ3.Sup_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 544,
+     "name": "Shor.AF.Quotient.PQ3.Sup_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 549,
+     "name": "Shor.AF.Quotient.PQ3.Sup_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 554,
+     "name": "Shor.AF.Quotient.PQ3.Sup_map"
+    },
+    {
+     "kind": "theorem",
+     "line": 559,
+     "name": "Shor.AF.Quotient.PQ3.Sup_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 562,
+     "name": "Shor.AF.Quotient.PQ3.Sup_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 565,
+     "name": "Shor.AF.Quotient.PQ3.Sup_ite"
+    },
+    {
+     "kind": "theorem",
+     "line": 568,
+     "name": "Shor.AF.Quotient.PQ3.wires3"
+    },
+    {
+     "kind": "theorem",
+     "line": 572,
+     "name": "Shor.AF.Quotient.PQ3.wires2"
+    },
+    {
+     "kind": "theorem",
+     "line": 576,
+     "name": "Shor.AF.Quotient.PQ3.wires1"
+    },
+    {
+     "kind": "theorem",
+     "line": 580,
+     "name": "Shor.AF.Quotient.PQ3.getD_mem_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 583,
+     "name": "Shor.AF.Quotient.PQ3.Sup_mcx"
+    },
+    {
+     "kind": "theorem",
+     "line": 624,
+     "name": "Shor.AF.Quotient.PQ3.sub_app_l"
+    },
+    {
+     "kind": "theorem",
+     "line": 625,
+     "name": "Shor.AF.Quotient.PQ3.sub_app_r"
+    },
+    {
+     "kind": "theorem",
+     "line": 627,
+     "name": "Shor.AF.Quotient.PQ3.Sup_allX"
+    },
+    {
+     "kind": "theorem",
+     "line": 635,
+     "name": "Shor.AF.Quotient.PQ3.Sup_ctrlGate"
+    },
+    {
+     "kind": "theorem",
+     "line": 656,
+     "name": "Shor.AF.Quotient.PQ3.Sup_lift"
+    },
+    {
+     "kind": "theorem",
+     "line": 664,
+     "name": "Shor.AF.Quotient.PQ3.Sup_chain"
+    },
+    {
+     "kind": "theorem",
+     "line": 682,
+     "name": "Shor.AF.Quotient.PQ3.Sup_carry"
+    },
+    {
+     "kind": "theorem",
+     "line": 727,
+     "name": "Shor.AF.Quotient.PQ3.Sup_geConst"
+    },
+    {
+     "kind": "theorem",
+     "line": 739,
+     "name": "Shor.AF.Quotient.PQ3.Sup_takahashiAdd"
+    },
+    {
+     "kind": "theorem",
+     "line": 761,
+     "name": "Shor.AF.Quotient.PQ3.Sup_increment"
+    },
+    {
+     "kind": "theorem",
+     "line": 777,
+     "name": "Shor.AF.Quotient.PQ3.Sup_addCarryBit"
+    },
+    {
+     "kind": "theorem",
+     "line": 791,
+     "name": "Shor.AF.Quotient.PQ3.Sup_offsetAux"
+    },
+    {
+     "kind": "theorem",
+     "line": 853,
+     "name": "Shor.AF.Quotient.PQ3.Sup_offset"
+    },
+    {
+     "kind": "theorem",
+     "line": 856,
+     "name": "Shor.AF.Quotient.PQ3.fst_mem_zipIdx"
+    },
+    {
+     "kind": "theorem",
+     "line": 860,
+     "name": "Shor.AF.Quotient.PQ3.Sup_firstDiff"
+    },
+    {
+     "kind": "theorem",
+     "line": 902,
+     "name": "Shor.AF.Quotient.PQ3.log2_lt_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 905,
+     "name": "Shor.AF.Quotient.PQ3.le_length_filter_ne"
+    },
+    {
+     "kind": "theorem",
+     "line": 909,
+     "name": "Shor.AF.Quotient.PQ3.Sup_visit"
+    },
+    {
+     "kind": "theorem",
+     "line": 965,
+     "name": "Shor.AF.Quotient.PQ3.Sup_step3"
+    },
+    {
+     "kind": "theorem",
+     "line": 979,
+     "name": "Shor.AF.Quotient.PQ3.Sup_flatten"
+    },
+    {
+     "kind": "theorem",
+     "line": 983,
+     "name": "Shor.AF.Quotient.PQ3.Sup_step4"
+    },
+    {
+     "kind": "theorem",
+     "line": 1014,
+     "name": "Shor.AF.Quotient.PQ3.supportStmt'"
+    },
+    {
+     "kind": "theorem",
+     "line": 1023,
+     "name": "Shor.AF.Quotient.censusStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1028,
+     "name": "Shor.AF.Quotient.boundStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1031,
+     "name": "Shor.AF.Quotient.numerals2048Stmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1034,
+     "name": "Shor.AF.Quotient.supportStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1037,
+     "name": "Shor.AF.Quotient.pQ3_nonvacuous"
+    }
+   ],
+   "docstring": "# P-Q3: W1's census, modulus-free bounds, 2048-bit numerals and support (lane Q; by hand, 2026-12-12)\n\nProved by hand (the owner's pre-agreed fallback for P-Q3 once the AF ledger passed $300), in namespace\n`Shor.AF.Quotient.PQ3`; the reference names in `Shor.AF.Quotient` below.\n\n* **Census** (`CensusStmt`): the Toffoli count of every construction, bottom up: `T_mcx`, `T_allX`, `T_ctrlGate_*`,\n  `T_takahashiAdd`, `T_increment` (pool at least the register), `T_chain`, `T_carry` (no gate but the carry's own targets\n  `t`, so the lift adds the control exactly there), `T_carry_none` / `T_geConst_none` (uncontrolled: no hypothesis),\n  `T_addCarryBit`, `T_offsetAux` (by induction on the fuel, the invariant `(x ++ g :: dirty ++ ctrl).Nodup`,\n  `1 \u2264 dirty.length`), `T_firstDiff` (the pivot `lowBit code \u2264 log\u2082 code`), `T_visit`, `T_step3`, `T_step4`.\n* **Bounds** (`BoundStmt`): every closed form is monotone in the constant's bits; `carry_le`, `offsetAux_le` (induction).\n* **Numerals** (`Numerals2048Stmt`): `indexWidth 2347 = 12` from `Nat.log2_eq_iff`; the rest by `decide`.\n* **Support** (`SupportStmt`): `Sup S l` (every wire of every gate in `S`), bottom up through the same constructions;\n  every `at!` index is in range under the layouts' pool widths.\n\n`CensusStmt` is used as amended in this patch (`Quotient/Statement.lean`): its Step 3 half takes `2 \u2264 work.length`.\nWithout it the claim is false: at `N = 63`, `data = [1..6]`, `work = [7]`, `flag = 0` the list has 78 Toffolis and\n`Census.step3 63 6 = 86` (the offset's incrementer finds its dirty pool one bit short, so its Takahashi adder is one bit\nnarrower). The counterexample is checked by kernel evaluation (`lanes/Q/cells/pq3/Cex.lean`).",
+   "fsPath": "Implementation/AF/Quotient/Proofs/CensusSupport.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/CensusScope.lean",
+    "AF/Quotient/Proofs/KickPeak.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 1039,
+   "name": "CensusSupport.lean",
+   "path": "AF/Quotient/Proofs/CensusSupport.lean"
+  },
+  "AF/Quotient/Proofs/KickCorrect.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.AF.Quotient.PQ5c.qopG"
+    },
+    {
+     "kind": "def",
+     "line": 40,
+     "name": "Shor.AF.Quotient.PQ5c.toGate"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.AF.Quotient.PQ5c.winG"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.AF.Quotient.PQ5c.w1G"
+    },
+    {
+     "kind": "def",
+     "line": 58,
+     "name": "Shor.AF.Quotient.PQ5c.w1GRef"
+    },
+    {
+     "kind": "inductive",
+     "line": 63,
+     "name": "Shor.AF.Quotient.PQ5c.Plain"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.AF.Quotient.PQ5c.plow"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.AF.Quotient.PQ5c.plain_toGate"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.AF.Quotient.PQ5c.plain_winG"
+    },
+    {
+     "kind": "theorem",
+     "line": 94,
+     "name": "Shor.AF.Quotient.PQ5c.plain_w1G"
+    },
+    {
+     "kind": "theorem",
+     "line": 97,
+     "name": "Shor.AF.Quotient.PQ5c.plow_toGate"
+    },
+    {
+     "kind": "theorem",
+     "line": 104,
+     "name": "Shor.AF.Quotient.PQ5c.plow_winG"
+    },
+    {
+     "kind": "theorem",
+     "line": 108,
+     "name": "Shor.AF.Quotient.PQ5c.plow_w1G"
+    },
+    {
+     "kind": "theorem",
+     "line": 111,
+     "name": "Shor.AF.Quotient.PQ5c.plain_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 120,
+     "name": "Shor.AF.Quotient.PQ5c.lowerGate_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 132,
+     "name": "Shor.AF.Quotient.PQ5c.macro_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 150,
+     "name": "Shor.AF.Quotient.PQ5c.lowerGateK_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 163,
+     "name": "Shor.AF.Quotient.PQ5c.unextend_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 176,
+     "name": "Shor.AF.Quotient.PQ5c.fba_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 178,
+     "name": "Shor.AF.Quotient.PQ5c.printed_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 184,
+     "name": "Shor.AF.Quotient.PQ5c.ledger_toLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 191,
+     "name": "Shor.AF.Quotient.PQ5c.ledger_inWindow"
+    },
+    {
+     "kind": "theorem",
+     "line": 197,
+     "name": "Shor.AF.Quotient.PQ5c.ledger_w1Low"
+    },
+    {
+     "kind": "theorem",
+     "line": 211,
+     "name": "Shor.AF.Quotient.PQ5c.w1_cl"
+    },
+    {
+     "kind": "theorem",
+     "line": 241,
+     "name": "Shor.AF.Quotient.PQ5c.plow_w1GRef"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.AF.Quotient.PQ5c.plain_w1GRef"
+    },
+    {
+     "kind": "theorem",
+     "line": 247,
+     "name": "Shor.AF.Quotient.PQ5c.w1GRef_ne_zE"
+    },
+    {
+     "kind": "def",
+     "line": 254,
+     "name": "Shor.AF.Quotient.PQ5c.qCoreG"
+    },
+    {
+     "kind": "theorem",
+     "line": 266,
+     "name": "Shor.AF.Quotient.PQ5c.qcore_KTrA"
+    },
+    {
+     "kind": "theorem",
+     "line": 448,
+     "name": "Shor.AF.Quotient.PQ5c.q_seq_MKTrAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 468,
+     "name": "Shor.AF.Quotient.PQ5c.q_rounds_avoid"
+    },
+    {
+     "kind": "theorem",
+     "line": 485,
+     "name": "Shor.AF.Quotient.PQ5c.q_rounds_MKTrAs"
+    },
+    {
+     "kind": "abbrev",
+     "line": 582,
+     "name": "Shor.AF.Quotient.PQ5c.RLr"
+    },
+    {
+     "kind": "def",
+     "line": 586,
+     "name": "Shor.AF.Quotient.PQ5c.qU"
+    },
+    {
+     "kind": "def",
+     "line": 592,
+     "name": "Shor.AF.Quotient.PQ5c.qMG"
+    },
+    {
+     "kind": "theorem",
+     "line": 597,
+     "name": "Shor.AF.Quotient.PQ5c.toGate_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 609,
+     "name": "Shor.AF.Quotient.PQ5c.winG_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 622,
+     "name": "Shor.AF.Quotient.PQ5c.w1GRef_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 662,
+     "name": "Shor.AF.Quotient.PQ5c.rounds_wsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 667,
+     "name": "Shor.AF.Quotient.PQ5c.qU_wsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 672,
+     "name": "Shor.AF.Quotient.PQ5c.qMG_wsOK"
+    },
+    {
+     "kind": "def",
+     "line": 691,
+     "name": "Shor.AF.Quotient.PQ5c.TQ"
+    },
+    {
+     "kind": "theorem",
+     "line": 694,
+     "name": "Shor.AF.Quotient.PQ5c.core_supp_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 703,
+     "name": "Shor.AF.Quotient.PQ5c.qCoreG_supp"
+    },
+    {
+     "kind": "theorem",
+     "line": 709,
+     "name": "Shor.AF.Quotient.PQ5c.qU_supp"
+    },
+    {
+     "kind": "theorem",
+     "line": 725,
+     "name": "Shor.AF.Quotient.PQ5c.q_gate_MKTrAs"
+    },
+    {
+     "kind": "theorem",
+     "line": 905,
+     "name": "Shor.AF.Quotient.PQ5c.step1_ne_zE"
+    },
+    {
+     "kind": "theorem",
+     "line": 909,
+     "name": "Shor.AF.Quotient.PQ5c.step2_ne_zE"
+    },
+    {
+     "kind": "theorem",
+     "line": 913,
+     "name": "Shor.AF.Quotient.PQ5c.lowerGateK_qCore"
+    },
+    {
+     "kind": "theorem",
+     "line": 930,
+     "name": "Shor.AF.Quotient.PQ5c.fba_qCore"
+    },
+    {
+     "kind": "theorem",
+     "line": 940,
+     "name": "Shor.AF.Quotient.PQ5c.lowerGate_fba_qCore"
+    },
+    {
+     "kind": "theorem",
+     "line": 957,
+     "name": "Shor.AF.Quotient.PQ5c.roundsK_surgery"
+    },
+    {
+     "kind": "theorem",
+     "line": 971,
+     "name": "Shor.AF.Quotient.PQ5c.roundsP_surgery"
+    },
+    {
+     "kind": "theorem",
+     "line": 981,
+     "name": "Shor.AF.Quotient.PQ5c.surgery_top"
+    },
+    {
+     "kind": "theorem",
+     "line": 991,
+     "name": "Shor.AF.Quotient.PQ5c.quotientK_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1017,
+     "name": "Shor.AF.Quotient.PQ5c.quotientP_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1075,
+     "name": "Shor.AF.Quotient.PQ5c.gwcs_plain"
+    },
+    {
+     "kind": "theorem",
+     "line": 1086,
+     "name": "Shor.AF.Quotient.PQ5c.lcr_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1100,
+     "name": "Shor.AF.Quotient.PQ5c.lcr_qU"
+    },
+    {
+     "kind": "theorem",
+     "line": 1157,
+     "name": "Shor.AF.Quotient.PQ5c.rounds_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 1203,
+     "name": "Shor.AF.Quotient.PQ5c.qMG_clean"
+    },
+    {
+     "kind": "theorem",
+     "line": 1244,
+     "name": "Shor.AF.Quotient.PQ5c.qMG_numMeas"
+    },
+    {
+     "kind": "theorem",
+     "line": 1248,
+     "name": "Shor.AF.Quotient.PQ5c.qMG_avoid"
+    },
+    {
+     "kind": "theorem",
+     "line": 1272,
+     "name": "Shor.AF.Quotient.PQ5c.q_assembly"
+    },
+    {
+     "kind": "theorem",
+     "line": 1320,
+     "name": "Shor.AF.Quotient.PQ5c.q_printed_success"
+    },
+    {
+     "kind": "theorem",
+     "line": 1402,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalKickCorrect"
+    }
+   ],
+   "docstring": "# P-Q5, claim C1: the kick-form quotient board's success bound (lane Q, by hand)\n\n`Shor.AF.Quotient.quotientSemiclassicalKickCorrect P : QuotientSemiclassicalKickCorrectStmt P`, the workbench\nstatement, closed, for every policy. It reuses lane K's K5 transport (`KickJ5M`, `KickJ5N1-3`, `KickJ5Q`) and\nP-Q4's plain quotient board (`Board`):\n\n* **W1 as a gate.** `w1GRef` is W1 written as a plain `Gate` (X, CNOT, Toffoli, windows). Its lowering, kick\n  lowering and printed circuit are all `w1Ref` (`plow`), its ledger is 0, so its kick transport is exact.\n* **The quotient multiplier** `qCoreG` is Steps 1, 2, W1, 5. Lane K's `sf_step15` / `sf_step234` give the\n  steps' transport. W1 keeps the clean set `sf_S0 \u222a sf_Shost \u222a {q \u2265 F}` (`w1_cl`, from P-Q4's ket action), so\n  `qcore_KTrA` follows lane K's `sf_core` with the multiplier's own ledger budget.\n* **The quotient gate** `qMG` (J5's semiclassical gate with W1 for Steps 3-4). Its measured transport\n  (`q_gate_MKTrAs`) copies lane K's `sf_m16_h_gate`, with \"support off the catalyst\" in place of \"support below\n  `layoutTop`\". Its clean run (`qMG_clean`) copies `semiclassical_clean`, with W1 = Steps 3-4 (P-Q4).\n* **The boards** are its lowerings: `quotientK_eq` (kick form, every mode, so the ledger is `qMG`'s) and\n  `quotientP_eq` (printed).\n* **Assembly** as lane K's `j5_semiclassical_kick_of`. The printed board from the catalyst start meets the\n  reference bound by `Att` commutation and P-Q4's `quotientSemiclassicalCorrect`.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/KickCorrect.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/KickCorrectTree.lean",
+    "AF/Quotient/Proofs/KickSteps.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "AF/Quotient/Proofs/Steps34.lean"
+   ],
+   "kind": "file",
+   "lines": 1434,
+   "name": "KickCorrect.lean",
+   "path": "AF/Quotient/Proofs/KickCorrect.lean"
+  },
+  "AF/Quotient/Proofs/KickCorrectTree.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_needQ"
+    },
+    {
+     "kind": "abbrev",
+     "line": 37,
+     "name": "Shor.AF.KickBoards.j5TreeSemiclassicalRunQ"
+    },
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.AF.SF16.sf_printedTq"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.AF.SF16.sf_budgetTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 93,
+     "name": "Shor.AF.SF16.sf_N7_printed_footprintTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 96,
+     "name": "Shor.AF.SF16.sf_N7_layout_semiclassicalTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 109,
+     "name": "Shor.AF.SF16.sf_N8_widthsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 155,
+     "name": "Shor.AF.SF16.sf_evalL_lowerOpsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 195,
+     "name": "Shor.AF.SF16.sf_N10_printed_diagTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 240,
+     "name": "Shor.AF.SF16.sf_N10_site_errorTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 348,
+     "name": "Shor.AF.SF16.sf_N15_ledger_siteTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 389,
+     "name": "Shor.AF.SF16.sf_N9_printed_siteTq"
+    },
+    {
+     "kind": "def",
+     "line": 433,
+     "name": "Shor.AF.SF16.sf16r2_KTrATq"
+    },
+    {
+     "kind": "def",
+     "line": 444,
+     "name": "Shor.AF.SF16.sf16r2_SiteFactsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 469,
+     "name": "Shor.AF.SF16.sf16r2_layoutTop_lt_sentinelTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 534,
+     "name": "Shor.AF.SF16.sf16r2_lowerM_supportTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 558,
+     "name": "Shor.AF.SF16.sf16r2_semiclassical_supportTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 590,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_of_eqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 598,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_monoTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 610,
+     "name": "Shor.AF.SF16.sf16r2_printed_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 618,
+     "name": "Shor.AF.SF16.sf16r2_printed_commTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 625,
+     "name": "Shor.AF.SF16.sf16r2_lowerGateK_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 632,
+     "name": "Shor.AF.SF16.sf16r2_printed_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 647,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 676,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_seq3Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 732,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_adjTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 773,
+     "name": "Shor.AF.SF16.sf16r2_budget_seq_adjTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 795,
+     "name": "Shor.AF.SF16.sf16r2_host_restoreTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 907,
+     "name": "Shor.AF.SF16.sf16r2_leaf_site_error_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 922,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 935,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_unkicked_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 945,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_atom_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 954,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_qft_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 965,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_qft_unkicked_StmtTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 975,
+     "name": "Shor.AF.SF16.sf16r2_semi_printed_success_StmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1006,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_atom_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1024,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_qft_unkicked_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1043,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_unkicked_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1084,
+     "name": "Shor.AF.SF16.sf_leaf_site_error_proofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1190,
+     "name": "Shor.AF.SF16.sf_leaf_site_errorTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1195,
+     "name": "Shor.AF.SF16.sf_N6_printed_prod_diagTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1236,
+     "name": "Shor.AF.SF16.sf_N7_ledger_prodSTq"
+    },
+    {
+     "kind": "def",
+     "line": 1260,
+     "name": "Shor.AF.SF16.sf_site_facts_corrStmtTq"
+    },
+    {
+     "kind": "def",
+     "line": 1274,
+     "name": "Shor.AF.SF16.sf_step15_corrStmtTq"
+    },
+    {
+     "kind": "def",
+     "line": 1293,
+     "name": "Shor.AF.SF16.sf_step234_corrStmtTq"
+    },
+    {
+     "kind": "def",
+     "line": 1315,
+     "name": "Shor.AF.SF16.sf_core_corrStmtTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1333,
+     "name": "Shor.AF.SF16.sf_site_facts_corrTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1400,
+     "name": "Shor.AF.SF16.sf_leaf_macroTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1431,
+     "name": "Shor.AF.SF16.sf_leaf_qftTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1461,
+     "name": "Shor.AF.SF16.sf_HC_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1485,
+     "name": "Shor.AF.SF16.sf_sentinel_not_footTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1494,
+     "name": "Shor.AF.SF16.sf_printed_evalTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1505,
+     "name": "Shor.AF.SF16.sf_seq3_invTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1557,
+     "name": "Shor.AF.SF16.sf_hcqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1649,
+     "name": "Shor.AF.SF16.sf_hcq_instTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1742,
+     "name": "Shor.AF.SF16.sf_F_shrinkTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1756,
+     "name": "Shor.AF.SF16.sf_qpq_instTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1867,
+     "name": "Shor.AF.SF16.sf_step3_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1880,
+     "name": "Shor.AF.SF16.sf_D_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1896,
+     "name": "Shor.AF.SF16.sf_seq2_invTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1912,
+     "name": "Shor.AF.SF16.sf_adj_invTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1933,
+     "name": "Shor.AF.SF16.sf_step4_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2127,
+     "name": "Shor.AF.SF16.sf_step234Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2156,
+     "name": "Shor.AF.SF16.sf_step15Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2235,
+     "name": "Shor.AF.SF16.sf_hopTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2256,
+     "name": "Shor.AF.SF16.sf_core_chainTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2349,
+     "name": "Shor.AF.SF16.sf_rest_chainTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2417,
+     "name": "Shor.AF.SF16.sf_printed_foot_subTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2422,
+     "name": "Shor.AF.SF16.sf_step3_budgetTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2440,
+     "name": "Shor.AF.SF16.sf_sitefacts_T0Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2446,
+     "name": "Shor.AF.SF16.sf_coreTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2541,
+     "name": "Shor.AF.SF16.sf_Hreg_KTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2560,
+     "name": "Shor.AF.SF16.sf_Hreg_zeroTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2570,
+     "name": "Shor.AF.SF16.sf_initY1_zeroTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2607,
+     "name": "Shor.AF.SF16.sf_n3_measureCount_lowerMKTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2617,
+     "name": "Shor.AF.SF16.sf_n3_measureCount_lowerM_mapUnitaryTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2622,
+     "name": "Shor.AF.SF16.sf_n3_runState_norm_oneTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2641,
+     "name": "Shor.AF.SF16.sf_n3_j5SemiclassicalGate_numMeasTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2647,
+     "name": "Shor.AF.SF16.sf_n3_semi_cat_cleanTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2689,
+     "name": "Shor.AF.SF16.sf_n3_semi_printed_successTq"
+    },
+    {
+     "kind": "def",
+     "line": 2731,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2744,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_seq_coreTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2797,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_unitaryTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2807,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_measTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2835,
+     "name": "Shor.AF.SF16.sf_n3_MKTrAs_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2878,
+     "name": "Shor.AF.SF16.sf16r2_KTrA_macro_of_leafTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2918,
+     "name": "Shor.AF.SF16.sf_qk_N4aTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2951,
+     "name": "Shor.AF.SF16.sf_qk_N4cTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 2993,
+     "name": "Shor.AF.SF16.sf_qk_N4eTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3010,
+     "name": "Shor.AF.SF16.sf_twiddle_leaf_error_noTTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3117,
+     "name": "Shor.AF.SF16.sf_qk_N6Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3151,
+     "name": "Shor.AF.SF16.sf_qk_N5Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3324,
+     "name": "Shor.AF.SF16.sf_qk_mainTq"
+    },
+    {
+     "kind": "abbrev",
+     "line": 3375,
+     "name": "Shor.AF.SF16.sf_m16_budgetMTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3382,
+     "name": "Shor.AF.SF16.sf_m16_budgetM_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3392,
+     "name": "Shor.AF.SF16.sf_m16_budgetM_unitaryTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3397,
+     "name": "Shor.AF.SF16.sf_m16_budgetM_measTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3408,
+     "name": "Shor.AF.SF16.sf_m16_H_atomTq"
+    },
+    {
+     "kind": "def",
+     "line": 3428,
+     "name": "Shor.AF.SF16.sf_m16_h_AgreeTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3436,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_seqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3449,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_of_MPresTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3463,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_HTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3471,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_ffTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3478,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_measTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3485,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_UTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3499,
+     "name": "Shor.AF.SF16.sf_m16_h_agree_roundsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3529,
+     "name": "Shor.AF.SF16.sf_m16_assemblyTq"
+    },
+    {
+     "kind": "def",
+     "line": 3634,
+     "name": "Shor.AF.Quotient.PQ4.sf_J5LowererTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3646,
+     "name": "Shor.AF.Quotient.PQ4.sf_N1_layoutTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3770,
+     "name": "Shor.AF.Quotient.PQ4.sf_N3_w1_ketTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3814,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_Tr34Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3829,
+     "name": "Shor.AF.Quotient.PQ4.sf_N4_j5_steps34_ketTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3926,
+     "name": "Shor.AF.Quotient.PQ4.sf_N5_w1_eq_steps34Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3965,
+     "name": "Shor.AF.Quotient.PQ4.sf_Nshape_roundTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 3998,
+     "name": "Shor.AF.Quotient.PQ4.sf_N6_zero_preservedTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4019,
+     "name": "Shor.AF.Quotient.PQ4.sf_C_Tr125Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4045,
+     "name": "Shor.AF.Quotient.PQ4.sf_N7_roundTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4117,
+     "name": "Shor.AF.Quotient.PQ4.sf_N10_startTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4172,
+     "name": "Shor.AF.Quotient.PQ4.sf_N11_coreTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4276,
+     "name": "Shor.AF.Quotient.PQ4.sf_N11_eq_policyTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4356,
+     "name": "Shor.AF.Quotient.PQ5c.printed_plainTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4375,
+     "name": "Shor.AF.Quotient.PQ5c.w1_clTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4414,
+     "name": "Shor.AF.Quotient.PQ5c.qcore_KTrATq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4598,
+     "name": "Shor.AF.Quotient.PQ5c.q_seq_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4618,
+     "name": "Shor.AF.Quotient.PQ5c.q_rounds_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4716,
+     "name": "Shor.AF.Quotient.PQ5c.w1GRef_supportTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4770,
+     "name": "Shor.AF.Quotient.PQ5c.q_gate_MKTrAsTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4956,
+     "name": "Shor.AF.Quotient.PQ5c.quotientK_eqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 4982,
+     "name": "Shor.AF.Quotient.PQ5c.quotientP_eqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 5043,
+     "name": "Shor.AF.Quotient.PQ5c.lcr_qUTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 5100,
+     "name": "Shor.AF.Quotient.PQ5c.rounds_cleanTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 5146,
+     "name": "Shor.AF.Quotient.PQ5c.qMG_cleanTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 5190,
+     "name": "Shor.AF.Quotient.PQ5c.q_assemblyTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 5238,
+     "name": "Shor.AF.Quotient.PQ5c.q_printed_successTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 5320,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassicalKickCorrect"
+    },
+    {
+     "kind": "theorem",
+     "line": 5361,
+     "name": "Shor.AF.Quotient.PQ5.lowerGateRecK_treeSignedPlanOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 5375,
+     "name": "Shor.AF.Quotient.PQ5.hmidT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5407,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N3T"
+    },
+    {
+     "kind": "theorem",
+     "line": 5566,
+     "name": "Shor.AF.Quotient.PQ5.sf_kickExistsT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5603,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N6_coreT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5640,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N6T"
+    },
+    {
+     "kind": "theorem",
+     "line": 5655,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N6bT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5668,
+     "name": "Shor.AF.Quotient.PQ5.sf8_opLow_usedT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5706,
+     "name": "Shor.AF.Quotient.PQ5.sf8_strip_LWT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5717,
+     "name": "Shor.AF.Quotient.PQ5.sf8_site_LWT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5730,
+     "name": "Shor.AF.Quotient.PQ5.sf8_plainQFTT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5743,
+     "name": "Shor.AF.Quotient.PQ5.sf8_qftKT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5763,
+     "name": "Shor.AF.Quotient.PQ5.sf8_QFT_LWT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5782,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N8T"
+    },
+    {
+     "kind": "theorem",
+     "line": 5858,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N8lbT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5910,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N11bT"
+    },
+    {
+     "kind": "theorem",
+     "line": 5972,
+     "name": "Shor.AF.Quotient.PQ5.quotientSemiclassicalKickPeak2048_ofT"
+    },
+    {
+     "kind": "theorem",
+     "line": 6038,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassicalKickPeak2048"
+    }
+   ],
+   "docstring": "# P-Q5, tree: the tree kick-form quotient board's success bound and peak (lane Q, by hand)\n\n* `Shor.AF.Quotient.quotientTreeSemiclassicalKickCorrect P t : QuotientTreeSemiclassicalKickCorrectStmt P t` (C1, tree).\n* `Shor.AF.Quotient.quotientTreeSemiclassicalKickPeak2048 P t : QuotientTreeSemiclassicalKickPeak2048Stmt P t` (C2, tree).\n\nBoth closed, for every policy and tree.\n\n**C1.** Lane K's K5 transport (`KickJ5Parts` to `KickJ5M`, `KickJ5Q`) and lane Q's policy proof (`KickCorrect`, plus\nP-Q4's `Board`) are generic in the kick tree `t` but fix the lowerer `ofPolicyShaved P`. Every declaration that\ndepends on the lowerer is restated here for `ofTreeShaved P t`, with the suffix `Tq` and the original text otherwise\nunchanged. The policy-only facts it uses are replaced by their tree twins: `AFP12T` for `AFP12`'s step and\nsemiclassical transports, `ofTreeShavedFacts`, `ofTreeShaved_needQ`, `ReferenceAF.j5TreeSemiclassical(Gate)`,\n`quotientTreeSemiclassical(Correct)` and `j5TreeSemiclassicalK`. A declaration that names the tree but has no\nbinder for it takes the section variable `t` as its first explicit argument. Lowerer-free declarations are\nreused directly.\n\n**C2.** `KickPeak`'s nodes, twinned the same way. The only new fact is `hmidT`: `lowerGateRecK` sends the tree\nplan to its signed product, because `treeSignedPlanOf` is a base or a `signedBy` node at every tree. The plain-QFT\nwalk comes from `ofTreeShavedFacts`, and the strip lemmas from `AFP14T`.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/KickCorrectTree.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickTreeJ5.lean",
+    "AF/Quotient/Proofs/KickSteps.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Proofs/KickCorrect.lean"
+   ],
+   "kind": "file",
+   "lines": 6042,
+   "name": "KickCorrectTree.lean",
+   "path": "AF/Quotient/Proofs/KickCorrectTree.lean"
+  },
+  "AF/Quotient/Proofs/KickPeak.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.QubitCount.PQ5.MidWalkK"
+    },
+    {
+     "kind": "lemma",
+     "line": 43,
+     "name": "Shor.QubitCount.PQ5.qftPeakOf_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.QubitCount.PQ5.lowerGateRecK_signedPlanOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 64,
+     "name": "Shor.QubitCount.PQ5.hmidP"
+    },
+    {
+     "kind": "theorem",
+     "line": 70,
+     "name": "Shor.QubitCount.PQ5.qftPlan_walkK"
+    },
+    {
+     "kind": "theorem",
+     "line": 296,
+     "name": "Shor.QubitCount.PQ5.qftPeak_claimK"
+    },
+    {
+     "kind": "def",
+     "line": 342,
+     "name": "Shor.AF.Quotient.PQ5.sf_LW"
+    },
+    {
+     "kind": "def",
+     "line": 347,
+     "name": "Shor.AF.Quotient.PQ5.sf_LWEq"
+    },
+    {
+     "kind": "def",
+     "line": 352,
+     "name": "Shor.AF.Quotient.PQ5.sf_MW"
+    },
+    {
+     "kind": "def",
+     "line": 357,
+     "name": "Shor.AF.Quotient.PQ5.sf_roundsAux"
+    },
+    {
+     "kind": "def",
+     "line": 363,
+     "name": "Shor.AF.Quotient.PQ5.sf_rounds"
+    },
+    {
+     "kind": "def",
+     "line": 368,
+     "name": "Shor.AF.Quotient.PQ5.sf_KFits"
+    },
+    {
+     "kind": "theorem",
+     "line": 372,
+     "name": "Shor.AF.Quotient.PQ5.sf_LW_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 376,
+     "name": "Shor.AF.Quotient.PQ5.sf_LWEq.toLW"
+    },
+    {
+     "kind": "theorem",
+     "line": 384,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N1"
+    },
+    {
+     "kind": "theorem",
+     "line": 402,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N2"
+    },
+    {
+     "kind": "theorem",
+     "line": 441,
+     "name": "Shor.AF.Quotient.PQ5.sf_N3_top"
+    },
+    {
+     "kind": "theorem",
+     "line": 449,
+     "name": "Shor.AF.Quotient.PQ5.sf_N3_gen"
+    },
+    {
+     "kind": "theorem",
+     "line": 544,
+     "name": "Shor.AF.Quotient.PQ5.sf_N3_interval_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 550,
+     "name": "Shor.AF.Quotient.PQ5.sf_N3_own_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 580,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N3"
+    },
+    {
+     "kind": "theorem",
+     "line": 737,
+     "name": "Shor.AF.Quotient.PQ5.sf_wf_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 775,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N4a"
+    },
+    {
+     "kind": "theorem",
+     "line": 785,
+     "name": "Shor.AF.Quotient.PQ5.sf_allocBits_window"
+    },
+    {
+     "kind": "theorem",
+     "line": 793,
+     "name": "Shor.AF.Quotient.PQ5.sf_inWindow_eval"
+    },
+    {
+     "kind": "theorem",
+     "line": 813,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N4b"
+    },
+    {
+     "kind": "theorem",
+     "line": 834,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N4b_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 856,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N4c"
+    },
+    {
+     "kind": "theorem",
+     "line": 865,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N4d"
+    },
+    {
+     "kind": "theorem",
+     "line": 877,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N4e"
+    },
+    {
+     "kind": "theorem",
+     "line": 889,
+     "name": "Shor.AF.Quotient.PQ5.sf5_pick_sh"
+    },
+    {
+     "kind": "theorem",
+     "line": 913,
+     "name": "Shor.AF.Quotient.PQ5.sf5_lowKOps_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 948,
+     "name": "Shor.AF.Quotient.PQ5.sf5_realise_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 963,
+     "name": "Shor.AF.Quotient.PQ5.sf5_expandAux_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 978,
+     "name": "Shor.AF.Quotient.PQ5.sf5_realise_nocchild"
+    },
+    {
+     "kind": "theorem",
+     "line": 986,
+     "name": "Shor.AF.Quotient.PQ5.sf5_lowKOps_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 1012,
+     "name": "Shor.AF.Quotient.PQ5.sf5_prodOps_supp"
+    },
+    {
+     "kind": "def",
+     "line": 1035,
+     "name": "Shor.AF.Quotient.PQ5.sf5_kgW"
+    },
+    {
+     "kind": "theorem",
+     "line": 1043,
+     "name": "Shor.AF.Quotient.PQ5.sf5_used_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1050,
+     "name": "Shor.AF.Quotient.PQ5.sf5_CPhase_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1055,
+     "name": "Shor.AF.Quotient.PQ5.sf5_lower_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 1072,
+     "name": "Shor.AF.Quotient.PQ5.sf5_site_supp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1088,
+     "name": "Shor.AF.Quotient.PQ5.sf5_row_supp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1110,
+     "name": "Shor.AF.Quotient.PQ5.sf5_reg_supp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1126,
+     "name": "Shor.AF.Quotient.PQ5.sf5_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 1174,
+     "name": "Shor.AF.Quotient.PQ5.sf5_opsLow"
+    },
+    {
+     "kind": "theorem",
+     "line": 1186,
+     "name": "Shor.AF.Quotient.PQ5.sf5_lower_LWEq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1203,
+     "name": "Shor.AF.Quotient.PQ5.sf5_kick_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1245,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N5"
+    },
+    {
+     "kind": "theorem",
+     "line": 1263,
+     "name": "Shor.AF.Quotient.PQ5.sf_kickExists"
+    },
+    {
+     "kind": "theorem",
+     "line": 1299,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N6_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1335,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N6"
+    },
+    {
+     "kind": "theorem",
+     "line": 1349,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N6b"
+    },
+    {
+     "kind": "theorem",
+     "line": 1364,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N7a"
+    },
+    {
+     "kind": "theorem",
+     "line": 1378,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N7c"
+    },
+    {
+     "kind": "theorem",
+     "line": 1414,
+     "name": "Shor.AF.Quotient.PQ5.sf8_fit_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1419,
+     "name": "Shor.AF.Quotient.PQ5.sf8_scopes"
+    },
+    {
+     "kind": "theorem",
+     "line": 1430,
+     "name": "Shor.AF.Quotient.PQ5.sf8_Hreg_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1442,
+     "name": "Shor.AF.Quotient.PQ5.sf8_macro_Hreg"
+    },
+    {
+     "kind": "theorem",
+     "line": 1446,
+     "name": "Shor.AF.Quotient.PQ5.sf8_macro_c"
+    },
+    {
+     "kind": "theorem",
+     "line": 1451,
+     "name": "Shor.AF.Quotient.PQ5.sf8_macro_u"
+    },
+    {
+     "kind": "theorem",
+     "line": 1456,
+     "name": "Shor.AF.Quotient.PQ5.sf8_macro_cseq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1460,
+     "name": "Shor.AF.Quotient.PQ5.sf8_macro_useq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1464,
+     "name": "Shor.AF.Quotient.PQ5.sf8_macro_qft"
+    },
+    {
+     "kind": "theorem",
+     "line": 1467,
+     "name": "Shor.AF.Quotient.PQ5.sf8_seq3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1477,
+     "name": "Shor.AF.Quotient.PQ5.sf8_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1482,
+     "name": "Shor.AF.Quotient.PQ5.sf8_IQFT"
+    },
+    {
+     "kind": "theorem",
+     "line": 1488,
+     "name": "Shor.AF.Quotient.PQ5.sf8_Hreg_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 1521,
+     "name": "Shor.AF.Quotient.PQ5.sf8_opLow_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1558,
+     "name": "Shor.AF.Quotient.PQ5.sf8_strip_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 1568,
+     "name": "Shor.AF.Quotient.PQ5.sf8_site_scope"
+    },
+    {
+     "kind": "theorem",
+     "line": 1574,
+     "name": "Shor.AF.Quotient.PQ5.sf8_site_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 1586,
+     "name": "Shor.AF.Quotient.PQ5.sf8_plainQFT"
+    },
+    {
+     "kind": "theorem",
+     "line": 1598,
+     "name": "Shor.AF.Quotient.PQ5.sf8_qftK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1617,
+     "name": "Shor.AF.Quotient.PQ5.sf8_QFT_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 1637,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N8"
+    },
+    {
+     "kind": "theorem",
+     "line": 1712,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N8lb"
+    },
+    {
+     "kind": "theorem",
+     "line": 1763,
+     "name": "Shor.AF.Quotient.PQ5.sf_toLow_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 1769,
+     "name": "Shor.AF.Quotient.PQ5.sf_toLow_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 1782,
+     "name": "Shor.AF.Quotient.PQ5.sf_mem_interval"
+    },
+    {
+     "kind": "theorem",
+     "line": 1788,
+     "name": "Shor.AF.Quotient.PQ5.sf_LWEq_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1798,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N9"
+    },
+    {
+     "kind": "theorem",
+     "line": 1874,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N10"
+    },
+    {
+     "kind": "theorem",
+     "line": 1883,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N10lb"
+    },
+    {
+     "kind": "theorem",
+     "line": 1900,
+     "name": "Shor.AF.Quotient.PQ5.sf_roundsAux_surgery"
+    },
+    {
+     "kind": "theorem",
+     "line": 1907,
+     "name": "Shor.AF.Quotient.PQ5.sf_rounds_root"
+    },
+    {
+     "kind": "theorem",
+     "line": 1919,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N11a"
+    },
+    {
+     "kind": "theorem",
+     "line": 1924,
+     "name": "Shor.AF.Quotient.PQ5.sf_readout_ws"
+    },
+    {
+     "kind": "theorem",
+     "line": 1933,
+     "name": "Shor.AF.Quotient.PQ5.sf_lowerMK_rounds"
+    },
+    {
+     "kind": "theorem",
+     "line": 1948,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N11b"
+    },
+    {
+     "kind": "theorem",
+     "line": 2009,
+     "name": "Shor.AF.Quotient.PQ5.sf_H_walk"
+    },
+    {
+     "kind": "theorem",
+     "line": 2012,
+     "name": "Shor.AF.Quotient.PQ5.sf_round_after"
+    },
+    {
+     "kind": "theorem",
+     "line": 2020,
+     "name": "Shor.AF.Quotient.PQ5.sf_roundsAux_after"
+    },
+    {
+     "kind": "theorem",
+     "line": 2031,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N12"
+    },
+    {
+     "kind": "theorem",
+     "line": 2067,
+     "name": "Shor.AF.Quotient.PQ5.sf_C2_N12lb"
+    },
+    {
+     "kind": "theorem",
+     "line": 2098,
+     "name": "Shor.AF.Quotient.PQ5.quotientSemiclassicalKickPeak2048_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 2163,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalKickPeak2048_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 2168,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalKickPeak2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 2172,
+     "name": "Shor.AF.Quotient.kickQ2048_nonvacuity"
+    }
+   ],
+   "docstring": "# P-Q5, claim C2: the kick-form quotient board's 2048 peak, `kickQ2048 W` (lane Q)\n\n`sf_runs/P-Q5/run1` left claim C2 as a skeleton of 23 nodes with 19 proved in separate files (`lean/nodes/`). They are\nmerged here, and the open ones are proved by hand:\n\n* **N5** (the kick-form product through the gadgets walks `W - 2` above its live set): the run's proof, with the\n  site-kick case's implicit arguments supplied.\n* **`sf_kickExists`** (N6b's core, the lower bound): such a product contains a kick, by lane K's `SF17.sf_N9_prodOps`\n  (`KickPeakParts`), so its peak reaches `|L| + (W - 2)`. Lane K's lemma needs a nonzero angle, operands of width at\n  least 2 and a transient outside the operands. The QFT's twiddle products meet the first two (angle `qftPhi n`,\n  operands `half + 1` wide, so `MidWalkK` now states them), and the transient is free: an uncontrolled stream never\n  names it (`sf5_lowKOps_t`).\n* **N8 / N8lb** (Steps 1, 2 and 5 walk at most `W` above the live set; Step 1 reaches it): each step is its Hadamard\n  layer, its strip site (unkicked: the AF strip, primitive gates on live qubits) and its QFTs, kicked (N6) or plain\n  (`qftPeak_claimL`, `+2`). N8 now assumes every scope other than the two QFTs unkicked, as N1 gives.\n\nDeclarations are in `Shor.AF.Quotient.PQ5` (the QFT walk in `Shor.QubitCount.PQ5`); the reference names are at the end.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/KickPeak.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardSkel.lean",
+    "AF/Quotient/Proofs/KickCorrect.lean",
+    "AF/Quotient/Proofs/KickSteps.lean"
+   ],
+   "imports": [
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickJ5Hand.lean",
+    "AF/Proofs/KickPeakParts.lean",
+    "AF/Quotient/Proofs/Arith.lean",
+    "AF/Quotient/Proofs/CensusSupport.lean",
+    "AF/Quotient/Statement.lean",
+    "QubitCount/Proofs/ModMul.lean"
+   ],
+   "kind": "file",
+   "lines": 2178,
+   "name": "KickPeak.lean",
+   "path": "AF/Quotient/Proofs/KickPeak.lean"
+  },
+  "AF/Quotient/Proofs/KickSteps.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.AF.Quotient.PQ5s.WFit"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.AF.Quotient.PQ5s.WFit.of_fits"
+    },
+    {
+     "kind": "theorem",
+     "line": 54,
+     "name": "Shor.AF.Quotient.PQ5s.opsSupp_of_OKoW"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.AF.Quotient.PQ5s.site_W"
+    },
+    {
+     "kind": "theorem",
+     "line": 146,
+     "name": "Shor.AF.Quotient.PQ5s.midCut_walkW"
+    },
+    {
+     "kind": "theorem",
+     "line": 204,
+     "name": "Shor.AF.Quotient.PQ5s.qft_W"
+    },
+    {
+     "kind": "theorem",
+     "line": 230,
+     "name": "Shor.AF.Quotient.PQ5s.sk_lay"
+    },
+    {
+     "kind": "theorem",
+     "line": 256,
+     "name": "Shor.AF.Quotient.PQ5s.sk_wfit"
+    },
+    {
+     "kind": "theorem",
+     "line": 298,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N3"
+    },
+    {
+     "kind": "theorem",
+     "line": 481,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N3t"
+    },
+    {
+     "kind": "theorem",
+     "line": 543,
+     "name": "Shor.AF.Quotient.PQ5s.mulSpace_insert"
+    },
+    {
+     "kind": "structure",
+     "line": 569,
+     "name": "Shor.AF.Quotient.PQ5s.SKCtx"
+    },
+    {
+     "kind": "theorem",
+     "line": 579,
+     "name": "Shor.AF.Quotient.PQ5s.sk8_site_LW"
+    },
+    {
+     "kind": "theorem",
+     "line": 613,
+     "name": "Shor.AF.Quotient.PQ5s.sk8_QFT"
+    },
+    {
+     "kind": "theorem",
+     "line": 645,
+     "name": "Shor.AF.Quotient.PQ5s.sk8_QFT_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 673,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N8"
+    },
+    {
+     "kind": "theorem",
+     "line": 742,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N8lb"
+    },
+    {
+     "kind": "theorem",
+     "line": 811,
+     "name": "Shor.AF.Quotient.PQ5s.sk_peak_reserved"
+    },
+    {
+     "kind": "theorem",
+     "line": 918,
+     "name": "Shor.AF.Quotient.PQ5s.mlow_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 937,
+     "name": "Shor.AF.Quotient.PQ5s.steps_scopes"
+    },
+    {
+     "kind": "theorem",
+     "line": 1000,
+     "name": "Shor.AF.Quotient.PQ5s.quotientSemiclassicalKickStepsPeak2048_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1019,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalKickCorrectAny"
+    },
+    {
+     "kind": "theorem",
+     "line": 1052,
+     "name": "Shor.AF.Quotient.quotientSemiclassicalKickStepsPeak2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1098,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N3Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1283,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N3tTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1356,
+     "name": "Shor.AF.Quotient.PQ5s.sk8_site_LWTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1390,
+     "name": "Shor.AF.Quotient.PQ5s.sk8_QFTTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1422,
+     "name": "Shor.AF.Quotient.PQ5s.sk8_QFT_eqTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1452,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N8Tq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1521,
+     "name": "Shor.AF.Quotient.PQ5s.sk_N8lbTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1592,
+     "name": "Shor.AF.Quotient.PQ5s.sk_peak_reservedTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1716,
+     "name": "Shor.AF.Quotient.PQ5s.quotientSemiclassicalKickStepsPeak2048_ofTq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1744,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassicalKickCorrectAny"
+    },
+    {
+     "kind": "theorem",
+     "line": 1778,
+     "name": "Shor.AF.Quotient.quotientTreeSemiclassicalKickStepsPeak2048"
+    }
+   ],
+   "docstring": "# P-Q5s: the quotient board with a kick leaf or primitive (lane Q, by hand)\n\nThe four statements of `Submission/ShaveQuotientKickStepsCert.lean`, closed for every policy (and tree):\n\n* `AF.Quotient.quotientSemiclassicalKickCorrectAny P`, `quotientTreeSemiclassicalKickCorrectAny P t`: P-Q5 C1's proofs\n  (policy and tree), which never used `familiesOnly`, restated for every scope set.\n* `AF.Quotient.quotientSemiclassicalKickStepsPeak2048 P`, `quotientTreeSemiclassicalKickStepsPeak2048 P t`:\n  - **the walk** (`sk_peak_reserved`) is C2's (P-Q5) with kicked steps. Every round returns the base set, the\n    catalyst and the hosted transient, and peaks at `max 14 (2 + carries)` above them:\n    - Steps 1, 2, 5's kicked sites walk at most `carries` (`sk8_site_LW`, lane K's `site_proof` under `WFit`);\n    - their QFTs walk exactly `2 + carries` when kicked (lane K's `qft_gen` under `WFit`, `sk8_QFT`);\n    - W1's window is 14 (C2-N9), and the lower bound is Step 1's inverse work QFT (`sk_N8lb`).\n  - **`WFit`**: a run that mixes AF-B2u and AF-B2r scopes lays out AF-B2r's catalyst, so an AF-B2u site sits on a\n    wider catalyst than its own. The walks need only the gradient's lower bounds.\n  - **The printed board** starts from the base set and the catalyst, with the transient not yet live, so its peak is\n    at most the walk's (`mlow_mono`).\n* The tree's walk is the policy's, twinned (`\u2026Tq`: `ofTreeShaved P t`, Q20's `\u2026T` nodes, the tree plan `hmidT`).",
+   "fsPath": "Implementation/AF/Quotient/Proofs/KickSteps.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickJ5N2.lean",
+    "AF/Quotient/Proofs/KickCorrect.lean",
+    "AF/Quotient/Proofs/KickCorrectTree.lean",
+    "AF/Quotient/Proofs/KickPeak.lean"
+   ],
+   "kind": "file",
+   "lines": 1782,
+   "name": "KickSteps.lean",
+   "path": "AF/Quotient/Proofs/KickSteps.lean"
+  },
+  "AF/Quotient/Proofs/Offset.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 18,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 24,
+     "name": "Shor.AF.Quotient.PQ1b.sf_apply_apply"
+    },
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_inv_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 64,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_inv_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_inv_run'"
+    },
+    {
+     "kind": "theorem",
+     "line": 75,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_not_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 85,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_congr_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 97,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 108,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_mod"
+    },
+    {
+     "kind": "theorem",
+     "line": 120,
+     "name": "Shor.AF.Quotient.PQ1b.sf_eq_wl"
+    },
+    {
+     "kind": "theorem",
+     "line": 127,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_wl"
+    },
+    {
+     "kind": "theorem",
+     "line": 135,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_comm"
+    },
+    {
+     "kind": "theorem",
+     "line": 145,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 164,
+     "name": "Shor.AF.Quotient.PQ1b.sf_toNat_wl"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.AF.Quotient.PQ1b.sf_toNat_wl_disj"
+    },
+    {
+     "kind": "theorem",
+     "line": 185,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_update"
+    },
+    {
+     "kind": "theorem",
+     "line": 197,
+     "name": "Shor.AF.Quotient.PQ1b.sf_nodup_split"
+    },
+    {
+     "kind": "theorem",
+     "line": 213,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 216,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 218,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 220,
+     "name": "Shor.AF.Quotient.PQ1b.sf_bit_val"
+    },
+    {
+     "kind": "theorem",
+     "line": 223,
+     "name": "Shor.AF.Quotient.PQ1b.sf_wl_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 226,
+     "name": "Shor.AF.Quotient.PQ1b.sf_inc_arith"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.AF.Quotient.PQ1b.sf_incG"
+    },
+    {
+     "kind": "theorem",
+     "line": 281,
+     "name": "Shor.AF.Quotient.PQ1b.sf_incG_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 301,
+     "name": "Shor.AF.Quotient.PQ1b.sf_cc_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 323,
+     "name": "Shor.AF.Quotient.PQ1b.sf_toNat_xor"
+    },
+    {
+     "kind": "theorem",
+     "line": 337,
+     "name": "Shor.AF.Quotient.PQ1b.sf_cc_toNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 345,
+     "name": "Shor.AF.Quotient.PQ1b.sf_cc_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 356,
+     "name": "Shor.AF.Quotient.PQ1b.sf_acb_arith"
+    },
+    {
+     "kind": "def",
+     "line": 396,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st"
+    },
+    {
+     "kind": "theorem",
+     "line": 399,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_g"
+    },
+    {
+     "kind": "theorem",
+     "line": 403,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_off"
+    },
+    {
+     "kind": "theorem",
+     "line": 407,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_toNat"
+    },
+    {
+     "kind": "theorem",
+     "line": 411,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_mod"
+    },
+    {
+     "kind": "theorem",
+     "line": 415,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_self"
+    },
+    {
+     "kind": "theorem",
+     "line": 419,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_wl"
+    },
+    {
+     "kind": "theorem",
+     "line": 423,
+     "name": "Shor.AF.Quotient.PQ1b.sf_st_upd"
+    },
+    {
+     "kind": "theorem",
+     "line": 427,
+     "name": "Shor.AF.Quotient.PQ1b.sf_B_cc"
+    },
+    {
+     "kind": "theorem",
+     "line": 433,
+     "name": "Shor.AF.Quotient.PQ1b.sf_B_inc"
+    },
+    {
+     "kind": "theorem",
+     "line": 442,
+     "name": "Shor.AF.Quotient.PQ1b.sf_B_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 450,
+     "name": "Shor.AF.Quotient.PQ1b.sf_run6"
+    },
+    {
+     "kind": "theorem",
+     "line": 454,
+     "name": "Shor.AF.Quotient.PQ1b.sf_addCarryBit"
+    },
+    {
+     "kind": "theorem",
+     "line": 500,
+     "name": "Shor.AF.Quotient.PQ1b.sf_carryPart"
+    },
+    {
+     "kind": "theorem",
+     "line": 546,
+     "name": "Shor.AF.Quotient.PQ1b.sf_split_arith"
+    },
+    {
+     "kind": "theorem",
+     "line": 592,
+     "name": "Shor.AF.Quotient.PQ1b.sf_base_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 603,
+     "name": "Shor.AF.Quotient.PQ1b.sf_base_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 633,
+     "name": "Shor.AF.Quotient.PQ1b.sf_ctrl_all_wl"
+    },
+    {
+     "kind": "theorem",
+     "line": 641,
+     "name": "Shor.AF.Quotient.PQ1b.sf_norm_c"
+    },
+    {
+     "kind": "theorem",
+     "line": 647,
+     "name": "Shor.AF.Quotient.PQ1b.sf_offsetAux"
+    },
+    {
+     "kind": "theorem",
+     "line": 756,
+     "name": "Shor.AF.Quotient.PQ1b.offsetStmt_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 763,
+     "name": "Shor.AF.Quotient.PQ1b.sf_nonvac"
+    },
+    {
+     "kind": "theorem",
+     "line": 772,
+     "name": "Shor.AF.Quotient.offsetStmt_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 776,
+     "name": "Shor.AF.Quotient.offsetStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 780,
+     "name": "Shor.AF.Quotient.pQ1b_nonvacuous"
+    }
+   ],
+   "docstring": "# P-Q1b: W1's constant adder (lane Q; promoted from `sf_runs/P-Q1b-dl13/run1`, 2/2 on wb-frozen-DL13)\n\nThe run proved `offsetStmt_of`: P-Q1a's six Props imply `OffsetStmt` (it uses `CarryStmt` and `IncrementStmt`; the other\nfour hypotheses are kept as the source states them, named `_h\u2026`). Its declarations are here verbatim, in namespace\n`Shor.AF.Quotient.PQ1b` (helpers `sf_*`). **The chain is closed** below: P-Q1a's theorems (`Proofs/Arith.lean`)\ndischarge the hypotheses, so `Shor.AF.Quotient.offsetStmt : OffsetStmt` is unconditional. sf-judge and both refjudges\nrated it faithful; axioms `[propext, Classical.choice, Quot.sound]`.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/Offset.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/Steps34.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Proofs/Arith.lean"
+   ],
+   "kind": "file",
+   "lines": 783,
+   "name": "Offset.lean",
+   "path": "AF/Quotient/Proofs/Offset.lean"
+  },
+  "AF/Quotient/Proofs/Steps34.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.AF.Quotient.PQ2.run_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.AF.Quotient.PQ2.run_cons"
+    },
+    {
+     "kind": "theorem",
+     "line": 30,
+     "name": "Shor.AF.Quotient.PQ2.run_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 33,
+     "name": "Shor.AF.Quotient.PQ2.QOp.apply_apply"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.AF.Quotient.PQ2.run_inv_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 55,
+     "name": "Shor.AF.Quotient.PQ2.inv_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 57,
+     "name": "Shor.AF.Quotient.PQ2.run_run_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 61,
+     "name": "Shor.AF.Quotient.PQ2.inv_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 63,
+     "name": "Shor.AF.Quotient.PQ2.inv_flatten"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.AF.Quotient.PQ2.Fr"
+    },
+    {
+     "kind": "theorem",
+     "line": 75,
+     "name": "Shor.AF.Quotient.PQ2.Fr_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 77,
+     "name": "Shor.AF.Quotient.PQ2.Fr_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.AF.Quotient.PQ2.Fr_inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 93,
+     "name": "Shor.AF.Quotient.PQ2.Fr_of_wires"
+    },
+    {
+     "kind": "theorem",
+     "line": 133,
+     "name": "Shor.AF.Quotient.PQ2.sf_W1"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.AF.Quotient.PQ2.sf_W2"
+    },
+    {
+     "kind": "theorem",
+     "line": 154,
+     "name": "Shor.AF.Quotient.PQ2.sf_W3"
+    },
+    {
+     "kind": "theorem",
+     "line": 165,
+     "name": "Shor.AF.Quotient.PQ2.sf_W4"
+    },
+    {
+     "kind": "theorem",
+     "line": 169,
+     "name": "Shor.AF.Quotient.PQ2.sf_W5"
+    },
+    {
+     "kind": "theorem",
+     "line": 173,
+     "name": "Shor.AF.Quotient.PQ2.sf_W6"
+    },
+    {
+     "kind": "theorem",
+     "line": 182,
+     "name": "Shor.AF.Quotient.PQ2.sf_W7"
+    },
+    {
+     "kind": "theorem",
+     "line": 198,
+     "name": "Shor.AF.Quotient.PQ2.sf_W8"
+    },
+    {
+     "kind": "theorem",
+     "line": 204,
+     "name": "Shor.AF.Quotient.PQ2.sf_W9"
+    },
+    {
+     "kind": "theorem",
+     "line": 216,
+     "name": "Shor.AF.Quotient.PQ2.sf_toNatList_snoc"
+    },
+    {
+     "kind": "theorem",
+     "line": 223,
+     "name": "Shor.AF.Quotient.PQ2.sf_all_update"
+    },
+    {
+     "kind": "theorem",
+     "line": 232,
+     "name": "Shor.AF.Quotient.PQ2.sf_optall_update"
+    },
+    {
+     "kind": "theorem",
+     "line": 240,
+     "name": "Shor.AF.Quotient.PQ2.sf_Fr_mcx"
+    },
+    {
+     "kind": "theorem",
+     "line": 248,
+     "name": "Shor.AF.Quotient.PQ2.sf_Fr_geConst"
+    },
+    {
+     "kind": "theorem",
+     "line": 257,
+     "name": "Shor.AF.Quotient.PQ2.sf_Fr_offset"
+    },
+    {
+     "kind": "theorem",
+     "line": 267,
+     "name": "Shor.AF.Quotient.PQ2.sf_xs_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 279,
+     "name": "Shor.AF.Quotient.PQ2.sf_allX_sem"
+    },
+    {
+     "kind": "theorem",
+     "line": 327,
+     "name": "Shor.AF.Quotient.PQ2.sf_Fr_allX"
+    },
+    {
+     "kind": "theorem",
+     "line": 345,
+     "name": "Shor.AF.Quotient.PQ2.sf_lowBit_spec"
+    },
+    {
+     "kind": "theorem",
+     "line": 357,
+     "name": "Shor.AF.Quotient.PQ2.sf_lowBit_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 362,
+     "name": "Shor.AF.Quotient.PQ2.sf_getD_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 365,
+     "name": "Shor.AF.Quotient.PQ2.sf_zipIdx_filter_sublist"
+    },
+    {
+     "kind": "theorem",
+     "line": 370,
+     "name": "Shor.AF.Quotient.PQ2.sf_zipIdx_filter_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 381,
+     "name": "Shor.AF.Quotient.PQ2.sf_zipIdx_filter_ne"
+    },
+    {
+     "kind": "def",
+     "line": 409,
+     "name": "Shor.AF.Quotient.PQ2.sf_turn"
+    },
+    {
+     "kind": "theorem",
+     "line": 412,
+     "name": "Shor.AF.Quotient.PQ2.sf_cnots_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 429,
+     "name": "Shor.AF.Quotient.PQ2.sf_turn_sem"
+    },
+    {
+     "kind": "theorem",
+     "line": 456,
+     "name": "Shor.AF.Quotient.PQ2.sf_turn_at"
+    },
+    {
+     "kind": "theorem",
+     "line": 471,
+     "name": "Shor.AF.Quotient.PQ2.sf_turn_out"
+    },
+    {
+     "kind": "theorem",
+     "line": 478,
+     "name": "Shor.AF.Quotient.PQ2.sf_turn_invol"
+    },
+    {
+     "kind": "def",
+     "line": 491,
+     "name": "Shor.AF.Quotient.PQ2.sf_install"
+    },
+    {
+     "kind": "def",
+     "line": 495,
+     "name": "Shor.AF.Quotient.PQ2.sf_mark"
+    },
+    {
+     "kind": "structure",
+     "line": 498,
+     "name": "Shor.AF.Quotient.PQ2.sf_FDHyp"
+    },
+    {
+     "kind": "theorem",
+     "line": 515,
+     "name": "Shor.AF.Quotient.PQ2.sf_eq_of_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 525,
+     "name": "Shor.AF.Quotient.PQ2.sf_install_wires"
+    },
+    {
+     "kind": "theorem",
+     "line": 531,
+     "name": "Shor.AF.Quotient.PQ2.sf_install_hnd"
+    },
+    {
+     "kind": "theorem",
+     "line": 555,
+     "name": "Shor.AF.Quotient.PQ2.sf_install_sem"
+    },
+    {
+     "kind": "theorem",
+     "line": 582,
+     "name": "Shor.AF.Quotient.PQ2.sf_mark_wires"
+    },
+    {
+     "kind": "theorem",
+     "line": 586,
+     "name": "Shor.AF.Quotient.PQ2.sf_mark_hnd"
+    },
+    {
+     "kind": "theorem",
+     "line": 599,
+     "name": "Shor.AF.Quotient.PQ2.sf_mark_sem"
+    },
+    {
+     "kind": "def",
+     "line": 622,
+     "name": "Shor.AF.Quotient.PQ2.sf_inst"
+    },
+    {
+     "kind": "theorem",
+     "line": 626,
+     "name": "Shor.AF.Quotient.PQ2.sf_core_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 667,
+     "name": "Shor.AF.Quotient.PQ2.sf_inst_iff"
+    },
+    {
+     "kind": "theorem",
+     "line": 700,
+     "name": "Shor.AF.Quotient.PQ2.sf_core_value"
+    },
+    {
+     "kind": "theorem",
+     "line": 713,
+     "name": "Shor.AF.Quotient.PQ2.sf_firstDiff_unfold"
+    },
+    {
+     "kind": "theorem",
+     "line": 719,
+     "name": "Shor.AF.Quotient.PQ2.sf_firstDiff_sem"
+    },
+    {
+     "kind": "def",
+     "line": 827,
+     "name": "Shor.AF.Quotient.PQ2.sf_R"
+    },
+    {
+     "kind": "theorem",
+     "line": 829,
+     "name": "Shor.AF.Quotient.PQ2.sf_rotated_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 838,
+     "name": "Shor.AF.Quotient.PQ2.sf_rotated_eq_R"
+    },
+    {
+     "kind": "theorem",
+     "line": 841,
+     "name": "Shor.AF.Quotient.PQ2.sf_R_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 844,
+     "name": "Shor.AF.Quotient.PQ2.sf_R_perm"
+    },
+    {
+     "kind": "theorem",
+     "line": 846,
+     "name": "Shor.AF.Quotient.PQ2.sf_rotated_perm"
+    },
+    {
+     "kind": "theorem",
+     "line": 849,
+     "name": "Shor.AF.Quotient.PQ2.sf_rotated_snoc"
+    },
+    {
+     "kind": "def",
+     "line": 879,
+     "name": "Shor.AF.Quotient.PQ2.sf_wbit"
+    },
+    {
+     "kind": "def",
+     "line": 880,
+     "name": "Shor.AF.Quotient.PQ2.sf_q"
+    },
+    {
+     "kind": "def",
+     "line": 881,
+     "name": "Shor.AF.Quotient.PQ2.sf_pool"
+    },
+    {
+     "kind": "def",
+     "line": 884,
+     "name": "Shor.AF.Quotient.PQ2.sf_vGe"
+    },
+    {
+     "kind": "def",
+     "line": 888,
+     "name": "Shor.AF.Quotient.PQ2.sf_vOff"
+    },
+    {
+     "kind": "theorem",
+     "line": 894,
+     "name": "Shor.AF.Quotient.PQ2.sf_visit_unfold"
+    },
+    {
+     "kind": "theorem",
+     "line": 901,
+     "name": "Shor.AF.Quotient.PQ2.sf_layout_regs"
+    },
+    {
+     "kind": "theorem",
+     "line": 924,
+     "name": "Shor.AF.Quotient.PQ2.sf_layout_idx_len"
+    },
+    {
+     "kind": "theorem",
+     "line": 936,
+     "name": "Shor.AF.Quotient.PQ2.p3_wbit_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 942,
+     "name": "Shor.AF.Quotient.PQ2.p3_pool_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 949,
+     "name": "Shor.AF.Quotient.PQ2.sf_pool_facts"
+    },
+    {
+     "kind": "theorem",
+     "line": 963,
+     "name": "Shor.AF.Quotient.PQ2.p3_rot_struct"
+    },
+    {
+     "kind": "theorem",
+     "line": 983,
+     "name": "Shor.AF.Quotient.PQ2.sf_vGe_hyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1011,
+     "name": "Shor.AF.Quotient.PQ2.p3_core"
+    },
+    {
+     "kind": "theorem",
+     "line": 1029,
+     "name": "Shor.AF.Quotient.PQ2.sf_vOff_hyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1050,
+     "name": "Shor.AF.Quotient.PQ2.sf_visit_FDHyp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1077,
+     "name": "Shor.AF.Quotient.PQ2.sf_step4_vops_hyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1091,
+     "name": "Shor.AF.Quotient.PQ2.sf_step3_hyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 1110,
+     "name": "Shor.AF.Quotient.PQ2.sf_rot_decomp"
+    },
+    {
+     "kind": "theorem",
+     "line": 1121,
+     "name": "Shor.AF.Quotient.PQ2.sf_visit_arith"
+    },
+    {
+     "kind": "theorem",
+     "line": 1210,
+     "name": "Shor.AF.Quotient.PQ2.sf_rot_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1217,
+     "name": "Shor.AF.Quotient.PQ2.sf_visit_frame_aux"
+    },
+    {
+     "kind": "theorem",
+     "line": 1238,
+     "name": "Shor.AF.Quotient.PQ2.sf_visit_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 1247,
+     "name": "Shor.AF.Quotient.PQ2.sf_visit_sem"
+    },
+    {
+     "kind": "theorem",
+     "line": 1306,
+     "name": "Shor.AF.Quotient.PQ2.sf_Q_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1332,
+     "name": "Shor.AF.Quotient.PQ2.sf_V_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1336,
+     "name": "Shor.AF.Quotient.PQ2.sf_W_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1344,
+     "name": "Shor.AF.Quotient.PQ2.sf_W_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 1347,
+     "name": "Shor.AF.Quotient.PQ2.sf_Q_zero"
+    },
+    {
+     "kind": "theorem",
+     "line": 1350,
+     "name": "Shor.AF.Quotient.PQ2.sf_Q_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1354,
+     "name": "Shor.AF.Quotient.PQ2.sf_W_lt"
+    },
+    {
+     "kind": "def",
+     "line": 1360,
+     "name": "Shor.AF.Quotient.PQ2.sf_F"
+    },
+    {
+     "kind": "theorem",
+     "line": 1363,
+     "name": "Shor.AF.Quotient.PQ2.sf_F_succ"
+    },
+    {
+     "kind": "structure",
+     "line": 1368,
+     "name": "Shor.AF.Quotient.PQ2.sf_Inv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1377,
+     "name": "Shor.AF.Quotient.PQ2.sf_inv_all"
+    },
+    {
+     "kind": "theorem",
+     "line": 1464,
+     "name": "Shor.AF.Quotient.PQ2.sf_inv_final"
+    },
+    {
+     "kind": "theorem",
+     "line": 1482,
+     "name": "Shor.AF.Quotient.PQ2.sf_F_Fr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1502,
+     "name": "Shor.AF.Quotient.PQ2.sf_vops_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1518,
+     "name": "Shor.AF.Quotient.PQ2.sf_vops_Fr"
+    },
+    {
+     "kind": "theorem",
+     "line": 1533,
+     "name": "Shor.AF.Quotient.PQ2.sf_step4_unfold"
+    },
+    {
+     "kind": "theorem",
+     "line": 1543,
+     "name": "Shor.AF.Quotient.PQ2.sf_quotientIdentity_corrected"
+    },
+    {
+     "kind": "theorem",
+     "line": 1560,
+     "name": "Shor.AF.Quotient.PQ2.step4Layout_nonvac"
+    },
+    {
+     "kind": "theorem",
+     "line": 1566,
+     "name": "Shor.AF.Quotient.PQ2.step3Stmt_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1603,
+     "name": "Shor.AF.Quotient.PQ2.step4Stmt_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1656,
+     "name": "Shor.AF.Quotient.quotientIdentityStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1660,
+     "name": "Shor.AF.Quotient.step3Stmt_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1664,
+     "name": "Shor.AF.Quotient.step4Stmt_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1668,
+     "name": "Shor.AF.Quotient.step3Stmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1672,
+     "name": "Shor.AF.Quotient.step4Stmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 1676,
+     "name": "Shor.AF.Quotient.pQ2_nonvacuous"
+    }
+   ],
+   "docstring": "# P-Q2: W1's Steps 3 and 4 against ForShor's maps (lane Q; promoted from `sf_runs/P-Q2-dl14/run1`, on wb-frozen-DL14)\n\nThe run proved `step3Stmt_of` and `step4Stmt_of` (the seven primitive Props imply `Step3Stmt` / `Step4Stmt`), the Step 4\nlayout's non-vacuity, and the quotient identity in its intended form (`sf_quotientIdentity_corrected`). Its declarations are\nhere verbatim, in namespace `Shor.AF.Quotient.PQ2`; sf-judge and both refjudges rated them faithful ($7.45).\n\n**`QuotientIdentityStmt` was false as written** (`\u2194` binds weaker than `\u2192`: it read `(0 < N \u2192 w < 2 ^ m \u2192 A) \u2194 B`, false\nat `N = D = w = m = 0`). `Quotient/Statement.lean` now parenthesises the iff, and `quotientIdentityStmt` below proves the\nfixed statement from the run's corrected lemma.\n\n**The chain is closed**: P-Q1a (`Proofs/Arith.lean`) and P-Q1b (`Proofs/Offset.lean`) discharge the hypotheses, so\n`step3Stmt : Step3Stmt` and `step4Stmt : Step4Stmt` are unconditional.",
+   "fsPath": "Implementation/AF/Quotient/Proofs/Steps34.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/KickCorrect.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Proofs/Offset.lean"
+   ],
+   "kind": "file",
+   "lines": 1678,
+   "name": "Steps34.lean",
+   "path": "AF/Quotient/Proofs/Steps34.lean"
+  },
+  "AF/Quotient/Statement.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 24,
+     "name": "Shor.AF.Quotient.writeList"
+    },
+    {
+     "kind": "def",
+     "line": 31,
+     "name": "Shor.AF.Quotient.LowStmt"
+    },
+    {
+     "kind": "def",
+     "line": 37,
+     "name": "Shor.AF.Quotient.McxStmt"
+    },
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AF.Quotient.CarryStmt"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.Quotient.GeConstStmt"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.AF.Quotient.TakahashiStmt"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.AF.Quotient.IncrementStmt"
+    },
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.AF.Quotient.OffsetStmt"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.AF.Quotient.step3Spec"
+    },
+    {
+     "kind": "def",
+     "line": 79,
+     "name": "Shor.AF.Quotient.step4Spec"
+    },
+    {
+     "kind": "def",
+     "line": 82,
+     "name": "Shor.AF.Quotient.Step3Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.Quotient.QuotientIdentityStmt"
+    },
+    {
+     "kind": "structure",
+     "line": 95,
+     "name": "Shor.AF.Quotient.Step4Layout"
+    },
+    {
+     "kind": "def",
+     "line": 105,
+     "name": "Shor.AF.Quotient.Step4Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 116,
+     "name": "Shor.AF.Quotient.CensusStmt"
+    },
+    {
+     "kind": "def",
+     "line": 123,
+     "name": "Shor.AF.Quotient.BoundStmt"
+    },
+    {
+     "kind": "def",
+     "line": 127,
+     "name": "Shor.AF.Quotient.Numerals2048Stmt"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.AF.Quotient.SupportStmt"
+    }
+   ],
+   "docstring": "# W1 quotient stream: the correctness, census and support statements (Props only; lane Q)\n\nEach `\u2026Stmt` is a `Prop`, proved by the sketch-first packages P-Q1a/P-Q1b/P-Q2/P-Q3 (`build_scope/lanes/Q/packages/`).\nRegisters are lists of qubits, least significant first, read by `Model.toNatList`. Every statement holds for every\nbasis state on the *dirty* qubits: nothing is assumed about the work register's contents.\n\nThe hypotheses are the ones the oracle needs and no more (counterexample-first): `offset` needs one dirty bit beyond\n`g` (with none it fails at width 2: `out/boundary_checks.txt`), Step 4 needs `3 \u2264 m` and `d \u2264 m + 2` (it fails at\n`d = 3, m = 2`) and an odd `N < 2^(d-1)`.",
+   "fsPath": "Implementation/AF/Quotient/Statement.lean",
+   "importedBy": [
+    "AF/Quotient/Proofs/Arith.lean",
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/CensusSupport.lean",
+    "AF/Quotient/Proofs/KickPeak.lean"
+   ],
+   "imports": [
+    "AF/Quotient/Census.lean",
+    "AF/Quotient/Ops.lean"
+   ],
+   "kind": "file",
+   "lines": 142,
+   "name": "Statement.lean",
+   "path": "AF/Quotient/Statement.lean"
+  },
+  "AF/Rows.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 22,
+     "name": "Shor.AF.row"
+    },
+    {
+     "kind": "def",
+     "line": 25,
+     "name": "Shor.AF.support"
+    },
+    {
+     "kind": "def",
+     "line": 29,
+     "name": "Shor.AF.nafAux"
+    },
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.AF.naf"
+    },
+    {
+     "kind": "structure",
+     "line": 42,
+     "name": "Shor.AF.Term"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.AF.dest?"
+    },
+    {
+     "kind": "structure",
+     "line": 58,
+     "name": "Shor.AF.RowPlan"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.planRow"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: rows from the points, destinations and NAF terms (D6)\n\nThe shaved node lowers a table point by point from `pts` (never from `ops`): point `pt` has the\nrow `expectedRow pt` (`int z \u21a6 [z^j]`, `frac m \u21a6 [m^(k-1-j)]`). A row with more than one non-zero\nentry is summed in place into a **destination** limb `d` with `|r_d| = 1` (the least such limb,\npreferring an unsigned one), after normalising the row by `\u03c3 = r_d`; every other entry is written in\nnon-adjacent form, one in-place adder per term (BUILD_SCOPE A \u00a71.2\u20131.3, oracle `pp_af.plan_row`).\n\nEvery ForShor point has a `\u00b11` entry (`int z`: `r\u2080 = 1`; `frac m`: `r_{k-1} = 1`), so `planRow` is\n`some` on every row of every table; `none` only for rows outside the point language.",
+   "fsPath": "Implementation/AF/Rows.lean",
+   "importedBy": [
+    "AF/Node.lean"
+   ],
+   "imports": [
+    "Framework/ToomCookTable.lean"
+   ],
+   "kind": "file",
+   "lines": 76,
+   "name": "Rows.lean",
+   "path": "AF/Rows.lean"
+  },
+  "AF/Sites.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.AF.opLow"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.AF.lowerOps"
+    },
+    {
+     "kind": "def",
+     "line": 66,
+     "name": "Shor.Gate.PhaseProdUsingAF"
+    },
+    {
+     "kind": "def",
+     "line": 70,
+     "name": "Shor.Gate.CPhaseProdUsingAF"
+    },
+    {
+     "kind": "def",
+     "line": 78,
+     "name": "Shor.AF.lowerPhaseProdUsingAF"
+    },
+    {
+     "kind": "def",
+     "line": 82,
+     "name": "Shor.AF.lowerCPhaseProdUsingAF"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.stripOpsFuel"
+    },
+    {
+     "kind": "def",
+     "line": 108,
+     "name": "Shor.AF.stripOps"
+    },
+    {
+     "kind": "def",
+     "line": 113,
+     "name": "Shor.AF.stripShapeFuel"
+    },
+    {
+     "kind": "def",
+     "line": 130,
+     "name": "Shor.AF.stripShape"
+    },
+    {
+     "kind": "def",
+     "line": 134,
+     "name": "Shor.AF.stripGate"
+    },
+    {
+     "kind": "def",
+     "line": 138,
+     "name": "Shor.AF.cStripGate"
+    },
+    {
+     "kind": "def",
+     "line": 143,
+     "name": "Shor.AF.stripUsingGate"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.AF.cStripUsingGate"
+    },
+    {
+     "kind": "def",
+     "line": 152,
+     "name": "Shor.AF.balanceAF"
+    },
+    {
+     "kind": "def",
+     "line": 164,
+     "name": "Shor.AF.macroSite?"
+    },
+    {
+     "kind": "def",
+     "line": 179,
+     "name": "Shor.AF.unextendBy"
+    },
+    {
+     "kind": "def",
+     "line": 188,
+     "name": "Shor.AF.unextend"
+    },
+    {
+     "kind": "def",
+     "line": 191,
+     "name": "Shor.AF.fullBoardAF"
+    },
+    {
+     "kind": "def",
+     "line": 197,
+     "name": "Shor.AF.lowerQFTAF"
+    },
+    {
+     "kind": "def",
+     "line": 216,
+     "name": "Shor.AF.SitesDisjoint"
+    },
+    {
+     "kind": "def",
+     "line": 225,
+     "name": "Shor.AF.PhaseProdUsingAFKetStmt"
+    },
+    {
+     "kind": "def",
+     "line": 232,
+     "name": "Shor.AF.CPhaseProdUsingAFKetStmt"
+    },
+    {
+     "kind": "def",
+     "line": 244,
+     "name": "Shor.AF.PhaseProdUsingAFAgreesStmt"
+    },
+    {
+     "kind": "def",
+     "line": 251,
+     "name": "Shor.AF.StripStmt"
+    },
+    {
+     "kind": "def",
+     "line": 256,
+     "name": "Shor.AF.CStripStmt"
+    },
+    {
+     "kind": "def",
+     "line": 262,
+     "name": "Shor.AF.StripUsingStmt"
+    },
+    {
+     "kind": "def",
+     "line": 267,
+     "name": "Shor.AF.CStripUsingStmt"
+    },
+    {
+     "kind": "def",
+     "line": 275,
+     "name": "Shor.AF.BalanceAFCorrectStmt"
+    },
+    {
+     "kind": "def",
+     "line": 281,
+     "name": "Shor.AF.UnextendMacroStmt"
+    },
+    {
+     "kind": "def",
+     "line": 290,
+     "name": "Shor.AF.LowerQFTAFCorrectStmt"
+    },
+    {
+     "kind": "def",
+     "line": 297,
+     "name": "Shor.AF.QFTAFQubitsStmt"
+    }
+   ],
+   "docstring": "# Ancilla-free consumer sites: `PhaseProdUsingAF`, square+strip, the AF QFT (J5, P-AF7)\n\nParallel consumers of the ancilla-free phase product (BUILD_SCOPE \u00a72 J5, A \u00a74). Nothing upstream\nchanges: `Gate.PhaseProdUsing`, `Balanced.defaultPlan` and the QFT plan keep their definitions and\ntheorems; the AF sites sit beside them.\n\n* **`Gate.PhaseProdUsingAF \u03c6 x z`** (A \u00a74, A11): the *unsigned* product `exp(i\u03c0\u03c6\u00b7val(x)\u00b7val(z))` on the\n  **unextended** registers, as the compensation taps of the S convention followed by\n  `SignedPhaseProd \u03c6 x z` (`val_u(R) = \u27e6R\u27e7 + 2^m\u00b7top(R)`): `(w_x \u2212 1) + (w_z \u2212 1)` taps, no\n  `zeroExtend`, no workspace. It is `AF.callChild` on two unsigned registers. `CPhaseProdUsingAF`\n  is the controlled form (controlled taps, `CSignedPhaseProd`).\n* **Square+strip** (A \u00a74, oracle `rect.py`, A12): `\u03c6\u00b7x\u00b7z = \u03a3_b \u03c6\u00b72^{b\u00b7w_z}\u00b7x_b\u00b7z` with the longer\n  operand cut into blocks of the shorter one's width (lower blocks unsigned, the top block keeps the\n  operand's sign), recursing while the width ratio exceeds `\u03c1`; each leaf product is an AF child call\n  on native widths, with no padding. `AF.stripOps`, the gates `AF.stripGate` (signed, replaces\n  `SignedPhaseProd`) and `AF.stripUsingGate` (unsigned, replaces `PhaseProdUsing`), the width-only\n  shape `AF.stripShape`, and the pass `AF.balanceAF \u03c1` (every signed site \u2192 its strip gate, beside\n  `Balanced.balanceU`).\n* **Unextension** `AF.unextendBy`: every `PhaseProdUsing`/`CPhaseProdUsing` macro occurrence of a gate\n  (recognised structurally, operands checked equal) is replaced by an AF site; `AF.unextend` uses\n  `PhaseProdUsingAF`, `AF.fullBoardAF \u03c1` the strip sites (the full board's J5 configuration).\n* **The AF QFT** `AF.lowerQFTAF L r`: the QFT recursion of `lowerQFTPlan` with every twiddle product\n  an AF site lowered by `L`: no workspace.\n\nThe claims are `Prop` definitions at the end (`thm:unsignedViaSigned`, `thm:strip`, the pass and\nQFT statements); the peak statements are in `QubitCount/Proofs/ModMulAFL.lean`.",
+   "fsPath": "Implementation/AF/Sites.lean",
+   "importedBy": [
+    "AF/KickLower.lean",
+    "AF/Proofs/Sites.lean",
+    "QubitCount/Proofs/ModMulAFL.lean"
+   ],
+   "imports": [
+    "AF/Node.lean",
+    "Lowerer/AF.lean",
+    "QFT/Proofs/Macros.lean",
+    "QFT/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 305,
+   "name": "Sites.lean",
+   "path": "AF/Sites.lean"
+  },
+  "AF/Tree.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 20,
+     "name": "Shor.AF.treeSignedPlanOf"
+    },
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.AF.treeCSignedPlanOf"
+    },
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.AF.treeSignedPlan"
+    },
+    {
+     "kind": "def",
+     "line": 68,
+     "name": "Shor.AF.treeCSignedPlan"
+    }
+   ],
+   "docstring": "# Ancilla-free phase products: trees (D14, J2a)\n\nA `ShorLoweringTree` lowered with every node shaved: a node `(band, arity, children)` whose band's\ntable `T` has `arity = q T.k` children and is `AF.shaveable` at the call's widths lowers by\n`signedBy` with the shaved body of `T`, and the child of point `l` is planned by `children l`; a\n`leaf` (and a node that does not fit) is the naive leaf; `bands` is the policy's own ancilla-free\ndispatcher. Every plan touches only the operands (need `(0, 0)`), so a pure-shave tree needs no\nreserve threading. Mixed grow/shave trees (J2b) are a later option.",
+   "fsPath": "Implementation/AF/Tree.lean",
+   "importedBy": [
+    "AF/KickLower.lean",
+    "AF/MixedTree.lean",
+    "Lowerer/AF.lean"
+   ],
+   "imports": [
+    "AF/Plan.lean"
+   ],
+   "kind": "file",
+   "lines": 73,
+   "name": "Tree.lean",
+   "path": "AF/Tree.lean"
+  },
   "Compiler": {
    "children": [
     "Compiler/Main.lean",
@@ -524,6 +23002,7 @@ window.GRAPH = {
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
     "Framework/NegationMethod.lean",
+    "Framework/OverflowMode.lean",
     "Framework/PhaseLeaf.lean",
     "Framework/PhaseLeafQubits.lean",
     "Framework/Policy.lean",
@@ -532,8 +23011,8 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 536,
-   "fileCount": 27,
+   "declCount": 543,
+   "fileCount": 28,
    "fsPath": "Framework",
    "kind": "folder",
    "name": "Framework",
@@ -662,6 +23141,8 @@ window.GRAPH = {
    "docstring": "# Shor verification core \u2014 the high-level Gate language",
    "fsPath": "Framework/AbstractMachine/Gates.lean",
    "importedBy": [
+    "AF/Adder.lean",
+    "AF/Bits.lean",
     "Framework/AbstractMachine/MGate.lean",
     "Framework/Semantics/GateSemantics.lean",
     "PhaseProduct/Proofs/Compiler/Layout.lean",
@@ -692,6 +23173,7 @@ window.GRAPH = {
    "docstring": "# Low-Level Gate Language\n\nThis file contains the abstract target language for lowering.  It is separated\nfrom the phase-product correctness development so the abstract-machine layer\nowns only the low-level syntax.",
    "fsPath": "Framework/AbstractMachine/LowGate.lean",
    "importedBy": [
+    "AF/Quotient/Ops.lean",
     "Framework/AbstractMachine/MLowGate.lean",
     "Framework/Gatecount/CostModel.lean",
     "Framework/Semantics/LowGateSemantics.lean",
@@ -2026,6 +24508,53 @@ window.GRAPH = {
    "name": "NegationMethod.lean",
    "path": "Framework/NegationMethod.lean"
   },
+  "Framework/OverflowMode.lean": {
+   "declarations": [
+    {
+     "kind": "inductive",
+     "line": 24,
+     "name": "Shor.OverflowMode"
+    },
+    {
+     "kind": "def",
+     "line": 32,
+     "name": "Shor.OverflowMode.declaration"
+    },
+    {
+     "kind": "def",
+     "line": 35,
+     "name": "Shor.OverflowMode.jsonKey"
+    },
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.OverflowMode.defaultMode"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.OverflowMode.label?"
+    },
+    {
+     "kind": "def",
+     "line": 47,
+     "name": "Shor.OverflowMode.attest"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.OverflowMode.attest_grow"
+    }
+   ],
+   "docstring": "# The overflow mode of the phase products\n\nOne declaration, `submittedOverflow : Shor.OverflowMode`, chooses how the recursive phase products\nhandle the overflow of their Toom-Cook evaluations:\n\n* `grow`: today's lowering. Every recursive level grows its limb slots into clean reserve qubits\n  (`PhaseProductLowerer.ofPolicy`, `ofTree`). It is the default and the same submission as omitting\n  the declaration.\n* `shave`: the ancilla-free lowering (`Implementation/AF`). Every overflow bit is consumed in place\n  by taps against the other operand, with a borrowed carry, so a phase product touches only its\n  operands' own qubits (`PhaseProductLowerer.ofPolicyShaved`, `ofTreeShaved`, `ofForestShaved`).\n\nThe same selector serves the PhaseProduct, full order-finding and PhaseTripleProduct boards. Like\n`submittedPhaseLeaf`, the mode is a typed declaration, not a field of the submission structure (a\nfield would break the positional constructors that `Submission/PolicyTests.lean` pins). Which\ncombinations are admitted, and the certificates of the `shave` lowering, are separate\n(`Submission/PolicyCheck.lean`, milestone M5).",
+   "fsPath": "Framework/OverflowMode.lean",
+   "importedBy": [],
+   "imports": [],
+   "kind": "file",
+   "lines": 56,
+   "name": "OverflowMode.lean",
+   "path": "Framework/OverflowMode.lean"
+  },
   "Framework/PhaseLeaf.lean": {
    "declarations": [
     {
@@ -2212,6 +24741,7 @@ window.GRAPH = {
    "docstring": "# The PhaseProduct leaf\n\nOne declaration, `submittedPhaseLeaf : Shor.PhaseLeaf`, chooses how every PhaseProduct leaf phase of\nthe run is realised: the leaves of the reference multiplier's Step 1, 2, 4 and 5 products, the native\nQFT twiddle products, and the HRS-PP-hybrid's product rows (its `qft`, `scaled_qft`, `approx_qft`,\n`(c)phase_product` and balanced product rows). These are the sites `catalyticB2` covers.\n\n* `rotations m`: synthesised rotations by the method `m`; `rotations .rossSelinger` is the default\n  and is the same submission as omitting the declaration.\n* `uniform`: `catalyticB2`'s rule (an automatic gradient width, worst-case carry). It is the same\n  submission as `submittedPrimitive := .catalyticB2` and prints the same document.\n* `cma ceiling maxLeafBits rest`: constant-multiply-accumulate leaves within the declared absolute\n  error `ceiling`; with `maxLeafBits` only leaves of at most that many bits are catalytic and the\n  wider ones keep rotations synthesised by `rest`.\n* `signedProduct`: every leaf product is built by the signed-product arithmetic (`KickShell.signedProduct`)\n  instead of the board's digital product: the same unitary, the same rotations and error budget, no\n  phase-gradient register, no method and no ceiling. It prices fewer T and charges the extra qubits its\n  leaves hold (`Shor.PhaseLeaf.charge`, `Framework/PhaseLeafQubits.lean`).\n\nThe full-run design's `stepN` fields keep their meaning and override the leaf on their step\n(`FullRunDesign.withLeaf`). The leaf is a declaration, as the other selectors are: nothing here proves\nthe price.",
    "fsPath": "Framework/PhaseLeaf.lean",
    "importedBy": [
+    "AF/KickForm.lean",
     "Framework/PhaseLeafQubits.lean"
    ],
    "imports": [
@@ -2718,6 +25248,7 @@ window.GRAPH = {
    "docstring": null,
    "fsPath": "Framework/PrimitiveSynthesis.lean",
    "importedBy": [
+    "AF/KickForm.lean",
     "Framework/ComparatorChoice.lean",
     "Framework/PhaseLeaf.lean"
    ],
@@ -3757,6 +26288,7 @@ window.GRAPH = {
    "docstring": "# What a Toom-Cook table is, and what makes one admissible\n\nThe minimal vocabulary needed to state `Shor.ShorLoweringSetup`, plus the\nrecord itself. This file imports Mathlib and nothing else \u2014 no compiler, no\nplan builders, no generator, no proofs \u2014 so the specification can be read\nwithout the implementation that satisfies it.\n\nA submission is a Toom-Cook table: an arithmetic program `ops : Prog k` over\n`k` limb registers, together with the interpolation points `pts` its\n`phaseProduct` checkpoints evaluate at. Four side conditions make the pair\nadmissible, all decidable at a concrete `k`, `ops`, `pts`\n(`Submission/Decide.lean`):\n\n| | condition | meaning |\n|---|---|---|\n| C1 | `pts.length = q k` (`= 2k - 1`) | one point per product coefficient |\n| C2 | `GoodToomCookPoints k pts hpts` | `det (interpMatrix \u2026) \u2260 0`: the points interpolate a degree-`2k-2` polynomial. The row for `int z` is `[1, z, \u2026, z^(2k-2)]`; `frac c` means the point `1/c`, row `[c^(2k-2), \u2026, c, 1]`; `frac 0` is the point at infinity. The matrix is a projective Vandermonde, so this is *equivalent* to the points being pairwise distinct \u2014 `Submission/Decide.lean`'s `goodToomCookPoints_iff_distinct`, which is how a submission discharges it without evaluating a `(2k-1)!`-term determinant |\n| C3 | `ProgConsumesPtsSafe \u2026 ops pts` | running `ops` from `State.start_state`, the `i`-th `phaseProduct r` checkpoint finds register `r` holding exactly the `k`-entry row of `pts[i]`, all points are consumed, and no `addScaled` has `dst = src`. **Order matters**: leaf `l` receives coefficient `l` |\n| C4 | `run? ops State.start_state = some State.start_state` | the table uncomputes itself; every right shift is exact |\n\nOnly definitions live here. Every lemma about them, the point generator, the\ncompiler and the correctness proofs are under `Implementation/`, which\nimports this file. The section headers below name the file each group is\nused from.",
    "fsPath": "Framework/ToomCookTable.lean",
    "importedBy": [
+    "AF/Rows.lean",
     "Compiler/Statement.lean",
     "Framework/Policy.lean",
     "PhaseProduct/Proofs/Compiler/Coefficients.lean",
@@ -3777,6 +26309,11 @@ window.GRAPH = {
   },
   "Lowerer": {
    "children": [
+    "Lowerer/AF.lean",
+    "Lowerer/AFClosed.lean",
+    "Lowerer/AFExternal.lean",
+    "Lowerer/AFOptions.lean",
+    "Lowerer/AFTreeClosed.lean",
     "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Balanced.lean",
@@ -3791,13 +26328,474 @@ window.GRAPH = {
     "Lowerer/Shor",
     "Lowerer/Statement.lean"
    ],
-   "declCount": 416,
-   "fileCount": 35,
+   "declCount": 519,
+   "fileCount": 41,
    "fsPath": "Implementation/Lowerer",
    "kind": "folder",
    "name": "Lowerer",
    "path": "Lowerer",
    "readmeHtml": null
+  },
+  "Lowerer/AF.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 36,
+     "name": "Shor.AF.zeroNeed"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.PlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 49,
+     "name": "Shor.AF.CPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 57,
+     "name": "Shor.AF.TreePlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.AF.TreeCPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.AF.ForestPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.AF.ForestCPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.ShavesAt"
+    },
+    {
+     "kind": "def",
+     "line": 97,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedOf"
+    },
+    {
+     "kind": "def",
+     "line": 107,
+     "name": "Shor.PhaseProductLowerer.ofTreeShavedOf"
+    },
+    {
+     "kind": "def",
+     "line": 118,
+     "name": "Shor.PhaseProductLowerer.ofForestShavedOf"
+    }
+   ],
+   "docstring": "# The ancilla-free lowerers: statements (D13, D14)\n\nThe ancilla-free (\"shaved\") lowerers as instances of `PhaseProductLowerer`, with **need `(0, 0)`**:\nno reserve on either operand. Their readiness obligations are stated here as `Prop` definitions,\nverbatim the types of the `ready` / `cready` fields at that need and these plans, and the lowerers\ntake their proofs as arguments:\n\n| statement | the plan it is about |\n|---|---|\n| `AF.PlanReadyStmt P`, `AF.CPlanReadyStmt P` | `AF.signedPlan P`, `AF.cSignedPlan P` (policy) |\n| `AF.TreePlanReadyStmt P t`, `AF.TreeCPlanReadyStmt P t` | `AF.treeSignedPlan P t`, \u2026 (tree) |\n| `AF.ForestPlanReadyStmt P f`, `AF.ForestCPlanReadyStmt P f` | the tree `f x.width z.width` per site |\n\n`PhaseProductLowerer.ofPolicyShavedOf P hr hc` is the lowerer given the two proofs. The closed\nnames `ofPolicyShaved` / `ofTreeShaved` / `ofForestShaved` (BUILD_SCOPE \u00a73.4) are added when the\nreadiness theorems are proved (package P-AF3/P-AF4); nothing here assumes them.\n\nReadiness at every state needs only that the operands are disjoint (and the control outside both):\nthe shaved circuit is exact on every basis state, borrowed bits included.\n\nThe non-vacuity statement `AF.ShavesAt P w` says the root of the plan at two `w`-bit operands is a\nshaved node rather than the naive leaf (`lem:shaves2048` at `w = 2048`).",
+   "fsPath": "Implementation/Lowerer/AF.lean",
+   "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean",
+    "AF/Sites.lean",
+    "Lowerer/AFOptions.lean"
+   ],
+   "imports": [
+    "AF/Tree.lean",
+    "Lowerer/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 129,
+   "name": "AF.lean",
+   "path": "Lowerer/AF.lean"
+  },
+  "Lowerer/AFClosed.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 24,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 27,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_policy"
+    },
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_need"
+    },
+    {
+     "kind": "def",
+     "line": 32,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedFacts"
+    },
+    {
+     "kind": "theorem",
+     "line": 36,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_signedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_cSignedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 58,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_evalL_lowerGate_circuit"
+    },
+    {
+     "kind": "theorem",
+     "line": 69,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_lowerQFT_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 75,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShaved_referenceSuccessAt"
+    }
+   ],
+   "docstring": "# The closed ancilla-free policy lowerer and its consumer corollaries (T3 promotion, T5)\n\n`PhaseProductLowerer.ofPolicyShaved P` is `ofPolicyShavedOf P` (`Lowerer/AF.lean`) applied to the readiness proofs of\npackage P-AF3 (`AF.signedPlan_ready`, `AF.cSignedPlan_ready`, `Implementation/AF/Proofs/Lowerer.lean`). Readiness\ncarries `P.Admissible` inside its statement, so the lowerer is defined for every policy and every consumer theorem\nasks for admissibility as usual. `ofPolicyShavedFacts P` is its `Facts` (footprint; both walks at need `0`).\n\nThe corollaries are one-line instances of the existing over-any-lowerer theorems (B_LEAN_PLAN \u00a72 T5):\norder finding (`LoweredShorReady.evalL_lowerGate_circuit`), the QFT (`lowerQFT_correct`), and the reference\ncertificate (`Reference.referenceSuccessAt`). `Shor_correct_approx_lowered` is already stated for every lowerer\n(`ShorCorrectApproxLowered` quantifies over `L`), so it needs no instance here.",
+   "fsPath": "Implementation/Lowerer/AFClosed.lean",
+   "importedBy": [
+    "AF/Proofs/External.lean",
+    "AF/Proofs/Hybrid.lean",
+    "AF/Proofs/Sites.lean",
+    "Lowerer/AFExternal.lean",
+    "Lowerer/AFTreeClosed.lean",
+    "PhaseTripleProduct/AF/Proofs.lean",
+    "QubitCount/Proofs/AFReference2048.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Lowerer.lean",
+    "Lowerer/QFT.lean",
+    "Lowerer/Shor/Main.lean"
+   ],
+   "kind": "file",
+   "lines": 82,
+   "name": "AFClosed.lean",
+   "path": "Lowerer/AFClosed.lean"
+  },
+  "Lowerer/AFExternal.lean": {
+   "declarations": [
+    {
+     "kind": "structure",
+     "line": 48,
+     "name": "Shor.PhaseProductLowerer.DirtyFootprint"
+    },
+    {
+     "kind": "theorem",
+     "line": 66,
+     "name": "Shor.PhaseProductLowerer.Footprint.toDirty"
+    },
+    {
+     "kind": "theorem",
+     "line": 76,
+     "name": "Shor.PhaseProductLowerer.DirtyFootprint.toFootprint"
+    },
+    {
+     "kind": "def",
+     "line": 88,
+     "name": "Shor.DirtyIdentityOn"
+    },
+    {
+     "kind": "theorem",
+     "line": 99,
+     "name": "Shor.dirtyIdentityOn_of_ketExact"
+    },
+    {
+     "kind": "theorem",
+     "line": 112,
+     "name": "Shor.cDirtyIdentityOn_of_ketExact"
+    },
+    {
+     "kind": "def",
+     "line": 133,
+     "name": "Shor.AF.freshLent"
+    },
+    {
+     "kind": "theorem",
+     "line": 135,
+     "name": "Shor.AF.freshLent_outside"
+    },
+    {
+     "kind": "theorem",
+     "line": 140,
+     "name": "Shor.AF.freshLent_controls_not_lent"
+    },
+    {
+     "kind": "def",
+     "line": 151,
+     "name": "Shor.AF.ExtBodyRunStmt"
+    },
+    {
+     "kind": "def",
+     "line": 158,
+     "name": "Shor.AF.ExtCBodyRunStmt"
+    },
+    {
+     "kind": "def",
+     "line": 167,
+     "name": "Shor.AF.ExtPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 175,
+     "name": "Shor.AF.ExtCPlanReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 184,
+     "name": "Shor.AF.ExtKetExactStmt"
+    },
+    {
+     "kind": "theorem",
+     "line": 196,
+     "name": "Shor.AF.ketExact_dirtyIdentity"
+    },
+    {
+     "kind": "theorem",
+     "line": 207,
+     "name": "Shor.AF.cKetExact_dirtyIdentity"
+    },
+    {
+     "kind": "def",
+     "line": 224,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedExtOf"
+    },
+    {
+     "kind": "theorem",
+     "line": 233,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedExtOf_policy"
+    },
+    {
+     "kind": "theorem",
+     "line": 236,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedExtOf_need"
+    },
+    {
+     "kind": "def",
+     "line": 246,
+     "name": "Shor.AF.ExtFootprintStmt"
+    },
+    {
+     "kind": "def",
+     "line": 253,
+     "name": "Shor.AF.ExtWalkStmt"
+    },
+    {
+     "kind": "def",
+     "line": 262,
+     "name": "Shor.AF.ExtCWalkStmt"
+    },
+    {
+     "kind": "def",
+     "line": 275,
+     "name": "Shor.AF.flagBorrow"
+    },
+    {
+     "kind": "def",
+     "line": 279,
+     "name": "Shor.AF.exponentBorrow"
+    },
+    {
+     "kind": "def",
+     "line": 282,
+     "name": "Shor.AF.junkBorrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 286,
+     "name": "Shor.AF.exponentBorrow_lends"
+    },
+    {
+     "kind": "theorem",
+     "line": 306,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedExtOf_evalL_lowerGate_circuit"
+    },
+    {
+     "kind": "theorem",
+     "line": 316,
+     "name": "Shor.PhaseProductLowerer.orderFinding_flagBorrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 328,
+     "name": "Shor.PhaseProductLowerer.orderFinding_exponentBorrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 340,
+     "name": "Shor.PhaseProductLowerer.orderFinding_junkBorrow"
+    },
+    {
+     "kind": "theorem",
+     "line": 354,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedExtOf_lowerQFT_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 361,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedExtOf_referenceSuccessAt"
+    }
+   ],
+   "docstring": "# The ancilla-free lowerer with an external dirty borrow: dirty authority and statements (M5b, P-AF8)\n\nThe owner's ruling (M5b): **a node may borrow a dirty qubit**, including the flag at Step 4. **The\ncontrols of the current call are never lent.** This file generalises the lowerer facts to a declared\nset of borrowed wires and states, for package P-AF8, what the external lowerer must satisfy. The\ndesign follows the relaxed contract of `projects/pp-tree` (`RELAXED_CONTRACT_STAGE_B.md`: a binding\nis *confined* plus *preserve control*; the dirty loan is refused by exactness, not by a grant). Only\nthe design is taken from there; no Lean is copied.\n\n| Object | What |\n|---|---|\n| `DirtyFootprint L B` | `Footprint L` with the call's declared borrowed wires `B c x z` allowed in the lowered circuit; `B` lies outside the operands and never holds the call's control |\n| `Footprint.toDirty`, `DirtyFootprint.toFootprint` | strict \u21d2 dirty at any `B`, and dirty at `B = \u2205` \u21d2 strict (proved) |\n| `DirtyIdentityOn qs U B` | ket level: on every basis value, `U` is a phase times the identity, and the phase does not depend on the bits of `B` (borrowed wires restored exactly, whatever they hold) |\n| `dirtyIdentityOn_of_ketExact`, `cDirtyIdentityOn_of_ketExact` | a circuit equal to the product on every basis ket is dirty-identity on any `B` outside its operands (and control) (proved) |\n| `ExtPlanReadyStmt P \u03b2`, `ExtCPlanReadyStmt P \u03b2` | **P-AF8**: readiness of the external plans, the `ready`/`cready` types at need `0` |\n| `ofPolicyShavedExtOf P \u03b2 hr hc` | the external lowerer given those proofs (a `PhaseProductLowerer`) |\n| `ExtBodyRunStmt`, `ExtCBodyRunStmt` | **P-AF8 core**: the external body's bit-level action is the product's, and every wire, `g` included, comes back, for every value of `g` (the `body_run` shape, A10) |\n| `ExtKetExactStmt P \u03b2` | **P-AF8**: the lowered external circuit equals the product on every basis ket (so, by the lemma above, it is dirty-identity on what it borrows) |\n| `ExtFootprintStmt P J`, `ExtWalkStmt P J`, `ExtCWalkStmt P J` | **P-AF8**: footprint inside the operands, control and `freshLent J`; peak `|Ls|` (no extra qubit) once `J` is live |\n| consumers | order finding, the QFT and the reference certificate through `ofPolicyShavedExtOf P \u03b2`, for **every** borrow choice `\u03b2` (proved one-liners of the generic theorems); corollaries for the flag, the exponent register and an abstract idle (QROAM junk) register |\n\n**Why every choice is correct.** `AF.extWire` keeps a requested wire only if it is outside the\ncall's operands and is not its control, and otherwise falls back to the internal borrow. The lowered\nproduct is then the product as an operator (`ExtKetExactStmt`), so it acts as the identity on the\nborrowed wire. Any wire outside the current call is idle at that moment, wherever else it is in use:\nthe flag (at Step 4 it is no operand of the products), an exponent qubit other than the current\ncontrol under coherent readout, or a QROAM junk word. Which wire is chosen affects only the\nresources (`ExtWalkStmt`: no extra qubit when the borrowed register is already live).",
+   "fsPath": "Implementation/Lowerer/AFExternal.lean",
+   "importedBy": [
+    "AF/Proofs/External.lean"
+   ],
+   "imports": [
+    "AF/External.lean",
+    "Lowerer/AFClosed.lean",
+    "PhaseTripleProduct/Proofs/Recursion/Recursion.lean"
+   ],
+   "kind": "file",
+   "lines": 370,
+   "name": "AFExternal.lean",
+   "path": "Lowerer/AFExternal.lean"
+  },
+  "Lowerer/AFOptions.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 22,
+     "name": "Shor.AF.signedPlanOfWith"
+    },
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.AF.cSignedPlanOfWith"
+    },
+    {
+     "kind": "def",
+     "line": 56,
+     "name": "Shor.AF.signedPlanWith"
+    },
+    {
+     "kind": "def",
+     "line": 61,
+     "name": "Shor.AF.cSignedPlanWith"
+    },
+    {
+     "kind": "def",
+     "line": 66,
+     "name": "Shor.AF.PlanReadyStmtWith"
+    },
+    {
+     "kind": "def",
+     "line": 74,
+     "name": "Shor.AF.CPlanReadyStmtWith"
+    },
+    {
+     "kind": "def",
+     "line": 86,
+     "name": "Shor.PhaseProductLowerer.ofPolicyShavedOfWith"
+    }
+   ],
+   "docstring": "# The ancilla-free policy lowerer under node options (U-4, CNOT mode)\n\n`AF.signedPlanOfWith cfg` / `AF.cSignedPlanOfWith cfg` are the dispatchers of `AF/Plan.lean` with\nevery shaved node's body taken under the configuration `cfg` (`AF/NodeOptions.lean`): the same\n`o`-indexed shape, the same `shaveable` test, the same children. Their readiness obligations are\nstated as `Prop` definitions (the `ready`/`cready` field types at need `(0, 0)`), and\n`PhaseProductLowerer.ofPolicyShavedOfWith cfg P hr hc` is the lowerer given their proofs. The\ndefault lowerer `ofPolicyShavedOf` is unchanged.",
+   "fsPath": "Implementation/Lowerer/AFOptions.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/NodeOptions.lean",
+    "Lowerer/AF.lean"
+   ],
+   "kind": "file",
+   "lines": 97,
+   "name": "AFOptions.lean",
+   "path": "Lowerer/AFOptions.lean"
+  },
+  "Lowerer/AFTreeClosed.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 19,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved"
+    },
+    {
+     "kind": "def",
+     "line": 23,
+     "name": "Shor.PhaseProductLowerer.ofForestShaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 26,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_policy"
+    },
+    {
+     "kind": "theorem",
+     "line": 29,
+     "name": "Shor.PhaseProductLowerer.ofForestShaved_policy"
+    },
+    {
+     "kind": "def",
+     "line": 33,
+     "name": "Shor.PhaseProductLowerer.ofTreeShavedFacts"
+    },
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.PhaseProductLowerer.ofForestShavedFacts"
+    },
+    {
+     "kind": "theorem",
+     "line": 42,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 46,
+     "name": "Shor.PhaseProductLowerer.ofForestShaved_angleFree"
+    },
+    {
+     "kind": "theorem",
+     "line": 51,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_signedPhaseProductQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_evalL_lowerGate_circuit"
+    },
+    {
+     "kind": "theorem",
+     "line": 73,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_lowerQFT_correct"
+    },
+    {
+     "kind": "theorem",
+     "line": 79,
+     "name": "Shor.PhaseProductLowerer.ofTreeShaved_referenceSuccessAt"
+    },
+    {
+     "kind": "theorem",
+     "line": 86,
+     "name": "Shor.PhaseProductLowerer.ofForestShaved_referenceSuccessAt"
+    }
+   ],
+   "docstring": "# The closed all-shave tree and forest lowerers (P-AF4 promotion)\n\n`PhaseProductLowerer.ofTreeShaved P t` and `ofForestShaved P f` are `ofTreeShavedOf` / `ofForestShavedOf`\n(`Lowerer/AF.lean`) applied to the readiness proofs of package P-AF4 (`AF.treePlan_ready`, `AF.forestPlan_ready`,\n`Implementation/AF/Proofs/Tree.lean`), for every policy, tree and forest. A separate leaf module (not an edit of\n`AFClosed.lean`), so nothing that imports `AFClosed` is rebuilt. Corollaries as for `ofPolicyShaved`.",
+   "fsPath": "Implementation/Lowerer/AFTreeClosed.lean",
+   "importedBy": [
+    "AF/Proofs/MixedTree.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Tree.lean",
+    "Lowerer/AFClosed.lean",
+    "Lowerer/Forest.lean"
+   ],
+   "kind": "file",
+   "lines": 94,
+   "name": "AFTreeClosed.lean",
+   "path": "Lowerer/AFTreeClosed.lean"
   },
   "Lowerer/AngleFree.lean": {
    "declarations": [
@@ -3930,6 +26928,8 @@ window.GRAPH = {
    "docstring": "# The shape of a lowered phase product does not depend on its angle\n\n`LowGate.eraseAngles g` is `g` with every rotation angle set to `0`: two gates with the same erasure are\nthe same circuit node for node, up to rotation angles, so every angle-blind count of them agrees (the\ngate census of the hybrid's scaled transform, its resource fields).\n\n`AngleFree L` says the lowerer's circuits for a signed phase product and for a controlled one have an\nerasure that does not depend on the angle `\u03c6`. It is **not** a field of `Facts`: it is not a property of\nthe interface (a lowerer may build its plan from the angle), it holds for the two implementations in\nthis development and for forests of trees, and it is only read by the census consumers, so it is a\nseparate structure with its own instances:\n\n* `ofPolicy_angleFree`: the band dispatcher `Policy.signedPlanOf` reads the widths only (the lookup,\n  the shrink test, the allocation and deallocation plans), the annotated body passes `\u03c6 \u00b7 coeff` to its\n  children, and the naive leaf is a list of `CPhase`s / `CCPhase`s whose shape does not read the angle;\n  strong induction on `phaseInputSize`;\n* `ofTree_angleFree`: the same through `Tree.nodePlan` (structural induction on the tree; a `signedVia`\n  node lowers to its child);\n* `ofForest_angleFree`: a site's tree is chosen by the widths.\n\nThe builders with children indexed by checkpoint (`planCompileAnnotatedOpsToSignedGateAuxL`,\n`Tree.stepPlanL` and their controlled twins) are the common step; the band dispatcher reaches them\nthrough `Tree.stepPlan_eq_L`.",
    "fsPath": "Implementation/Lowerer/AngleFree.lean",
    "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean",
     "Lowerer/Audit.lean"
    ],
    "imports": [
@@ -4223,6 +27223,7 @@ window.GRAPH = {
    "docstring": "# The compiler over an abstract phase-product lowerer\n\n`Compiler/Statement.lean` and `Compiler/Proofs/Correctness.lean` with\n`L : PhaseProductLowerer` in place of the policy. The constant-arithmetic\nlowerers and their correctness are upstream's, unchanged.",
    "fsPath": "Implementation/Lowerer/Compiler.lean",
    "importedBy": [
+    "AF/KickLower.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Balanced.lean",
     "Lowerer/Instances.lean",
@@ -4368,6 +27369,9 @@ window.GRAPH = {
    "docstring": "# What a consumer reads from a phase-product lowerer\n\n`PhaseProductLowerer` (`Statement.lean`) is the seam between the phase product and everything that\nuses it: its reserve function `need`, its plans `plan`/`cplan` and their readiness. A band policy\n(`ofPolicy`) and a tree (`ofTree`) are two implementations of it. The consumers built on a concrete\npolicy read two further kinds of fact from it, and this file states them over the interface:\n\n| Fact | Where a policy consumer reads it | `ofPolicy` | `ofTree` |\n|---|---|---|---|\n| `Footprint.low`, `.clow` | `Readout.lowerGateRec_lowFootprint` (the lowered circuit names only its gate's qubits) | proved | proved (`Readout.lowerGateRec_lowFootprint_of`) |\n| `Footprint.owned`, `.cowned` | `Readout.lowerGateRec_ownedFoot` | proved | proved (`Readout.lowerGateRec_ownedFoot_of`) |\n| `Peak.need`, `Peak.walk` | `QubitCount.signedPhaseProductPeak` (live set returned, peak = live + `need`, well formed) | proved (`Rec.peakReserve`) | proved (`Tree.peakNeed`, `Tree.signedPhaseProductPeak`) |\n| `Peak.cwalk` | `QubitCount.cSignedPhaseProductPeak` | proved | proved (`Tree.cSignedPhaseProductPeak`) |\n\nEvery `ofPolicy` fact is the existing upstream lemma at the policy's own plans, so no statement of an\nexisting theorem changes. The upstream policy lemmas are proved by induction over valid plans; a\ntree's plans are not `Valid` (they choose their tables per call and narrow their children,\n`signedVia`), so the footprint facts are the same induction over plans whose steps satisfy `StepsOK`\nand whose narrowings keep the child's operands inside the slot's (`ViaOK`), and the controlled walk is\nthe uncontrolled one's recursion on the tree with the control live. `TreeObligations` (what a\nconsumer of a tree reads beyond the interface) holds for every tree (`treeObligations`), so\n`treeFacts` needs no hypothesis.",
    "fsPath": "Implementation/Lowerer/Facts.lean",
    "importedBy": [
+    "AF/MixedTree.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean",
     "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Readout/Peak.lean",
@@ -4445,6 +27449,7 @@ window.GRAPH = {
    "docstring": "# The forest instance of the abstract lowerer\n\n`PhaseProductLowerer.ofTree P t` lowers every phase-product call site through\nthe one tree `t`. `PhaseProductLowerer.ofForest P f` lowers the call site on\noperand registers `x`, `z` through the tree `f x.width z.width`: each site\ngets its own tree, selected by the pair of operand widths the reserve function\n`need` is keyed on. The controlled product uses the same key; the control\nqubit does not enter it.\n\nThe tree theorems (`Tree.signedPlanOf_ready`, `Tree.cSignedPlanOf_ready`) hold\nfor every tree, so readiness of the forest is their pointwise instance and\nthere is no hypothesis on `f`. Everything proved for an arbitrary\n`L : PhaseProductLowerer` (the QFT, the compiler, order finding, the reference\nprogram) therefore holds at a forest.",
    "fsPath": "Implementation/Lowerer/Forest.lean",
    "importedBy": [
+    "Lowerer/AFTreeClosed.lean",
     "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean"
    ],
@@ -4650,6 +27655,8 @@ window.GRAPH = {
    "docstring": "# The QFT over an abstract phase-product lowerer\n\n`QFT/Statement.lean` builds the QFT plan by calling `Policy.signedPlan` at the\nmiddle phase product, and `QFT/Proofs/Lowering/Readiness.lean` proves that\nplan ready from `Policy.signedPlan_ready_and_clean`. This file is the same\nconstruction and the same proof with `L.plan` and `L.ready` in those two\nplaces, for an arbitrary `L : PhaseProductLowerer`.\n\nThe reserve budget (`qftWorkspaceNeedOf`), the workspace predicates\n(`QFTReserveOKOf`, `QFTWorkspaceOKOf`), the plan type (`QFTLoweringPlan`), its\nreadiness predicate and `evalL_lowerQFTPlan_offers` are upstream's, unchanged: they\nwere already generic.",
    "fsPath": "Implementation/Lowerer/QFT.lean",
    "importedBy": [
+    "AF/Proofs/Sites.lean",
+    "Lowerer/AFClosed.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Compiler.lean",
     "Lowerer/Instances.lean",
@@ -4832,6 +27839,7 @@ window.GRAPH = {
    "docstring": "# The semiclassical readout's lowering over an abstract phase-product lowerer\n\nThe policy-parameterised part of the semiclassical readout's lowering, with\n`L : PhaseProductLowerer` in place of the policy: `Readout/Lowering.lean` (the workspace condition\nand `lowerM`), `Readout/Proofs/LowerEval.lean` (`lowerM` evaluates as the program),\n`Readout/Proofs/LowerClean.lean` (the lowered semiclassical run is clean) and\n`Readout/Proofs/SemiclassicalHyps.lean` (the semiclassical hypotheses from the coherent ones).\nDeclarations of those files that do not mention the policy are used as they are; the gate lowering,\nits correctness and the coherent multiplier's clean lemma are the lowerer's\n(`Lowerer/Compiler.lean`, `Lowerer/Shor/Readiness/`).\n\nThe upstream names are unchanged; at the policy instance the lowering is upstream's\n(`ofPolicy_mWorkspaceOK_iff`, `ofPolicy_lowerM`).",
    "fsPath": "Implementation/Lowerer/Readout/Lowering.lean",
    "importedBy": [
+    "AF/KickLower.lean",
     "Lowerer/Readout/Reference.lean"
    ],
    "imports": [
@@ -4939,8 +27947,10 @@ window.GRAPH = {
    "fsPath": "Implementation/Lowerer/Readout/Peak.lean",
    "importedBy": [
     "Lowerer/Audit.lean",
+    "Lowerer/Reference/AFLayout.lean",
     "QubitCount/Proofs/BalancedFitsL.lean",
-    "QubitCount/Proofs/BandBridges.lean"
+    "QubitCount/Proofs/BandBridges.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
    ],
    "imports": [
     "Lowerer/Facts.lean",
@@ -5037,6 +28047,7 @@ window.GRAPH = {
   },
   "Lowerer/Reference": {
    "children": [
+    "Lowerer/Reference/AFLayout.lean",
     "Lowerer/Reference/Balanced.lean",
     "Lowerer/Reference/BalancedFits.lean",
     "Lowerer/Reference/Layout.lean",
@@ -5045,13 +28056,182 @@ window.GRAPH = {
     "Lowerer/Reference/Statement.lean",
     "Lowerer/Reference/Success.lean"
    ],
-   "declCount": 121,
-   "fileCount": 7,
+   "declCount": 151,
+   "fileCount": 8,
    "fsPath": "Implementation/Lowerer/Reference",
    "kind": "folder",
    "name": "Reference",
    "path": "Lowerer/Reference",
    "readmeHtml": null
+  },
+  "Lowerer/Reference/AFLayout.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 54,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.afSiteReserve"
+    },
+    {
+     "kind": "def",
+     "line": 57,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.workspaceNeed"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.xReserveSize"
+    },
+    {
+     "kind": "def",
+     "line": 69,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.dataReserveSize"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.workReserveSize"
+    },
+    {
+     "kind": "def",
+     "line": 77,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratchReserveSize"
+    },
+    {
+     "kind": "def",
+     "line": 80,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.dataStart"
+    },
+    {
+     "kind": "def",
+     "line": 83,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.dataReserveStart"
+    },
+    {
+     "kind": "def",
+     "line": 86,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.workStart"
+    },
+    {
+     "kind": "def",
+     "line": 89,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.workReserveStart"
+    },
+    {
+     "kind": "def",
+     "line": 92,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratchStart"
+    },
+    {
+     "kind": "def",
+     "line": 95,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratchReserveStart"
+    },
+    {
+     "kind": "def",
+     "line": 98,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.flag"
+    },
+    {
+     "kind": "def",
+     "line": 102,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x"
+    },
+    {
+     "kind": "def",
+     "line": 107,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data"
+    },
+    {
+     "kind": "def",
+     "line": 112,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work"
+    },
+    {
+     "kind": "def",
+     "line": 117,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratch"
+    },
+    {
+     "kind": "def",
+     "line": 123,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.allocateLayout"
+    },
+    {
+     "kind": "structure",
+     "line": 134,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.LayoutOK"
+    },
+    {
+     "kind": "def",
+     "line": 147,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.LayoutOK.step4Workspace"
+    },
+    {
+     "kind": "abbrev",
+     "line": 166,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.LayoutOK.gate"
+    },
+    {
+     "kind": "abbrev",
+     "line": 172,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.LayoutOK.gateAF"
+    },
+    {
+     "kind": "structure",
+     "line": 177,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.Ready"
+    },
+    {
+     "kind": "def",
+     "line": 183,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.circuitOf"
+    },
+    {
+     "kind": "def",
+     "line": 189,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.baseSet"
+    },
+    {
+     "kind": "def",
+     "line": 197,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.ReferencePeakAFStmt"
+    },
+    {
+     "kind": "def",
+     "line": 210,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.Reference2048PeakAFIs"
+    },
+    {
+     "kind": "def",
+     "line": 217,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.ReadyStmt"
+    },
+    {
+     "kind": "def",
+     "line": 221,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.mapUnitary"
+    },
+    {
+     "kind": "def",
+     "line": 230,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.SemiclassicalPeakAFStmt"
+    }
+   ],
+   "docstring": "# The ancilla-free reference layout and its peak claims (J5, P-AF7)\n\n**Design covered: ForShor's reference order-finding circuit with the scratch comparator** (Steps 3/4\n`CmpGeConst`/`CSubConst` and `cmpLtNW` on the scratch register, `submittedComparator := .scratch`),\nevery `PhaseProdUsing`/`CPhaseProdUsing` site replaced by its ancilla-free square+strip site\n(`AF.fullBoardAF \u03c1`: unsigned, unextended, no balanced padding), lowered through an ancilla-free\nlowerer (need `0`), the QFTs by the lowerer's own QFT lowering. Two readouts:\n\n* **coherent** exponent register (`orderFindingApprox`): `ReferencePeakAFStmt`,\n  `Reference2048PeakAFIs`; D \u00a72's \"AF native + unsigned\" row, **12,893** at `n = 2048` (exponent\n  width 4,095; 12,894 at 4,096);\n* **semiclassical** readout (`orderFindingSemiclassical`, one recycled control): `SemiclassicalPeakAFStmt`;\n  **8,799** at `n = 2048`.\n\nIn both, the peak extra over the base registers is the Step-3 comparator's `step3Peak = 3`\n(`oneQubit` negation): the AF sites contribute `0`.\n\n**Not covered: the HRS-PP-hybrid comparator** (D \u00a72's **4,399 / 4,400**, no scratch register). It\nneeds the hybrid's own layout (`hybrid/`, `SiteProvider`/`PolicyPools`) with AF sites; see\n`build_scope/packages/P-AF7/MISSING_DEFS.md` (round 4) for what that needs.\n\n**The layout.** `allocateReferenceLayout` (`Reference/Statement.lean`) sizes each register's reserve\nby `shorWorkspaceNeedOf (qftWorkspaceNeed L) (referenceSiteReserve L)`, where\n`referenceSiteReserve L` includes the balanced split's padding (`Balanced.siteNeed`). The AF layout\nhere is the same allocation with the site reserve `0` (`afSiteReserve`): no padding reserve. The\nactive widths are unchanged (`referenceXWidth`, `referenceDataWidth`, `referenceWorkWidth`,\n`referenceScratchWidth`). The reserve minima the gate's types require (`ModMulCircuitWorkspaceOK`:\ndata `CanGrow 2`, work `CanGrow 1`; the Step-3 unit) are kept. The AF sites never touch the sign-bit\nreserves, so those qubits are allocated but never live: they are not in any peak.\n\nEvaluated at a 2048-bit instance and `m2048` with `ofPolicyShaved AfPp2048` (2026-12-10): active widths\n`(4095, 2048, 2347, 4398)` as upstream; reserves `(x, data, work, scratch) = (2, 3, 2, 2)` here\nagainst `(2, 301, 2, 297)` in `allocateReferenceLayout` at the same lowerer (the balanced padding).\nSo 12,898 qubits are allocated, of which 12,893 are ever live.",
+   "fsPath": "Implementation/Lowerer/Reference/AFLayout.lean",
+   "importedBy": [
+    "QubitCount/Proofs/AFReference2048.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
+   ],
+   "imports": [
+    "Lowerer/Readout/Peak.lean",
+    "Lowerer/Reference/Statement.lean",
+    "QubitCount/Proofs/ModMulAFL.lean"
+   ],
+   "kind": "file",
+   "lines": 247,
+   "name": "AFLayout.lean",
+   "path": "Lowerer/Reference/AFLayout.lean"
   },
   "Lowerer/Reference/Balanced.lean": {
    "declarations": [
@@ -5488,9 +28668,12 @@ window.GRAPH = {
    "docstring": "# The reference program over an abstract phase-product lowerer\n\nThe part of `Reference/Standard/Main.lean` that `Submission/Correct.lean`\nuses, with `L : PhaseProductLowerer` in place of the policy: every layout is\nready, so the circuit and the program are defined outright, and the program at\nprecision level `m` meets `referenceSuccessProbabilityAt m`.\n\nThe layout sizes each phase-product site with `referenceSiteReserve L`: the\nlarger of `L.need` and upstream's balanced-split need at `L.policy`. At\n`PhaseProductLowerer.ofPolicy P` that is upstream's `referenceSiteReserve P`\nby unfolding, so the layout is upstream's layout.\n\nThis file does not import `Shor/Main.lean` or the gate count.",
    "fsPath": "Implementation/Lowerer/Reference/Main.lean",
    "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Readout/Reference.lean",
     "Lowerer/Reference/Balanced.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean",
     "QubitCount/Proofs/OrderFindingL.lean"
    ],
    "imports": [
@@ -5763,6 +28946,7 @@ window.GRAPH = {
    "docstring": "# `Reference.Standard.Statement` over an abstract phase-product lowerer\n\nThe policy-parameterized declarations of `Reference/Standard/Statement.lean`, with\n`L : PhaseProductLowerer` in place of the policy. Declarations of that file that\ndo not mention the policy are used from it as they are; its private helpers\nthat the ported proofs need are repeated here, unchanged.",
    "fsPath": "Implementation/Lowerer/Reference/Statement.lean",
    "importedBy": [
+    "Lowerer/Reference/AFLayout.lean",
     "Lowerer/Reference/Layout.lean",
     "Lowerer/Reference/Main.lean"
    ],
@@ -5905,6 +29089,7 @@ window.GRAPH = {
    "docstring": "# The order-finding circuit through an abstract phase-product lowerer\n\nWhat the ported Shor layer gives without the number-theoretic half of\n`Shor/Proofs/Correctness.lean`: under the readiness package\n`LoweredShorReady qs L \u2026`, the order-finding circuit has the workspace `L`'s\nlowering needs (`LoweredShorReady.workspace`), that workspace is clean on the\ninput ket (`LoweredShorReady.workspace_clean`), and therefore the lowered\ncircuit acts on the input ket exactly as the order-finding circuit does.\n\nThe success-probability statement (`PhaseProductLowerer.ShorCorrectApproxLowered`)\nis stated in `Statement.lean` and proved in `Correctness.lean`\n(`PhaseProductLowerer.Shor_correct_approx_lowered`).",
    "fsPath": "Implementation/Lowerer/Shor/Main.lean",
    "importedBy": [
+    "Lowerer/AFClosed.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Reference/Balanced.lean"
    ],
@@ -6729,6 +29914,7 @@ window.GRAPH = {
    "docstring": "# An abstract phase-product lowerer\n\nEverything above the phase product (the QFT, the compiler `lowerGate`, the\norder-finding circuit) uses a phase-product lowerer through a small surface:\nhow much reserve it needs, the plan it produces, and the fact that the plan is\nready on a state whose reserves are large enough and clean.\n\n`PhaseProductLowerer` is that surface. The width-keyed policy\n(`PhaseProductLowerer.ofPolicy`) and the per-call tree\n(`PhaseProductLowerer.ofTree`) are two instances. The files next to this one\nprove the consumers once, for an arbitrary `L : PhaseProductLowerer`.",
    "fsPath": "Implementation/Lowerer/Statement.lean",
    "importedBy": [
+    "Lowerer/AF.lean",
     "Lowerer/Audit.lean",
     "Lowerer/BalancedNeed.lean",
     "Lowerer/Compiler.lean",
@@ -6736,7 +29922,8 @@ window.GRAPH = {
     "Lowerer/Forest.lean",
     "Lowerer/Instances.lean",
     "Lowerer/QFT.lean",
-    "Lowerer/Shor/Statement.lean"
+    "Lowerer/Shor/Statement.lean",
+    "PhaseTripleProduct/AF/Statement.lean"
    ],
    "imports": [
     "PhaseProduct/Proofs/Lowering/PlanReadiness/RecursiveReadiness.lean",
@@ -7129,6 +30316,7 @@ window.GRAPH = {
    "docstring": "# Exact correctness of the concrete `CmpLtNW` circuit\n\nThe comparator computes `N * work` into a clean scratch register with a\nQFT/phase-product/IQFT sandwich, forms the signed difference\n`2^|work| * data - N * work`, copies its sign bit to `flag`, and then\nuncomputes both temporary stages.  The final theorem is exact on basis states;\nall scratch and reserve qubits are restored.",
    "fsPath": "Implementation/ModularExponentiation/Proofs/CmpLtNW.lean",
    "importedBy": [
+    "AF/Proofs/KickDiag.lean",
     "ModularExponentiation/Proofs/Core.lean"
    ],
    "imports": [
@@ -8917,6 +32105,7 @@ window.GRAPH = {
    "docstring": "# Modular exponentiation: the circuit and its correctness statement\n\nEverything needed to state the propositions proved in `Main.lean`, and nothing\nelse. It imports nothing from `ModularExponentiation/`.",
    "fsPath": "Implementation/ModularExponentiation/Statement.lean",
    "importedBy": [
+    "AF/KickForm.lean",
     "ModularExponentiation/Main.lean",
     "ModularExponentiation/Proofs/CmpLtNW.lean",
     "ModularExponentiation/Proofs/Core.lean",
@@ -10363,6 +33552,7 @@ window.GRAPH = {
    "docstring": "# Phase-Product Interpolation Correctness\n\nThis file proves the algebraic identity behind phase-product compilation. The\nfirst block reconstructs signed extended registers from their split chunks; the\nsecond block turns the accumulated Toom-Cook point phases into the final signed\nproduct phase on the original operands.",
    "fsPath": "Implementation/PhaseProduct/Proofs/Compiler/Interpolation.lean",
    "importedBy": [
+    "AF/Proofs/Node.lean",
     "PhaseProduct/Proofs/Compiler/Compilation.lean",
     "PhaseProduct/TreeWidths.lean"
    ],
@@ -11658,212 +34848,212 @@ window.GRAPH = {
     },
     {
      "kind": "lemma",
-     "line": 1183,
+     "line": 1195,
      "name": "Shor.allocChunkGate_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1194,
+     "line": 1206,
      "name": "Shor.deallocChunkGate_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1205,
+     "line": 1217,
      "name": "Shor.compileSignedAllocationsAux_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1229,
+     "line": 1241,
      "name": "Shor.compileSignedDeallocationsAux_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1253,
+     "line": 1265,
      "name": "Shor.compileSignedAllocations_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1263,
+     "line": 1275,
      "name": "Shor.compileSignedDeallocations_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1273,
+     "line": 1285,
      "name": "Shor.lgc_allocs"
     },
     {
      "kind": "lemma",
-     "line": 1285,
+     "line": 1297,
      "name": "Shor.lgc_deallocs"
     },
     {
      "kind": "lemma",
-     "line": 1298,
+     "line": 1310,
      "name": "Shor.gateCount_standardSignedPhaseLoweringPlan"
     },
     {
      "kind": "lemma",
-     "line": 1319,
+     "line": 1331,
      "name": "Shor.gateCount_standardSignedPhaseLoweringPlan_of_not_recurse"
     },
     {
      "kind": "lemma",
-     "line": 1347,
+     "line": 1359,
      "name": "Shor.phaseProgramOverheadFor_cons"
     },
     {
      "kind": "lemma",
-     "line": 1351,
+     "line": 1363,
      "name": "Shor.bookkeepingGateCost_allocChunkGate_le_width"
     },
     {
      "kind": "lemma",
-     "line": 1373,
+     "line": 1385,
      "name": "Shor.bookkeepingGateCost_deallocChunkGate_le_width"
     },
     {
      "kind": "lemma",
-     "line": 1395,
+     "line": 1407,
      "name": "Shor.bookkeepingGateCost_compileSignedAllocationsAux_le"
     },
     {
      "kind": "lemma",
-     "line": 1486,
+     "line": 1498,
      "name": "Shor.bookkeepingGateCost_compileSignedDeallocationsAux_le"
     },
     {
      "kind": "lemma",
-     "line": 1577,
+     "line": 1589,
      "name": "Shor.lgc_allocs_le"
     },
     {
      "kind": "lemma",
-     "line": 1595,
+     "line": 1607,
      "name": "Shor.lgc_deallocs_le"
     },
     {
      "kind": "lemma",
-     "line": 1614,
+     "line": 1626,
      "name": "Shor.lgc_body_le"
     },
     {
      "kind": "lemma",
-     "line": 2064,
+     "line": 2076,
      "name": "Shor.lowerSignedPhaseProd_one_level_cost_le"
     },
     {
      "kind": "lemma",
-     "line": 2402,
+     "line": 2414,
      "name": "Shor.phaseArithmeticOpCostFor_mono"
     },
     {
      "kind": "lemma",
-     "line": 2415,
+     "line": 2427,
      "name": "Shor.phaseProgramOverheadFor_mono"
     },
     {
      "kind": "lemma",
-     "line": 2437,
+     "line": 2449,
      "name": "Shor.lowerSignedPhaseProd_one_level_cost_le_nat"
     },
     {
      "kind": "lemma",
-     "line": 2511,
+     "line": 2523,
      "name": "Shor.signedPhaseProductGateCountFor_bounded_on_bounded_inputs"
     },
     {
      "kind": "lemma",
-     "line": 2683,
+     "line": 2695,
      "name": "Shor.one_lt_phaseProductExponent"
     },
     {
      "kind": "lemma",
-     "line": 2706,
+     "line": 2718,
      "name": "Shor.rpow_phaseProductExponent_eq_q"
     },
     {
      "kind": "lemma",
-     "line": 2728,
+     "line": 2740,
      "name": "Shor.balanced_nextSignedWidth_shifted"
     },
     {
      "kind": "lemma",
-     "line": 2792,
+     "line": 2804,
      "name": "Shor.balanced_phaseProduct_recurrence_solution"
     },
     {
      "kind": "lemma",
-     "line": 3019,
+     "line": 3031,
      "name": "Shor.phaseProductSafeRate_le_scaled_rpow"
     },
     {
      "kind": "lemma",
-     "line": 3100,
+     "line": 3112,
      "name": "Shor.natCast_le_phaseProduct_rpow"
     },
     {
      "kind": "lemma",
-     "line": 3120,
+     "line": 3132,
      "name": "Shor.signedPhaseProductGateCountFor_eq_direct_of_not_recurse"
     },
     {
      "kind": "lemma",
-     "line": 3149,
+     "line": 3161,
      "name": "Shor.signedPhaseProductGateCountFor_unsignedView_recurse_case_bound"
     },
     {
      "kind": "lemma",
-     "line": 3544,
+     "line": 3556,
      "name": "Shor.signedPhaseProductGateCountFor_unsignedView_no_recurse_case_bound"
     },
     {
      "kind": "lemma",
-     "line": 3758,
+     "line": 3770,
      "name": "Shor.signedPhaseProductGateCountFor_shifted_bound_of_balanced"
     },
     {
      "kind": "lemma",
-     "line": 3821,
+     "line": 3833,
      "name": "Shor.prog_balanced_nextSignedWidth"
     },
     {
      "kind": "lemma",
-     "line": 3912,
+     "line": 3924,
      "name": "Shor.prog_nextSignedWidth_le_input_add_const"
     },
     {
      "kind": "lemma",
-     "line": 3929,
+     "line": 3941,
      "name": "Shor.prog_no_recurse_implies_small_operand"
     },
     {
      "kind": "lemma",
-     "line": 4032,
+     "line": 4044,
      "name": "Shor.CPhaseProductReduction.lgc_cbody_le_five"
     },
     {
      "kind": "lemma",
-     "line": 4232,
+     "line": 4244,
      "name": "Shor.CPhaseProductReduction.cSignedPhaseProductGateCountFor_le_five_signed"
     },
     {
      "kind": "lemma",
-     "line": 4590,
+     "line": 4602,
      "name": "Shor.CPhaseProductReduction.cSignedPhaseProductGateCount_le_five_signed"
     },
     {
      "kind": "lemma",
-     "line": 4623,
+     "line": 4635,
      "name": "Shor.signedPhaseProductGateCountFor_shifted_bound_of_programOK"
     },
     {
      "kind": "lemma",
-     "line": 4654,
+     "line": 4666,
      "name": "Shor.signedPhaseProductGateCount_bounded_on_bounded_inputs"
     },
     {
      "kind": "lemma",
-     "line": 4673,
+     "line": 4685,
      "name": "Shor.signedPhaseProductGateCount_shifted_bound_of_programOK"
     }
    ],
@@ -11894,7 +35084,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 4693,
+   "lines": 4705,
    "name": "Lemmas.lean",
    "path": "PhaseProduct/Proofs/GateCount/Lemmas.lean"
   },
@@ -12542,22 +35732,22 @@ window.GRAPH = {
     },
     {
      "kind": "lemma",
-     "line": 185,
+     "line": 190,
      "name": "Shor.evalL_lowerGateRec_add"
     },
     {
      "kind": "lemma",
-     "line": 200,
+     "line": 205,
      "name": "Shor.PhaseLoweringReady.add"
     },
     {
      "kind": "lemma",
-     "line": 313,
+     "line": 325,
      "name": "Shor.evalL_lowerGateRec_smul"
     },
     {
      "kind": "lemma",
-     "line": 328,
+     "line": 340,
      "name": "Shor.PhaseLoweringReady.smul"
     }
    ],
@@ -12576,7 +35766,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 420,
+   "lines": 439,
    "name": "Linearity.lean",
    "path": "PhaseProduct/Proofs/Lowering/Linearity.lean"
   },
@@ -12748,18 +35938,20 @@ window.GRAPH = {
     },
     {
      "kind": "lemma",
-     "line": 208,
+     "line": 234,
      "name": "Shor.PhaseLoweringOffersReady.add"
     },
     {
      "kind": "lemma",
-     "line": 321,
+     "line": 356,
      "name": "Shor.PhaseLoweringOffersReady.smul"
     }
    ],
    "docstring": "# Plan semantics under per-call readiness\n\n`PlanSemantics.lean` and `Linearity.lean` restated for `PhaseLoweringOffersReady`\n(`Spec/OffersReadiness.lean`): the interpreter theorem and closure of readiness under addition\nand scalar multiplication. The proofs are upstream's, case for case; the one difference is that a\nrecursive step learns its table's admissibility from `P.Offers T`\n(`ShorLoweringPolicy.Admissible.of_offers`) where upstream learns it from `P.choose`.",
    "fsPath": "Implementation/PhaseProduct/Proofs/Lowering/OffersSemantics.lean",
    "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean",
     "PhaseProduct/Proofs/Lowering/PlanReadiness/BodyReadinessL.lean",
     "QFT/Proofs/Lowering/OffersSemantics.lean"
    ],
@@ -12768,7 +35960,7 @@ window.GRAPH = {
     "PhaseProduct/Proofs/Spec/OffersReadiness.lean"
    ],
    "kind": "file",
-   "lines": 413,
+   "lines": 457,
    "name": "OffersSemantics.lean",
    "path": "PhaseProduct/Proofs/Lowering/OffersSemantics.lean"
   },
@@ -13255,7 +36447,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 271,
+   "lines": 283,
    "name": "PlanSemantics.lean",
    "path": "PhaseProduct/Proofs/Lowering/PlanSemantics.lean"
   },
@@ -16706,6 +39898,8 @@ window.GRAPH = {
    "docstring": "# Naive phase-product leaf: correctness\n\nCorrectness lemmas for the naive (reference) signed/controlled phase-product\ncircuits defined in `Statement.lean`. The apex theorems\n(`evalL_naive_signedPhaseProd_ket`, `gateCount_Naive_SignedPhaseProd`,\n`evalL_naive_csignedPhaseProd_ket`, `gateCount_Naive_CSignedPhaseProd`) stay\nhere rather than in `Main.lean`: they are consumed by\n`Proofs/Lowering/EvalL.lean` and `Proofs/GateCount/Lemmas.lean`.",
    "fsPath": "Implementation/PhaseProduct/Proofs/NaiveLeaf.lean",
    "importedBy": [
+    "AF/Proofs/Census.lean",
+    "AF/Proofs/Transport.lean",
     "PhaseProduct/Proofs/Compiler/GeneratedProgram.lean",
     "PhaseProduct/Proofs/GateCount/Lemmas.lean",
     "PhaseProduct/Proofs/Lowering/EvalL.lean",
@@ -17048,36 +40242,36 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "def",
-     "line": 31,
+     "line": 32,
      "name": "Shor.SignedStepOffersOK"
     },
     {
      "kind": "def",
-     "line": 37,
+     "line": 38,
      "name": "Shor.CSignedStepOffersOK"
     },
     {
      "kind": "theorem",
-     "line": 42,
+     "line": 43,
      "name": "Shor.SignedStepOK.offers"
     },
     {
      "kind": "theorem",
-     "line": 48,
+     "line": 49,
      "name": "Shor.CSignedStepOK.offers"
     },
     {
      "kind": "def",
-     "line": 54,
+     "line": 55,
      "name": "Shor.PhaseLoweringOffersReady"
     },
     {
      "kind": "theorem",
-     "line": 104,
+     "line": 111,
      "name": "Shor.PhaseLoweringReady.offers"
     }
    ],
-   "docstring": "# Readiness for plans that choose their table per call\n\n`PhaseLoweringReady` (`Spec/Readiness.lean`) asks of every recursive step that the policy\n*chose* its table at that step's width (`P.choose (phaseInputSize x z) = some T`). The\nwidth-keyed planner meets that by construction. A tree (`ShorLoweringTree`) chooses a table\nper call, so two calls of one width may use different tables, and a tree plan does not meet\nit.\n\nThe correctness proof only ever uses that fact to learn that the table is admissible, which\nholds for every table the policy offers (`ShorLoweringPolicy.Admissible.of_offers`). This file\nstates the same readiness with `P.Offers T` in place of the choice:\n\n| | asks of a recursive step |\n|---|---|\n| `SignedStepOK` (upstream) | the policy chose `T` at this width, and the shape facts |\n| `SignedStepOffersOK` | `T` is one of the policy's tables, and the same shape facts |\n\n`PhaseLoweringReady.offers` shows that every plan ready in the upstream sense is ready in this\none, so every policy result transfers. Nothing upstream is restated: the width-keyed\nplanner, `PhaseLoweringPlan.Valid` and everything that reads them are unchanged.",
+   "docstring": "# Readiness for plans that choose their table per call\n\n`PhaseLoweringReady` (`Spec/Readiness.lean`) asks of every recursive step that the policy\n*chose* its table at that step's width (`P.choose (phaseInputSize x z) = some T`). The\nwidth-keyed planner meets that by construction. A tree (`ShorLoweringTree`) chooses a table\nper call, so two calls of one width may use different tables, and a tree plan does not meet\nit.\n\nThe correctness proof only ever uses that fact to learn that the table is admissible, which\nholds for every table the policy offers (`ShorLoweringPolicy.Admissible.of_offers`). This file\nstates the same readiness with `P.Offers T` in place of the choice:\n\n| | asks of a recursive step |\n|---|---|\n| `SignedStepOK` (upstream) | the policy chose `T` at this width, and the shape facts |\n| `SignedStepOffersOK` | `T` is one of the policy's tables, and the same shape facts |\n| `signedBy` / `cSignedBy` (ancilla-free route) | the child is ready, and the child's gate acts as the product on the state |\n\n`PhaseLoweringReady.offers` shows that every plan ready in the upstream sense is ready in this\none, so every policy result transfers. Nothing upstream is restated: the width-keyed\nplanner, `PhaseLoweringPlan.Valid` and everything that reads them are unchanged.",
    "fsPath": "Implementation/PhaseProduct/Proofs/Spec/OffersReadiness.lean",
    "importedBy": [
     "PhaseProduct/Proofs/Lowering/OffersSemantics.lean"
@@ -17086,7 +40280,7 @@ window.GRAPH = {
     "PhaseProduct/Proofs/Spec/Readiness.lean"
    ],
    "kind": "file",
-   "lines": 145,
+   "lines": 156,
    "name": "OffersReadiness.lean",
    "path": "PhaseProduct/Proofs/Spec/OffersReadiness.lean"
   },
@@ -17094,26 +40288,26 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "def",
-     "line": 35,
+     "line": 37,
      "name": "Shor.SignedStepOK"
     },
     {
      "kind": "def",
-     "line": 42,
+     "line": 44,
      "name": "Shor.CSignedStepOK"
     },
     {
      "kind": "def",
-     "line": 48,
+     "line": 50,
      "name": "Shor.PhaseLoweringPlan.Valid"
     },
     {
      "kind": "def",
-     "line": 77,
+     "line": 83,
      "name": "Shor.PhaseLoweringReady"
     }
    ],
-   "docstring": "# Phase-Product Plan Readiness\n\n`PhaseLoweringReady`: the semantic precondition required to execute a\nphase-product lowering plan on a state. Lowering plans contain primitive low\ngates and recursive phase-product calls; primitive gates need no semantic\nprecondition, while recursive nodes require the step's static facts\n(`SignedStepOK`), a clean recursive workspace before the child plan runs, and\nthen readiness for that child plan.\n`QFT/Proofs/Lowering/PlanSemantics.lean` uses this definition directly, to\ndefine its own `QFTLoweringReady`.\n\n`PhaseLoweringPlan.Valid` is the state-independent part: every recursive step's\nstatic facts hold. It is what readiness at the zero state amounts to.\n\nThe tree route's `signedVia`/`cSignedVia` nodes (run the child on registers that read the\nsame values) are never produced by the width-keyed planner, so they are never `Valid`; their\nreadiness asks for the child's readiness and for the two register pairs to agree. A tree\nchooses its tables per call, not by width, so it is checked against the readiness of\n`Spec/OffersReadiness.lean`, which asks only that the table be one the policy offers.",
+   "docstring": "# Phase-Product Plan Readiness\n\n`PhaseLoweringReady`: the semantic precondition required to execute a\nphase-product lowering plan on a state. Lowering plans contain primitive low\ngates and recursive phase-product calls; primitive gates need no semantic\nprecondition, while recursive nodes require the step's static facts\n(`SignedStepOK`), a clean recursive workspace before the child plan runs, and\nthen readiness for that child plan.\n`QFT/Proofs/Lowering/PlanSemantics.lean` uses this definition directly, to\ndefine its own `QFTLoweringReady`.\n\n`PhaseLoweringPlan.Valid` is the state-independent part: every recursive step's\nstatic facts hold. It is what readiness at the zero state amounts to.\n\nThe tree route's `signedVia`/`cSignedVia` nodes (run the child on registers that read the\nsame values) are never produced by the width-keyed planner, so they are never `Valid`; their\nreadiness asks for the child's readiness and for the two register pairs to agree. The ancilla-free\nroute's `CNOT`/`Toffoli`/`signedBy`/`cSignedBy` nodes are never `Valid` either; `CNOT`/`Toffoli` are\nready on every state and `signedBy`/`cSignedBy` on none (their readiness is the per-call one). A tree\nchooses its tables per call, not by width, so it is checked against the readiness of\n`Spec/OffersReadiness.lean`, which asks only that the table be one the policy offers.",
    "fsPath": "Implementation/PhaseProduct/Proofs/Spec/Readiness.lean",
    "importedBy": [
     "PhaseProduct/Proofs/Lowering/Correctness.lean",
@@ -17132,7 +40326,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 124,
+   "lines": 134,
    "name": "Readiness.lean",
    "path": "PhaseProduct/Proofs/Spec/Readiness.lean"
   },
@@ -18007,233 +41201,235 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 1412,
+     "line": 1425,
      "name": "Shor.lowerGateRec"
     },
     {
      "kind": "abbrev",
-     "line": 1437,
+     "line": 1454,
      "name": "Shor.StandardPhaseLoweringPlan"
     },
     {
      "kind": "def",
-     "line": 1453,
+     "line": 1470,
      "name": "Shor.planAllocChunkGate"
     },
     {
      "kind": "def",
-     "line": 1464,
+     "line": 1481,
      "name": "Shor.planDeallocChunkGate"
     },
     {
      "kind": "def",
-     "line": 1475,
+     "line": 1492,
      "name": "Shor.planCompileSignedAllocationsAux"
     },
     {
      "kind": "def",
-     "line": 1493,
+     "line": 1510,
      "name": "Shor.planCompileSignedAllocations"
     },
     {
      "kind": "def",
-     "line": 1504,
+     "line": 1521,
      "name": "Shor.planCompileSignedDeallocationsAux"
     },
     {
      "kind": "def",
-     "line": 1523,
+     "line": 1540,
      "name": "Shor.planCompileSignedDeallocations"
     },
     {
      "kind": "def",
-     "line": 1542,
+     "line": 1559,
      "name": "Shor.planCompileAnnotatedOpsToSignedGateAux"
     },
     {
      "kind": "def",
-     "line": 1589,
+     "line": 1606,
      "name": "Shor.planCompileAnnotatedOpsToCSignedGateAux"
     },
     {
      "kind": "def",
-     "line": 1648,
+     "line": 1665,
      "name": "Shor.Policy.stepPlan"
     },
     {
      "kind": "def",
-     "line": 1673,
+     "line": 1690,
      "name": "Shor.Policy.cStepPlan"
     },
     {
      "kind": "def",
-     "line": 1718,
+     "line": 1735,
      "name": "Shor.Policy.signedPlanOf"
     },
     {
      "kind": "def",
-     "line": 1745,
+     "line": 1762,
      "name": "Shor.Policy.signedPlan"
     },
     {
      "kind": "def",
-     "line": 1750,
+     "line": 1767,
      "name": "Shor.Policy.cSignedPlanOf"
     },
     {
      "kind": "def",
-     "line": 1780,
+     "line": 1797,
      "name": "Shor.Policy.cSignedPlan"
     },
     {
      "kind": "def",
-     "line": 1790,
+     "line": 1807,
      "name": "Shor.standardSignedPhaseLoweringPlan"
     },
     {
      "kind": "def",
-     "line": 1797,
+     "line": 1814,
      "name": "Shor.standardCSignedPhaseLoweringPlan"
     },
     {
      "kind": "def",
-     "line": 1808,
+     "line": 1825,
      "name": "Shor.lowerSignedPhaseProd"
     },
     {
      "kind": "def",
-     "line": 1813,
+     "line": 1830,
      "name": "Shor.lowerCSignedPhaseProd"
     },
     {
      "kind": "def",
-     "line": 1826,
+     "line": 1843,
      "name": "Shor.Policy.lowerSignedPhaseProd"
     },
     {
      "kind": "def",
-     "line": 1830,
+     "line": 1847,
      "name": "Shor.Policy.lowerCSignedPhaseProd"
     },
     {
      "kind": "inductive",
-     "line": 1843,
+     "line": 1860,
      "name": "Shor.CleanClosure"
     },
     {
      "kind": "def",
-     "line": 1858,
+     "line": 1875,
      "name": "Shor.RecursiveWorkspaceCleanBasis"
     },
     {
      "kind": "abbrev",
-     "line": 1863,
+     "line": 1880,
      "name": "Shor.RecursiveWorkspaceCleanState"
     },
     {
      "kind": "structure",
-     "line": 1873,
+     "line": 1890,
      "name": "Shor.SignedRecursiveWorkspaceStateOK"
     },
     {
      "kind": "structure",
-     "line": 1880,
+     "line": 1897,
      "name": "Shor.CSignedRecursiveWorkspaceStateOK"
     },
     {
      "kind": "structure",
-     "line": 1894,
+     "line": 1911,
      "name": "Shor.Policy.WorkspaceStateOK"
     },
     {
      "kind": "structure",
-     "line": 1903,
+     "line": 1920,
      "name": "Shor.Policy.CWorkspaceStateOK"
     },
     {
      "kind": "def",
-     "line": 1915,
+     "line": 1932,
      "name": "Shor.LowerSignedPhaseProductCorrect"
     },
     {
      "kind": "def",
-     "line": 1935,
+     "line": 1952,
      "name": "Shor.LowerCSignedPhaseProductCorrect"
     },
     {
      "kind": "def",
-     "line": 1964,
+     "line": 1981,
      "name": "Shor.Policy.LowerSignedPhaseProductCorrect"
     },
     {
      "kind": "def",
-     "line": 1980,
+     "line": 1997,
      "name": "Shor.Policy.LowerCSignedPhaseProductCorrect"
     },
     {
      "kind": "def",
-     "line": 2009,
+     "line": 2026,
      "name": "Shor.PhaseProductProgramOK"
     },
     {
      "kind": "def",
-     "line": 2016,
+     "line": 2033,
      "name": "Shor.signedPhaseProductGateCount"
     },
     {
      "kind": "def",
-     "line": 2024,
+     "line": 2041,
      "name": "Shor.cSignedPhaseProductGateCount"
     },
     {
      "kind": "def",
-     "line": 2036,
+     "line": 2053,
      "name": "Shor.SignedPhaseProductGateCountBound"
     },
     {
      "kind": "def",
-     "line": 2049,
+     "line": 2066,
      "name": "Shor.CSignedPhaseProductGateCountBound"
     },
     {
      "kind": "def",
-     "line": 2063,
+     "line": 2080,
      "name": "Shor.SignedPhaseProductGateCountBoundOfProgramOK"
     },
     {
      "kind": "def",
-     "line": 2072,
+     "line": 2089,
      "name": "Shor.CSignedPhaseProductGateCountBoundOfProgramOK"
     },
     {
      "kind": "def",
-     "line": 2091,
+     "line": 2108,
      "name": "Shor.ShorLoweringPolicy.gateExponent"
     },
     {
      "kind": "def",
-     "line": 2097,
+     "line": 2114,
      "name": "Shor.Policy.signedPhaseProductGateCount"
     },
     {
      "kind": "def",
-     "line": 2102,
+     "line": 2119,
      "name": "Shor.Policy.cSignedPhaseProductGateCount"
     },
     {
      "kind": "def",
-     "line": 2111,
+     "line": 2128,
      "name": "Shor.Policy.SignedPhaseProductGateCountBound"
     },
     {
      "kind": "def",
-     "line": 2121,
+     "line": 2138,
      "name": "Shor.Policy.CSignedPhaseProductGateCountBound"
     }
    ],
    "docstring": "# Phase product: statement\n\nEverything needed to state what `Main.lean` proves: the compiler from a Toom-Cook table to a\nrecursive circuit, the plans built from it, the workspace conditions, and the four assertions.\nThe definitions are plain data; their invariants are stated and proved in `Proofs/`.",
    "fsPath": "Implementation/PhaseProduct/Statement.lean",
    "importedBy": [
+    "AF/Body.lean",
+    "AF/Kick.lean",
     "Compiler/Proofs/Correctness.lean",
     "Compiler/Statement.lean",
     "ModularExponentiation/Proofs/Algorithm1Expansion.lean",
@@ -18300,7 +41496,7 @@ window.GRAPH = {
     "Framework/ToomCookTable.lean"
    ],
    "kind": "file",
-   "lines": 2129,
+   "lines": 2146,
    "name": "Statement.lean",
    "path": "PhaseProduct/Statement.lean"
   },
@@ -18428,117 +41624,117 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 488,
+     "line": 493,
      "name": "Shor.PhaseLoweringPlan.Valid.stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 513,
+     "line": 523,
      "name": "Shor.PhaseLoweringOffersReady.zero_of_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 566,
+     "line": 583,
      "name": "Shor.PhaseLoweringPlan.StepsOK.cast_gate_mpr"
     },
     {
      "kind": "lemma",
-     "line": 578,
+     "line": 595,
      "name": "Shor.planCompileAnnotatedOpsToSignedGateAuxL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 609,
+     "line": 626,
      "name": "Shor.planCompileAnnotatedOpsToCSignedGateAuxL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 641,
+     "line": 658,
      "name": "Shor.Tree.stepPlanL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 662,
+     "line": 679,
      "name": "Shor.Tree.cStepPlanL_stepsOK"
     },
     {
      "kind": "lemma",
-     "line": 699,
+     "line": 716,
      "name": "Shor.Tree.stepPlanL_ready_ket"
     },
     {
      "kind": "lemma",
-     "line": 804,
+     "line": 821,
      "name": "Shor.Tree.cStepPlanL_ready_ket"
     },
     {
      "kind": "structure",
-     "line": 930,
+     "line": 947,
      "name": "Shor.Tree.ChildOK"
     },
     {
      "kind": "theorem",
-     "line": 939,
+     "line": 956,
      "name": "Shor.Tree.node_step"
     },
     {
      "kind": "theorem",
-     "line": 960,
+     "line": 977,
      "name": "Shor.Tree.checkpointWidth_le_slot"
     },
     {
      "kind": "theorem",
-     "line": 976,
+     "line": 993,
      "name": "Shor.Tree.childOK_of_stepSpec"
     },
     {
      "kind": "theorem",
-     "line": 1000,
+     "line": 1017,
      "name": "Shor.Tree.nodePlan_stepsOK"
     },
     {
      "kind": "theorem",
-     "line": 1027,
+     "line": 1044,
      "name": "Shor.Tree.nodePlan_ready_ket"
     },
     {
      "kind": "theorem",
-     "line": 1093,
+     "line": 1110,
      "name": "Shor.Tree.workspaceOK_of_childOK"
     },
     {
      "kind": "theorem",
-     "line": 1100,
+     "line": 1117,
      "name": "Shor.Tree.signedPlanOf_stepsOK"
     },
     {
      "kind": "theorem",
-     "line": 1120,
+     "line": 1137,
      "name": "Shor.Tree.signedPlanOf_ready_ket"
     },
     {
      "kind": "theorem",
-     "line": 1149,
+     "line": 1166,
      "name": "Shor.Tree.signedPlanOf_ready"
     },
     {
      "kind": "structure",
-     "line": 1169,
+     "line": 1186,
      "name": "Shor.Tree.WorkspaceStateOK"
     },
     {
      "kind": "theorem",
-     "line": 1180,
+     "line": 1197,
      "name": "Shor.Tree.lowerSignedPhaseProduct_correct"
     },
     {
      "kind": "theorem",
-     "line": 1195,
+     "line": 1212,
      "name": "Shor.Tree.lowerSignedPhaseProduct_preserves_clean"
     },
     {
      "kind": "theorem",
-     "line": 1211,
+     "line": 1228,
      "name": "Shor.Tree.submission_correct"
     }
    ],
@@ -18557,7 +41753,7 @@ window.GRAPH = {
     "PhaseProduct/TreeWidths.lean"
    ],
    "kind": "file",
-   "lines": 1224,
+   "lines": 1241,
    "name": "Tree.lean",
    "path": "PhaseProduct/Tree.lean"
   },
@@ -18714,6 +41910,7 @@ window.GRAPH = {
    "docstring": "# The controlled phase product through a tree\n\n`Tree.lean` lowers `Gate.SignedPhaseProd` through a `ShorLoweringTree`. This\nfile does the same for `Gate.CSignedPhaseProd`: the same tree, the same\nreserve recurrence and the same step layout, with the control threaded to\nevery checkpoint's child.\n\n* `Tree.CWorkspaceOK` is `Tree.WorkspaceOK` plus the control qubit lying\n  outside both operands, workspace included (as `Policy.CWorkspaceOK`).\n* `Tree.cSignedPlanOf` is `Tree.signedPlanOf` with `Tree.cStepPlanL` as the\n  step, `Policy.cSignedPlanOf` under a `bands` node and the controlled\n  schoolbook grid at a `leaf`.\n* `Tree.lowerCSignedPhaseProduct_correct` is the certificate, and\n  `Tree.csubmission_correct` is it at a tree submission.",
    "fsPath": "Implementation/PhaseProduct/TreeControlled.lean",
    "importedBy": [
+    "AF/MixedTree.lean",
     "Lowerer/Statement.lean",
     "QubitCount/Proofs/TreeCPeak.lean",
     "Readout/Proofs/LowFootprintTree.lean"
@@ -18856,17 +42053,1413 @@ window.GRAPH = {
   },
   "PhaseTripleProduct": {
    "children": [
+    "PhaseTripleProduct/AF",
     "PhaseTripleProduct/Main.lean",
     "PhaseTripleProduct/Proofs",
     "PhaseTripleProduct/Statement.lean"
    ],
-   "declCount": 848,
-   "fileCount": 37,
+   "declCount": 1098,
+   "fileCount": 44,
    "fsPath": "Implementation/PhaseTripleProduct",
    "kind": "folder",
    "name": "PhaseTripleProduct",
    "path": "PhaseTripleProduct",
    "readmeHtml": "<h1>PhaseTripleProduct</h1>\n<p>This folder builds the phase-triple-product circuit, which applies the phase <code>exp(i\u00b7\u03c0\u00b7\u03c6\u00b7x\u00b7y\u00b7z)</code> to three registers <code>x</code>, <code>y</code> and <code>z</code>, and proves it correct. It is the three-operand analogue of <code>PhaseProduct</code>, and it is <strong>not</strong> used by the order-finding circuit: nothing in <code>Shor/</code>, <code>QFT/</code> or <code>ModularExponentiation/</code> imports it.</p>\n<p>The circuit is a Toom-Cook recursion. Each operand is cut into <code>k</code> limbs, the product phase is rebuilt from <code>3k - 2</code> smaller phase triple products (the product of three degree-<code>k - 1</code> limb polynomials has degree <code>3 (k - 1)</code>) plus classical arithmetic, and the recursion bottoms out in a leaf that multiplies out bit by bit. Which table is used at each width comes from a banded policy, <code>PTPPolicy</code>; a single fixed table is the policy with one band.</p>\n<h2>Files</h2>\n<ul><li><code>Statement.lean</code> has the definitions (tables and policies, widths, the leaf and node circuits, the recursion, the census, the specification operators) and the statements of the claims as propositions. It imports only Mathlib, <code>Framework/</code> and <code>PhaseProduct/Statement.lean</code>, so you can check the claims against it alone. <code>scripts/StatementClosure.lean</code> checks that rule semantically: it computes every constant the claims reach and fails if one lives outside Mathlib/core, <code>Framework/</code> or a <code>Statement.lean</code>. CI runs it.</li><li><code>Proofs/</code> has all the lemmas:</li><li><code>Support/</code>: the table-language lemmas, and the bridges between the Boolean checkers in the Statement and the Framework's propositions.</li><li><code>Table/</code>, <code>Values/</code>: the table contract and width scan; the node identity and exact widths.</li><li><code>Gates/</code>, <code>Recursion/</code>, <code>ExactBoard/</code>: the leaf and node circuits, and the gate-level recursion at the conservative scan widths and at exact widths.</li><li><code>Surface.lean</code>, <code>Threshold.lean</code>, <code>Controlled.lean</code>, <code>Unbalanced.lean</code>, <code>Asymptotic.lean</code>, <code>QubitsTight.lean</code>: the state-level lemmas, the acceptance rule and the extensions. The final theorem of each extension carries a <code>_core</code> suffix here; <code>Main.lean</code> re-states it under the claim's name.</li><li><code>Peak/</code>: the single-product peak, <code>qubitCount</code> of the constructed circuit (<code>Peak.lean</code>), and its kernel-checked numerals under both negation methods (<code>Numerals.lean</code>).</li><li><code>Witness/</code>: negative controls and non-vacuity (see below).</li><li><code>Main.lean</code> proves the claims.</li></ul>\n<p>If you are new here, read <code>Main.lean</code> first to see what is proved, then <code>Statement.lean</code> for what the claims mean. <code>Model/Standard/PhaseTripleProductHeadline.lean</code> specialises the two state-level claims to ForShor's concrete model <code>Model.qs</code>.</p>\n<h2>The claims</h2>\n<p>Each is a <code>def \u2026 : Prop</code> in <code>Statement.lean</code>; <code>Main.lean</code> proves it under the name in the last column.</p>\n<table><thead><tr><th>Claim</th><th>In words</th><th>Proved as</th></tr></thead><tbody><tr><td><code>PTPLowerExactCorrect</code> (with <code>PTPExactCensus</code>)</td><td>For a checked policy and three disjoint <code>n</code>-qubit registers there is a circuit following the policy at exact widths that acts as the PTP phase operator on every clean state, with an exact gate census and a qubit upper bound</td><td><code>ptp_lowerExact_correct</code></td></tr><tr><td><code>PTPCtlLowerExactCorrect</code></td><td>The same, controlled, by masking one operand</td><td><code>ptp_ctl_lowerExact_correct</code></td></tr><tr><td><code>PTPPadLowerExactCorrect</code></td><td>The same on operands of unequal widths, by sign-extension padding</td><td><code>ptp_pad_lowerExact_correct</code></td></tr><tr><td><code>PTPGateTotalBound</code></td><td>For a constant policy, under either negation method, the census total is <code>O(n ^ log_k (3k \u2212 2))</code></td><td><code>ptp_gateTotal_bound</code></td></tr><tr><td><code>PTPCircuitGateCountBound</code></td><td>For a constant policy, under either negation method, there is a circuit following it with at most that many gates</td><td><code>ptp_circuit_gateCount_bound</code></td></tr><tr><td><code>PTPQubitsTight</code>, <code>PTPQubitsTightExact</code>, <code>PTPQubitsLePtpQubits</code></td><td>There is a circuit following the policy touching at most <code>3n + ptpWsTD</code> distinct qubits; <code>ptpQubits</code> is a proved upper bound at the scan rule</td><td><code>ptp_qubits_tight</code>, <code>ptp_qubits_tight_exact</code>, <code>ptp_qubits_le_ptpQubits</code></td></tr><tr><td><code>PTPPeakQubits</code>, <code>PTPPeakQubitsExact</code>, <code>PTPPeakQubitsScan</code>, <code>PTPPeakLePtpQubitsAdd</code></td><td>There is a circuit following the policy whose framework <code>qubitCount</code> (named qubits plus the model's clean scratch, under the policy's negation method) is at most <code>3n + ptpWsTD + ptpCleanAncD</code>; compared with the <code>ptpQubits</code> formula</td><td><code>ptp_peak_qubits</code>, <code>ptp_peak_qubits_exact</code>, <code>ptp_peak_qubits_scan</code>, <code>ptp_peak_le_ptpQubits_add</code></td></tr><tr><td><code>PTPChainContractsTightIffReach</code></td><td>The exact-width acceptance rule, stated without the ladder</td><td><code>ptp_chainContractsTight_iff_reach</code></td></tr></tbody></table>\n<h2>Scope, read before citing</h2>\n<ul><li>The state-level claims cover the span of <strong>clean</strong> kets: the operands fit signed <code>n \u2265 1</code> bits and the workspace is <code>|0\u27e9</code>. For <code>n = 0</code> no basis ket is clean, so the state-level conjunct is vacuous (the circuit, the workspace bound and the census are still required).</li><li><strong>The gate-count and qubit claims are existential.</strong> Each says that <em>some</em> circuit following the policy has that count. None of them says it is the circuit of <code>PTPLowerExactCorrect</code>, or that it is correct; correctness and the census are separately proved for every circuit of the form <code>PolicyImplX</code>, but no single claim bundles the two.</li><li>Controlled PTP is built by <strong>masking</strong> one operand. ForShor's construction, which controls every leaf phase, is a different one and is not covered here.</li><li>The gate-count claims are for a <strong>constant policy</strong> (one table at every width), for <strong>either negation method</strong> (next section), and count <code>rz + toffoli + x + h + cnot</code> under the policy's own resource model <code>PTPPolicy.resourceModel</code> (<code>shorGateResourceModel</code> for the default method). They are not T counts.</li><li><code>PTPQubitsTight<em></code> and <code>PTPQubitsLePtpQubits</code> bound <code>LowGate.usedQubits</code>, the qubits the gates name; they are not the framework's <code>qubitCount</code>, which also adds the scratch <code>cleanAnc</code>. The <code>PTPPeakQubits</em></code> claims bound <code>qubitCount</code> itself (section \"The single-product peak\"). Like the other qubit claims they are existential upper bounds on the constructed circuit.</li><li>A table is admissible when it passes <code>PTPTable.contract</code>, a Boolean check: <code>3k \u2212 2</code> distinct points, the program consumes them in order, no <code>addScaled</code> adds a register to itself, and the program returns the registers to where they started. The contract names no point: STO's own contract adds the clause that every point is <code>0</code>, <code>\u221e</code> or a signed power of two or its reciprocal (<code>validPoint?</code>, <code>PTPTable.stoContract</code>), which is the dyadic rule of the benchmark's mirror and is not something the mathematics needs. <code>PTPPolicy.allDyadic</code> says which of the two paths a policy takes.</li></ul>\n<h2>The negation method</h2>\n<p>A table's <code>negate</code> operation is realised by one of two circuits, and a policy chooses which: <code>PTPPolicy.negation : NegationMethod</code> (default <code>oneQubit</code>; <code>PTPPolicy.withNegation</code> changes it). The gate <code>LowGate.Negate</code> and its meaning are the same for both, so correctness is unaffected; only the resource charge differs, and <code>PTPPolicy.resourceModel P = shorGateResourceModelFor P.negation</code> is the model the policy is costed with. Every census the policy-level definitions compute (<code>ptpResources</code>, <code>ptpCnotFull</code>, <code>ptpResourcesD</code>, <code>ptpCnotFullD</code>, <code>ptpGateTotalD</code>, <code>ptpCleanAnc</code>, <code>ptpCleanAncD</code>, <code>ptpQubits</code>) reads <code>P.negation</code>, and every gate-level theorem is stated for <code>P.resourceModel</code>.</p>\n<table><thead><tr><th></th><th><code>oneQubit</code> (default)</th><th><code>scratch</code></th></tr></thead><tbody><tr><td>Construction</td><td>complement, then Gidney's single-ancilla increment</td><td>complement, then a Cuccaro adder against a clean constant-one register as wide as the register</td></tr><tr><td>Toffoli</td><td><code>12 w - 28</code> (<code>w</code> even), <code>10 w - 18</code> (<code>w</code> odd)</td><td><code>2 w - 3</code></td></tr><tr><td>CNOT</td><td><code>17 w - 22</code> / <code>17 w - 5</code></td><td><code>5 w - 7</code></td></tr><tr><td>X</td><td><code>5 w - 3</code> / <code>5 w + 1</code></td><td><code>w + (2 w - 6) + 2 = 3 w - 4</code> (for <code>w \u2265 3</code>)</td></tr><tr><td>Clean scratch held while it runs</td><td><code>1</code></td><td><code>w + 1</code></td></tr></tbody></table>\n<p>(<code>w</code> is the width of the register negated; the closed forms are <code>negateXGatesFor</code>, <code>negateCnotGatesFor</code>, <code>negateToffoliGatesFor</code> and <code>negateCleanAncFor</code> in <code>Statement.lean</code>, and <code>negateResourcesFor_eq</code> ties them to the Framework's <code>negateResourcesFor</code>.) An addition is charged the same under both methods: the Cuccaro adder, with one clean qubit for its carry.</p>\n<p><code>ptpCleanAnc P n</code> is the peak number of clean scratch qubits the model holds at once along the ladder, per node: none if the table neither adds nor negates, one if it only adds, and <code>negateCleanAncFor P.negation C</code> (one for <code>oneQubit</code>, <code>C + 1</code> for <code>scratch</code>, <code>C</code> the node's working width) if it negates; the sandwich leaves hold none, their two ancillas being explicit qubits. <code>PolicyImplD.cleanAnc_le</code> proves it is an upper bound on the <code>cleanAnc</code> of every gate-level recursion following <code>P</code>. For <code>scratch</code> every census equals the one before the one-qubit negation was introduced (<code>nodeCensusFor_scratch</code>: for instance <code>CNOT = 3 (A + N)(5 C - 7)</code>); <code>oneQubit</code> keeps the census of the one-qubit negation; its <code>ptpCleanAnc</code> is now the tight <code>1</code> (the previous definition was the looser bound <code>C + 1</code>, a valid but no longer tight bound), so <code>max (ptpCleanAnc) 2</code> in <code>ptpQubits</code> is <code>2</code> for it.</p>\n<h2>The single-product peak</h2>\n<p>The framework measures a circuit by <code>LowGate.qubitCount M g = (usedQubits g).card + (resources M g).cleanAnc</code>: the distinct qubits the gates name plus the peak clean scratch the resource model <code>M</code> holds on top of them. For a policy <code>P</code> and width rule <code>wd</code>, <code>PTPPeakQubits</code> says that there is a circuit following <code>P</code> (the construction of <code>PTPQubitsTight</code>) with</p>\n<p>qubitCount P.resourceModel (G \u03c6) \u2264 ptpPeakQubits P wd n = 3 n + ptpWsTD P wd n + ptpCleanAncD P wd n,</p>\n<p>and states the two summands separately (<code>usedQubits.card \u2264 3 n + ptpWsTD</code>, <code>cleanAnc \u2264 ptpCleanAncD</code>). <code>P.resourceModel</code> is the policy's own model, so the same claim covers both negation methods: <code>ptpWsTD</code> does not depend on the method (the negation scratch is not a named qubit), <code>ptpCleanAncD</code> does (<code>1</code> for <code>oneQubit</code>; <code>C + 1</code> at the widest negating node for <code>scratch</code>, so a policy whose tables never negate has the same peak under both). The proof adds <code>ptp_qubits_tight_core</code> and <code>PolicyImplD.cleanAnc_le</code> on the same witness circuit. <code>PTPPeakQubitsExact</code> and <code>PTPPeakQubitsScan</code> are the instances at the exact and scan widths, with no admissibility hypothesis.</p>\n<p>It is an <strong>upper bound</strong>. The sum is exact for the one circuit checked by the kernel (<code>Witness.impl</code>: <code>Peak/Numerals.lean</code>, <code>fixedCircuit_peak</code>: 86 named qubits, 1 scratch, <code>qubitCount = 87 = ptpPeakQubits</code>), but equality is not proved in general: the used bound is the cardinality of a pool the circuit need not all touch, and <code>ptpCleanAncD</code> is a bound on a <code>max</code> over the ladder. It is also <strong>not <code>ptpQubits</code></strong>: <code>ptpQubits</code> counts the sandwich leaves' two ancillas and the scratch as one <code>max (ptpCleanAnc) 2</code>, but the circuit holds both; on <code>Witness.impl</code> it says 86 where the circuit's <code>qubitCount</code> is 87. <code>PTPPeakLePtpQubitsAdd</code> states what remains true: the peak is at most <code>ptpQubits + ptpCleanAnc</code> (scan board).</p>\n<p>Kernel-checked numbers are in <code>Proofs/Peak/Numerals.lean</code>. For the 2048-bit reference policy (four bands, exact ladder <code>2048, 375, 189, 96, 50</code>; no negation) both methods give: scan rule <code>ptpWsTD = 1352</code>, <code>ptpCleanAncD = 1</code>, peak <code>6144 + 1352 + 1 = 7497</code> (the <code>ptpQubits</code> formula says <code>10946</code>); exact rule <code>ptpWsTD = 638</code>, peak <code>6783</code>. With a negation pair appended to the top table the methods differ: scratch holds <code>C' + 1</code> (<code>399</code> scan, <code>376</code> exact), so the peak is <code>7895</code> / <code>7158</code> against <code>7497</code> / <code>6783</code> for <code>oneQubit</code>.</p>\n<h2>Witnesses</h2>\n<p><code>Proofs/Witness/</code> holds executable evidence that the hypotheses are satisfiable and that the side conditions matter. <code>FaultChallenge</code> shows the contract rejects a table whose points are declared in the wrong order, and that evaluating it anyway gives the wrong value; and that wrapping the registers one bit below the width scan breaks the node. <code>RecursionWitness</code> builds a concrete depth-one recursion on three 20-qubit registers. <code>ExactFault</code> shows that one bit below the exact width the gate-level circuit is wrong on a concrete state.</p>\n<h2>Relation to the Framework's table language</h2>\n<p><code>Statement.lean</code> reuses <code>Framework/ToomCookTable.lean</code> for registers, states, points, <code>valid_ops</code>, <code>Prog</code>, <code>applyOp?</code>, <code>run?</code> and <code>expectedRow</code>. The Framework states admissibility as propositions (<code>ProgConsumesPts</code>, <code>SafeProg</code>); the PTP contract needs a decision procedure, so <code>Statement.lean</code> also defines the Boolean checkers <code>progConsumesPts?</code>, <code>safeProg?</code> and <code>returnsToStartCheck</code>. <code>Proofs/Support/Language.lean</code> relates each to its propositional form (<code>checkedProg_iff_framework</code>, <code>contract_iff_framework</code>).</p>\n<h2>Provenance</h2>\n<p>This development was ported from the PTP verification suite of an interim fork of ShorTableOptimization (<code>TableGeneration/RecursiveCost/PTP/</code>, commit <code>11fd68b</code>), onto this repository's table language. Theorem names are as in that suite, except that the seven final theorems of the extensions are named in <code>Main.lean</code> and carry a <code>_core</code> suffix in <code>Proofs/</code>. Statements of the first three claims are verbatim copies; the others were rewritten from theorem statements into propositions with their hypotheses as implications, and an independent line-by-line review found no difference in meaning.</p>"
+  },
+  "PhaseTripleProduct/AF": {
+   "children": [
+    "PhaseTripleProduct/AF/Kick.lean",
+    "PhaseTripleProduct/AF/KickCensus.lean",
+    "PhaseTripleProduct/AF/KickCert.lean",
+    "PhaseTripleProduct/AF/KickProofs.lean",
+    "PhaseTripleProduct/AF/KickTests.lean",
+    "PhaseTripleProduct/AF/Proofs.lean",
+    "PhaseTripleProduct/AF/Statement.lean"
+   ],
+   "declCount": 250,
+   "fileCount": 7,
+   "fsPath": "Implementation/PhaseTripleProduct/AF",
+   "kind": "folder",
+   "name": "AF",
+   "path": "PhaseTripleProduct/AF",
+   "readmeHtml": null
+  },
+  "PhaseTripleProduct/AF/Kick.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 39,
+     "name": "Shor.PTP.AF.PTPKick.leafK3"
+    },
+    {
+     "kind": "def",
+     "line": 54,
+     "name": "Shor.PTP.AF.PTPKick.slice"
+    },
+    {
+     "kind": "inductive",
+     "line": 59,
+     "name": "Shor.PTP.AF.PTPKick.StepK"
+    },
+    {
+     "kind": "def",
+     "line": 64,
+     "name": "Shor.PTP.AF.PTPKick.pointStepsK"
+    },
+    {
+     "kind": "def",
+     "line": 91,
+     "name": "Shor.PTP.AF.PTPKick.nodeStepsKW"
+    },
+    {
+     "kind": "def",
+     "line": 101,
+     "name": "Shor.PTP.AF.PTPKick.lowerFuelKW"
+    },
+    {
+     "kind": "def",
+     "line": 116,
+     "name": "Shor.PTP.AF.PTPKick.lowerKW"
+    },
+    {
+     "kind": "def",
+     "line": 121,
+     "name": "Shor.PTP.AF.PTPKick.lowerK"
+    },
+    {
+     "kind": "def",
+     "line": 126,
+     "name": "Shor.PTP.AF.PTPKick.circuitK"
+    },
+    {
+     "kind": "def",
+     "line": 131,
+     "name": "Shor.PTP.AF.PTPKick.layout"
+    }
+   ],
+   "docstring": "# The ancilla-free PhaseTripleProduct in kick form (B-PTP, COMPAT_GAPS #10p; lane B)\n\n`PTP.AF.lower Pt L` (P-AF6) is the AF PTP circuit: the Toffoli-free CPhase-grid leaf, and nodes whose PT1\u2013PT3\nslices are **controlled** AF phase products (with controlled compensation taps), PT4 the child triple product. Its\nphases are `CPhase` gates, the PP children `L.lowerSignedPhaseProd`. This module is the same program in **kick form**\n(lane K's `KickForm` / `KickLower`, read-only here), so `catalyticB2` / `adaptiveB3` / `uniform` / `cma` reach the\nPTP board:\n\n* **Leaf** (`leafK3`): the PTP leaf's three CPhase grids are each a `KickForm.leafK` grid: for every `(i, j)`,\n  `CNOT(x\u1d62 \u2192 y\u2c7c)`, the one-row grid `y\u2c7c \u00d7 Z` at `\u2212t/2` (`t = a\u00b7wx\u1d62\u00b7wy\u2c7c`), `CNOT(x\u1d62 \u2192 y\u2c7c)`; then `X \u00d7 Z` at `a\u00b7\u03a3wy/2`\n  and `Y \u00d7 Z` at `a\u00b7\u03a3wx/2`. Uncontrolled: no transient.\n* **Node** (`pointStepsK`): `pointSteps` with each controlled slice the kick-form evaluated product\n  (`KickForm.evalPPK` / `callChildK`) **realised under its control bit `b`** (`realise cfg (some b)`: the `and` form,\n  `t = b \u2227 \u00b7`, a block on the transient `cfg.t`), its child products expanded by lane K's `prodOps` (the PP policy's\n  kick form). Departures and returns are the same CNOT/Toffoli adders.\n* `lowerFuelKW wt Pt Pp cfg`: the fuelled recursion of `PTP.AF.lowerFuelW` (weights as a parameter, so it is\n  computable); `lowerKW`, and `lowerK` at the real weights (`PTP.AF.weight`).\n* `circuitK r \u2026`: the stream as gates (`KickLower.opsLow r`): the gadgets on the run's catalyst, or the exact\n  phase oracle (`r = .exact`, AF-B3's circuit).\n\n**Qubits.** Operands `3n`, plus the transient (no idle flag on the PTP board) and the catalyst with its carries'\nwindow: `3n + 1 + |cat| (+ carries while a kick runs)`. Cells: `PTPKickTests.lean` (bit-mask simulation of the exact\ncircuit against `\u03c6\u00b7\u27e6X\u27e7\u27e6Y\u27e7\u27e6Z\u27e7` on every basis state, real weights; wires and transient restored). Certificates: staged as\nP-AF18.",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/Kick.lean",
+   "importedBy": [
+    "PhaseTripleProduct/AF/KickCensus.lean",
+    "PhaseTripleProduct/AF/KickCert.lean",
+    "PhaseTripleProduct/AF/KickTests.lean"
+   ],
+   "imports": [
+    "AF/KickLower.lean"
+   ],
+   "kind": "file",
+   "lines": 136,
+   "name": "Kick.lean",
+   "path": "PhaseTripleProduct/AF/Kick.lean"
+  },
+  "PhaseTripleProduct/AF/KickCensus.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 29,
+     "name": "Shor.PTP.AF.PTPKick.multi2C"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.PTP.AF.PTPKick.regRowC"
+    },
+    {
+     "kind": "def",
+     "line": 56,
+     "name": "Shor.PTP.AF.PTPKick.leaf3C"
+    },
+    {
+     "kind": "def",
+     "line": 64,
+     "name": "Shor.PTP.AF.PTPKick.point3C"
+    },
+    {
+     "kind": "def",
+     "line": 88,
+     "name": "Shor.PTP.AF.PTPKick.ptpCensusFuel"
+    },
+    {
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.PTP.AF.PTPKick.ptpCensus"
+    },
+    {
+     "kind": "def",
+     "line": 110,
+     "name": "Shor.PTP.AF.PTPKick.ptpKick"
+    },
+    {
+     "kind": "def",
+     "line": 132,
+     "name": "Shor.PTP.AF.PTPKick.plainBoundStatus"
+    },
+    {
+     "kind": "def",
+     "line": 138,
+     "name": "Shor.PTP.AF.PTPKick.plainLabel"
+    },
+    {
+     "kind": "def",
+     "line": 149,
+     "name": "Shor.PTP.AF.PTPKick.ptpKickQStatus"
+    },
+    {
+     "kind": "def",
+     "line": 158,
+     "name": "Shor.PTP.AF.PTPKick.kickLabel"
+    },
+    {
+     "kind": "def",
+     "line": 177,
+     "name": "Shor.PTP.AF.PTPKick.kickJsonPTP"
+    }
+   ],
+   "docstring": "# The kick-form PTP: width-only census, the board's kick choice, the `shave_kick` block (B-PTP; lane B)\n\n`ptpCensus` is `PTPKick.lowerKW`'s stream counted on widths only, built from lane K's census pieces (`KRec.leafC`,\n`instC`, `callChildC`, `adderC`, `KRec.census` for the PP children): the leaf's three grids; per node point the three\nsides' adders, one **controlled** slice per departure bit (PT1: the two-row product `multi2C`; PT2: the register-row\nproduct `regRowC`; PT3: a child call), and the child triple product. It is printed, not certified; the cells\n(`KickTests.lean`) compare it with `KRec.streamCensus` of the expanded stream.\n\n`ptpKick` is the PTP board's `(W, g, mstar)` at \u03b4 = 1e-2 (K's `chooseB2u` / `chooseB2r` on the PTP census, the same\nclaim `pool / 2`), and `kickJsonPTP` its `shave_kick` block. **Q = 3n + 1 + |cat| + |car|**: the operands, the transient\n(the controlled slices' `and` form; no idle flag on the PTP board), the catalyst and the carries.",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/KickCensus.lean",
+   "importedBy": [
+    "PhaseTripleProduct/AF/KickTests.lean"
+   ],
+   "imports": [
+    "AF/KickCensus.lean",
+    "PhaseTripleProduct/AF/Kick.lean"
+   ],
+   "kind": "file",
+   "lines": 194,
+   "name": "KickCensus.lean",
+   "path": "PhaseTripleProduct/AF/KickCensus.lean"
+  },
+  "PhaseTripleProduct/AF/KickCert.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 34,
+     "name": "Shor.PTP.AF.PTPKick.PTPHyps"
+    },
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.PTP.AF.PTPKick.phase3"
+    },
+    {
+     "kind": "def",
+     "line": 43,
+     "name": "Shor.PTP.AF.PTPKick.PTPKickRunStmt"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.PTP.AF.PTPKick.PTPKickExactKetStmt"
+    },
+    {
+     "kind": "def",
+     "line": 58,
+     "name": "Shor.PTP.AF.PTPKick.B2uWidths3OK"
+    },
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.PTP.AF.PTPKick.ApartPTPT"
+    },
+    {
+     "kind": "def",
+     "line": 69,
+     "name": "Shor.PTP.AF.PTPKick.PTPKickDiagStmt"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.PTP.AF.PTPKick.ApartPTP"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.PTP.AF.PTPKick.PTPKickPeakStmt"
+    }
+   ],
+   "docstring": "# The kick-form PhaseTripleProduct: certificate statements (package P-AF18; lane B), on the restated interface\n\n`Prop` definitions only, in the shape of lane K's restated interface (P-AF16r: `KickLower.ProdDiagStmt`). Lane K's\nP-AF15 / P-AF15a statements (`ProdOpsRunStmt`, `LeafRunStmt`, `GadgetTransportStmt`, `GadgetTransportLowStmt`,\n`RoundingGStmt`) are promoted theorems on the workbench, so they are no longer hypotheses here. The PTP stream is\nchild-free (the PP children are expanded through K's `prodOps`), so it is one gadget stream.\n\n* `PTPKickRunStmt` (bit level, kicks exact): every wire and the transient restored, `\u03c6\u00b7\u27e6X\u27e7\u27e6Y\u27e7\u27e6Z\u27e7` added.\n* `PTPKickExactKetStmt` (gate level, exact phases): the exact-phase circuit acts on kets as the PTP phase.\n* `PTPKickDiagStmt` (\u03b5, diagonal/transport form): on `catState b` the kick-form circuit acts as `exp(i\u03c0\u03b1)` for a\n  rational `\u03b1` within `allowance` of the PTP phase (mod 2). An equality on each `catState b`, so by linearity it bounds\n  the circuit on every superposition (the per-basis-state norm form it replaces does not). AF-B2u: every operand\n  below `bigMstar` (T1: no register kick appears, so the low gadget applies; `B2uWidths3OK`).\n* `PTPKickPeakStmt` (qubits): `|X| + |Y| + |Z| + 1 + |cat| + |car|` (no idle flag on the PTP board); AF-B2u under\n  `B2uWidths3OK`.\n\nThe transient is a **fresh** qubit `tc` (`PTPPolicyMainShared`: `layout n` puts it above the carries), clean at entry\n(`bit tc b = false`); no register hosts it, so P-AF16's T2 / T5 (flag hosting) do not arise.",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/KickCert.lean",
+   "importedBy": [
+    "PhaseTripleProduct/AF/KickProofs.lean"
+   ],
+   "imports": [
+    "AF/KickCert.lean",
+    "PhaseTripleProduct/AF/Kick.lean",
+    "PhaseTripleProduct/AF/Proofs.lean"
+   ],
+   "kind": "file",
+   "lines": 103,
+   "name": "KickCert.lean",
+   "path": "PhaseTripleProduct/AF/KickCert.lean"
+  },
+  "PhaseTripleProduct/AF/KickProofs.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "sf18_nv"
+    },
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.PTP.AF.PTPKick.P18.flatK"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.PTP.AF.PTPKick.P18.Sim"
+    },
+    {
+     "kind": "def",
+     "line": 52,
+     "name": "Shor.PTP.AF.PTPKick.P18.ChSpec"
+    },
+    {
+     "kind": "def",
+     "line": 58,
+     "name": "Shor.PTP.AF.PTPKick.P18.KSup3"
+    },
+    {
+     "kind": "inductive",
+     "line": 64,
+     "name": "Shor.PTP.AF.PTPKick.P18.PkOK"
+    },
+    {
+     "kind": "def",
+     "line": 75,
+     "name": "Shor.PTP.AF.PTPKick.P18.S0"
+    },
+    {
+     "kind": "theorem",
+     "line": 80,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_run_flatMap_const"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_Sim_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 99,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_Vz_true"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_Vz_false"
+    },
+    {
+     "kind": "theorem",
+     "line": 107,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_Vz_valOn"
+    },
+    {
+     "kind": "theorem",
+     "line": 112,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_sum_range"
+    },
+    {
+     "kind": "theorem",
+     "line": 117,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_valOn_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 125,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_valOn_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 136,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_run_cnot"
+    },
+    {
+     "kind": "theorem",
+     "line": 141,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_leaf_chunk"
+    },
+    {
+     "kind": "theorem",
+     "line": 166,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 169,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_list_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 177,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_wts_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 181,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_leafA"
+    },
+    {
+     "kind": "theorem",
+     "line": 220,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_leaf_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 291,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_evalPPK_row_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 335,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_evalPPK_reg_row_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 378,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_slice_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 411,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_departWith_arg"
+    },
+    {
+     "kind": "def",
+     "line": 436,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_NC"
+    },
+    {
+     "kind": "theorem",
+     "line": 438,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_callChild_nc"
+    },
+    {
+     "kind": "theorem",
+     "line": 451,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_depart_nc"
+    },
+    {
+     "kind": "theorem",
+     "line": 463,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_retOps_nc"
+    },
+    {
+     "kind": "theorem",
+     "line": 491,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_evalPPz_nc"
+    },
+    {
+     "kind": "theorem",
+     "line": 506,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_evalPP_nc"
+    },
+    {
+     "kind": "def",
+     "line": 525,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_OpT"
+    },
+    {
+     "kind": "theorem",
+     "line": 528,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_Sim_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 533,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_Sim_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 544,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_run_gate_t"
+    },
+    {
+     "kind": "theorem",
+     "line": 558,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_Sim_lift_op"
+    },
+    {
+     "kind": "theorem",
+     "line": 580,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_Sim_lift_list"
+    },
+    {
+     "kind": "theorem",
+     "line": 591,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_departWith_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 619,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_hadd"
+    },
+    {
+     "kind": "theorem",
+     "line": 639,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_hret"
+    },
+    {
+     "kind": "theorem",
+     "line": 651,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_reach"
+    },
+    {
+     "kind": "theorem",
+     "line": 658,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_child_Sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 666,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_prodHyps"
+    },
+    {
+     "kind": "theorem",
+     "line": 681,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_stage_Sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 707,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_pointStepsK_sim"
+    },
+    {
+     "kind": "theorem",
+     "line": 838,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_nodeStepsKW_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 853,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_flatten"
+    },
+    {
+     "kind": "theorem",
+     "line": 865,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_run_fuel"
+    },
+    {
+     "kind": "theorem",
+     "line": 901,
+     "name": "Shor.PTP.AF.PTPKick.P18.ptpKick_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 909,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_KSup3_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 926,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_KSup_to3"
+    },
+    {
+     "kind": "theorem",
+     "line": 969,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_realiseOpEv_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 992,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_leafK_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1004,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_leaf_sup"
+    },
+    {
+     "kind": "def",
+     "line": 1032,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_StepSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1037,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_halfOps_shape"
+    },
+    {
+     "kind": "theorem",
+     "line": 1055,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_depart_stepSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1082,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_slice_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1093,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_ret_stepSup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1104,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_pointStepsK_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1178,
+     "name": "Shor.PTP.AF.PTPKick.P18.sf18_nodeStepsKW_sup"
+    },
+    {
+     "kind": "theorem",
+     "line": 1193,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_ptp_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 1228,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_ptp_support_lowerK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1235,
+     "name": "Shor.PTP.AF.PTPKick.P18.ptpKick_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1255,
+     "name": "Shor.PTP.AF.PTPKick.P18.p18_hyps_core3"
+    },
+    {
+     "kind": "theorem",
+     "line": 1288,
+     "name": "Shor.PTP.AF.PTPKick.P18.ptpKick_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1333,
+     "name": "Shor.PTP.AF.PTPKick.P18Peak.move_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1339,
+     "name": "Shor.PTP.AF.PTPKick.P18Peak.walk_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1371,
+     "name": "Shor.PTP.AF.PTPKick.P18Peak.ptpKick_peak_hand"
+    },
+    {
+     "kind": "theorem",
+     "line": 1480,
+     "name": "Shor.PTP.AF.PTPKick.ptpKick_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1481,
+     "name": "Shor.PTP.AF.PTPKick.ptpKick_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1483,
+     "name": "Shor.PTP.AF.PTPKick.ptpKick_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 1486,
+     "name": "Shor.PTP.AF.PTPKick.ptpKick_peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 1488,
+     "name": "Shor.PTP.AF.PTPKick.ptpKick_nonvacuous"
+    },
+    {
+     "kind": "theorem",
+     "line": 1495,
+     "name": "Shor.PTP.AF.PTPKick.board2048_b2uWidths"
+    }
+   ],
+   "docstring": "# P-AF18: the kick-form AF PhaseTripleProduct, proved (sf_runs/P-AF18/run1, 4/5; the peak by hand, lane B)\n\nRun declarations kept (`Shor.PTP.AF.PTPKick.P18.*`, `sf18_nv`; P-AF18 run 1 `lean/Final.lean`, kernel-checked on\n`wb-frozen-DL14`, judged faithful), without the run's open peak nodes (N13).\n\n* `thm:run`, `thm:ket`, `thm:diag` (run 1): `ptpKick_run`, `ptpKick_ket`, `ptpKick_diag`.\n* `thm:peak`: `PTPKickPeakStmt` as first stated (no `B2uWidths3OK`) is false (run 1, `sketch/REFUTE.md`); the\n  statement now takes it, and `ptpKick_peak` proves it by hand (`P18Peak` below). The stream names only the operands\n  and the transient (run 1's `p18_ptp_support`), so the gadget fold of lane K (`SF17.sf_opsLow_gadget_fwd`) walks it\n  from the operands, the catalyst and the transient at `+ |car|`; starting without the transient is no higher\n  (`walk_mono`). Under AF-B2u no register kick occurs (`B2uWidths3OK`).\n* `lem:nv`: `ptpKick_nonvacuous`.",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/KickProofs.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickPeakParts.lean",
+    "PhaseTripleProduct/AF/KickCert.lean"
+   ],
+   "kind": "file",
+   "lines": 1502,
+   "name": "KickProofs.lean",
+   "path": "PhaseTripleProduct/AF/KickProofs.lean"
+  },
+  "PhaseTripleProduct/AF/KickTests.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 27,
+     "name": "Shor.PTP.AF.PTPKickTests.solve"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.PTP.AF.PTPKickTests.realW"
+    },
+    {
+     "kind": "def",
+     "line": 57,
+     "name": "Shor.PTP.AF.PTPKickTests.regAt"
+    },
+    {
+     "kind": "def",
+     "line": 60,
+     "name": "Shor.PTP.AF.PTPKickTests.sv"
+    },
+    {
+     "kind": "def",
+     "line": 64,
+     "name": "Shor.PTP.AF.PTPKickTests.red"
+    },
+    {
+     "kind": "def",
+     "line": 67,
+     "name": "Shor.PTP.AF.PTPKickTests.okAt"
+    },
+    {
+     "kind": "def",
+     "line": 72,
+     "name": "Shor.PTP.AF.PTPKickTests.streamAt"
+    },
+    {
+     "kind": "def",
+     "line": 76,
+     "name": "Shor.PTP.AF.PTPKickTests.allOk"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.PTP.AF.PTPKickTests.\u03c60"
+    },
+    {
+     "kind": "def",
+     "line": 118,
+     "name": "Shor.PTP.AF.PTPKickCensusTests.censusAgrees"
+    },
+    {
+     "kind": "def",
+     "line": 144,
+     "name": "Shor.PTP.AF.PTPKickDiagTests.maxKreg"
+    },
+    {
+     "kind": "def",
+     "line": 146,
+     "name": "Shor.PTP.AF.PTPKickDiagTests.widths"
+    },
+    {
+     "kind": "def",
+     "line": 155,
+     "name": "Shor.PTP.AF.PTPKickDiagTests.exactPh"
+    },
+    {
+     "kind": "def",
+     "line": 158,
+     "name": "Shor.PTP.AF.PTPKickDiagTests.diagOk"
+    },
+    {
+     "kind": "def",
+     "line": 164,
+     "name": "Shor.PTP.AF.PTPKickDiagTests.someDist"
+    }
+   ],
+   "docstring": "# Cells: the kick-form PTP against the PTP phase, on every basis state\n\nThe exact realisation of the kick-form stream (`opsLow .exact`: every kick one `Phase`, every register kick its\nper-qubit `Phase`s) is simulated on bit masks (lane K's `KickLower.simL`). On every basis state of three small signed\nregisters (and a sample at the widest cell) it must restore every wire, the transient included, and add exactly\n`\u03c6 \u00b7 \u27e6X\u27e7 \u27e6Y\u27e7 \u27e6Z\u27e7` (units of `\u03c0`, mod 2). The weights are the **real** interpolation weights (`PTP.AF.weight`'s linear\nsystem `M\u1d40 w = (1, B, B\u00b2, \u2026)`, solved exactly here), so a wrong weight, sign, slice or child fails. Cells cover the\nleaf (below every band), `k = 2` nodes at equal and unequal widths, both register-kick thresholds (`mstar` above every\nwidth: site kicks only; `mstar = 2`: register kicks), and the PP children through lane K's `prodOps`.\n\nNegative controls: a wrong angle, a dropped slice, the transient on an operand qubit.",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/KickTests.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/KickCert.lean",
+    "PhaseTripleProduct/AF/Kick.lean",
+    "PhaseTripleProduct/AF/KickCensus.lean"
+   ],
+   "kind": "file",
+   "lines": 181,
+   "name": "KickTests.lean",
+   "path": "PhaseTripleProduct/AF/KickTests.lean"
+  },
+  "PhaseTripleProduct/AF/Proofs.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 38,
+     "name": "Shor.PTP.AF.valf"
+    },
+    {
+     "kind": "def",
+     "line": 42,
+     "name": "Shor.PTP.AF.Vz"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.PTP.AF.runStep"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.PTP.AF.runSteps"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.PTP.AF.DisjOK"
+    },
+    {
+     "kind": "def",
+     "line": 65,
+     "name": "Shor.PTP.AF.StepOK"
+    },
+    {
+     "kind": "def",
+     "line": 71,
+     "name": "Shor.PTP.AF.PtHyp"
+    },
+    {
+     "kind": "def",
+     "line": 81,
+     "name": "Shor.PTP.AF.TapSpec"
+    },
+    {
+     "kind": "theorem",
+     "line": 90,
+     "name": "Shor.PTP.AF.leaf_qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 93,
+     "name": "Shor.PTP.AF.leaf_seq_append"
+    },
+    {
+     "kind": "def",
+     "line": 104,
+     "name": "Shor.PTP.AF.LDiag"
+    },
+    {
+     "kind": "theorem",
+     "line": 108,
+     "name": "Shor.PTP.AF.LDiag_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 114,
+     "name": "Shor.PTP.AF.LDiag_nil"
+    },
+    {
+     "kind": "theorem",
+     "line": 118,
+     "name": "Shor.PTP.AF.LDiag_single"
+    },
+    {
+     "kind": "theorem",
+     "line": 124,
+     "name": "Shor.PTP.AF.LDiag_flatMap_range"
+    },
+    {
+     "kind": "theorem",
+     "line": 135,
+     "name": "Shor.PTP.AF.LDiag_map_range"
+    },
+    {
+     "kind": "theorem",
+     "line": 150,
+     "name": "Shor.PTP.AF.leaf_row"
+    },
+    {
+     "kind": "theorem",
+     "line": 190,
+     "name": "Shor.PTP.AF.leaf_alg"
+    },
+    {
+     "kind": "theorem",
+     "line": 244,
+     "name": "Shor.PTP.AF.leaf_val"
+    },
+    {
+     "kind": "theorem",
+     "line": 261,
+     "name": "Shor.PTP.AF.leaf_sum_getD"
+    },
+    {
+     "kind": "theorem",
+     "line": 268,
+     "name": "Shor.PTP.AF.leaf_ne"
+    },
+    {
+     "kind": "def",
+     "line": 274,
+     "name": "Shor.PTP.AF.leafG"
+    },
+    {
+     "kind": "theorem",
+     "line": 287,
+     "name": "Shor.PTP.AF.leafG_diag"
+    },
+    {
+     "kind": "theorem",
+     "line": 318,
+     "name": "Shor.PTP.AF.leaf_fin"
+    },
+    {
+     "kind": "theorem",
+     "line": 359,
+     "name": "Shor.PTP.AF.leaf_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 397,
+     "name": "Shor.PTP.AF.runSteps_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 408,
+     "name": "Shor.PTP.AF.runSteps_ops"
+    },
+    {
+     "kind": "theorem",
+     "line": 416,
+     "name": "Shor.PTP.AF.sandwich_steps"
+    },
+    {
+     "kind": "theorem",
+     "line": 432,
+     "name": "Shor.PTP.AF.departWith_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 443,
+     "name": "Shor.PTP.AF.planRow_isSome"
+    },
+    {
+     "kind": "theorem",
+     "line": 480,
+     "name": "Shor.PTP.AF.cc_adder_summary'"
+    },
+    {
+     "kind": "theorem",
+     "line": 531,
+     "name": "Shor.PTP.AF.sd_summaryK"
+    },
+    {
+     "kind": "theorem",
+     "line": 548,
+     "name": "Shor.PTP.AF.sd_stepK"
+    },
+    {
+     "kind": "theorem",
+     "line": 617,
+     "name": "Shor.PTP.AF.sd_foldK"
+    },
+    {
+     "kind": "theorem",
+     "line": 681,
+     "name": "Shor.PTP.AF.sd_static_fixK"
+    },
+    {
+     "kind": "theorem",
+     "line": 691,
+     "name": "Shor.PTP.AF.sd_static_phaseK"
+    },
+    {
+     "kind": "theorem",
+     "line": 706,
+     "name": "Shor.PTP.AF.side_genK"
+    },
+    {
+     "kind": "theorem",
+     "line": 751,
+     "name": "Shor.PTP.AF.n7_norm"
+    },
+    {
+     "kind": "theorem",
+     "line": 755,
+     "name": "Shor.PTP.AF.n7_R_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 761,
+     "name": "Shor.PTP.AF.n7_ctrl"
+    },
+    {
+     "kind": "theorem",
+     "line": 768,
+     "name": "Shor.PTP.AF.evalPPz_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 810,
+     "name": "Shor.PTP.AF.evalPP_run2"
+    },
+    {
+     "kind": "theorem",
+     "line": 890,
+     "name": "Shor.PTP.AF.alg_evalPPz_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 904,
+     "name": "Shor.PTP.AF.alg_evalPP_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 917,
+     "name": "Shor.PTP.AF.alg_callChild_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 921,
+     "name": "Shor.PTP.AF.pt_norm_row"
+    },
+    {
+     "kind": "theorem",
+     "line": 928,
+     "name": "Shor.PTP.AF.pt_R_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 934,
+     "name": "Shor.PTP.AF.pt_row_lam"
+    },
+    {
+     "kind": "theorem",
+     "line": 953,
+     "name": "Shor.PTP.AF.pt_lam_row_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 959,
+     "name": "Shor.PTP.AF.pt_uval_congr"
+    },
+    {
+     "kind": "theorem",
+     "line": 966,
+     "name": "Shor.PTP.AF.single_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 979,
+     "name": "Shor.PTP.AF.stage_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 1009,
+     "name": "Shor.PTP.AF.stage_y"
+    },
+    {
+     "kind": "theorem",
+     "line": 1048,
+     "name": "Shor.PTP.AF.stage_z"
+    },
+    {
+     "kind": "theorem",
+     "line": 1080,
+     "name": "Shor.PTP.AF.point_frame"
+    },
+    {
+     "kind": "theorem",
+     "line": 1144,
+     "name": "Shor.PTP.AF.point_arith"
+    },
+    {
+     "kind": "theorem",
+     "line": 1155,
+     "name": "Shor.PTP.AF.multi_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1212,
+     "name": "Shor.PTP.AF.point_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1228,
+     "name": "Shor.PTP.AF.v_limbs_succ"
+    },
+    {
+     "kind": "theorem",
+     "line": 1241,
+     "name": "Shor.PTP.AF.v_unshift"
+    },
+    {
+     "kind": "theorem",
+     "line": 1251,
+     "name": "Shor.PTP.AF.v_ucore"
+    },
+    {
+     "kind": "theorem",
+     "line": 1288,
+     "name": "Shor.PTP.AF.v_flags_false"
+    },
+    {
+     "kind": "theorem",
+     "line": 1294,
+     "name": "Shor.PTP.AF.node_identity_free"
+    },
+    {
+     "kind": "theorem",
+     "line": 1326,
+     "name": "Shor.PTP.AF.vz_limbs"
+    },
+    {
+     "kind": "theorem",
+     "line": 1339,
+     "name": "Shor.PTP.AF.v_append"
+    },
+    {
+     "kind": "theorem",
+     "line": 1348,
+     "name": "Shor.PTP.AF.v_flatMap"
+    },
+    {
+     "kind": "theorem",
+     "line": 1357,
+     "name": "Shor.PTP.AF.v_row_getD"
+    },
+    {
+     "kind": "theorem",
+     "line": 1363,
+     "name": "Shor.PTP.AF.v_row_sum"
+    },
+    {
+     "kind": "theorem",
+     "line": 1371,
+     "name": "Shor.PTP.AF.node_run"
+    },
+    {
+     "kind": "theorem",
+     "line": 1455,
+     "name": "Shor.PTP.AF.disj_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1459,
+     "name": "Shor.PTP.AF.disj_symm"
+    },
+    {
+     "kind": "theorem",
+     "line": 1462,
+     "name": "Shor.PTP.AF.operands_mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 1467,
+     "name": "Shor.PTP.AF.getD_limb_sub"
+    },
+    {
+     "kind": "def",
+     "line": 1477,
+     "name": "Shor.PTP.AF.StepGood"
+    },
+    {
+     "kind": "theorem",
+     "line": 1484,
+     "name": "Shor.PTP.AF.opOK_empty_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1500,
+     "name": "Shor.PTP.AF.opOK_disj"
+    },
+    {
+     "kind": "theorem",
+     "line": 1513,
+     "name": "Shor.PTP.AF.departWith_ok2"
+    },
+    {
+     "kind": "theorem",
+     "line": 1546,
+     "name": "Shor.PTP.AF.stage_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1565,
+     "name": "Shor.PTP.AF.retOps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1576,
+     "name": "Shor.PTP.AF.departWith_op_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 1582,
+     "name": "Shor.PTP.AF.support_nil_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1591,
+     "name": "Shor.PTP.AF.planRow_none_of"
+    },
+    {
+     "kind": "theorem",
+     "line": 1595,
+     "name": "Shor.PTP.AF.pointSteps_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1672,
+     "name": "Shor.PTP.AF.specOK_limbs"
+    },
+    {
+     "kind": "theorem",
+     "line": 1680,
+     "name": "Shor.PTP.AF.limbs_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 1689,
+     "name": "Shor.PTP.AF.nodeSteps_good"
+    },
+    {
+     "kind": "theorem",
+     "line": 1704,
+     "name": "Shor.PTP.AF.steps_ok"
+    },
+    {
+     "kind": "theorem",
+     "line": 1716,
+     "name": "Shor.PTP.AF.Vz_bits"
+    },
+    {
+     "kind": "theorem",
+     "line": 1722,
+     "name": "Shor.PTP.AF.fresh_ofReg"
+    },
+    {
+     "kind": "theorem",
+     "line": 1731,
+     "name": "Shor.PTP.AF.ofReg_owned"
+    },
+    {
+     "kind": "theorem",
+     "line": 1735,
+     "name": "Shor.PTP.AF.opLow_eval"
+    },
+    {
+     "kind": "theorem",
+     "line": 1767,
+     "name": "Shor.PTP.AF.steps_transport"
+    },
+    {
+     "kind": "theorem",
+     "line": 1832,
+     "name": "Shor.PTP.AF.lowerFuel_leaf_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1851,
+     "name": "Shor.PTP.AF.lowerFuel_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 1910,
+     "name": "Shor.PTP.AF.ptpKet"
+    },
+    {
+     "kind": "theorem",
+     "line": 1920,
+     "name": "Shor.PTP.AF.ptpCorrect"
+    },
+    {
+     "kind": "theorem",
+     "line": 1941,
+     "name": "Shor.PTP.AF.used_sequence"
+    },
+    {
+     "kind": "theorem",
+     "line": 1949,
+     "name": "Shor.PTP.AF.used_CPhase"
+    },
+    {
+     "kind": "theorem",
+     "line": 1955,
+     "name": "Shor.PTP.AF.qubits_leaf"
+    },
+    {
+     "kind": "theorem",
+     "line": 1984,
+     "name": "Shor.PTP.AF.opLow_used"
+    },
+    {
+     "kind": "theorem",
+     "line": 2029,
+     "name": "Shor.PTP.AF.qubits_node"
+    },
+    {
+     "kind": "theorem",
+     "line": 2051,
+     "name": "Shor.PTP.AF.lowerFuel_qubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 2097,
+     "name": "Shor.PTP.AF.ptpQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 2103,
+     "name": "Shor.PTP.AF.shaved_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 2112,
+     "name": "Shor.PTP.AF.shaved_qubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 2127,
+     "name": "Shor.PTP.AF.shaved_card"
+    },
+    {
+     "kind": "theorem",
+     "line": 2136,
+     "name": "Shor.PTP.AF.nv_check"
+    },
+    {
+     "kind": "theorem",
+     "line": 2139,
+     "name": "Shor.PTP.AF.nv_choose"
+    },
+    {
+     "kind": "theorem",
+     "line": 2143,
+     "name": "Shor.PTP.AF.nv_limb"
+    },
+    {
+     "kind": "theorem",
+     "line": 2147,
+     "name": "Shor.PTP.AF.nv_operands"
+    },
+    {
+     "kind": "theorem",
+     "line": 2166,
+     "name": "Shor.PTP.AF.lower_ket"
+    },
+    {
+     "kind": "theorem",
+     "line": 2175,
+     "name": "Shor.PTP.AF.lowerCorrect"
+    },
+    {
+     "kind": "theorem",
+     "line": 2180,
+     "name": "Shor.PTP.AF.qubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 2183,
+     "name": "Shor.PTP.AF.lower_ket_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 2191,
+     "name": "Shor.PTP.AF.qubits3n_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 2199,
+     "name": "Shor.PTP.AF.ptp_nonvacuous"
+    }
+   ],
+   "docstring": "# The ancilla-free PhaseTripleProduct: leaf, lowering, 3n (package P-AF6, A13/A14)\n\nPromoted 2026-12-10 from `campaigns/2026-12_ancilla-free-pp/sf_runs/P-AF6/run1` (`lean/Final.lean`; CHECK 11/11,\nFIDELITY faithful, reference judge 6/6 faithful, non-vacuity witnessed). Run declarations verbatim (namespace\n`Shor.PTP.AF`; its `leaf_ket` already has the reference name, with `Operands` before the flags); the last section adds\nthe other reference names of `build_scope/packages/P-AF6/_judge/Reference.lean`.\n\nOriginal run header:\n\n# Skeleton P-AF6: ancilla-free PhaseTripleProduct (leaf, node, qubits)\n\nSketch nodes N1..N23 (dependency order, all proved), then the six source claims.\nOnly the proof-internal helpers `valf`, `Vz`, `runStep`, `runSteps`, `DisjOK`, `StepOK`, `PtHyp`,\n`TapSpec` are new definitions; everything else is a workbench constant.",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/Proofs.lean",
+   "importedBy": [
+    "PhaseTripleProduct/AF/KickCert.lean"
+   ],
+   "imports": [
+    "AF/Proofs/Node.lean",
+    "Lowerer/AFClosed.lean",
+    "PhaseTripleProduct/AF/Statement.lean",
+    "PhaseTripleProduct/Proofs/Gates/Leaf.lean",
+    "PhaseTripleProduct/Proofs/Gates/LeafSandwich.lean",
+    "PhaseTripleProduct/Proofs/Surface.lean",
+    "PhaseTripleProduct/Proofs/Table/Contract.lean",
+    "PhaseTripleProduct/Proofs/Values/Semantics.lean"
+   ],
+   "kind": "file",
+   "lines": 2208,
+   "name": "Proofs.lean",
+   "path": "PhaseTripleProduct/AF/Proofs.lean"
+  },
+  "PhaseTripleProduct/AF/Statement.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.PTP.AF.leaf"
+    },
+    {
+     "kind": "inductive",
+     "line": 68,
+     "name": "Shor.PTP.AF.Step"
+    },
+    {
+     "kind": "def",
+     "line": 73,
+     "name": "Shor.PTP.AF.opLow"
+    },
+    {
+     "kind": "def",
+     "line": 82,
+     "name": "Shor.PTP.AF.pointSteps"
+    },
+    {
+     "kind": "def",
+     "line": 109,
+     "name": "Shor.PTP.AF.weight"
+    },
+    {
+     "kind": "def",
+     "line": 117,
+     "name": "Shor.PTP.AF.nodeSteps"
+    },
+    {
+     "kind": "def",
+     "line": 128,
+     "name": "Shor.PTP.AF.lowerFuel"
+    },
+    {
+     "kind": "def",
+     "line": 143,
+     "name": "Shor.PTP.AF.lower"
+    },
+    {
+     "kind": "def",
+     "line": 150,
+     "name": "Shor.PTP.AF.regs3"
+    },
+    {
+     "kind": "def",
+     "line": 153,
+     "name": "Shor.PTP.AF.Operands"
+    },
+    {
+     "kind": "def",
+     "line": 158,
+     "name": "Shor.PTP.AF.LowerCorrectStmt"
+    },
+    {
+     "kind": "def",
+     "line": 167,
+     "name": "Shor.PTP.AF.QubitsStmt"
+    }
+   ],
+   "docstring": "# Ancilla-free phase triple product: circuit and statements (D16, J4)\n\nA separate lowering beside `PTP.PolicyImplD`; no existing PhaseTripleProduct definition or proof\nchanges. The construction is BUILD_SCOPE A \u00a72.1 (leaf) and A \u00a79.1 (node), oracle\n`build_scope/oracle/ptp_af.py`:\n\n* **Leaf** (A \u00a72.1): Toffoli-free and ancilla-free. With `x\u1d62 y\u2c7c = (x\u1d62 + y\u2c7c \u2212 (x\u1d62 \u2295 y\u2c7c))/2`: for every\n  `(i, j)`, `CNOT(x\u1d62 \u2192 y\u2c7c)`, a `CPhase(y\u2c7c, z_d)` for every `d`, `CNOT(x\u1d62 \u2192 y\u2c7c)`; then the `x\u1d62 z_d` and\n  `y\u2c7c z_d` terms as `CPhase`s. `w_x w_y w_z + w_x w_z + w_y w_z` `CPhase`, `2 w_x w_y` CNOT, no Toffoli.\n* **Node** (A \u00a79.1, PT1\u2013PT5), per point with a multi-entry row: x departs, and on every x overflow\n  bit `b` the **controlled evaluated product** of `(r\u00b7y, r\u00b7z)` runs, controlled by `b`, inside `b`'s\n  window (PT1); y departs, on every y overflow bit the controlled product of `(R_x, r\u00b7z)` (PT2); z\n  departs, on every z overflow bit the controlled product of the residues `(R_x, R_y)` (PT3); the child\n  triple product on the three residues (PT4); the returns (PT5). A single-entry row recurses on its\n  limb triple.\n* **Conventions.** The controlled products are the ancilla-free PP node program (`AF.evalPP`) with\n  the S convention: every child is a controlled `CSignedPhaseProd` preceded by **controlled\n  compensation taps** (HG7-11), lowered by a phase-product lowerer `L`. The PTP children use sign\n  **flags** (the U convention) on the unsigned residues, inside this implementation.\n\nThe lowering is a function with explicit fuel (each level shrinks every operand, so fuel\n`w_x + w_y + w_z + 1` is never exhausted). Its interpolation weights are those of `PTPTable.coeff`\nat the node's limb width (noncomputable, as `PTPTable.coeff` is); the gate structure does not depend\non them.\n\nThe claims (P-AF6) are stated below as `Prop` definitions: exactness on every state for three\ndisjoint registers, with `L` an ancilla-free lowerer (`LowerCorrectStmt`), and the qubit bound: the\ncircuit touches only the three operands, so `3n` qubits (`QubitsStmt`).",
+   "fsPath": "Implementation/PhaseTripleProduct/AF/Statement.lean",
+   "importedBy": [
+    "PhaseTripleProduct/AF/Proofs.lean"
+   ],
+   "imports": [
+    "AF/Node.lean",
+    "Lowerer/Statement.lean",
+    "PhaseTripleProduct/Statement.lean"
+   ],
+   "kind": "file",
+   "lines": 179,
+   "name": "Statement.lean",
+   "path": "PhaseTripleProduct/AF/Statement.lean"
   },
   "PhaseTripleProduct/Main.lean": {
    "declarations": [
@@ -19690,6 +44283,7 @@ window.GRAPH = {
    "docstring": "# The PTP CCPhase leaf: a 3-way grid of doubly-controlled phases (gate level)\n\n**Status: documented alternative.** The default PTP leaf is the compute\u2013rotate\u2013uncompute\nsandwich `ptpLeafSandwich` (`LeafSandwich.lean`; its definition is in `Statement.lean`, together\nwith `Cell`, `cellAngle` and `LeafActiveDisjoint`), 1 Rz per cell instead of 5. This module keeps\nthe original CCPhase leaf, which the claims do not mention, and all its theorems,\nrenamed `ptpLeafCCPhase`, `evalL_ptpLeafCCPhase_ket`, `leafCCPhase_census`,\n`gateCount_ptpLeafCCPhase`; it also holds the shared grid algebra (`leafCells`,\n`cellExp`, `cellExp_sum`, `triples`) and the gate counters.\n\nThe PTP base case, in ForShor's low-level gate language `Shor.LowGate` and its\nsemantics `Shor.LowerGateClass`, modelled on ForShor's PhaseProduct naive leaf\n(`Naive_SignedPhaseProd`, a 2-way grid of `CPhase` cells).\n\n**Cell.** For one bit `a` of `x`, `c` of `y` and `d` of `z`, with two's-complement\nweights `w\u2090, w_c, w_d \u2208 {\u00b12^i}` (`Shor.signedTerms`; the top bit has weight\n`-2^(w-1)`), the cell is ForShor's `LowGate.CCPhase a c d \u03b8` with\n`\u03b8 = \u03c6 \u00b7 w\u2090 \u00b7 w_c \u00b7 w_d`. Its gates (ForShor `Gates/NaiveLeaf.lean`), for\ndistinct qubits:\n\n    CPhase a c (\u03b8/2)  = Phase a (\u03b8/4); Phase c (\u03b8/4); CNOT a c; Phase c (-\u03b8/4); CNOT a c\n    Phase d (\u03b8/2); Toffoli a c d; Phase d (-\u03b8/2); Toffoli a c d\n\ni.e. 5 single-qubit phase rotations, 2 CNOT, 2 Toffoli (9 gates). On a basis\nstate it multiplies by `exp(i\u00b7\u03c0\u00b7\u03b8\u00b7b\u2090\u00b7b_c\u00b7b_d)` (ForShor `evalL_CCPhase_ket`).\n\n**Leaf.** `ptpLeafCCPhase \u03c6 x y z` is the sequence of all `|x|\u00b7|y|\u00b7|z|` cells. Since\n`extToInt r = \u03a3 w\u1d62 b\u1d62`, the phases add up to `\u03c0\u00b7\u03c6\u00b7\u27e6x\u27e7\u00b7\u27e6y\u27e7\u00b7\u27e6z\u27e7`\n(`evalL_ptpLeafCCPhase_ket`), on every basis state, with no disjointness or workspace\nhypothesis. Gate counts (`gateCount_ptpLeafCCPhase`, `leafCCPhase_census`) need the three\nregisters to own disjoint qubits.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Gates/Leaf.lean",
    "importedBy": [
+    "PhaseTripleProduct/AF/Proofs.lean",
     "PhaseTripleProduct/Proofs/Gates/LeafSandwich.lean"
    ],
    "imports": [
@@ -19847,6 +44441,7 @@ window.GRAPH = {
    "docstring": "# The PTP sandwich leaf: compute\u2013rotate\u2013uncompute (gate level)\n\nThe default PTP base case (2026-10-28), in ForShor's `Shor.LowGate` language. It\nreplaces the CCPhase grid (`Leaf.lean`, kept as `ptpLeafCCPhase`): every cell is\n**one** rotation on an ancilla holding the AND of its three control bits, and the\nAND of the `x`/`y` bits is shared along the `z` row.\n\n**Gates.** Two clean ancilla qubits `t`, `u`. For every signed bit term `a` of `x`\nand `c` of `y` (a *row*):\n\n    Toffoli a c t                       -- compute t = x_a \u2227 y_c\n    for every signed bit term d of z:   -- one cell\n      Toffoli t d u                     --   compute u = t \u2227 z_d\n      Phase u (\u03c6 \u00b7 w\u2090 \u00b7 w_c \u00b7 w_d)      --   the one Rz of the cell\n      \u2020 Toffoli t d u                   --   uncompute u\n    \u2020 Toffoli a c t                     -- uncompute t\n\nUncomputations are written `LowGate.adj (Toffoli \u2026)` (ForShor's `\u2020`), so the census\ncan tell And from And\u2020 (the Qualtran `And` / `And(uncompute=True)` of the site's\n`TripleLeaf`); semantically a Toffoli is its own inverse.\n\n**Ancilla model.** ForShor's `LowGate` has no allocation node for scratch qubits:\nthe PP lowering keeps workspace in `ExtReg` reserves and states cleanliness as\n`FreshZero r b` (`toNat r b = 0`), with `zeroExtend`/`zeroDealloc` semantically\nthe identity. The sandwich leaf follows the same convention: the ancillas are two\nqubit indices, and the hypotheses (`SandwichAnc`) are exactly\n\n* `t \u2260 u`, and neither is an active qubit of `x`, `y` or `z`;\n* both are `|0\u27e9` in the input basis state (`bit t b = false`, `bit u b = false`;\n  `ancClean_of_freshZero` derives this from ForShor's `FreshZero` of any register\n  containing them);\n\nplus active-qubit disjointness of `x`, `y`, `z` (`LeafActiveDisjoint`). Under them\n`evalL_ptpLeafSandwich_ket`: the leaf multiplies `ket b` by\n`exp(i\u00b7\u03c0\u00b7\u03c6\u00b7\u27e6x\u27e7\u00b7\u27e6y\u27e7\u00b7\u27e6z\u27e7)` and returns `ket b` itself, so the ancillas are back in\n`|0\u27e9`. (Unlike the CCPhase leaf, the hypotheses are needed: a dirty `t` or a\nqubit shared between operands breaks the AND.)\n\n**Census** (`ptpLeafSandwich_resources`, any `LowGateResourceModel`), with\n`W\u00b2 = |x|\u00b7|y|`, `W\u00b3 = |x|\u00b7|y|\u00b7|z|`: `Rz = W\u00b3` (one per cell), `Toffoli = 2(W\u00b2 + W\u00b3)`\nof which `W\u00b2 + W\u00b3` are uncomputations (`adjToffCount`), `CNOT = X = H = 0`, model\n`cleanAnc = 0`; the qubits touched are inside `x \u222a y \u222a z \u222a {t, u}`\n(`ptpLeafSandwich_usedQubits_subset`), i.e. 2 ancillas.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Gates/LeafSandwich.lean",
    "importedBy": [
+    "PhaseTripleProduct/AF/Proofs.lean",
     "PhaseTripleProduct/Proofs/Gates/Node.lean"
    ],
    "imports": [
@@ -21557,6 +46152,7 @@ window.GRAPH = {
    "docstring": "# O2: a PTP node meets the child contract, so gate-level correctness recurses\n\n* Register arithmetic: chunk `j` of a two's-complement register is the floor limb\n  (`tcDecode_lower_chunk`, `tcDecode_top_chunk`).\n* `SplitLayout`: the in-place split of three parent registers into child slots\n  (ForShor `PhaseSplitLayout`, three operands), zero-extension of lower chunks,\n  sign-extension of the top chunk (`alloc`, `slot_value`); undone by `\u2020 alloc`.\n* `SpecOn`: a register-level phase contract with explicit workspace; the sandwich leaf\n  meets it (`specOn_leafSandwich`), and a node over children that meet it meets it\n  (`specOn_ptpSubNode`: \"a PTP node satisfies `ChildSpec` given a clean reserve\").\n* `PolicyImpl`: gate-level recursions following a policy; correct (`PolicyImpl.specOn`)\n  and with census `ptpResources` (Rz/Toffoli/X/H, `PolicyImpl.resources`) at every depth.\n  Existence for every checked policy and width: `Build.lean`; CNOT/And\u2020: `CensusFull.lean`.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Recursion/Recursion.lean",
    "importedBy": [
+    "Lowerer/AFExternal.lean",
     "PhaseTripleProduct/Proofs/ExactBoard/ExactNode.lean",
     "PhaseTripleProduct/Proofs/Recursion/Build.lean",
     "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean"
@@ -21825,6 +46421,7 @@ window.GRAPH = {
    "docstring": "# PTP state-level lift: the circuit equals the specification on every clean state\n\nThe *definitions* of this layer (`ptpEigenphase`, `PTPPhaseOp`, `PTPCleanBasis`, `PTPCleanState`,\n`PTPExactCensus`) and the claim `PTPLowerExactCorrect` live in `Statement.lean`. This file holds\nthe lemmas that lift the basis-ket result of `ptp_gate_full_exact` (`ExactBoard/ExactBuild.lean`)\nto all states in the linear closure of the clean kets (`CleanClosure`):\n`evalL_eq_of_clean_kets`, `evalL_eq_phaseOp_of_clean`, `evalL_policyImplD_state`. `Main.lean`\nassembles them into `ptp_lowerExact_correct`.\n\nWhat this does not give: that the specification operator exists in an arbitrary `qs` (it does in\nForShor's Standard model), or anything about states outside the clean closure.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Surface.lean",
    "importedBy": [
+    "PhaseTripleProduct/AF/Proofs.lean",
     "PhaseTripleProduct/Main.lean",
     "PhaseTripleProduct/Proofs/Controlled.lean"
    ],
@@ -21942,6 +46539,7 @@ window.GRAPH = {
    "docstring": "# PhaseTripleProduct: the table contract and the banded policy, with their lemmas\n\n`Statement.lean` defines the table (`PTPTable`), its Boolean contract (`PTPTable.contract`), the\nwidth scan (`childWidth3`) and the banded policy (`PTPPolicy`, `check`, `choose`). This file proves\nwhat the rest of the development needs of them.\n\n## Table contract (`PTPTable.contract`)\n\nThe PTP point count is `3 k - 2 = 3 (k - 1) + 1` (`pointCount_eq`): three limb polynomials of\ndegree `\u2264 k - 1` multiply to a polynomial of degree `\u2264 3 (k - 1)`, which `3 (k - 1) + 1` distinct\nprojective points determine. `contract_iff` unfolds the Boolean contract into its parts: the point\nlist is valid (`ValidPTPPoints`: right length, pairwise distinct after normalisation) and the program\npasses the three checks of `CheckedProg` (consumption,\nsafety, round trip). `contract_iff_framework` restates it in the Framework's own language:\n`ProgConsumesPtsSafe` and `run? ops start = some start`.\n\n## Banded policy (`PTPPolicy`)\n\nBands widest first, strictly decreasing thresholds; at width `n` the first band with\n`threshold \u2264 n` is used (ForShor's `choose`), and the node recurses at `childWidth n T.ops` when\nthat is `< n`, else takes the 3-way grid leaf. `choose_mem`, `check_tables` and `check_sorted`\nare the facts about `choose` and `check` that every later proof starts from. The scan-board\nladder (`chainFuel`, `ladderFuel`) is defined here because only reports and proofs use it.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table/Contract.lean",
    "importedBy": [
+    "PhaseTripleProduct/AF/Proofs.lean",
     "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean"
@@ -22644,6 +47242,7 @@ window.GRAPH = {
    "docstring": "# What a PTP policy computes: exact and wrapping-register semantics\n\n`PTPPolicy.evalPhase P n \u03c6 x` is the total phase the recursive PTP construction\napplies to three operands `x 0, x 1, x 2` at width `n` with angle `\u03c6`:\n\n* leaf (no band, or the chosen table does not shrink the width): the 3-way\n  grid phase `\u03c6 \u00b7 x\u2080 \u00b7 x\u2081 \u00b7 x\u2082` (`Statement.lean`'s `ptpLeafSandwich` is its gate circuit);\n* node with table `T`: each operand is split top-heavy at `limbWidth n T.k`\n  (`= n / k`), the program is **run** on each operand's limbs\n  (`runF id`, `Table/Width.lean`), and the `t`-th checkpoint value of each operand\n  is the `t`-th child operand; child `t` gets angle `\u03c6 \u00b7 c\u209c` (interpolation\n  weight of declared point `t` at radix `2 ^ (n / k)`), at the PTP child width\n  `childWidth n T.ops`.\n\n`evalPhaseW` is the same recursion with every register write wrapped to\n`childWidth n T.ops` bits (`runF (tcWrapInt C)`): the register semantics a\nwidth-`C` circuit has.\n\nTheorems:\n* `evalPhase_correct` (a): every checked policy gives `\u03c6\u00b7x\u2080\u00b7x\u2081\u00b7x\u2082` at every\n  width, for all integer operands;\n* `evalPhaseW_correct` (a)+(b): for operands that fit signed `n` bits, the\n  wrapping semantics also gives `\u03c6\u00b7x\u2080\u00b7x\u2081\u00b7x\u2082` at every width; at every node the\n  child operands fit signed `childWidth` bits, which is the hypothesis one\n  level down.",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Values/Semantics.lean",
    "importedBy": [
+    "PhaseTripleProduct/AF/Proofs.lean",
     "PhaseTripleProduct/Proofs/Gates/Node.lean",
     "PhaseTripleProduct/Proofs/Values/Exact.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean"
@@ -23925,6 +48524,7 @@ window.GRAPH = {
    "docstring": "# Phase triple product: statement\n\nEverything needed to state what `Main.lean` proves about the **phase triple product** (PTP): the\noperator that multiplies a basis state by `exp(i\u03c0\u03c6\u00b7x\u00b7y\u00b7z)` on three registers. This is the\nthree-operand analogue of `PhaseProduct`: each operand is cut into `k` limbs, the product phase\nis rebuilt from `3k - 2` smaller phase triple products plus classical arithmetic, and the\nrecursion bottoms out in a leaf that multiplies out bit by bit.\n\nThe definitions are plain data; their invariants are stated and proved in `Proofs/`. A reader who\nwants to know what is claimed needs only this file and `Main.lean`.\n\nThe file is laid out in the order a reader needs it:\n\n1. **Tables and policies**: what a PTP table and a banded policy are, and the contract that\n   decides whether they are admissible (`PTPTable.contract`, `PTPPolicy.check`).\n2. **Widths**: the conservative magnitude scan (`childWidth`) and the exact width\n   (`ptpTightWidth`) each node's registers are allocated at.\n3. **Circuits**: the leaf, one recursion level, the split of three registers into limbs, and the\n   recursion `PolicyImpl` / `PolicyImplD` that follows a policy.\n4. **Census**: the closed-form gate and qubit counts the circuits are claimed to have.\n5. **Specification**: the operators the circuits are compared with, independent of any circuit.\n6. **Claims**: the propositions `Main.lean` proves.\n\nThis file imports only `Mathlib`, `Framework/` and `PhaseProduct/Statement.lean`.\nIt reuses `Framework/ToomCookTable.lean` for registers, states, points, `valid_ops`, `Prog`,\n`applyOp?`, `run?` and `expectedRow`. The Boolean checkers that a decision procedure needs\n(`progConsumesPts?`, `safeProg?`, `returnsToStartCheck`) are defined here, because the Framework\nstates the same conditions as propositions; `Proofs/` relates the two. The benchmark's point predicate\n`validPoint?` is defined here too, but it is not part of the contract (see `PTPTable.contract`).",
    "fsPath": "Implementation/PhaseTripleProduct/Statement.lean",
    "importedBy": [
+    "PhaseTripleProduct/AF/Statement.lean",
     "PhaseTripleProduct/Main.lean",
     "PhaseTripleProduct/Proofs/Asymptotic.lean",
     "PhaseTripleProduct/Proofs/Controlled.lean",
@@ -24844,6 +49444,7 @@ window.GRAPH = {
    "docstring": "# Phase-Product Macro Semantics\n\nThe `PhaseProdUsing` / `CPhaseProdUsing` semantic bridge theorems: on a clean\nworkspace, the unsigned/controlled phase-product macros contribute exactly the\nexpected phase and restore the basis state.",
    "fsPath": "Implementation/QFT/Proofs/MacroSemantics.lean",
    "importedBy": [
+    "AF/Proofs/Sites.lean",
     "ModularExponentiation/Proofs/Algorithm1Expansion.lean",
     "ModularExponentiation/Proofs/Step1QPE.lean",
     "ModularExponentiation/Proofs/Step2Bound.lean",
@@ -24890,6 +49491,7 @@ window.GRAPH = {
    "docstring": "# Phase-product gate macros (implementation)\n\nThe unsigned/controlled phase-product macros (`PhaseProdWorkspace`,\n`PhaseProdUsing`, `CPhaseProdUsing`) \u2014 specific circuit constructions used only\nby the lowering and correctness proofs.  The general register-algebra lemmas\nthey build on stay in Framework/AbstractMachine/Gates.",
    "fsPath": "Implementation/QFT/Proofs/Macros.lean",
    "importedBy": [
+    "AF/Sites.lean",
     "ModularExponentiation/Proofs/Algorithm1Expansion.lean",
     "ModularExponentiation/Proofs/Core.lean",
     "ModularExponentiation/Proofs/Model.lean",
@@ -25284,6 +49886,7 @@ window.GRAPH = {
    "docstring": "# QFT: the lowering and its correctness statement\n\nEverything needed to state the propositions proved in `Main.lean`. This file\nimports nothing else from `QFT/`.\n\nIt also defines the unsigned phase-product macros (`PhaseProdWorkspace`,\n`PhaseProdUsing`, `CPhaseProdUsing`): the QFT's middle step is a\n`PhaseProdUsing`, and `ModularExponentiation/Statement.lean` imports this file\nfor `CPhaseProdUsing`.",
    "fsPath": "Implementation/QFT/Statement.lean",
    "importedBy": [
+    "AF/Sites.lean",
     "Compiler/Statement.lean",
     "Lowerer/QFT.lean",
     "ModularExponentiation/Statement.lean",
@@ -25315,8 +49918,8 @@ window.GRAPH = {
     "QubitCount/Proofs",
     "QubitCount/Statement.lean"
    ],
-   "declCount": 998,
-   "fileCount": 74,
+   "declCount": 1139,
+   "fileCount": 79,
    "fsPath": "Implementation/QubitCount",
    "kind": "folder",
    "name": "QubitCount",
@@ -25601,6 +50204,8 @@ window.GRAPH = {
   },
   "QubitCount/Proofs": {
    "children": [
+    "QubitCount/Proofs/AFReference2048.lean",
+    "QubitCount/Proofs/AFReferenceBoard.lean",
     "QubitCount/Proofs/Arith.lean",
     "QubitCount/Proofs/Balanced.lean",
     "QubitCount/Proofs/BalancedFitsL.lean",
@@ -25620,6 +50225,8 @@ window.GRAPH = {
     "QubitCount/Proofs/LowererWalk.lean",
     "QubitCount/Proofs/Lowering.lean",
     "QubitCount/Proofs/ModMul.lean",
+    "QubitCount/Proofs/ModMulAFL.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean",
     "QubitCount/Proofs/ModMulL.lean",
     "QubitCount/Proofs/Numerals.lean",
     "QubitCount/Proofs/OrderFinding.lean",
@@ -25633,6 +50240,7 @@ window.GRAPH = {
     "QubitCount/Proofs/PolicyNumeralsBoardExactHeavy.lean",
     "QubitCount/Proofs/PolicyNumeralsExact.lean",
     "QubitCount/Proofs/PolicyPeak.lean",
+    "QubitCount/Proofs/PrimOnly.lean",
     "QubitCount/Proofs/QFT.lean",
     "QubitCount/Proofs/Registers.lean",
     "QubitCount/Proofs/TreeCPeak.lean",
@@ -25643,13 +50251,123 @@ window.GRAPH = {
     "QubitCount/Proofs/Unsigned.lean",
     "QubitCount/Proofs/Walk.lean"
    ],
-   "declCount": 891,
-   "fileCount": 70,
+   "declCount": 1032,
+   "fileCount": 75,
    "fsPath": "Implementation/QubitCount/Proofs",
    "kind": "folder",
    "name": "Proofs",
    "path": "QubitCount/Proofs",
    "readmeHtml": null
+  },
+  "QubitCount/Proofs/AFReference2048.lean": {
+   "declarations": [
+    {
+     "kind": "abbrev",
+     "line": 34,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.afLowerer2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 38,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.afPeak_recursion_2048"
+    },
+    {
+     "kind": "def",
+     "line": 45,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.CoherentTarget2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.coherent_total_2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 52,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.semiclassical_total_2048"
+    }
+   ],
+   "docstring": "# The ancilla-free reference circuit at `n = 2048`: the peak recursion and the targets\n\n**Design covered: the scratch comparator** (ForShor's reference circuit), AF square+strip sites,\nthrough `PhaseProductLowerer.ofPolicyShaved` at the AF-tuned policy `AfPp2048` (negation `oneQubit`).\n\n* `afPeak_recursion_2048` (proved by the kernel): at the reference widths (exponent 4095 or 4096,\n  data 2048, work 2347, scratch 4398) the AF order-finding peak recursion is `3`, and one AF\n  multiplication's is `3`: the Step-3 comparator (`step3Peak .oneQubit`); every AF site is `0`.\n* `CoherentTarget2048` is the claim P-AF7 proves from `ReferencePeakAFStmt`: the AF reference circuit\n  peaks at `xW + 8795 + 3`, i.e. **12,893** at `xW = 4095` (12,894 at 4096), D \u00a72 \"AF native +\n  unsigned\". `coherent_total_2048` is the arithmetic.\n* The semiclassical figure is `SemiclassicalPeakAFStmt` at the reference registers: base\n  `1 + 2049 + 2347 + 4398 + 1 = 8796` plus `3` = **8,799** (`semiclassical_total_2048`).\n\nUpstream comparison (same widths, `RefPp2048`, scan): the plain reference circuit peaks at\n`xW + 8795 + 23724` and the balanced one at `xW + 8795 + 936`\n(`PolicyNumerals/RefPp2048.lean`).",
+   "fsPath": "Implementation/QubitCount/Proofs/AFReference2048.lean",
+   "importedBy": [
+    "AF/Proofs/Hybrid.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
+   ],
+   "imports": [
+    "Lowerer/AFClosed.lean",
+    "Lowerer/Reference/AFLayout.lean"
+   ],
+   "kind": "file",
+   "lines": 58,
+   "name": "AFReference2048.lean",
+   "path": "QubitCount/Proofs/AFReference2048.lean"
+  },
+  "QubitCount/Proofs/AFReferenceBoard.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 32,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.qftPeakOf_zeroWalk_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 45,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.three_le_step3Peak"
+    },
+    {
+     "kind": "theorem",
+     "line": 49,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.modMulPeakWithLAF_zeroWalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 61,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.orderFindingPeakLAF_zeroWalk"
+    },
+    {
+     "kind": "theorem",
+     "line": 71,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.j5CoherentPeak2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 82,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.j5CoherentPeak2048_oneQubit"
+    },
+    {
+     "kind": "theorem",
+     "line": 88,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.j5SemiclassicalPeak2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 106,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.j5SemiclassicalPeak2048_oneQubit"
+    },
+    {
+     "kind": "def",
+     "line": 121,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.strictQubits"
+    },
+    {
+     "kind": "theorem",
+     "line": 123,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.strictQubits_j5"
+    }
+   ],
+   "docstring": "# The J5 full board's qubit statements at every policy (board convention, and the strict count)\n\nP-AF7b proves the J5 peaks at the reference lowerer only (`coherentTarget2048`, `semiclassical2048` at\n`afLowerer2048 = ofPolicyShaved AfPp2048`, through the kernel-decided `afPeak_recursion_2048`). Here the\nrecursion is evaluated **by hand for every lowerer**: with every phase-product site and QFT walked at `0`,\nthe order-finding recursion is the Step-3 comparator's `step3Peak` (`orderFindingPeakLAF_zeroWalk`). So,\nfor every admissible policy `P`:\n\n* `j5CoherentPeak2048 P`: the coherent J5 circuit (`circuitOf`) peaks at\n  `xW + 8795 + step3Peak P.negation 4398` at every 2048-bit instance (P-AF7b's form);\n  **12,893** at `xW = 4095` when `P.negation = .oneQubit` (`j5CoherentPeak2048_oneQubit`);\n* `j5SemiclassicalPeak2048 P`: the semiclassical J5 circuit peaks at `8796 + step3Peak P.negation 4398`;\n  **8,799** at `.oneQubit`.\n\nBoth are the **board convention**: a Toffoli takes no extra qubit (`peakQubitsFor`). The **strict** count\nadds one clean qubit for a 4-T in-place Toffoli (`strictQubits`: 12,894 and 8,800), as on the PP and PTP\nboards. No 2048-wide kernel evaluation is used.",
+   "fsPath": "Implementation/QubitCount/Proofs/AFReferenceBoard.lean",
+   "importedBy": [
+    "AF/Proofs/KickBoardSkel.lean",
+    "AF/Proofs/KickPeakParts.lean"
+   ],
+   "imports": [
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
+   ],
+   "kind": "file",
+   "lines": 128,
+   "name": "AFReferenceBoard.lean",
+   "path": "QubitCount/Proofs/AFReferenceBoard.lean"
   },
   "QubitCount/Proofs/Arith.lean": {
    "declarations": [
@@ -27588,6 +52306,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: one controlled modular multiplication\n\nFrom a live set holding the control, the flag, and the active parts of the\ndata register (with its carry bit), the work register and the scratch\nregister, and none of their reserves, the five steps of\n`CmodMulInPlaceCore` return to that set. Step 3 leaves the scratch register's\nfirst reserve qubit live, and Step 4's first QFT releases it. The peak,\nscratch included, is the start size plus `Rec.modMulPeak`.",
    "fsPath": "Implementation/QubitCount/Proofs/ModMul.lean",
    "importedBy": [
+    "AF/Quotient/Proofs/KickPeak.lean",
     "Lowerer/Reference/BalancedFits.lean",
     "QubitCount/Proofs/ModMulL.lean",
     "QubitCount/Proofs/OrderFinding.lean"
@@ -27599,6 +52318,619 @@ window.GRAPH = {
    "lines": 305,
    "name": "ModMul.lean",
    "path": "QubitCount/Proofs/ModMul.lean"
+  },
+  "QubitCount/Proofs/ModMulAFL.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 35,
+     "name": "Shor.QubitCount.Rec.modMulPhasePeaksWithLAF"
+    },
+    {
+     "kind": "def",
+     "line": 46,
+     "name": "Shor.QubitCount.Rec.modMulPeakWithLAF"
+    },
+    {
+     "kind": "def",
+     "line": 50,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakLAF"
+    },
+    {
+     "kind": "def",
+     "line": 55,
+     "name": "Shor.QubitCount.Rec.modMulPhasePeaksWithLAFQ"
+    },
+    {
+     "kind": "def",
+     "line": 59,
+     "name": "Shor.QubitCount.Rec.modMulPeakWithLAFQ"
+    },
+    {
+     "kind": "def",
+     "line": 63,
+     "name": "Shor.QubitCount.Rec.orderFindingPeakLAFQ"
+    },
+    {
+     "kind": "abbrev",
+     "line": 75,
+     "name": "Shor.AF.zeroWalk"
+    },
+    {
+     "kind": "def",
+     "line": 80,
+     "name": "Shor.AF.ModMulPeakAFStmt"
+    },
+    {
+     "kind": "def",
+     "line": 90,
+     "name": "Shor.AF.OrderFindingPeakAFStmt"
+    }
+   ],
+   "docstring": "# Qubit count with ancilla-free sites: the modular multiplier and order finding (J5, P-AF7)\n\n`ModMulL.lean` / `OrderFindingL.lean` for the circuits whose `PhaseProdUsing` / `CPhaseProdUsing`\nmacro sites are replaced by ancilla-free sites (`AF.unextend`, or the full board's square+strip\n`AF.fullBoardAF \u03c1`), lowered through an ancilla-free lowerer (every product walked with need `0`).\n\nUpstream's step peaks are `2 + pp(\u2026)` at a phase-product site (`Rec.modMulPhasePeaksWithL`): the two\nzero-extended sign bits of the macro, plus the product's reserve. At an AF site both are gone, so the\nsite contributes `0` (`thm:modmulPeakAF`); the QFT peaks (`Rec.qftPeakOf`) and the Step-3 comparator\n(`step3Peak`) are unchanged. The QFT twiddles remain upstream's lowering here; the AF QFT\n(`AF.lowerQFTAF`) is a separate consumer, and `Rec.orderFindingPeakLAFQ` is the recursion with it\n(only the comparator's scratch remains). Note: at need `0` all three recursions are `3` at the Row6f\nreference widths (`orderFindingPeakL`, `orderFindingPeakLAF`, `orderFindingPeakLAFQ`; evaluated\n2026-12-10): the peak extra is set by the Step-3 comparator and the QFT, not by the sites' `+2`. The J5\nqubit gain is in the reference layout's register widths (the balanced padding sized into the work and\nscratch registers), which an AF reference layout must drop.\n\nThe claims are `Prop` definitions: `AF.ModMulPeakAFStmt pass` (the block-walk fact, as `core_factL`)\nand `AF.OrderFindingPeakAFStmt pass` (the lowered circuit's peak, as `orderFindingPeakL`), for `pass` =\n`AF.unextend` or `AF.fullBoardAF \u03c1`.",
+   "fsPath": "Implementation/QubitCount/Proofs/ModMulAFL.lean",
+   "importedBy": [
+    "Lowerer/Reference/AFLayout.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
+   ],
+   "imports": [
+    "AF/Sites.lean",
+    "QubitCount/Proofs/OrderFindingL.lean"
+   ],
+   "kind": "file",
+   "lines": 104,
+   "name": "ModMulAFL.lean",
+   "path": "QubitCount/Proofs/ModMulAFL.lean"
+  },
+  "QubitCount/Proofs/ModMulAFLProofs.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 41,
+     "name": "Shor.AF.OpLive"
+    },
+    {
+     "kind": "lemma",
+     "line": 50,
+     "name": "Shor.SFactL.sppLeaf"
+    },
+    {
+     "kind": "lemma",
+     "line": 56,
+     "name": "Shor.SFactL.csppLeaf"
+    },
+    {
+     "kind": "lemma",
+     "line": 62,
+     "name": "Shor.AF.bit_sub"
+    },
+    {
+     "kind": "theorem",
+     "line": 68,
+     "name": "Shor.AF.opsGate_fact"
+    },
+    {
+     "kind": "def",
+     "line": 101,
+     "name": "Shor.AF.OpOKD"
+    },
+    {
+     "kind": "theorem",
+     "line": 112,
+     "name": "Shor.AF.okd_qAt_mem"
+    },
+    {
+     "kind": "theorem",
+     "line": 115,
+     "name": "Shor.AF.OpOKD.symm"
+    },
+    {
+     "kind": "theorem",
+     "line": 119,
+     "name": "Shor.AF.OpOKD.mono"
+    },
+    {
+     "kind": "theorem",
+     "line": 142,
+     "name": "Shor.AF.tapBlock_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 149,
+     "name": "Shor.AF.compOps_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 174,
+     "name": "Shor.AF.callChild_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 186,
+     "name": "Shor.AF.stripOpsFuel_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 222,
+     "name": "Shor.AF.stripOps_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 227,
+     "name": "Shor.AF.OpOKD.live"
+    },
+    {
+     "kind": "theorem",
+     "line": 267,
+     "name": "Shor.AF7bP.unextendBy_macro"
+    },
+    {
+     "kind": "theorem",
+     "line": 274,
+     "name": "Shor.AF7bP.unextendBy_cmacro"
+    },
+    {
+     "kind": "theorem",
+     "line": 281,
+     "name": "Shor.AF7bP.unextendBy_seq"
+    },
+    {
+     "kind": "theorem",
+     "line": 286,
+     "name": "Shor.AF7bP.unextendBy_adj"
+    },
+    {
+     "kind": "theorem",
+     "line": 289,
+     "name": "Shor.AF7bP.Hreg_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 304,
+     "name": "Shor.AF7bP.step3_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 309,
+     "name": "Shor.AF7bP.diff_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 315,
+     "name": "Shor.AF7bP.initY1_fix"
+    },
+    {
+     "kind": "theorem",
+     "line": 320,
+     "name": "Shor.AF7bP.unextendBy_prim"
+    },
+    {
+     "kind": "theorem",
+     "line": 323,
+     "name": "Shor.AF7bP.unextendBy_QFT"
+    },
+    {
+     "kind": "def",
+     "line": 339,
+     "name": "Shor.AF.SiteFacts"
+    },
+    {
+     "kind": "theorem",
+     "line": 347,
+     "name": "Shor.AF.siteFacts_unextend"
+    },
+    {
+     "kind": "theorem",
+     "line": 355,
+     "name": "Shor.AF.siteFacts_strip"
+    },
+    {
+     "kind": "lemma",
+     "line": 376,
+     "name": "Shor.AF7bP.Hreg_ne_zE"
+    },
+    {
+     "kind": "lemma",
+     "line": 389,
+     "name": "Shor.AF7bP.step1_factLAF"
+    },
+    {
+     "kind": "lemma",
+     "line": 411,
+     "name": "Shor.AF7bP.step2_factLAF"
+    },
+    {
+     "kind": "lemma",
+     "line": 440,
+     "name": "Shor.AF7bP.step4_factLAF"
+    },
+    {
+     "kind": "lemma",
+     "line": 501,
+     "name": "Shor.AF7bP.step5_factLAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 528,
+     "name": "Shor.AF7bP.core_maxAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 537,
+     "name": "Shor.AF7bP.core_factLAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 566,
+     "name": "Shor.AF7bP.modmulPeakAF_of_site"
+    },
+    {
+     "kind": "lemma",
+     "line": 573,
+     "name": "Shor.AF7bP.modExpSteps_factLAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 602,
+     "name": "Shor.AF7bP.orderFinding_factLAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 687,
+     "name": "Shor.AF7bP.orderFindingPeakAF_of_site"
+    },
+    {
+     "kind": "theorem",
+     "line": 714,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x_owned_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 725,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_owned_ge"
+    },
+    {
+     "kind": "theorem",
+     "line": 734,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_owned_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 745,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work_owned_ge"
+    },
+    {
+     "kind": "theorem",
+     "line": 754,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work_owned_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 765,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratch_owned_ge"
+    },
+    {
+     "kind": "theorem",
+     "line": 774,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratch_owned_lt"
+    },
+    {
+     "kind": "theorem",
+     "line": 785,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.dataStart_le_workStart"
+    },
+    {
+     "kind": "theorem",
+     "line": 788,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.workStart_le_scratchStart"
+    },
+    {
+     "kind": "theorem",
+     "line": 791,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratchStart_le_flag"
+    },
+    {
+     "kind": "theorem",
+     "line": 794,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x_width"
+    },
+    {
+     "kind": "theorem",
+     "line": 797,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_width"
+    },
+    {
+     "kind": "theorem",
+     "line": 800,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work_width"
+    },
+    {
+     "kind": "theorem",
+     "line": 803,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratch_width"
+    },
+    {
+     "kind": "theorem",
+     "line": 806,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_canGrow_two"
+    },
+    {
+     "kind": "theorem",
+     "line": 809,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work_canGrow_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 812,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratch_canGrow_one"
+    },
+    {
+     "kind": "theorem",
+     "line": 815,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x_data_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 822,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x_work_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 830,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x_scratch_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 839,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_work_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 846,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_scratch_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 854,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work_scratch_disjoint"
+    },
+    {
+     "kind": "theorem",
+     "line": 861,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.flag_outside_x"
+    },
+    {
+     "kind": "theorem",
+     "line": 869,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.flag_outside_data"
+    },
+    {
+     "kind": "theorem",
+     "line": 876,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.flag_outside_work"
+    },
+    {
+     "kind": "theorem",
+     "line": 882,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.flag_outside_scratch"
+    },
+    {
+     "kind": "theorem",
+     "line": 887,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.controls_outside_work"
+    },
+    {
+     "kind": "theorem",
+     "line": 895,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.flag_outside_controls"
+    },
+    {
+     "kind": "theorem",
+     "line": 901,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.layoutOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 929,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.shorWorkspaceNeed_ext"
+    },
+    {
+     "kind": "theorem",
+     "line": 939,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.x_regSize"
+    },
+    {
+     "kind": "theorem",
+     "line": 941,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.data_regSize"
+    },
+    {
+     "kind": "theorem",
+     "line": 943,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.work_regSize"
+    },
+    {
+     "kind": "theorem",
+     "line": 945,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.scratch_regSize"
+    },
+    {
+     "kind": "theorem",
+     "line": 949,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.workspaceNeed_eq"
+    },
+    {
+     "kind": "theorem",
+     "line": 957,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.shorWorkspaceLargeEnough"
+    },
+    {
+     "kind": "theorem",
+     "line": 975,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.orderFindingSpaceLayout"
+    },
+    {
+     "kind": "theorem",
+     "line": 990,
+     "name": "Shor.AF.ofReg_owned'"
+    },
+    {
+     "kind": "theorem",
+     "line": 993,
+     "name": "Shor.AF.bitReg_owned'"
+    },
+    {
+     "kind": "theorem",
+     "line": 996,
+     "name": "Shor.AF.op_wsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1071,
+     "name": "Shor.AF.opsGate_wsOK_of_okd"
+    },
+    {
+     "kind": "theorem",
+     "line": 1082,
+     "name": "Shor.AF.opsGate_wsOK_strip"
+    },
+    {
+     "kind": "theorem",
+     "line": 1089,
+     "name": "Shor.AF.opsGate_wsOK_call"
+    },
+    {
+     "kind": "theorem",
+     "line": 1096,
+     "name": "Shor.AF.macroSite_wsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1159,
+     "name": "Shor.AF.unextendBy_wsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1176,
+     "name": "Shor.AF.fullBoardAF_wsOK"
+    },
+    {
+     "kind": "theorem",
+     "line": 1198,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.mapUnitary_readoutRounds"
+    },
+    {
+     "kind": "theorem",
+     "line": 1206,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.mapUnitary_orderFindingSemiclassical"
+    },
+    {
+     "kind": "theorem",
+     "line": 1216,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.circuit_factAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1270,
+     "name": "Shor.AF7bC.modmulPeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1277,
+     "name": "Shor.AF7bC.orderFindingPeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1284,
+     "name": "Shor.AF7bC.ready"
+    },
+    {
+     "kind": "theorem",
+     "line": 1306,
+     "name": "Shor.AF7bC.referencePeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1319,
+     "name": "Shor.AF7bC.semiclassicalPeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1327,
+     "name": "Shor.AF7bC.coherent2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1341,
+     "name": "Shor.AF7bC.semiclassical2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1363,
+     "name": "Shor.AF7bC.nv"
+    },
+    {
+     "kind": "theorem",
+     "line": 1382,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.modMulPeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1386,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.orderFindingPeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1390,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.ready_shaved"
+    },
+    {
+     "kind": "theorem",
+     "line": 1393,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.referencePeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1396,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.semiclassicalPeakAF"
+    },
+    {
+     "kind": "theorem",
+     "line": 1399,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.coherentTarget2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1401,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.semiclassical2048"
+    },
+    {
+     "kind": "theorem",
+     "line": 1412,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.layout_nonvacuous"
+    }
+   ],
+   "docstring": "# Skeleton P-AF7b: AF-site qubit counts\n\nNodes N1..N16 of `sketch/SKETCH.md`, all proofs assembled from the node files.  The claim Props\n(`AF.ModMulPeakAFStmt`, `AF.OrderFindingPeakAFStmt`, `ReferenceAF.ReadyStmt`, ...) are the workbench's;\nthe eight final claims are at the end of the file.",
+   "fsPath": "Implementation/QubitCount/Proofs/ModMulAFLProofs.lean",
+   "importedBy": [
+    "AF/Proofs/Hybrid.lean",
+    "QubitCount/Proofs/AFReferenceBoard.lean"
+   ],
+   "imports": [
+    "Lowerer/AFClosed.lean",
+    "Lowerer/Readout/Peak.lean",
+    "Lowerer/Reference/AFLayout.lean",
+    "Lowerer/Reference/Main.lean",
+    "QubitCount/Proofs/AFReference2048.lean",
+    "QubitCount/Proofs/ModMulAFL.lean",
+    "QubitCount/Proofs/ModMulL.lean",
+    "QubitCount/Proofs/Numerals.lean",
+    "QubitCount/Proofs/OrderFindingL.lean"
+   ],
+   "kind": "file",
+   "lines": 1418,
+   "name": "ModMulAFLProofs.lean",
+   "path": "QubitCount/Proofs/ModMulAFLProofs.lean"
   },
   "QubitCount/Proofs/ModMulL.lean": {
    "declarations": [
@@ -27652,6 +52984,7 @@ window.GRAPH = {
    "fsPath": "Implementation/QubitCount/Proofs/ModMulL.lean",
    "importedBy": [
     "Lowerer/Readout/Peak.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean",
     "QubitCount/Proofs/OrderFindingL.lean"
    ],
    "imports": [
@@ -27779,8 +53112,10 @@ window.GRAPH = {
    "docstring": "# Qubit count: the 2048-bit numerals\n\nThe reference widths for every 2048-bit modulus, the budget at those widths\nby kernel evaluation, and the claims, for both negation methods.\n\nThe `oneQubit` numbers (`standardPolicy2`, the default) and the `scratch` numbers\n(`standardPolicy2S`, the same table with the register-wide-constant negation, the model\nthat held before modular swap 001) agree for the plain circuit, whose peak is Step 4's\nphase product; they differ for the balanced circuit (`BalancedNumerals.lean`).",
    "fsPath": "Implementation/QubitCount/Proofs/Numerals.lean",
    "importedBy": [
+    "AF/Quotient/Proofs/CensusScope.lean",
     "QubitCount/Main.lean",
     "QubitCount/Proofs/BalancedNumerals.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean",
     "QubitCount/Proofs/PolicyPeak.lean",
     "QubitCount/Proofs/TreeFullQubits.lean",
     "Readout/Proofs/PolicyNumeralsSC/Basic.lean"
@@ -27953,7 +53288,9 @@ window.GRAPH = {
    "docstring": "# Qubit count: the order-finding circuit, through a lowerer\n\n`OrderFinding.lean` with `Lw : PhaseProductLowerer` in place of the policy: from the base set of its five\nregisters the order-finding circuit lowered through `Lw` peaks at the set's size plus\n`Rec.orderFindingPeakL Lw need`, the largest part's extra with every product charged `need` and every QFT\n`Rec.qftPeakOf need`, whenever `Lw`'s products walk with `need` (`orderFindingPeakL`); so does the\nreference circuit over `Lw` (`referencePeakL`), and every tree's, at its `Tree.peakNeed`\n(`treeReferencePeak`). The base-set facts are upstream's own.",
    "fsPath": "Implementation/QubitCount/Proofs/OrderFindingL.lean",
    "importedBy": [
-    "QubitCount/Proofs/BalancedL.lean"
+    "QubitCount/Proofs/BalancedL.lean",
+    "QubitCount/Proofs/ModMulAFL.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean"
    ],
    "imports": [
     "Lowerer/Facts.lean",
@@ -28090,12 +53427,12 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 418,
+     "line": 423,
      "name": "Shor.QubitCount.signedPhaseProductPeak"
     },
     {
      "kind": "theorem",
-     "line": 433,
+     "line": 438,
      "name": "Shor.QubitCount.cSignedPhaseProductPeak"
     }
    ],
@@ -28114,7 +53451,7 @@ window.GRAPH = {
     "QubitCount/Proofs/Level.lean"
    ],
    "kind": "file",
-   "lines": 450,
+   "lines": 455,
    "name": "PhaseProduct.lean",
    "path": "QubitCount/Proofs/PhaseProduct.lean"
   },
@@ -30395,6 +55732,84 @@ window.GRAPH = {
    "name": "PolicyPeak.lean",
    "path": "QubitCount/Proofs/PolicyPeak.lean"
   },
+  "QubitCount/Proofs/PrimOnly.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 21,
+     "name": "Shor.LowGate.primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 35,
+     "name": "Shor.QubitCount.after_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 67,
+     "name": "Shor.QubitCount.peak_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 114,
+     "name": "Shor.LowGate.cleanAnc_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 141,
+     "name": "Shor.shorModel_radixReverse_cleanAnc"
+    },
+    {
+     "kind": "theorem",
+     "line": 144,
+     "name": "Shor.scratchFor_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 148,
+     "name": "Shor.scratch_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 152,
+     "name": "Shor.LowGate.peakQubits_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 157,
+     "name": "Shor.LowGate.peakQubitsFor_primOnly"
+    },
+    {
+     "kind": "theorem",
+     "line": 162,
+     "name": "Shor.LowGate.peakQubits_le_of_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 168,
+     "name": "Shor.LowGate.peakQubits_eq_of_support"
+    },
+    {
+     "kind": "theorem",
+     "line": 172,
+     "name": "Shor.LowGate.peakQubitsFor_eq_of_support"
+    }
+   ],
+   "docstring": "# The live-qubit peak of a primitive-only gate\n\nA gate built only from `id`, `seq`, `adj` and the primitives `H`, `X`, `Phase`, `CNOT`, `Toffoli` and\n`RadixReverse` charges no clean ancilla (`resources`, Framework/Gatecount/ResourceModel.lean: `{h := 1}`, ...,\n`radixReverseResources`, all with `cleanAnc = 0`) and neither extends nor releases a register, so ForShor's live-set\nwalk (`QubitCount.peak`) reaches exactly the union of the starting live set and the qubits the gate names.\n\nMoved here from `hybrid/integration/PeakLemma.lean` (which now re-exports this module) so that the core library's\nancilla-free lowerers (`Implementation/AF`) can use it: their circuits are primitive-only, so their peak is the\noperands' own qubits (`need = 0`).",
+   "fsPath": "Implementation/QubitCount/Proofs/PrimOnly.lean",
+   "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean"
+   ],
+   "imports": [
+    "QubitCount/Statement.lean",
+    "Reference/Balanced/Main.lean"
+   ],
+   "kind": "file",
+   "lines": 184,
+   "name": "PrimOnly.lean",
+   "path": "QubitCount/Proofs/PrimOnly.lean"
+  },
   "QubitCount/Proofs/QFT.lean": {
    "declarations": [
     {
@@ -30597,6 +56012,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: the controlled phase product lowered through a tree\n\nThe controlled twin of `TreePeak.lean`. A controlled step's body is the uncontrolled body with its\ncheckpoints controlled (`controlPhaseLeaves`), so with the control live it walks as the uncontrolled\none: the lowered controlled signed phase product of any tree returns the live set it started from,\nand its peak, scratch included, is that set's size plus the same `Tree.peakNeed`.\n\n* `cbody_plan_walk`, `cStepPlanL_walk`: `body_plan_walk`, `stepPlanL_walk` with the controlled\n  builders (`Tree.cStepPlanL` is a cast of the sequence; `lowerGateRec_mpr_gate_of_eq` erases it);\n* the `bands` tree is the policy's own controlled plan, whose walk is upstream's\n  `cSignedPhaseProductPeak` (`Policy.lowerCSignedPhaseProd_eq_of` relabels it);\n* `Tree.cSignedPlanOf_walk`: by recursion on the tree, the children on their narrowed slots with the\n  control outside them (`ctrlDisjoint_child`, `ExtReg.ctrlDisjoint_narrow`).",
    "fsPath": "Implementation/QubitCount/Proofs/TreeCPeak.lean",
    "importedBy": [
+    "AF/Proofs/MixedTree.lean",
     "Lowerer/Facts.lean"
    ],
    "imports": [
@@ -30731,6 +56147,7 @@ window.GRAPH = {
    "docstring": "# Qubit count: the phase product lowered through a tree\n\nThe lowered signed phase product of any tree returns the live set it started from, and its\npeak, scratch included, is that set's size plus `Tree.peakNeed`, a recurrence on the tree:\n\n* a leaf adds nothing;\n* `bands` adds the policy's own `Rec.peakReserve`;\n* a node of table `T` adds this level's chunk growth plus the larger of its body's scratch and\n  the largest of its checkpoints' children, each at the width it is called on\n  (`checkpointWidth`).\n\nUpstream's `plan_walk` (`PhaseProduct.lean`) charges every phase-product leaf by its registers'\nwidths, which cannot tell two checkpoints on one register slot apart, and it reads the table the\npolicy chose at each width from the plan's validity, which a tree plan does not have. This file\nreuses upstream's level lemmas (`level_walk`, `clevel_walk`, `peakReserve_of_step`, ...) and walks\nthe plans the tree builds (`Tree.signedPlanOf`) by recursion on the tree instead, with one charge\nper checkpoint (`stepPlanL_walk`), and the policy's own plans (`Policy.signedPlanOf`) by\nrecursion on the width.",
    "fsPath": "Implementation/QubitCount/Proofs/TreePeak.lean",
    "importedBy": [
+    "AF/MixedTree.lean",
     "Lowerer/Facts.lean",
     "QubitCount/Proofs/TreeCPeak.lean",
     "QubitCount/Proofs/TreeQubits.lean"
@@ -30788,6 +56205,8 @@ window.GRAPH = {
    "docstring": "# Qubit count of a tree submission's phase product, as a number\n\n`Tree.signedPhaseProductQubits`: started with its two operands live and nothing else, the\nphase product a tree lowers peaks, scratch included, at the operands' widths plus\n`Tree.peakNeed`. That is the live-peak qubit count the PP board ranks.\n\n`Tree.peakNeedD` is `peakNeed` with the `bands` chains on compiled tables by fuel, upstream's\n`peakReserveD`, so that the kernel can evaluate it at a board width: a submission's count is\nthe numeral `Tree.peakNeedD \u2026 n n = e` closed by `decide +kernel`, and `Tree.peakNeedD_eq`\nmakes it a statement about `peakNeed`.",
    "fsPath": "Implementation/QubitCount/Proofs/TreeQubits.lean",
    "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/Tree.lean",
     "QubitCount/Proofs/TreeQubitsFast.lean"
    ],
    "imports": [
@@ -31780,9 +57199,11 @@ window.GRAPH = {
    "docstring": "# Qubit count: definitions and claims\n\nEverything needed to state what `Main.lean` proves. Nothing here imports\nanother file of this folder.\n\n**What is counted.** A lowered circuit is walked in time order while a set of\n*live* physical qubits is maintained. A gate makes the qubits it acts on live;\nan extension makes the reserve qubits it activates live; a deallocation\nreturns the qubits it releases. The peak is the largest size the live set\nreaches. An adjoint walks its body backwards, and in that direction an\nextension releases and a deallocation activates.\n\n**Scratch.** `AddScaled` and `Negate` also use clean scratch qubits that have\nno index in the circuit. While such a primitive runs, the count adds the\nscratch the policy's resource model charges it (`cleanAnc`; `scratchFor m`, with\n`m = P.negation`, is `(LowGate.resources (shorGateResourceModelFor m) \u00b7).cleanAnc`).\n`AddScaled` charges one qubit under every method. `Negate` charges what the\npolicy's `NegationMethod` says: one qubit for `oneQubit` (the default; the\nincrement is the one-clean-ancilla incrementer), the register width plus one for\n`scratch` (the increment is an adder against a register-wide constant). The budgets\nbelow take the method from the policy (`P.negation`), or as an explicit argument\n`m` where they are stated on compiled tables. For the default method the budgets\nare the ones of `oneQubit`; `scratch` reproduces the numbers that held before\nmodular swap 001.\n\n**What is claimed.** For the lowered order-finding circuit, started with its\nregisters live, the peak, scratch included, is the width of those registers\nplus a budget computed from the register widths and the lowering policy by\nplain arithmetic on fuel. Each table is read once, into the map that gives\nevery slot's largest width as a max-plus function of the initial chunk\nwidths; a phase product then costs one recursion chain of `log_k w` levels,\neach a few additions and comparisons, and a QFT the largest split over the\ntwo widths at each depth of its halving tree. The same holds after `Balanced.balance`, with each\nphase-product site costed as the split or the product it runs.",
    "fsPath": "Implementation/QubitCount/Statement.lean",
    "importedBy": [
+    "AF/KickCert.lean",
     "QubitCount/LeafPeak.lean",
     "QubitCount/Main.lean",
     "QubitCount/Proofs/Budgets.lean",
+    "QubitCount/Proofs/PrimOnly.lean",
     "QubitCount/Proofs/Registers.lean",
     "QubitCount/Proofs/Walk.lean"
    ],
@@ -36782,37 +62203,37 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 329,
+     "line": 334,
      "name": "Shor.Readout.support_PhaseProdUsing"
     },
     {
      "kind": "theorem",
-     "line": 348,
+     "line": 353,
      "name": "Shor.Readout.qftPlan_lowFootprint"
     },
     {
      "kind": "theorem",
-     "line": 414,
+     "line": 419,
      "name": "Shor.Readout.lowerQFT_lowFootprint"
     },
     {
      "kind": "theorem",
-     "line": 426,
+     "line": 431,
      "name": "Shor.Readout.qftPhaseFoot_subset"
     },
     {
      "kind": "theorem",
-     "line": 450,
+     "line": 455,
      "name": "Shor.Readout.mgate_qftPhaseFoot_subset"
     },
     {
      "kind": "theorem",
-     "line": 466,
+     "line": 471,
      "name": "Shor.Readout.lowerGate_lowFootprint_named"
     },
     {
      "kind": "theorem",
-     "line": 472,
+     "line": 477,
      "name": "Shor.Readout.lowerM_lowSupport_named"
     }
    ],
@@ -36830,7 +62251,7 @@ window.GRAPH = {
     "Reference/Balanced/Main.lean"
    ],
    "kind": "file",
-   "lines": 478,
+   "lines": 483,
    "name": "LowFootprintNamed.lean",
    "path": "Readout/Proofs/LowFootprintNamed.lean"
   },
@@ -36883,43 +62304,44 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 200,
+     "line": 205,
      "name": "Shor.Readout.qftPlan_ownedFoot"
     },
     {
      "kind": "theorem",
-     "line": 266,
+     "line": 271,
      "name": "Shor.Readout.lowerQFT_ownedFoot"
     },
     {
      "kind": "theorem",
-     "line": 277,
+     "line": 282,
      "name": "Shor.Readout.qftPhaseReach_subset"
     },
     {
      "kind": "theorem",
-     "line": 302,
+     "line": 307,
      "name": "Shor.Readout.mgate_qftPhaseReach_subset"
     },
     {
      "kind": "theorem",
-     "line": 318,
+     "line": 323,
      "name": "Shor.Readout.lowerGate_reach_named"
     },
     {
      "kind": "theorem",
-     "line": 327,
+     "line": 332,
      "name": "Shor.Readout.lowerGate_lowFootprint_subset_support"
     },
     {
      "kind": "theorem",
-     "line": 335,
+     "line": 340,
      "name": "Shor.Readout.semiclassical_lowered_qubits_named"
     }
    ],
    "docstring": "# Readout: the walk's residual `qftPhaseReach` is named\n\n`Gate.qftPhaseReach P G h` (`Readout/Lowering.lean`) is the residual of the existing support\nlink of the peak walk (`lowerGate_reach_subset`): the walk reach `QubitCount.reach` of the\nlowered QFT and phase-product blocks. Until now it was by definition the blocks' own reach.\nHere it is bounded by names.\n\n`QubitCount.reach` differs from `LowGate.lowFootprint` at the extension and deallocation\nnodes (`reach (zeroDealloc r n) = allocBits r n`, while `lowFootprint (zeroDealloc r n) = \u2205`;\n`reach (signExtend r n) = allocBits r n` misses `r.active`). So both are bounded through one\nlarger set, `LowGate.ownedFoot`: `lowFootprint` with every extension and deallocation\n`(r, n)` (all four kinds) charged `extRegGrowQubits r n` (`r.active` and `r.newBits n`).\n`lowFootprint g \u2286 ownedFoot g` and `QubitCount.reach g \u2286 ownedFoot g`.\n\nThe bound on valid phase-product plans and on the QFT plan is the B4 proof with `ownedFoot` in\nplace of `lowFootprint` (`lowerGateRec_ownedFoot`, `qftPlan_ownedFoot`, `lowerQFT_ownedFoot`).\n\n* `qftPhaseReach_subset`: `Gate.qftPhaseReach P G h \u2286 G.qubitSupport`, every `G`, `h`.\n* `lowerGate_reach_named`: `QubitCount.reach (Policy.lowerGate P G h) \u2286 G.qubitSupport`.\n* `semiclassical_lowered_qubits_named`: the existing `semiclassical_lowered_qubits` without its\n  residual: walked from its base set, every qubit the lowered real semiclassical circuit can make\n  live is in `semiclassicalQubits`.\n* `lowerGate_lowFootprint_subset_support`: the uniform form of the footprint bound, for every\n  gate `G` (in particular every gate the semiclassical circuit uses) and lowering workspace.",
    "fsPath": "Implementation/Readout/Proofs/LowFootprintReach.lean",
    "importedBy": [
+    "AF/Proofs/KickHybSkel.lean",
     "Lowerer/Facts.lean",
     "Readout/LowLocalityBalanced.lean",
     "Readout/Proofs/LowFootprintTree.lean"
@@ -36928,7 +62350,7 @@ window.GRAPH = {
     "Readout/Proofs/LowFootprintNamed.lean"
    ],
    "kind": "file",
-   "lines": 348,
+   "lines": 353,
    "name": "LowFootprintReach.lean",
    "path": "Readout/Proofs/LowFootprintReach.lean"
   },
@@ -36941,78 +62363,81 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 61,
+     "line": 68,
      "name": "Shor.PhaseLoweringPlan.Valid.viaOK"
     },
     {
      "kind": "lemma",
-     "line": 85,
+     "line": 97,
      "name": "Shor.PhaseLoweringPlan.ViaOK.cast_gate_mpr"
     },
     {
      "kind": "theorem",
-     "line": 97,
+     "line": 109,
      "name": "Shor.support_signedPhaseProd_narrow"
     },
     {
      "kind": "theorem",
-     "line": 107,
+     "line": 119,
      "name": "Shor.support_cSignedPhaseProd_narrow"
     },
     {
      "kind": "lemma",
-     "line": 119,
+     "line": 131,
      "name": "Shor.planCompileAnnotatedOpsToSignedGateAuxL_viaOK"
     },
     {
      "kind": "lemma",
-     "line": 149,
+     "line": 161,
      "name": "Shor.planCompileAnnotatedOpsToCSignedGateAuxL_viaOK"
     },
     {
      "kind": "lemma",
-     "line": 180,
+     "line": 192,
      "name": "Shor.Tree.stepPlanL_viaOK"
     },
     {
      "kind": "lemma",
-     "line": 200,
+     "line": 212,
      "name": "Shor.Tree.cStepPlanL_viaOK"
     },
     {
      "kind": "theorem",
-     "line": 232,
+     "line": 244,
      "name": "Shor.Tree.nodePlan_viaOK"
     },
     {
      "kind": "theorem",
-     "line": 257,
+     "line": 269,
      "name": "Shor.Tree.signedPlanOf_viaOK"
     },
     {
      "kind": "theorem",
-     "line": 276,
+     "line": 288,
      "name": "Shor.Tree.cNodePlan_viaOK"
     },
     {
      "kind": "theorem",
-     "line": 310,
+     "line": 322,
      "name": "Shor.Tree.cSignedPlanOf_viaOK"
     },
     {
      "kind": "theorem",
-     "line": 339,
+     "line": 351,
      "name": "Shor.Readout.lowerGateRec_lowFootprint_of"
     },
     {
      "kind": "theorem",
-     "line": 401,
+     "line": 423,
      "name": "Shor.Readout.lowerGateRec_ownedFoot_of"
     }
    ],
    "docstring": "# Readout: a tree's lowered phase products name only their operands' qubits\n\n`lowerGateRec_lowFootprint` and `lowerGateRec_ownedFoot` (`LowFootprintNamed.lean`,\n`LowFootprintReach.lean`) bound the footprint of a `Valid` plan by its gate's support. A tree's plans\nare not `Valid`: they choose their tables per call and hand each child a narrowed register\n(`signedVia`, `cSignedVia`), which `Valid` refuses. The same induction goes through on two weaker\nfacts:\n\n* `StepsOK` (`Tree.lean`): every recursive step's layout is valid, the one fact about a step the\n  footprint uses;\n* `ViaOK` (here): every `signedVia` / `cSignedVia` hands its child operands whose support is inside its\n  own. A tree narrows a slot to its low bits and keeps its whole reserve\n  (`ExtReg.narrow_owned_subset`), so this holds for every tree plan.\n\nBoth hold for every tree plan whose workspace fits (`Tree.signedPlanOf_stepsOK`,\n`Tree.signedPlanOf_viaOK` and the controlled twins), so the footprint bounds hold for every tree.",
    "fsPath": "Implementation/Readout/Proofs/LowFootprintTree.lean",
    "importedBy": [
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/MixedTree.lean",
+    "AF/Proofs/Tree.lean",
     "Lowerer/Facts.lean"
    ],
    "imports": [
@@ -37021,7 +62446,7 @@ window.GRAPH = {
     "Readout/Proofs/LowFootprintReach.lean"
    ],
    "kind": "file",
-   "lines": 468,
+   "lines": 500,
    "name": "LowFootprintTree.lean",
    "path": "Readout/Proofs/LowFootprintTree.lean"
   },
@@ -37271,6 +62696,7 @@ window.GRAPH = {
    "docstring": "# Readout: semantic locality at the low-gate level\n\n`Proofs/Locality.lean` and `Proofs/LocalityProj.lean` prove locality for the high-level\nlanguages `Gate` / `MGate` over `qs.eval`. This file proves it directly for the low-level\nlanguages `LowGate` / `MLowGate` over `LowerGateClass.evalL`, with no detour through the\nlowering-correctness theorem (`semiclassical_lowerM_eval`), hence with no clean-workspace\nhypothesis and for ANY start state.\n\nOnly the laws of `LowerGateClass` and `MeasureClass` are used (no `GateSemanticsCore`):\nthe bit flip is the low-level `LowGate.X q` (`evalL_X_ket` gives `|b\u27e9 \u21a6 |flipBit q b\u27e9`).\n\n## The footprint `LowGate.lowFootprint`\n\n`LowGate.usedQubits` (the qubit set of the peak walk, `Framework/Gatecount/ResourceModel`)\nis NOT a semantic footprint for one constructor: `usedQubits (signDealloc r n)` is\n`r.active` only, while its ket law (`signDeallocBasis = signExtendBasis`) WRITES the `n`\ndeallocated qubits `r.newBits n` (it complements them when `r` is negative). Such a qubit is\noutside `usedQubits` but its Z projector does not commute with the gate (a model\ncounterexample is in `Model/Standard/SemiclassicalLowLocalityModel.lean`). So the theorems\nhere use `lowFootprint`, which is `usedQubits` on every constructor except\n`signDealloc r n`, where it is `extRegGrowQubits r n` (= `r.active` and `r.newBits n`, the\nsame set as `usedQubits (signExtend r n)`). `usedQubits g \u2286 lowFootprint g`, with equality\non programs with no `signDealloc` (`lowFootprint_eq_usedQubits`).\n\n## Results\n\nThe labels B1-B3 below name the three groups of results.\n\n* B1 (`lowGate_commX`): for EVERY `LowGate` `g` (adjoints included) and\n  `q \u2209 g.lowFootprint`, `evalL g (evalL (X q) \u03c8) = evalL (X q) (evalL g \u03c8)` for every state.\n  Per constructor: `H`, `X`, `Phase`, `CNOT`, `Toffoli`, `ShiftL`, `ShiftR`, `Negate`,\n  `AddScaled`, `signExtend`, `signDealloc`, `RadixReverse` have TOTAL ket laws (no side\n  condition) and are handled on kets, then on every state by `qs.state_induction` and\n  `evalL_add` / `evalL_smul` (`linearMap_ext_ket`); `zeroExtend`, `zeroDealloc` are the\n  identity on every state (`evalL_zeroExtend_id`, `evalL_zeroDealloc_id`), so they commute with\n  everything (their footprint condition is not even used).\n* B2 (`evalL_apply_adj`, `commX_adj`): NO new law is needed for adjoints. The existing law\n  `evalL_adj_apply : evalL (adj L) (evalL L \u03c8) = \u03c8` holds for EVERY low gate, in particular\n  for `adj L`, so `evalL (adj L)` is injective; being also surjective (it undoes `evalL L`), it\n  is a bijection with inverse `evalL L`, which gives `evalL L (evalL (adj L) \u03c8) = \u03c8` on every\n  state. Commutation of `adj L` then follows from that of `L`.\n* `lowGate_commProj`: the same hypotheses give commutation with the Born projectors\n  `measProj (qubitReg q) o`.\n* B3 (general, `MLowGate`): `MLowGate.lowSupport` (footprints of the unitary parts, plus the\n  qubit of every `measureReset` / `ffPhase`); `MLowGate.eval_commX`, `MLowGate.eval_commProj`,\n  and for ANY start state: `MLowGate.recordProb_init_X`, `recordProb_flipBit(s)`,\n  `recordProb_of_agree`, `recordProb_decomp`, `recordProb_superpose(_unit)`.\n\nNo new axiom, no new class, no class field.",
    "fsPath": "Implementation/Readout/Proofs/LowLocality.lean",
    "importedBy": [
+    "AF/Proofs/KickJ5NodesHand.lean",
     "Readout/LowLocality.lean",
     "Readout/Proofs/DirtyBlocks.lean",
     "Readout/Proofs/LocalityTight.lean"
@@ -39109,6 +64535,7 @@ window.GRAPH = {
    "docstring": "# Readout: which qubits the semiclassical circuit names\n\nThe point of the semiclassical readout is that the exponent register is gone.\n`orderFindingSemiclassical_support` states it: every qubit the circuit names is\nthe control `c`, a qubit of the data, work or scratch register (spare qubits\nincluded) or the flag.\n\n`Gate.qubitSupport g` is SYNTACTIC: the set of qubits named by the operands of\nthe constructors of `g`. A register operand of type `ExtReg` counts with all\nits owned qubits (active and reserve), since the lowering may allocate workspace\nin the reserve. `MGate.qubitSupport` adds the measured / phased qubit of\n`measureReset` and `ffPhase`. This is not a semantic locality theorem (that\n`eval` acts as the identity on other qubits); it is the statement about the\ncircuit's text that the qubit count is read from. The register `x` of the\nsuccess theorems (`Readout/Shor.lean`) is a ghost register: it occurs only in\ntheir hypotheses (to fix `m` and `Q`), and no qubit of it is needed by the\nmachine except possibly `c` itself.",
    "fsPath": "Implementation/Readout/Support.lean",
    "importedBy": [
+    "AF/KickForm.lean",
     "Readout/Lowering.lean",
     "Readout/Proofs/Locality.lean",
     "Readout/ShorTests.lean"
@@ -39414,6 +64841,7 @@ window.GRAPH = {
     "QubitCount/Proofs/Blocks.lean",
     "QubitCount/Proofs/Formula.lean",
     "QubitCount/Proofs/Lowering.lean",
+    "QubitCount/Proofs/PrimOnly.lean",
     "QubitCount/Proofs/QFT.lean",
     "QubitCount/Proofs/TreeCPeak.lean",
     "QubitCount/Proofs/TreeFullQubits.lean",
@@ -40450,6 +65878,7 @@ window.GRAPH = {
    "docstring": "# Reference: the implementation\n\nEvery layout is ready, so the circuit, the program and the submitted program are\ndefined outright; the claims of `Statement.lean` are proved; and\n`referenceShorImplementation` packages the result as the framework's\n`ShorImplementation`. This file is the way into `Reference/` from outside.",
    "fsPath": "Implementation/Reference/Standard/Main.lean",
    "importedBy": [
+    "AF/Proofs/Kick.lean",
     "QubitCount/Proofs/BudgetsReference.lean",
     "Reference/Balanced/Proofs/Fits.lean"
    ],
@@ -41256,6 +66685,7 @@ window.GRAPH = {
    "docstring": "# Reference: the reference's choices, and the claims\n\nThe reference makes every choice the other folders leave open: the precision schedule, the register widths and\nreserves, and where the registers sit. From those it builds its circuit, and\n`Main.lean` packages the result as `referenceShorImplementation`.\n\nBuilding the circuit needs the layout's workspace facts, since `Policy.lowerGate`\ntakes a proof of them. `Ready` states those facts, `referenceShorCircuitOf` builds\nthe circuit from any proof of them, and `Main.lean` proves them once. The claims\nat the end are what `Main.lean` proves.\n\nEverything evaluated by the emitter (widths, reserves, the layout) is computable.",
    "fsPath": "Implementation/Reference/Standard/Statement.lean",
    "importedBy": [
+    "AF/Quotient/Circuit.lean",
     "Lowerer/Reference/Statement.lean",
     "Reference/Standard/Main.lean",
     "Reference/Standard/Proofs/Layout.lean"
@@ -46492,6 +71922,10 @@ window.GRAPH = {
       ],
       [
        "Reference/Balanced/Main.lean",
+       "QubitCount/Proofs/PrimOnly.lean"
+      ],
+      [
+       "Reference/Balanced/Main.lean",
        "QubitCount/Proofs/QFT.lean"
       ],
       [
@@ -46516,7 +71950,7 @@ window.GRAPH = {
       ]
      ],
      "to": "QubitCount",
-     "weight": 12
+     "weight": 13
     }
    ],
    "ghosts": {
@@ -46524,6 +71958,2965 @@ window.GRAPH = {
     "providers": []
    },
    "path": ""
+  },
+  "AF": {
+   "children": [
+    "AF/Adder.lean",
+    "AF/Bits.lean",
+    "AF/Body.lean",
+    "AF/Census.lean",
+    "AF/External.lean",
+    "AF/Kick.lean",
+    "AF/KickCensus.lean",
+    "AF/KickCert.lean",
+    "AF/KickForm.lean",
+    "AF/KickLower.lean",
+    "AF/MixedTree.lean",
+    "AF/Node.lean",
+    "AF/NodeOptions.lean",
+    "AF/Plan.lean",
+    "AF/Proofs",
+    "AF/Quotient",
+    "AF/Rows.lean",
+    "AF/Sites.lean",
+    "AF/Tree.lean"
+   ],
+   "edges": [
+    {
+     "from": "AF/Adder.lean",
+     "pairs": [
+      [
+       "AF/Adder.lean",
+       "AF/Node.lean"
+      ]
+     ],
+     "to": "AF/Node.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Adder.lean",
+     "pairs": [
+      [
+       "AF/Adder.lean",
+       "AF/Proofs/Transport.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 1
+    },
+    {
+     "from": "AF/Bits.lean",
+     "pairs": [
+      [
+       "AF/Bits.lean",
+       "AF/Body.lean"
+      ]
+     ],
+     "to": "AF/Body.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Bits.lean",
+     "pairs": [
+      [
+       "AF/Bits.lean",
+       "AF/Proofs/Adder.lean"
+      ],
+      [
+       "AF/Bits.lean",
+       "AF/Proofs/Transport.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 2
+    },
+    {
+     "from": "AF/Body.lean",
+     "pairs": [
+      [
+       "AF/Body.lean",
+       "AF/KickForm.lean"
+      ]
+     ],
+     "to": "AF/KickForm.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Body.lean",
+     "pairs": [
+      [
+       "AF/Body.lean",
+       "AF/NodeOptions.lean"
+      ]
+     ],
+     "to": "AF/NodeOptions.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Body.lean",
+     "pairs": [
+      [
+       "AF/Body.lean",
+       "AF/Plan.lean"
+      ]
+     ],
+     "to": "AF/Plan.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Body.lean",
+     "pairs": [
+      [
+       "AF/Body.lean",
+       "AF/Proofs/Node.lean"
+      ],
+      [
+       "AF/Body.lean",
+       "AF/Proofs/TreeWitness.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 2
+    },
+    {
+     "from": "AF/Census.lean",
+     "pairs": [
+      [
+       "AF/Census.lean",
+       "AF/KickCensus.lean"
+      ]
+     ],
+     "to": "AF/KickCensus.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Census.lean",
+     "pairs": [
+      [
+       "AF/Census.lean",
+       "AF/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/MixedTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Census.lean",
+     "pairs": [
+      [
+       "AF/Census.lean",
+       "AF/Proofs/Census.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 1
+    },
+    {
+     "from": "AF/Kick.lean",
+     "pairs": [
+      [
+       "AF/Kick.lean",
+       "AF/KickForm.lean"
+      ]
+     ],
+     "to": "AF/KickForm.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/KickCert.lean",
+     "pairs": [
+      [
+       "AF/KickCert.lean",
+       "AF/Proofs/KickBridge.lean"
+      ],
+      [
+       "AF/KickCert.lean",
+       "AF/Proofs/KickLemmas.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 2
+    },
+    {
+     "from": "AF/KickForm.lean",
+     "pairs": [
+      [
+       "AF/KickForm.lean",
+       "AF/KickLower.lean"
+      ]
+     ],
+     "to": "AF/KickLower.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/KickForm.lean",
+     "pairs": [
+      [
+       "AF/KickForm.lean",
+       "AF/Proofs/Kick.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 1
+    },
+    {
+     "from": "AF/KickLower.lean",
+     "pairs": [
+      [
+       "AF/KickLower.lean",
+       "AF/KickCensus.lean"
+      ]
+     ],
+     "to": "AF/KickCensus.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/KickLower.lean",
+     "pairs": [
+      [
+       "AF/KickLower.lean",
+       "AF/KickCert.lean"
+      ]
+     ],
+     "to": "AF/KickCert.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/MixedTree.lean",
+     "pairs": [
+      [
+       "AF/MixedTree.lean",
+       "AF/Proofs/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 1
+    },
+    {
+     "from": "AF/Node.lean",
+     "pairs": [
+      [
+       "AF/Node.lean",
+       "AF/Body.lean"
+      ]
+     ],
+     "to": "AF/Body.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Node.lean",
+     "pairs": [
+      [
+       "AF/Node.lean",
+       "AF/Kick.lean"
+      ]
+     ],
+     "to": "AF/Kick.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Node.lean",
+     "pairs": [
+      [
+       "AF/Node.lean",
+       "AF/Proofs/Adder.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 1
+    },
+    {
+     "from": "AF/Node.lean",
+     "pairs": [
+      [
+       "AF/Node.lean",
+       "AF/Sites.lean"
+      ]
+     ],
+     "to": "AF/Sites.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Plan.lean",
+     "pairs": [
+      [
+       "AF/Plan.lean",
+       "AF/Census.lean"
+      ]
+     ],
+     "to": "AF/Census.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Plan.lean",
+     "pairs": [
+      [
+       "AF/Plan.lean",
+       "AF/External.lean"
+      ]
+     ],
+     "to": "AF/External.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Plan.lean",
+     "pairs": [
+      [
+       "AF/Plan.lean",
+       "AF/Tree.lean"
+      ]
+     ],
+     "to": "AF/Tree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardQFT.lean",
+       "AF/Quotient/Proofs/KickSteps.lean"
+      ],
+      [
+       "AF/Proofs/KickCertFinal.lean",
+       "AF/Quotient/Proofs/KickCorrect.lean"
+      ],
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Quotient/Proofs/Board.lean"
+      ],
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Quotient/Proofs/KickPeak.lean"
+      ],
+      [
+       "AF/Proofs/KickJ5Hand.lean",
+       "AF/Quotient/Proofs/KickPeak.lean"
+      ],
+      [
+       "AF/Proofs/KickJ5N2.lean",
+       "AF/Quotient/Proofs/KickSteps.lean"
+      ],
+      [
+       "AF/Proofs/KickPeakParts.lean",
+       "AF/Quotient/Proofs/KickPeak.lean"
+      ]
+     ],
+     "to": "AF/Quotient",
+     "weight": 7
+    },
+    {
+     "from": "AF/Quotient",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/KickCorrectTree.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ],
+      [
+       "AF/Quotient/Proofs/KickCorrectTree.lean",
+       "AF/Proofs/KickTreeJ5.lean"
+      ],
+      [
+       "AF/Quotient/Proofs/KickPeak.lean",
+       "AF/Proofs/KickBoardSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 3
+    },
+    {
+     "from": "AF/Rows.lean",
+     "pairs": [
+      [
+       "AF/Rows.lean",
+       "AF/Node.lean"
+      ]
+     ],
+     "to": "AF/Node.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Sites.lean",
+     "pairs": [
+      [
+       "AF/Sites.lean",
+       "AF/KickLower.lean"
+      ]
+     ],
+     "to": "AF/KickLower.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Sites.lean",
+     "pairs": [
+      [
+       "AF/Sites.lean",
+       "AF/Proofs/Sites.lean"
+      ]
+     ],
+     "to": "AF/Proofs",
+     "weight": 1
+    },
+    {
+     "from": "AF/Tree.lean",
+     "pairs": [
+      [
+       "AF/Tree.lean",
+       "AF/KickLower.lean"
+      ]
+     ],
+     "to": "AF/KickLower.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Tree.lean",
+     "pairs": [
+      [
+       "AF/Tree.lean",
+       "AF/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/MixedTree.lean",
+     "weight": 1
+    }
+   ],
+   "ghosts": {
+    "consumers": [
+     {
+      "target": "PhaseTripleProduct",
+      "weight": 9
+     },
+     {
+      "target": "Lowerer",
+      "weight": 5
+     },
+     {
+      "target": "QubitCount",
+      "weight": 1
+     }
+    ],
+    "providers": [
+     {
+      "target": "Lowerer",
+      "weight": 18
+     },
+     {
+      "target": "QubitCount",
+      "weight": 13
+     },
+     {
+      "target": "PhaseProduct",
+      "weight": 8
+     },
+     {
+      "target": "Framework",
+      "weight": 6
+     },
+     {
+      "target": "Readout",
+      "weight": 6
+     },
+     {
+      "target": "QFT",
+      "weight": 3
+     },
+     {
+      "target": "ModularExponentiation",
+      "weight": 2
+     },
+     {
+      "target": "Reference",
+      "weight": 2
+     }
+    ]
+   },
+   "path": "AF"
+  },
+  "AF/Proofs": {
+   "children": [
+    "AF/Proofs/Adder.lean",
+    "AF/Proofs/Census.lean",
+    "AF/Proofs/External.lean",
+    "AF/Proofs/Hybrid.lean",
+    "AF/Proofs/Kick.lean",
+    "AF/Proofs/KickBoardHand.lean",
+    "AF/Proofs/KickBoardHybLabel.lean",
+    "AF/Proofs/KickBoardK2Cells.lean",
+    "AF/Proofs/KickBoardK2Final.lean",
+    "AF/Proofs/KickBoardK2Hyb.lean",
+    "AF/Proofs/KickBoardK2HybCells.lean",
+    "AF/Proofs/KickBoardK2HybMixed.lean",
+    "AF/Proofs/KickBoardK2HybMixedCells.lean",
+    "AF/Proofs/KickBoardK2HybPartial.lean",
+    "AF/Proofs/KickBoardK2J5.lean",
+    "AF/Proofs/KickBoardK2Label.lean",
+    "AF/Proofs/KickBoardK2Loose.lean",
+    "AF/Proofs/KickBoardK2Partial.lean",
+    "AF/Proofs/KickBoardK2PartialCoh.lean",
+    "AF/Proofs/KickBoardK2S.lean",
+    "AF/Proofs/KickBoardK2Tree.lean",
+    "AF/Proofs/KickBoardK2TreeCells.lean",
+    "AF/Proofs/KickBoardQFT.lean",
+    "AF/Proofs/KickBoardRound.lean",
+    "AF/Proofs/KickBoardSetup.lean",
+    "AF/Proofs/KickBoardSkel.lean",
+    "AF/Proofs/KickBoardTree.lean",
+    "AF/Proofs/KickBoardTreeHybCells.lean",
+    "AF/Proofs/KickBoardTreeHybPartial.lean",
+    "AF/Proofs/KickBoardTreeLabel.lean",
+    "AF/Proofs/KickBridge.lean",
+    "AF/Proofs/KickCertFinal.lean",
+    "AF/Proofs/KickCutCertD.lean",
+    "AF/Proofs/KickCutCertFinal.lean",
+    "AF/Proofs/KickCutCore2.lean",
+    "AF/Proofs/KickCutCoreW.lean",
+    "AF/Proofs/KickCutDriver.lean",
+    "AF/Proofs/KickCutPeakA.lean",
+    "AF/Proofs/KickCutPeakFinal.lean",
+    "AF/Proofs/KickCutSkel.lean",
+    "AF/Proofs/KickDiag.lean",
+    "AF/Proofs/KickHybCoreC.lean",
+    "AF/Proofs/KickHybCoreM.lean",
+    "AF/Proofs/KickHybNodes.lean",
+    "AF/Proofs/KickHybPeakFinal.lean",
+    "AF/Proofs/KickHybPeakHand.lean",
+    "AF/Proofs/KickHybPeakSkel.lean",
+    "AF/Proofs/KickHybQ.lean",
+    "AF/Proofs/KickHybSkel.lean",
+    "AF/Proofs/KickHybridComparatorCutPeak.lean",
+    "AF/Proofs/KickHybridWorkBand.lean",
+    "AF/Proofs/KickJ5Final.lean",
+    "AF/Proofs/KickJ5Hand.lean",
+    "AF/Proofs/KickJ5M.lean",
+    "AF/Proofs/KickJ5N1.lean",
+    "AF/Proofs/KickJ5N2.lean",
+    "AF/Proofs/KickJ5N3.lean",
+    "AF/Proofs/KickJ5Nodes.lean",
+    "AF/Proofs/KickJ5NodesHand.lean",
+    "AF/Proofs/KickJ5Parts.lean",
+    "AF/Proofs/KickJ5Q.lean",
+    "AF/Proofs/KickJ5Skel.lean",
+    "AF/Proofs/KickLemmas.lean",
+    "AF/Proofs/KickPeakHand.lean",
+    "AF/Proofs/KickPeakNodes.lean",
+    "AF/Proofs/KickPeakParts.lean",
+    "AF/Proofs/KickReg.lean",
+    "AF/Proofs/KickTreeCutCore.lean",
+    "AF/Proofs/KickTreeCutFinal.lean",
+    "AF/Proofs/KickTreeCutPeakA.lean",
+    "AF/Proofs/KickTreeCutPeakFinal.lean",
+    "AF/Proofs/KickTreeCutRun.lean",
+    "AF/Proofs/KickTreeCutSkel.lean",
+    "AF/Proofs/KickTreeCutWalk.lean",
+    "AF/Proofs/KickTreeHyb.lean",
+    "AF/Proofs/KickTreeJ5.lean",
+    "AF/Proofs/Lowerer.lean",
+    "AF/Proofs/MixedTree.lean",
+    "AF/Proofs/Node.lean",
+    "AF/Proofs/Sites.lean",
+    "AF/Proofs/Transport.lean",
+    "AF/Proofs/Tree.lean",
+    "AF/Proofs/TreeWitness.lean"
+   ],
+   "edges": [
+    {
+     "from": "AF/Proofs/Adder.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Adder.lean",
+       "AF/Proofs/Node.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Node.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Census.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Census.lean",
+       "AF/Proofs/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/MixedTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Kick.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Kick.lean",
+       "AF/Proofs/KickBridge.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBridge.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Kick.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Kick.lean",
+       "AF/Proofs/KickLemmas.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickLemmas.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Kick.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Kick.lean",
+       "AF/Proofs/KickReg.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickReg.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardHand.lean",
+       "AF/Proofs/KickBoardQFT.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardQFT.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardHand.lean",
+       "AF/Proofs/KickBoardRound.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardRound.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardHand.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardHand.lean",
+       "AF/Proofs/KickHybCoreC.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreC.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardHand.lean",
+       "AF/Proofs/KickHybCoreM.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreM.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardHand.lean",
+       "AF/Proofs/KickHybPeakHand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakHand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Cells.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Cells.lean",
+       "AF/Proofs/KickBoardK2HybCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Cells.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Cells.lean",
+       "AF/Proofs/KickBoardK2TreeCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2TreeCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Final.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Final.lean",
+       "AF/Proofs/KickBoardK2Label.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Label.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Hyb.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Hyb.lean",
+       "AF/Proofs/KickBoardK2HybPartial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybPartial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Hyb.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Hyb.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Hyb.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Hyb.lean",
+       "AF/Proofs/KickHybPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybCells.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybCells.lean",
+       "AF/Proofs/KickBoardTreeHybCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTreeHybCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybCells.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybCells.lean",
+       "AF/Proofs/KickHybridComparatorCutPeak.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybridComparatorCutPeak.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybMixed.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybMixed.lean",
+       "AF/Proofs/KickBoardK2HybMixedCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybMixedCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybMixed.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybMixed.lean",
+       "AF/Proofs/KickBoardTreeHybPartial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTreeHybPartial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybMixedCells.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybMixedCells.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybPartial.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybPartial.lean",
+       "AF/Proofs/KickBoardK2HybCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2HybPartial.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2HybPartial.lean",
+       "AF/Proofs/KickBoardK2HybMixed.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybMixed.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2J5.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2J5.lean",
+       "AF/Proofs/KickBoardK2Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2J5.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2J5.lean",
+       "AF/Proofs/KickBoardK2PartialCoh.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2PartialCoh.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2J5.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2J5.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Label.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Label.lean",
+       "AF/Proofs/KickBoardTreeLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTreeLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Loose.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Loose.lean",
+       "AF/Proofs/KickBoardK2HybMixed.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybMixed.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Loose.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Loose.lean",
+       "AF/Proofs/KickBoardK2Partial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Partial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Partial.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Partial.lean",
+       "AF/Proofs/KickBoardK2Cells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Cells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Partial.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Partial.lean",
+       "AF/Proofs/KickBoardK2PartialCoh.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2PartialCoh.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2PartialCoh.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2PartialCoh.lean",
+       "AF/Proofs/KickBoardK2Cells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Cells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2PartialCoh.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2PartialCoh.lean",
+       "AF/Proofs/KickBoardK2Tree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Tree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2S.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2S.lean",
+       "AF/Proofs/KickBoardK2Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2S.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2S.lean",
+       "AF/Proofs/KickBoardK2Partial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Partial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2S.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2S.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardK2Tree.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardK2Tree.lean",
+       "AF/Proofs/KickBoardK2TreeCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2TreeCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardQFT.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardQFT.lean",
+       "AF/Proofs/KickBoardK2Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardQFT.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardQFT.lean",
+       "AF/Proofs/KickBoardK2Loose.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Loose.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardQFT.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardQFT.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardQFT.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardQFT.lean",
+       "AF/Proofs/KickCutPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardQFT.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardQFT.lean",
+       "AF/Proofs/KickHybPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardRound.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardRound.lean",
+       "AF/Proofs/KickBoardK2Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardRound.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardRound.lean",
+       "AF/Proofs/KickBoardK2Partial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Partial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardRound.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardRound.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickBoardK2Hyb.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Hyb.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickBoardK2J5.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2J5.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickBoardK2S.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2S.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickCutCertD.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCertD.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickCutCore2.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCore2.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickCutPeakA.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutPeakA.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickHybCoreC.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreC.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickHybCoreM.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreM.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSetup.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSetup.lean",
+       "AF/Proofs/KickTreeCutCore.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutCore.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSkel.lean",
+       "AF/Proofs/KickBoardHand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSkel.lean",
+       "AF/Proofs/KickBoardSetup.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardSetup.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardSkel.lean",
+       "AF/Proofs/KickHybPeakSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTree.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTree.lean",
+       "AF/Proofs/KickBoardK2Tree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Tree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTree.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTree.lean",
+       "AF/Proofs/KickBoardTreeHybPartial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTreeHybPartial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTree.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTree.lean",
+       "AF/Proofs/KickBoardTreeLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTreeLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTree.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTree.lean",
+       "AF/Proofs/KickTreeCutPeakA.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutPeakA.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTreeHybCells.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTreeHybCells.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTreeHybPartial.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTreeHybPartial.lean",
+       "AF/Proofs/KickBoardTreeHybCells.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTreeHybCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBoardTreeLabel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBoardTreeLabel.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBridge.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBridge.lean",
+       "AF/Proofs/KickDiag.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickDiag.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBridge.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBridge.lean",
+       "AF/Proofs/KickJ5Parts.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Parts.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickBridge.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickBridge.lean",
+       "AF/Proofs/KickPeakParts.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickPeakParts.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCertFinal.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCertFinal.lean",
+       "AF/Proofs/KickCutCertD.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCertD.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCertFinal.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCertFinal.lean",
+       "AF/Proofs/KickCutCore2.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCore2.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCertFinal.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCertFinal.lean",
+       "AF/Proofs/KickTreeCutCore.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutCore.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutCertD.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutCertD.lean",
+       "AF/Proofs/KickCutCertFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCertFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutCore2.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutCore2.lean",
+       "AF/Proofs/KickCutCertFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCertFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutCoreW.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutCoreW.lean",
+       "AF/Proofs/KickCutPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutCoreW.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutCoreW.lean",
+       "AF/Proofs/KickHybridComparatorCutPeak.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybridComparatorCutPeak.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutCoreW.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutCoreW.lean",
+       "AF/Proofs/KickTreeCutWalk.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutWalk.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutDriver.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutDriver.lean",
+       "AF/Proofs/KickHybridWorkBand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybridWorkBand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutPeakA.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutPeakA.lean",
+       "AF/Proofs/KickCutCoreW.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCoreW.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutPeakA.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutPeakA.lean",
+       "AF/Proofs/KickTreeCutPeakA.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutPeakA.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutPeakFinal.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutPeakFinal.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutSkel.lean",
+       "AF/Proofs/KickCutCertD.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCertD.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutSkel.lean",
+       "AF/Proofs/KickCutCore2.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCore2.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutSkel.lean",
+       "AF/Proofs/KickCutPeakA.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutPeakA.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickCutSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickCutSkel.lean",
+       "AF/Proofs/KickTreeCutSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickHybSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickJ5M.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5M.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickJ5N1.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5N1.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickJ5N2.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5N2.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickJ5N3.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5N3.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickJ5Q.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Q.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickJ5Skel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Skel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickDiag.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickDiag.lean",
+       "AF/Proofs/KickPeakHand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickPeakHand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybCoreC.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybCoreC.lean",
+       "AF/Proofs/KickCutCoreW.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCoreW.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybCoreC.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybCoreC.lean",
+       "AF/Proofs/KickHybPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybCoreM.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybCoreM.lean",
+       "AF/Proofs/KickBoardK2HybPartial.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2HybPartial.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybCoreM.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybCoreM.lean",
+       "AF/Proofs/KickCutCoreW.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCoreW.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybCoreM.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybCoreM.lean",
+       "AF/Proofs/KickHybPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybNodes.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybNodes.lean",
+       "AF/Proofs/KickHybQ.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybQ.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakFinal.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakFinal.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakHand.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakHand.lean",
+       "AF/Proofs/KickCutCertD.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCertD.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakHand.lean",
+       "AF/Proofs/KickCutCore2.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutCore2.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakHand.lean",
+       "AF/Proofs/KickHybCoreC.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreC.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakHand.lean",
+       "AF/Proofs/KickHybCoreM.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreM.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakHand.lean",
+       "AF/Proofs/KickTreeCutCore.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutCore.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickBoardK2Hyb.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Hyb.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickBoardK2J5.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2J5.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickBoardK2S.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2S.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickCutSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickHybCoreC.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreC.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickHybCoreM.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreM.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybPeakSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybPeakSkel.lean",
+       "AF/Proofs/KickHybPeakHand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybPeakHand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybQ.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybQ.lean",
+       "AF/Proofs/KickCertFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCertFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybQ.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybQ.lean",
+       "AF/Proofs/KickCutSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybSkel.lean",
+       "AF/Proofs/KickBoardK2Hyb.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2Hyb.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybSkel.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybSkel.lean",
+       "AF/Proofs/KickCutPeakA.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCutPeakA.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybSkel.lean",
+       "AF/Proofs/KickHybCoreC.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreC.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybSkel.lean",
+       "AF/Proofs/KickHybCoreM.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybCoreM.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybSkel.lean",
+       "AF/Proofs/KickHybNodes.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybNodes.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickHybridComparatorCutPeak.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickHybridComparatorCutPeak.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Final.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Final.lean",
+       "AF/Proofs/KickHybQ.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybQ.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Final.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Final.lean",
+       "AF/Proofs/KickJ5M.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5M.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Final.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Final.lean",
+       "AF/Proofs/KickJ5Q.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Q.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Hand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Hand.lean",
+       "AF/Proofs/KickJ5Skel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Skel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5M.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5M.lean",
+       "AF/Proofs/KickCertFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCertFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5N1.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5N1.lean",
+       "AF/Proofs/KickJ5Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5N2.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5N2.lean",
+       "AF/Proofs/KickBoardK2J5.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardK2J5.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5N2.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5N2.lean",
+       "AF/Proofs/KickJ5Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5N3.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5N3.lean",
+       "AF/Proofs/KickJ5Final.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Final.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Nodes.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Nodes.lean",
+       "AF/Proofs/KickJ5NodesHand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5NodesHand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5NodesHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5NodesHand.lean",
+       "AF/Proofs/KickHybSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickHybSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5NodesHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5NodesHand.lean",
+       "AF/Proofs/KickJ5N1.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5N1.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5NodesHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5NodesHand.lean",
+       "AF/Proofs/KickJ5N2.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5N2.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5NodesHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5NodesHand.lean",
+       "AF/Proofs/KickJ5N3.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5N3.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Parts.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Parts.lean",
+       "AF/Proofs/KickJ5Hand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Hand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Q.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Q.lean",
+       "AF/Proofs/KickCertFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickCertFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickJ5Skel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickJ5Skel.lean",
+       "AF/Proofs/KickJ5Nodes.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickJ5Nodes.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickLemmas.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickLemmas.lean",
+       "AF/Proofs/KickBridge.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBridge.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickPeakHand.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickPeakHand.lean",
+       "AF/Proofs/KickBoardSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickPeakNodes.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickPeakNodes.lean",
+       "AF/Proofs/KickPeakHand.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickPeakHand.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickPeakParts.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickPeakParts.lean",
+       "AF/Proofs/KickPeakNodes.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickPeakNodes.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickReg.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickReg.lean",
+       "AF/Proofs/KickBridge.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBridge.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickReg.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickReg.lean",
+       "AF/Proofs/KickLemmas.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickLemmas.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutCore.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutCore.lean",
+       "AF/Proofs/KickTreeCutFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutPeakA.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutPeakA.lean",
+       "AF/Proofs/KickTreeCutWalk.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutWalk.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutPeakFinal.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutPeakFinal.lean",
+       "AF/Proofs/KickBoardHybLabel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardHybLabel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutRun.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutRun.lean",
+       "AF/Proofs/KickTreeCutFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutSkel.lean",
+       "AF/Proofs/KickTreeCutCore.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutCore.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutSkel.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutSkel.lean",
+       "AF/Proofs/KickTreeCutRun.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutRun.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeCutWalk.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeCutWalk.lean",
+       "AF/Proofs/KickTreeCutPeakFinal.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutPeakFinal.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeHyb.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeHyb.lean",
+       "AF/Proofs/KickBoardTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBoardTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeHyb.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeHyb.lean",
+       "AF/Proofs/KickTreeCutSkel.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeCutSkel.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/KickTreeJ5.lean",
+     "pairs": [
+      [
+       "AF/Proofs/KickTreeJ5.lean",
+       "AF/Proofs/KickTreeHyb.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickTreeHyb.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Lowerer.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Lowerer.lean",
+       "AF/Proofs/External.lean"
+      ]
+     ],
+     "to": "AF/Proofs/External.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Lowerer.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Lowerer.lean",
+       "AF/Proofs/KickBridge.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBridge.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Lowerer.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Lowerer.lean",
+       "AF/Proofs/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/MixedTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Lowerer.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Lowerer.lean",
+       "AF/Proofs/Tree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Tree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Node.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Node.lean",
+       "AF/Proofs/External.lean"
+      ]
+     ],
+     "to": "AF/Proofs/External.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Node.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Node.lean",
+       "AF/Proofs/Kick.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Kick.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Node.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Node.lean",
+       "AF/Proofs/Lowerer.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Lowerer.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Node.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Node.lean",
+       "AF/Proofs/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/MixedTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Node.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Node.lean",
+       "AF/Proofs/Sites.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Sites.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Node.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Node.lean",
+       "AF/Proofs/Tree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Tree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Sites.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Sites.lean",
+       "AF/Proofs/Hybrid.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Hybrid.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Sites.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Sites.lean",
+       "AF/Proofs/KickDiag.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickDiag.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/External.lean"
+      ]
+     ],
+     "to": "AF/Proofs/External.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/Kick.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Kick.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/KickBridge.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickBridge.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/KickLemmas.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickLemmas.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/KickReg.lean"
+      ]
+     ],
+     "to": "AF/Proofs/KickReg.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/Lowerer.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Lowerer.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/Sites.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Sites.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Transport.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Transport.lean",
+       "AF/Proofs/Tree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Tree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/Tree.lean",
+     "pairs": [
+      [
+       "AF/Proofs/Tree.lean",
+       "AF/Proofs/MixedTree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/MixedTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Proofs/TreeWitness.lean",
+     "pairs": [
+      [
+       "AF/Proofs/TreeWitness.lean",
+       "AF/Proofs/Tree.lean"
+      ]
+     ],
+     "to": "AF/Proofs/Tree.lean",
+     "weight": 1
+    }
+   ],
+   "ghosts": {
+    "consumers": [
+     {
+      "target": "AF/Quotient",
+      "weight": 7
+     },
+     {
+      "target": "PhaseTripleProduct",
+      "weight": 4
+     },
+     {
+      "target": "Lowerer",
+      "weight": 2
+     }
+    ],
+    "providers": [
+     {
+      "target": "Lowerer",
+      "weight": 14
+     },
+     {
+      "target": "QubitCount",
+      "weight": 9
+     },
+     {
+      "target": "PhaseProduct",
+      "weight": 5
+     },
+     {
+      "target": "Readout",
+      "weight": 5
+     },
+     {
+      "target": "AF/Quotient",
+      "weight": 3
+     },
+     {
+      "target": "AF/Bits.lean",
+      "weight": 2
+     },
+     {
+      "target": "AF/Body.lean",
+      "weight": 2
+     },
+     {
+      "target": "AF/KickCert.lean",
+      "weight": 2
+     },
+     {
+      "target": "AF/Adder.lean",
+      "weight": 1
+     },
+     {
+      "target": "AF/Census.lean",
+      "weight": 1
+     },
+     {
+      "target": "AF/KickForm.lean",
+      "weight": 1
+     },
+     {
+      "target": "AF/MixedTree.lean",
+      "weight": 1
+     },
+     {
+      "target": "AF/Node.lean",
+      "weight": 1
+     },
+     {
+      "target": "AF/Sites.lean",
+      "weight": 1
+     },
+     {
+      "target": "ModularExponentiation",
+      "weight": 1
+     },
+     {
+      "target": "QFT",
+      "weight": 1
+     },
+     {
+      "target": "Reference",
+      "weight": 1
+     }
+    ]
+   },
+   "path": "AF/Proofs"
+  },
+  "AF/Quotient": {
+   "children": [
+    "AF/Quotient/Cells.lean",
+    "AF/Quotient/Census.lean",
+    "AF/Quotient/CensusCells.lean",
+    "AF/Quotient/Circuit.lean",
+    "AF/Quotient/KickQ.lean",
+    "AF/Quotient/Ops.lean",
+    "AF/Quotient/Proofs",
+    "AF/Quotient/Statement.lean"
+   ],
+   "edges": [
+    {
+     "from": "AF/Quotient/Census.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Census.lean",
+       "AF/Quotient/CensusCells.lean"
+      ]
+     ],
+     "to": "AF/Quotient/CensusCells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Census.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Census.lean",
+       "AF/Quotient/Statement.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Statement.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Circuit.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Circuit.lean",
+       "AF/Quotient/Proofs/Board.lean"
+      ],
+      [
+       "AF/Quotient/Circuit.lean",
+       "AF/Quotient/Proofs/CensusScope.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs",
+     "weight": 2
+    },
+    {
+     "from": "AF/Quotient/KickQ.lean",
+     "pairs": [
+      [
+       "AF/Quotient/KickQ.lean",
+       "AF/Quotient/Circuit.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Circuit.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Ops.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Ops.lean",
+       "AF/Quotient/Cells.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Cells.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Ops.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Ops.lean",
+       "AF/Quotient/Census.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Census.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Ops.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Ops.lean",
+       "AF/Quotient/Circuit.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Circuit.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Ops.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Ops.lean",
+       "AF/Quotient/KickQ.lean"
+      ]
+     ],
+     "to": "AF/Quotient/KickQ.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Ops.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Ops.lean",
+       "AF/Quotient/Statement.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Statement.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Statement.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Statement.lean",
+       "AF/Quotient/Proofs/Arith.lean"
+      ],
+      [
+       "AF/Quotient/Statement.lean",
+       "AF/Quotient/Proofs/Board.lean"
+      ],
+      [
+       "AF/Quotient/Statement.lean",
+       "AF/Quotient/Proofs/CensusSupport.lean"
+      ],
+      [
+       "AF/Quotient/Statement.lean",
+       "AF/Quotient/Proofs/KickPeak.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs",
+     "weight": 4
+    }
+   ],
+   "ghosts": {
+    "consumers": [
+     {
+      "target": "AF/Proofs",
+      "weight": 3
+     }
+    ],
+    "providers": [
+     {
+      "target": "AF/Proofs",
+      "weight": 7
+     },
+     {
+      "target": "QubitCount",
+      "weight": 2
+     },
+     {
+      "target": "Framework",
+      "weight": 1
+     },
+     {
+      "target": "Reference",
+      "weight": 1
+     }
+    ]
+   },
+   "path": "AF/Quotient"
+  },
+  "AF/Quotient/Proofs": {
+   "children": [
+    "AF/Quotient/Proofs/Arith.lean",
+    "AF/Quotient/Proofs/Board.lean",
+    "AF/Quotient/Proofs/CensusScope.lean",
+    "AF/Quotient/Proofs/CensusSupport.lean",
+    "AF/Quotient/Proofs/KickCorrect.lean",
+    "AF/Quotient/Proofs/KickCorrectTree.lean",
+    "AF/Quotient/Proofs/KickPeak.lean",
+    "AF/Quotient/Proofs/KickSteps.lean",
+    "AF/Quotient/Proofs/Offset.lean",
+    "AF/Quotient/Proofs/Steps34.lean"
+   ],
+   "edges": [
+    {
+     "from": "AF/Quotient/Proofs/Arith.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/Arith.lean",
+       "AF/Quotient/Proofs/KickPeak.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickPeak.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/Arith.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/Arith.lean",
+       "AF/Quotient/Proofs/Offset.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/Offset.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/Board.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/Board.lean",
+       "AF/Quotient/Proofs/KickCorrect.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickCorrect.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/CensusSupport.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/CensusSupport.lean",
+       "AF/Quotient/Proofs/Board.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/Board.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/CensusSupport.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/CensusSupport.lean",
+       "AF/Quotient/Proofs/CensusScope.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/CensusScope.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/CensusSupport.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/CensusSupport.lean",
+       "AF/Quotient/Proofs/KickPeak.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickPeak.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/KickCorrect.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/KickCorrect.lean",
+       "AF/Quotient/Proofs/KickCorrectTree.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickCorrectTree.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/KickCorrect.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/KickCorrect.lean",
+       "AF/Quotient/Proofs/KickSteps.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickSteps.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/KickCorrectTree.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/KickCorrectTree.lean",
+       "AF/Quotient/Proofs/KickSteps.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickSteps.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/KickPeak.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/KickPeak.lean",
+       "AF/Quotient/Proofs/KickCorrect.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickCorrect.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/KickPeak.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/KickPeak.lean",
+       "AF/Quotient/Proofs/KickSteps.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickSteps.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/Offset.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/Offset.lean",
+       "AF/Quotient/Proofs/Steps34.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/Steps34.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/Steps34.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/Steps34.lean",
+       "AF/Quotient/Proofs/Board.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/Board.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/Quotient/Proofs/Steps34.lean",
+     "pairs": [
+      [
+       "AF/Quotient/Proofs/Steps34.lean",
+       "AF/Quotient/Proofs/KickCorrect.lean"
+      ]
+     ],
+     "to": "AF/Quotient/Proofs/KickCorrect.lean",
+     "weight": 1
+    }
+   ],
+   "ghosts": {
+    "consumers": [
+     {
+      "target": "AF/Proofs",
+      "weight": 3
+     }
+    ],
+    "providers": [
+     {
+      "target": "AF/Proofs",
+      "weight": 7
+     },
+     {
+      "target": "AF/Quotient/Statement.lean",
+      "weight": 4
+     },
+     {
+      "target": "AF/Quotient/Circuit.lean",
+      "weight": 2
+     },
+     {
+      "target": "QubitCount",
+      "weight": 2
+     }
+    ]
+   },
+   "path": "AF/Quotient/Proofs"
   },
   "Compiler": {
    "children": [
@@ -46691,6 +75084,7 @@ window.GRAPH = {
     "Framework/FullRunDesignTests.lean",
     "Framework/Gatecount",
     "Framework/NegationMethod.lean",
+    "Framework/OverflowMode.lean",
     "Framework/PhaseLeaf.lean",
     "Framework/PhaseLeafQubits.lean",
     "Framework/Policy.lean",
@@ -46901,6 +75295,10 @@ window.GRAPH = {
       "weight": 8
      },
      {
+      "target": "AF",
+      "weight": 6
+     },
+     {
       "target": "Compiler",
       "weight": 3
      },
@@ -46980,6 +75378,10 @@ window.GRAPH = {
      {
       "target": "PhaseProduct",
       "weight": 5
+     },
+     {
+      "target": "AF",
+      "weight": 3
      },
      {
       "target": "Framework/Semantics",
@@ -47226,6 +75628,11 @@ window.GRAPH = {
   },
   "Lowerer": {
    "children": [
+    "Lowerer/AF.lean",
+    "Lowerer/AFClosed.lean",
+    "Lowerer/AFExternal.lean",
+    "Lowerer/AFOptions.lean",
+    "Lowerer/AFTreeClosed.lean",
     "Lowerer/AngleFree.lean",
     "Lowerer/Audit.lean",
     "Lowerer/Balanced.lean",
@@ -47241,6 +75648,39 @@ window.GRAPH = {
     "Lowerer/Statement.lean"
    ],
    "edges": [
+    {
+     "from": "Lowerer/AF.lean",
+     "pairs": [
+      [
+       "Lowerer/AF.lean",
+       "Lowerer/AFOptions.lean"
+      ]
+     ],
+     "to": "Lowerer/AFOptions.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/AFClosed.lean",
+     "pairs": [
+      [
+       "Lowerer/AFClosed.lean",
+       "Lowerer/AFExternal.lean"
+      ]
+     ],
+     "to": "Lowerer/AFExternal.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/AFClosed.lean",
+     "pairs": [
+      [
+       "Lowerer/AFClosed.lean",
+       "Lowerer/AFTreeClosed.lean"
+      ]
+     ],
+     "to": "Lowerer/AFTreeClosed.lean",
+     "weight": 1
+    },
     {
      "from": "Lowerer/AngleFree.lean",
      "pairs": [
@@ -47471,6 +75911,17 @@ window.GRAPH = {
      "pairs": [
       [
        "Lowerer/Forest.lean",
+       "Lowerer/AFTreeClosed.lean"
+      ]
+     ],
+     "to": "Lowerer/AFTreeClosed.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Forest.lean",
+     "pairs": [
+      [
+       "Lowerer/Forest.lean",
        "Lowerer/AngleFree.lean"
       ]
      ],
@@ -47548,6 +75999,17 @@ window.GRAPH = {
      "pairs": [
       [
        "Lowerer/QFT.lean",
+       "Lowerer/AFClosed.lean"
+      ]
+     ],
+     "to": "Lowerer/AFClosed.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/QFT.lean",
+     "pairs": [
+      [
+       "Lowerer/QFT.lean",
        "Lowerer/Audit.lean"
       ]
      ],
@@ -47607,6 +76069,17 @@ window.GRAPH = {
      "weight": 3
     },
     {
+     "from": "Lowerer/Readout",
+     "pairs": [
+      [
+       "Lowerer/Readout/Peak.lean",
+       "Lowerer/Reference/AFLayout.lean"
+      ]
+     ],
+     "to": "Lowerer/Reference",
+     "weight": 1
+    },
+    {
      "from": "Lowerer/Reference",
      "pairs": [
       [
@@ -47630,6 +76103,17 @@ window.GRAPH = {
       ]
      ],
      "to": "Lowerer/Readout",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Shor",
+     "pairs": [
+      [
+       "Lowerer/Shor/Main.lean",
+       "Lowerer/AFClosed.lean"
+      ]
+     ],
+     "to": "Lowerer/AFClosed.lean",
      "weight": 1
     },
     {
@@ -47700,6 +76184,17 @@ window.GRAPH = {
      ],
      "to": "Lowerer/Reference",
      "weight": 8
+    },
+    {
+     "from": "Lowerer/Statement.lean",
+     "pairs": [
+      [
+       "Lowerer/Statement.lean",
+       "Lowerer/AF.lean"
+      ]
+     ],
+     "to": "Lowerer/AF.lean",
+     "weight": 1
     },
     {
      "from": "Lowerer/Statement.lean",
@@ -47793,8 +76288,16 @@ window.GRAPH = {
    "ghosts": {
     "consumers": [
      {
+      "target": "AF",
+      "weight": 18
+     },
+     {
       "target": "QubitCount",
-      "weight": 11
+      "weight": 17
+     },
+     {
+      "target": "PhaseTripleProduct",
+      "weight": 2
      }
     ],
     "providers": [
@@ -47804,7 +76307,7 @@ window.GRAPH = {
      },
      {
       "target": "QubitCount",
-      "weight": 9
+      "weight": 10
      },
      {
       "target": "Readout",
@@ -47813,6 +76316,10 @@ window.GRAPH = {
      {
       "target": "Reference",
       "weight": 7
+     },
+     {
+      "target": "AF",
+      "weight": 5
      },
      {
       "target": "PhaseProduct",
@@ -47825,6 +76332,10 @@ window.GRAPH = {
      {
       "target": "Compiler",
       "weight": 3
+     },
+     {
+      "target": "PhaseTripleProduct",
+      "weight": 1
      }
     ]
    },
@@ -47875,12 +76386,20 @@ window.GRAPH = {
    "ghosts": {
     "consumers": [
      {
+      "target": "QubitCount",
+      "weight": 4
+     },
+     {
       "target": "Lowerer/Audit.lean",
       "weight": 3
      },
      {
-      "target": "QubitCount",
-      "weight": 3
+      "target": "AF",
+      "weight": 1
+     },
+     {
+      "target": "Lowerer/Reference",
+      "weight": 1
      }
     ],
     "providers": [
@@ -47922,6 +76441,7 @@ window.GRAPH = {
   },
   "Lowerer/Reference": {
    "children": [
+    "Lowerer/Reference/AFLayout.lean",
     "Lowerer/Reference/Balanced.lean",
     "Lowerer/Reference/BalancedFits.lean",
     "Lowerer/Reference/Layout.lean",
@@ -48013,6 +76533,17 @@ window.GRAPH = {
      "pairs": [
       [
        "Lowerer/Reference/Statement.lean",
+       "Lowerer/Reference/AFLayout.lean"
+      ]
+     ],
+     "to": "Lowerer/Reference/AFLayout.lean",
+     "weight": 1
+    },
+    {
+     "from": "Lowerer/Reference/Statement.lean",
+     "pairs": [
+      [
+       "Lowerer/Reference/Statement.lean",
        "Lowerer/Reference/Layout.lean"
       ]
      ],
@@ -48046,7 +76577,11 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "QubitCount",
-      "weight": 3
+      "weight": 6
+     },
+     {
+      "target": "AF",
+      "weight": 2
      },
      {
       "target": "Lowerer/Audit.lean",
@@ -48071,6 +76606,10 @@ window.GRAPH = {
       "weight": 4
      },
      {
+      "target": "QubitCount",
+      "weight": 2
+     },
+     {
       "target": "Lowerer/Balanced.lean",
       "weight": 1
      },
@@ -48083,7 +76622,7 @@ window.GRAPH = {
       "weight": 1
      },
      {
-      "target": "QubitCount",
+      "target": "Lowerer/Readout",
       "weight": 1
      }
     ]
@@ -48248,6 +76787,10 @@ window.GRAPH = {
      {
       "target": "Lowerer/Readout",
       "weight": 2
+     },
+     {
+      "target": "Lowerer/AFClosed.lean",
+      "weight": 1
      }
     ],
     "providers": [
@@ -48718,6 +77261,10 @@ window.GRAPH = {
       "weight": 20
      },
      {
+      "target": "AF",
+      "weight": 2
+     },
+     {
       "target": "Readout",
       "weight": 2
      },
@@ -48974,6 +77521,10 @@ window.GRAPH = {
      {
       "target": "ModularExponentiation/Main.lean",
       "weight": 4
+     },
+     {
+      "target": "AF",
+      "weight": 1
      },
      {
       "target": "Readout",
@@ -49276,6 +77827,10 @@ window.GRAPH = {
      {
       "target": "Compiler",
       "weight": 9
+     },
+     {
+      "target": "AF",
+      "weight": 8
      },
      {
       "target": "PhaseTripleProduct",
@@ -49870,6 +78425,10 @@ window.GRAPH = {
       "weight": 6
      },
      {
+      "target": "AF",
+      "weight": 5
+     },
+     {
       "target": "PhaseProduct/Main.lean",
       "weight": 5
      },
@@ -50269,6 +78828,10 @@ window.GRAPH = {
      {
       "target": "Reference",
       "weight": 2
+     },
+     {
+      "target": "AF",
+      "weight": 1
      },
      {
       "target": "PhaseProduct/Tree.lean",
@@ -50776,6 +79339,10 @@ window.GRAPH = {
      {
       "target": "QubitCount",
       "weight": 3
+     },
+     {
+      "target": "AF",
+      "weight": 2
      },
      {
       "target": "Compiler",
@@ -51577,6 +80144,7 @@ window.GRAPH = {
   },
   "PhaseTripleProduct": {
    "children": [
+    "PhaseTripleProduct/AF",
     "PhaseTripleProduct/Main.lean",
     "PhaseTripleProduct/Proofs",
     "PhaseTripleProduct/Statement.lean"
@@ -51612,6 +80180,33 @@ window.GRAPH = {
      ],
      "to": "PhaseTripleProduct/Proofs",
      "weight": 6
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/Gates/Leaf.lean",
+       "PhaseTripleProduct/AF/Proofs.lean"
+      ],
+      [
+       "PhaseTripleProduct/Proofs/Gates/LeafSandwich.lean",
+       "PhaseTripleProduct/AF/Proofs.lean"
+      ],
+      [
+       "PhaseTripleProduct/Proofs/Surface.lean",
+       "PhaseTripleProduct/AF/Proofs.lean"
+      ],
+      [
+       "PhaseTripleProduct/Proofs/Table/Contract.lean",
+       "PhaseTripleProduct/AF/Proofs.lean"
+      ],
+      [
+       "PhaseTripleProduct/Proofs/Values/Semantics.lean",
+       "PhaseTripleProduct/AF/Proofs.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF",
+     "weight": 5
     },
     {
      "from": "PhaseTripleProduct/Proofs",
@@ -51655,6 +80250,17 @@ window.GRAPH = {
      ],
      "to": "PhaseTripleProduct/Main.lean",
      "weight": 9
+    },
+    {
+     "from": "PhaseTripleProduct/Statement.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Statement.lean",
+       "PhaseTripleProduct/AF/Statement.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF",
+     "weight": 1
     },
     {
      "from": "PhaseTripleProduct/Statement.lean",
@@ -51776,19 +80382,144 @@ window.GRAPH = {
     }
    ],
    "ghosts": {
-    "consumers": [],
+    "consumers": [
+     {
+      "target": "Lowerer",
+      "weight": 1
+     }
+    ],
     "providers": [
      {
       "target": "Framework",
       "weight": 11
      },
      {
+      "target": "AF",
+      "weight": 9
+     },
+     {
       "target": "PhaseProduct",
       "weight": 6
+     },
+     {
+      "target": "Lowerer",
+      "weight": 2
      }
     ]
    },
    "path": "PhaseTripleProduct"
+  },
+  "PhaseTripleProduct/AF": {
+   "children": [
+    "PhaseTripleProduct/AF/Kick.lean",
+    "PhaseTripleProduct/AF/KickCensus.lean",
+    "PhaseTripleProduct/AF/KickCert.lean",
+    "PhaseTripleProduct/AF/KickProofs.lean",
+    "PhaseTripleProduct/AF/KickTests.lean",
+    "PhaseTripleProduct/AF/Proofs.lean",
+    "PhaseTripleProduct/AF/Statement.lean"
+   ],
+   "edges": [
+    {
+     "from": "PhaseTripleProduct/AF/Kick.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/Kick.lean",
+       "PhaseTripleProduct/AF/KickCensus.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/KickCensus.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/AF/Kick.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/Kick.lean",
+       "PhaseTripleProduct/AF/KickCert.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/KickCert.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/AF/Kick.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/Kick.lean",
+       "PhaseTripleProduct/AF/KickTests.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/KickTests.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/AF/KickCensus.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/KickCensus.lean",
+       "PhaseTripleProduct/AF/KickTests.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/KickTests.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/AF/KickCert.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/KickCert.lean",
+       "PhaseTripleProduct/AF/KickProofs.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/KickProofs.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/AF/Proofs.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/Proofs.lean",
+       "PhaseTripleProduct/AF/KickCert.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/KickCert.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/AF/Statement.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/AF/Statement.lean",
+       "PhaseTripleProduct/AF/Proofs.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/AF/Proofs.lean",
+     "weight": 1
+    }
+   ],
+   "ghosts": {
+    "consumers": [],
+    "providers": [
+     {
+      "target": "AF",
+      "weight": 9
+     },
+     {
+      "target": "PhaseTripleProduct/Proofs",
+      "weight": 5
+     },
+     {
+      "target": "Lowerer",
+      "weight": 2
+     },
+     {
+      "target": "PhaseTripleProduct/Statement.lean",
+      "weight": 1
+     }
+    ]
+   },
+   "path": "PhaseTripleProduct/AF"
   },
   "PhaseTripleProduct/Proofs": {
    "children": [
@@ -52069,6 +80800,14 @@ window.GRAPH = {
      {
       "target": "PhaseTripleProduct/Main.lean",
       "weight": 9
+     },
+     {
+      "target": "PhaseTripleProduct/AF",
+      "weight": 5
+     },
+     {
+      "target": "Lowerer",
+      "weight": 1
      }
     ],
     "providers": [
@@ -52194,6 +80933,10 @@ window.GRAPH = {
    ],
    "ghosts": {
     "consumers": [
+     {
+      "target": "PhaseTripleProduct/AF",
+      "weight": 2
+     },
      {
       "target": "PhaseTripleProduct/Proofs/Recursion",
       "weight": 1
@@ -52380,6 +81123,10 @@ window.GRAPH = {
      {
       "target": "PhaseTripleProduct/Proofs/Witness",
       "weight": 2
+     },
+     {
+      "target": "Lowerer",
+      "weight": 1
      }
     ],
     "providers": [
@@ -52470,6 +81217,10 @@ window.GRAPH = {
       "weight": 2
      },
      {
+      "target": "PhaseTripleProduct/AF",
+      "weight": 1
+     },
+     {
       "target": "PhaseTripleProduct/Main.lean",
       "weight": 1
      },
@@ -52518,6 +81269,10 @@ window.GRAPH = {
      {
       "target": "PhaseTripleProduct/Proofs/Witness",
       "weight": 2
+     },
+     {
+      "target": "PhaseTripleProduct/AF",
+      "weight": 1
      },
      {
       "target": "PhaseTripleProduct/Proofs/ExactBoard",
@@ -52699,6 +81454,10 @@ window.GRAPH = {
       "weight": 4
      },
      {
+      "target": "AF",
+      "weight": 3
+     },
+     {
       "target": "Compiler",
       "weight": 2
      },
@@ -52868,6 +81627,10 @@ window.GRAPH = {
      {
       "target": "QFT/Main.lean",
       "weight": 3
+     },
+     {
+      "target": "AF",
+      "weight": 2
      },
      {
       "target": "Compiler",
@@ -53055,6 +81818,10 @@ window.GRAPH = {
       ],
       [
        "QubitCount/Statement.lean",
+       "QubitCount/Proofs/PrimOnly.lean"
+      ],
+      [
+       "QubitCount/Statement.lean",
        "QubitCount/Proofs/Registers.lean"
       ],
       [
@@ -53063,14 +81830,18 @@ window.GRAPH = {
       ]
      ],
      "to": "QubitCount/Proofs",
-     "weight": 3
+     "weight": 4
     }
    ],
    "ghosts": {
     "consumers": [
      {
+      "target": "AF",
+      "weight": 13
+     },
+     {
       "target": "Lowerer",
-      "weight": 9
+      "weight": 10
      },
      {
       "target": "Readout",
@@ -53079,16 +81850,16 @@ window.GRAPH = {
     ],
     "providers": [
      {
-      "target": "PhaseProduct",
-      "weight": 12
+      "target": "Lowerer",
+      "weight": 17
      },
      {
       "target": "Reference",
-      "weight": 12
+      "weight": 13
      },
      {
-      "target": "Lowerer",
-      "weight": 11
+      "target": "PhaseProduct",
+      "weight": 12
      },
      {
       "target": "Framework",
@@ -53097,6 +81868,10 @@ window.GRAPH = {
      {
       "target": "Compiler",
       "weight": 2
+     },
+     {
+      "target": "AF",
+      "weight": 1
      },
      {
       "target": "ModularExponentiation",
@@ -53112,6 +81887,8 @@ window.GRAPH = {
   },
   "QubitCount/Proofs": {
    "children": [
+    "QubitCount/Proofs/AFReference2048.lean",
+    "QubitCount/Proofs/AFReferenceBoard.lean",
     "QubitCount/Proofs/Arith.lean",
     "QubitCount/Proofs/Balanced.lean",
     "QubitCount/Proofs/BalancedFitsL.lean",
@@ -53131,6 +81908,8 @@ window.GRAPH = {
     "QubitCount/Proofs/LowererWalk.lean",
     "QubitCount/Proofs/Lowering.lean",
     "QubitCount/Proofs/ModMul.lean",
+    "QubitCount/Proofs/ModMulAFL.lean",
+    "QubitCount/Proofs/ModMulAFLProofs.lean",
     "QubitCount/Proofs/ModMulL.lean",
     "QubitCount/Proofs/Numerals.lean",
     "QubitCount/Proofs/OrderFinding.lean",
@@ -53144,6 +81923,7 @@ window.GRAPH = {
     "QubitCount/Proofs/PolicyNumeralsBoardExactHeavy.lean",
     "QubitCount/Proofs/PolicyNumeralsExact.lean",
     "QubitCount/Proofs/PolicyPeak.lean",
+    "QubitCount/Proofs/PrimOnly.lean",
     "QubitCount/Proofs/QFT.lean",
     "QubitCount/Proofs/Registers.lean",
     "QubitCount/Proofs/TreeCPeak.lean",
@@ -53155,6 +81935,17 @@ window.GRAPH = {
     "QubitCount/Proofs/Walk.lean"
    ],
    "edges": [
+    {
+     "from": "QubitCount/Proofs/AFReference2048.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/AFReference2048.lean",
+       "QubitCount/Proofs/ModMulAFLProofs.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/ModMulAFLProofs.lean",
+     "weight": 1
+    },
     {
      "from": "QubitCount/Proofs/Arith.lean",
      "pairs": [
@@ -53508,6 +82299,39 @@ window.GRAPH = {
      "weight": 1
     },
     {
+     "from": "QubitCount/Proofs/ModMulAFL.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/ModMulAFL.lean",
+       "QubitCount/Proofs/ModMulAFLProofs.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/ModMulAFLProofs.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/ModMulAFLProofs.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/ModMulAFLProofs.lean",
+       "QubitCount/Proofs/AFReferenceBoard.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/AFReferenceBoard.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/ModMulL.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/ModMulL.lean",
+       "QubitCount/Proofs/ModMulAFLProofs.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/ModMulAFLProofs.lean",
+     "weight": 1
+    },
+    {
      "from": "QubitCount/Proofs/ModMulL.lean",
      "pairs": [
       [
@@ -53527,6 +82351,17 @@ window.GRAPH = {
       ]
      ],
      "to": "QubitCount/Proofs/BalancedNumerals.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/Numerals.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/Numerals.lean",
+       "QubitCount/Proofs/ModMulAFLProofs.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/ModMulAFLProofs.lean",
      "weight": 1
     },
     {
@@ -53582,6 +82417,28 @@ window.GRAPH = {
       ]
      ],
      "to": "QubitCount/Proofs/BalancedL.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/OrderFindingL.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/OrderFindingL.lean",
+       "QubitCount/Proofs/ModMulAFL.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/ModMulAFL.lean",
+     "weight": 1
+    },
+    {
+     "from": "QubitCount/Proofs/OrderFindingL.lean",
+     "pairs": [
+      [
+       "QubitCount/Proofs/OrderFindingL.lean",
+       "QubitCount/Proofs/ModMulAFLProofs.lean"
+      ]
+     ],
+     "to": "QubitCount/Proofs/ModMulAFLProofs.lean",
      "weight": 1
     },
     {
@@ -54019,8 +82876,12 @@ window.GRAPH = {
    "ghosts": {
     "consumers": [
      {
+      "target": "AF",
+      "weight": 12
+     },
+     {
       "target": "Lowerer",
-      "weight": 9
+      "weight": 10
      },
      {
       "target": "QubitCount/Main.lean",
@@ -54033,20 +82894,24 @@ window.GRAPH = {
     ],
     "providers": [
      {
+      "target": "Lowerer",
+      "weight": 17
+     },
+     {
       "target": "PhaseProduct",
       "weight": 12
      },
      {
-      "target": "Lowerer",
+      "target": "Reference",
       "weight": 11
      },
      {
-      "target": "Reference",
-      "weight": 10
+      "target": "QubitCount/Statement.lean",
+      "weight": 4
      },
      {
-      "target": "QubitCount/Statement.lean",
-      "weight": 3
+      "target": "AF",
+      "weight": 1
      },
      {
       "target": "Compiler",
@@ -55236,6 +84101,10 @@ window.GRAPH = {
      {
       "target": "Lowerer",
       "weight": 8
+     },
+     {
+      "target": "AF",
+      "weight": 6
      }
     ],
     "providers": [
@@ -55681,6 +84550,10 @@ window.GRAPH = {
      {
       "target": "Lowerer",
       "weight": 7
+     },
+     {
+      "target": "AF",
+      "weight": 5
      },
      {
       "target": "Readout/LoweringTests.lean",
@@ -56229,7 +85102,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "QubitCount",
-      "weight": 12
+      "weight": 13
      },
      {
       "target": "Lowerer",
@@ -56238,6 +85111,10 @@ window.GRAPH = {
      {
       "target": "Readout",
       "weight": 7
+     },
+     {
+      "target": "AF",
+      "weight": 2
      }
     ],
     "providers": [
@@ -56322,7 +85199,7 @@ window.GRAPH = {
     "consumers": [
      {
       "target": "QubitCount",
-      "weight": 11
+      "weight": 12
      },
      {
       "target": "Readout",
@@ -56519,6 +85396,10 @@ window.GRAPH = {
      {
       "target": "Lowerer",
       "weight": 3
+     },
+     {
+      "target": "AF",
+      "weight": 2
      },
      {
       "target": "Readout",
