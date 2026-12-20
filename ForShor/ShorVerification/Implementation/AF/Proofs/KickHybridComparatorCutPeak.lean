@@ -60,10 +60,12 @@ private theorem comparator_core (P : ShorLoweringPolicy) (t : ShorLoweringTree) 
       rcases cut with _ | (u | u | u) <;> simp only [afCutSlotK, Hybrid.AFCut.afCutSlot, hm]
     rw [eq]
     exact PHC.sf_ofWF (qft cut (hr.trans base))
-  have site (x z : Reg) (hx : regQubitSet x ⊆ hybridBase ctx) (hz : regQubitSet z ⊆ hybridBase ctx)
-      (hd : Shor.Disjoint x z) : PHC.sf_SiteW P.negation live k.lay.car.width
-      (middleK P t L k .hybridSite) x z :=
-    fun θ => PHC.sf_ofWF ((plain x z hd (hx.trans base) (hz.trans base)).1 θ)
+  have site (s : KScope) (hs : k.σ s = none) (x z : Reg) (hx : regQubitSet x ⊆ hybridBase ctx)
+      (hz : regQubitSet z ⊆ hybridBase ctx) (hd : Shor.Disjoint x z) :
+      PHC.sf_SiteW P.negation live k.lay.car.width (middleK P t L k s) x z := by
+    have hm : middleK P t L k s = Hybrid.AFProvider.afMiddle L := by rw [middleK, hs]
+    rw [hm]
+    exact fun θ => PHC.sf_ofWF ((plain x z hd (hx.trans base) (hz.trans base)).1 θ)
   have sD := data_sub_hybridBase (ctx := ctx)
   have sW := work_sub_hybridBase (ctx := ctx)
   have sC := dataCarry_sub_hybridBase (ctx := ctx)
@@ -96,13 +98,14 @@ private theorem comparator_core (P : ShorLoweringPolicy) (t : ShorLoweringTree) 
     have wide := wide_sub_hybridBase work s
     exact PHC.sf_coreFor (S := S) (s := s) mw (mw _ (step3Helper_mem_work ctx work)) mF
       (wide.trans base) mT m4 h1 load h2 subtract (member a.wide _ wide) (member a.carry _ sC)
-      (site _ _ sF sC d4) (member a.accum _ sA) (cmp _ _ sLo) (member a.low _ sLo)
-      (site _ _ sHi sA d6) (site _ _ sLo sA d5) h5 unload
+      (site .hybridSite (by rfl) _ _ sF sC d4) (member a.accum _ sA) (cmp _ _ sLo) (member a.low _ sLo)
+      (site .step4 (by rfl) _ _ sHi sA d6) (site .step4 (by rfl) _ _ sLo sA d5) h5 unload
   | true =>
     have wide := flagWordOf_sub_hybridBase (ctx := ctx)
     exact PW.sf_coreForFlag (S := S) (s := s) mw mF (wide.trans base) mT m4 h1 load h2 subtract
-      (member a.wide _ wide) (member a.carry _ sC) (site _ _ sF sC d4) (member a.accum _ sA)
-      (cmp _ _ sLo) (member a.low _ sLo) (site _ _ sHi sA d6) (site _ _ sLo sA d5) h5 unload
+      (member a.wide _ wide) (member a.carry _ sC) (site .hybridSite (by rfl) _ _ sF sC d4) (member a.accum _ sA)
+      (cmp _ _ sLo) (member a.low _ sLo) (site .step4 (by rfl) _ _ sHi sA d6)
+      (site .step4 (by rfl) _ _ sLo sA d5) h5 unload
 
 /-- Comparator-only B2r, measured tree cut hybrid. The carries give an upper
     bound, not a claim that a particular comparator call reaches the cap. -/

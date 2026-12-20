@@ -143,9 +143,11 @@ theorem ptpWorkspaceD_scan (P : PTPPolicy) : ∀ n, ptpWorkspaceD P scanRule n =
 
 /-! ## Census through the full recursion, any width rule -/
 
-/-- **Rz / Toffoli / X / H through the full recursion** (`PolicyImpl.resources` for `wd`). -/
+/-- **Rz / Toffoli / X / H through the full recursion** (`PolicyImpl.resources` for `wd`), under the side
+condition `P.ShiftsFitD wd C` (every shifted adder of width `≥ 3` at its node). -/
 theorem PolicyImplD.resources {P : PTPPolicy} {wd : WidthRule} {X : Fin 3 → ExtReg} {C : ℕ}
-    {W : List ℕ} {G : Angle → LowGate} (h : PolicyImplD P wd X C W G) (θ : Angle) :
+    {W : List ℕ} {G : Angle → LowGate} (h : PolicyImplD P wd X C W G) (hfit : P.ShiftsFitD wd C)
+    (θ : Angle) :
     let R := LowGate.resources P.resourceModel (G θ)
     R.rz = (ptpResourcesD P wd C).rz ∧ R.toffoli = (ptpResourcesD P wd C).toffoli ∧
       R.x = (ptpResourcesD P wd C).x ∧ R.h = (ptpResourcesD P wd C).h := by
@@ -163,38 +165,40 @@ theorem PolicyImplD.resources {P : PTPPolicy} {wd : WidthRule} {X : Fin 3 → Ex
       exact ⟨h1, h2, h4, h5⟩
   | node X C T hX hC hc hlt SL G W' Wc hWc hW' hsub ih =>
       have hn : ptpResourcesD P wd C = nodeCensusFor P.negation (wd T C) (addCount T.ops)
-          (negCount T.ops) (cpCount T.ops) (ptpResourcesD P wd (wd T C)) := by
+          (negCount T.ops) (cpCount T.ops) (shiftSum T.ops) (ptpResourcesD P wd (wd T C)) := by
         rw [ptpResourcesD, hc]
         simp only [hlt, ↓reduceDIte]
-      have hch := fun j => ih j
+      have hfitT : ShiftsFit (wd T C) T.ops := hfit C le_rfl T hc hlt
+      have hfit' : P.ShiftsFitD wd (wd T C) :=
+        fun m hm => hfit m (le_trans hm hlt.le)
+      have hch := fun j => ih j hfit'
       have key : ∀ (F : AddField), (∀ n, F.f { cnot := n } = 0) → ∀ (c : ℕ),
           (∀ j θ', F.f (LowGate.resources (shorGateResourceModelFor P.negation) (G j θ')) = c) →
           F.f (LowGate.resources (shorGateResourceModelFor P.negation)
-            (ptpSubNode T SL (fun t j => G j (θ * coeffN T C t)))) =
+            (ptpSubNode T SL (fun t j => G j (θ * coeffN T C t)))) +
+              3 * F.f (shiftDelta (shiftSum T.ops)) =
           3 * (addCount T.ops * F.f (cuccaroModAddResources (wd T C)) +
             negCount T.ops * F.f (opRes P.negation (wd T C) (.negate (k := 1) 0))) +
               cpCount T.ops * c := by
         intro F hF c hc'
         unfold ptpSubNode
         simp only [LowGate.resources, F.seq, alloc_field_zero P.negation SL F hF, zero_add, add_zero]
-        exact (body_field F P.negation SL.lay _ c (fun t j => hc' j _) T.ops 0).trans
-          (bodyField_eq F P.negation SL.lay.width c T.ops)
+        exact (congrArg (· + 3 * F.f (shiftDelta (shiftSum T.ops)))
+          (body_field F P.negation SL.lay _ c (fun t j => hc' j _) T.ops 0)).trans
+          (bodyField_eq F P.negation SL.lay.width c T.ops hfitT)
+      obtain ⟨hf1, hf2, hf3⟩ := shiftSum_le_fields (wd T C) T.ops hfitT
       have hrz := key fRz (fun _ => rfl) _ fun j θ' => (hch j θ').1
       have hto := key fToff (fun _ => rfl) _ fun j θ' => (hch j θ').2.1
       have hx := key fX (fun _ => rfl) _ fun j θ' => (hch j θ').2.2.1
       have hh := key fH (fun _ => rfl) _ fun j θ' => (hch j θ').2.2.2
-      simp only [fRz, fToff, fX, fH, opRes, cuccaroModAddResources] at hrz hto hx hh
+      simp only [fRz, fToff, fX, fH, shiftDelta, opRes, cuccaroModAddResources] at hrz hto hx hh
       dsimp only
       rw [hn]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).rz = _ from hrz]
-        simp only [nodeCensusFor]; try ring
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).toffoli = _ from hto]
-        simp only [nodeCensusFor]
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).x = _ from hx]
-        simp only [nodeCensusFor]
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).h = _ from hh]
-        simp only [nodeCensusFor]; try ring
+      · simpa [nodeCensusFor] using hrz
+      · simp only [nodeCensusFor]; exact census_close hf3 hto
+      · simp only [nodeCensusFor]; exact census_close hf1 hx
+      · simpa [nodeCensusFor] using hh
 
 /-- **And† through the full recursion**, any width rule. -/
 theorem PolicyImplD.andDag_count {P : PTPPolicy} {wd : WidthRule} {X : Fin 3 → ExtReg} {C : ℕ}
@@ -223,7 +227,8 @@ theorem PolicyImplD.andDag_count {P : PTPPolicy} {wd : WidthRule} {X : Fin 3 →
 
 /-- **CNOT through the full recursion** (sign-extension fan-out included), any width rule. -/
 theorem PolicyImplD.cnot {P : PTPPolicy} {wd : WidthRule} {X : Fin 3 → ExtReg} {C : ℕ}
-    {W : List ℕ} {G : Angle → LowGate} (h : PolicyImplD P wd X C W G) (θ : Angle) :
+    {W : List ℕ} {G : Angle → LowGate} (h : PolicyImplD P wd X C W G) (hfit : P.ShiftsFitD wd C)
+    (θ : Angle) :
     (LowGate.resources P.resourceModel (G θ)).cnot = ptpCnotFullD P wd C := by
   unfold PTPPolicy.resourceModel
   induction h generalizing θ with
@@ -236,23 +241,31 @@ theorem PolicyImplD.cnot {P : PTPPolicy} {wd : WidthRule} {X : Fin 3 → ExtReg}
       rw [hl]
       exact (ptpLeafSandwich_resources _ θ (X 0) (X 1) (X 2) t u).2.2.1
   | node X C T hX hC hc hlt SL G W' Wc hWc hW' hsub ih =>
+      have hfitT : ShiftsFit (wd T C) T.ops := hfit C le_rfl T hc hlt
+      have hfit' : P.ShiftsFitD wd (wd T C) :=
+        fun m hm => hfit m (le_trans hm hlt.le)
       have hn : ptpCnotFullD P wd C =
-          3 * (addCount T.ops * (5 * wd T C - 7) + negCount T.ops * negateCnotGatesFor P.negation (wd T C)) +
+          3 * (addCount T.ops * (5 * wd T C - 7) - 5 * shiftSum T.ops +
+              negCount T.ops * negateCnotGatesFor P.negation (wd T C)) +
             6 * (wd T C - topLimbWidth C T.k) +
             cpCount T.ops * ptpCnotFullD P wd (wd T C) := by
         rw [ptpCnotFullD, hc]
         simp only [hlt, ↓reduceDIte]
       show (LowGate.resources (shorGateResourceModelFor P.negation) (ptpSubNode T SL _)).cnot = _
       unfold ptpSubNode
-      have hb := (body_field fCnot P.negation SL.lay (fun t j => G j (θ * coeffN T C t))
-        (ptpCnotFullD P wd (wd T C)) (fun t j => ih j _) T.ops 0).trans
-          (bodyField_eq fCnot P.negation SL.lay.width _ T.ops)
-      simp only [fCnot, opRes, cuccaroModAddResources] at hb
+      have hb := (congrArg (· + 3 * fCnot.f (shiftDelta (shiftSum T.ops)))
+        (body_field fCnot P.negation SL.lay (fun t j => G j (θ * coeffN T C t))
+          (ptpCnotFullD P wd (wd T C)) (fun t j => ih j hfit' _) T.ops 0)).trans
+          (bodyField_eq fCnot P.negation SL.lay.width _ T.ops hfitT)
+      simp only [fCnot, shiftDelta, opRes, cuccaroModAddResources] at hb
+      obtain ⟨-, hf2, -⟩ := shiftSum_le_fields (wd T C) T.ops hfitT
+      have hb' := census_close hf2 hb
+      rw [show SL.lay.width = wd T C from rfl] at hb'
       simp only [LowGate.resources, GateResources.seq, cnot_alloc, SL.ext_top hX]
       rw [show (LowGate.resources (shorGateResourceModelFor P.negation) (body SL.lay _ 0 T.ops)).cnot = _
-        from hb, hn]
-      show _ = 3 * (addCount T.ops * (5 * SL.lay.width - 7) +
-        negCount T.ops * negateCnotGatesFor P.negation (SL.lay.width)) + _ + _
+        from hb', hn]
+      show _ = 3 * (addCount T.ops * (5 * wd T C - 7) - 5 * shiftSum T.ops +
+        negCount T.ops * negateCnotGatesFor P.negation (wd T C)) + _ + _
       ring
 
 /-- **Clean scratch through the full recursion**, any width rule: every gate-level recursion following `P`

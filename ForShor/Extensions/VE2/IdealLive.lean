@@ -1,5 +1,6 @@
 import ForShor.Extensions.VE2.LoweredLayout
 import ForShor.Extensions.W1.Proofs.RunLow
+import ForShor.Extensions.VE2.ParticipantPulseLink
 
 /-! V8 ideal-prefix invariant. The active data is bounded, not reset to one.
 Apart from it, the catalyst and the still-live address bits, every wire is as
@@ -35,10 +36,13 @@ theorem Shape.pool_cat (h : R.Shape) : R.pool.qubits.Disjoint R.cat.qubits := by
   have hn := (List.nodup_append.mp (List.nodup_append.mp h.nodup).1).2.2
   exact fun q hp hc => hn q (List.mem_append_right _ hc) q hp rfl
 
-theorem Linked.addr_sub (h : R.Linked S) (hi : i < R.sched.length) :
+theorem PulseLink.addr_sub (h : R.PulseLink S) (hi : i < R.sched.length) :
     (S i).w.A.qubits ⊆ R.pool.qubits := by
-  rw [← (h.window i hi).addr]
+  rw [← (h.link.window i hi).addr]
   exact List.take_subset _ _
+
+theorem Linked.addr_sub (h : R.Linked S) (hi : i < R.sched.length) :
+    (S i).w.A.qubits ⊆ R.pool.qubits := h.pulseLink.addr_sub hi
 
 theorem IdealLive.hp (hx : R.IdealLive qs b T x) (h : R.Shape) (ht : T ⊆ R.pool.qubits) :
     RegEncoding.toNat R.hp x = RegEncoding.toNat R.hp b := by
@@ -50,13 +54,13 @@ theorem IdealLive.hp (hx : R.IdealLive qs b T x) (h : R.Shape) (ht : T ⊆ R.poo
   · exact fun hc => out (by simp [hc])
   · exact fun ha => out (by simp [ht ha])
 
-private theorem away (h : R.Linked S) (hi : i < R.sched.length) {q : ℕ}
+private theorem away (h : R.PulseLink S) (hi : i < R.sched.length) {q : ℕ}
     (hq : q ∈ R.cat.qubits ++ R.pool.qubits) :
     ¬ (S i).w.own q ∧ q ∉ (S i).bank.qubits ∧ q ∉ privateWires (S i) := by
-  have w := h.window i hi
+  have w := h.link.window i hi
   have hp : q ∉ privateWires (S i) := w.separate (by
     rcases List.mem_append.mp hq with hc | hc <;> simp [hc])
-  have ho : q ∉ core R := core_disjoint h.shape hq
+  have ho : q ∉ core R := core_disjoint (R := {R with sched := sched31}) h.geometry hq
   unfold core at ho
   rw [w.dc, w.work, w.flag, w.bank] at ho
   simp only [List.mem_append, List.mem_singleton, not_or] at ho
@@ -114,9 +118,9 @@ private theorem valid_of_fixed (s : Setup η) (u : s.U4Inst) (hb : s.Valid qs b)
       (.inr (.inr (by simp [privateWires])))).trans hq
 
 /-- The same basis state is valid for *every* linked window. -/
-theorem Linked.live_valid (h : R.Linked S) (init : R.Prepared S qs b) (hi : i < R.sched.length)
+theorem PulseLink.live_valid (h : R.PulseLink S) (init : R.Prepared S qs b) (hi : i < R.sched.length)
     (ht : T ⊆ R.pool.qubits) (hx : R.IdealLive qs b T x) : (S i).Valid qs x := by
-  have w := h.window i hi
+  have w := h.link.window i hi
   obtain ⟨u⟩ := w.signed
   refine valid_of_fixed _ u (init.valid i hi) (by rw [← w.data, ← w.modulus]; exact hx.1) ?_
   intro q hd hm
@@ -127,6 +131,10 @@ theorem Linked.live_valid (h : R.Linked S) (init : R.Prepared S qs b) (hi : i < 
   rw [← w.data] at hd
   exact hx.2 q hd (fun hc => no (List.mem_append_left _ hc))
     (fun hp => no (List.mem_append_right _ (ht hp)))
+
+theorem Linked.live_valid (h : R.Linked S) (init : R.Prepared S qs b) (hi : i < R.sched.length)
+    (ht : T ⊆ R.pool.qubits) (hx : R.IdealLive qs b T x) : (S i).Valid qs x :=
+  h.pulseLink.live_valid init hi ht hx
 
 theorem IdealLive.congr (h : R.Shape) (ht : T ⊆ R.pool.qubits) {x y : qs.Basis}
     (he : Agree T x y) : R.IdealLive qs b T x ↔ R.IdealLive qs b T y := by
@@ -139,11 +147,11 @@ theorem IdealLive.congr (h : R.Shape) (ht : T ⊆ R.pool.qubits) {x y : qs.Basis
 variable [GateSemanticsFacts qs]
 
 /-- Reuse the W1 ideal multiplication formula on the *current* data value. -/
-theorem Linked.ideal_live (h : R.Linked S) (hi : i < R.sched.length) {φ : qs.State}
+theorem PulseLink.ideal_live (h : R.PulseLink S) (hi : i < R.sched.length) {φ : qs.State}
     (hφ : CleanClosure (R.IdealLive qs b T) φ) :
     CleanClosure (R.IdealLive qs b T) (qs.eval (S i).w.idealWindow φ) := by
   refine cc_map (evalL (S i).w.idealWindow) (fun x hx => ?_) hφ
-  have w := h.window i hi
+  have w := h.link.window i hi
   have hd := hx.1
   rw [w.data, w.modulus] at hd
   rw [evalL_apply, W1.Setup.idealWindow, (S i).w.ideal_prefix x hd _ le_rfl]
@@ -155,6 +163,11 @@ theorem Linked.ideal_live (h : R.Linked S) (hi : i < R.sched.length) {φ : qs.St
   · intro q hdq hc ht
     rw [← w.data, RegEncoding.bit_writeNat_out _ _ _ _ hdq]
     exact hx.2 q hdq hc ht
+
+theorem Linked.ideal_live (h : R.Linked S) (hi : i < R.sched.length) {φ : qs.State}
+    (hφ : CleanClosure (R.IdealLive qs b T) φ) :
+    CleanClosure (R.IdealLive qs b T) (qs.eval (S i).w.idealWindow φ) :=
+  h.pulseLink.ideal_live hi hφ
 
 #print axioms Linked.live_valid
 #print axioms Linked.ideal_live

@@ -122,6 +122,24 @@ structure PTPCell where
 /-- The template's own values. -/
 def PTPCell.shipped : PTPCell := {}
 
+/-- This proof belongs to the compiled grow template, not to any other pilot
+policy or the ancilla-free circuit. It concerns widths, not the board T price. -/
+def PTPCell.growShiftCitation (c : PTPCell) : Option String :=
+  if c.overflow = .grow ∧ PTPPolicySubmission.resolvedOverflow = .grow ∧
+      c.policy = PTPPolicySubmission.policy then some "PTPPolicySubmission.grow_shifts_fit"
+  else none
+
+theorem PTPCell.growShiftCitation_sound (c : PTPCell) (name : String)
+    (cited : c.growShiftCitation = some name) :
+    c.overflow = .grow ∧ c.policy.ShiftsFitX PTPPolicySubmission.target := by
+  unfold growShiftCitation at cited
+  split at cited
+  · rename_i h
+    refine ⟨h.1, ?_⟩
+    rw [h.2.2]
+    exact PTPPolicySubmission.grow_shifts_fit h.2.1 _ le_rfl
+  · cases cited
+
 /-- The reference rotations and the realized kick circuit have different correctness theorems. -/
 def PTPCell.certificateName (c : PTPCell) : String :=
   match PTPPolicySubmission.checkedNamespace c.policy with
@@ -175,9 +193,15 @@ def PTPCell.kickFields (c : PTPCell) (k : Shor.AF.KickDoc.PPKick) (plain : Json)
 /-- The program of `forshor_ptp_policy_submission`, at `c`. -/
 def ptpMainWith (c : PTPCell) : IO UInt32 := do
   let mut doc := _root_.PTPPolicySubmission.policyDoc c.policy
+  if let some citation := c.growShiftCitation then
+    let checks := (doc.getObjValD "checks").mergeObj (Json.mkObj [
+      ("grow_shift_fit", Json.mkObj [
+        ("theorem", Json.str citation), ("max_width", (PTPPolicySubmission.target : Json)),
+        ("scope", Json.str "exact grow widths, all selected shrinking nodes; no T price")])])
+    doc := doc.mergeObj (Json.mkObj [("checks", checks)])
   -- `.shave` adds the ancilla-free keys (`schema`, `lowerer`, `shave_census` at the board's top call, the symbolic
   -- `shave_ptp_ir`, `Reflect/AFPTPSymbolic.lean`);
-  -- at `.grow` the document is the one printed before
+  -- the grow census has no authority over that IR.
   if c.overflow == .shave then
     match _root_.Shor.AFPTPSym.shaveJsonSym _root_.PTPPolicySubmission.shavePP c.policy
         c.certificateName 2048 with

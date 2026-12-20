@@ -172,11 +172,15 @@ theorem gateTotal_node (P : PTPPolicy) (wd : WidthRule) (n : ℕ) (T : PTPTable)
   set A := addCount T.ops
   set N := negCount T.ops
   set p := cpCount T.ops
-  have e1 : A * (2 * C - 6) ≤ A * (2 * C) := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+  set S := shiftSum T.ops
+  have e1 : A * (2 * C - 6) - 2 * S ≤ A * (2 * C) :=
+    (Nat.sub_le _ _).trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
   have e2 : N * negateXGatesFor P.negation C ≤ N * (5 * C + 2) :=
     Nat.mul_le_mul_left _ (negateXGatesFor_le _ C)
-  have e3 : A * (2 * C - 3) ≤ A * (2 * C) := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
-  have e4 : A * (5 * C - 7) ≤ A * (5 * C) := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+  have e3 : A * (2 * C - 3) - 2 * S ≤ A * (2 * C) :=
+    (Nat.sub_le _ _).trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
+  have e4 : A * (5 * C - 7) - 5 * S ≤ A * (5 * C) :=
+    (Nat.sub_le _ _).trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
   have e6 : N * negateCnotGatesFor P.negation C ≤ N * (17 * C) :=
     Nat.mul_le_mul_left _ (negateCnotGatesFor_le _ C)
   have e7 : N * negateToffoliGatesFor P.negation C ≤ N * (12 * C) :=
@@ -289,11 +293,13 @@ theorem ptp_gateTotal_bound_core (m : NegationMethod) (t : ℕ) (T : PTPTable)
 
 
 /-- **The constructed circuit has `O(n ^ log_k (3k - 2))` gates** (exact board, constant policy):
-the circuit of `ptp_gate_full_exact` has `totalGates = ptpGateTotalD` and hence the bound. -/
+the circuit of `ptp_gate_full_exact` has `totalGates = ptpGateTotalD` (under the shifted-adder side condition
+`ShiftsFitX`) and hence the bound. -/
 theorem ptp_circuit_gateCount_bound_core {qs : Shor.QSemantics} [Shor.RegEncoding qs.Basis]
     [Shor.LowerGateClass qs] (m : NegationMethod) (t : ℕ) (T : PTPTable) (hT : T.contract = true)
     (hP : (constPTPPolicy t T).check = true) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 1 ≤ n → ∀ (X : Fin 3 → Shor.ExtReg) (base : ℕ), Good X n base →
+      ((constPTPPolicy t T).withNegation m).ShiftsFitX n →
       ∃ (W : List ℕ) (G : Shor.Angle → Shor.LowGate),
         PolicyImplX ((constPTPPolicy t T).withNegation m) X n W G ∧
         ∀ φ : Shor.Angle,
@@ -302,11 +308,11 @@ theorem ptp_circuit_gateCount_bound_core {qs : Shor.QSemantics} [Shor.RegEncodin
             C * Real.rpow (n : ℝ) (ptpExponent T.k) := by
   obtain ⟨C, hC, hb⟩ := ptp_gateTotal_bound_core m t T hT exactRule
     (fun n hn => ptpTightWidth_le T hT hn)
-  refine ⟨C, hC, fun n hn X base hG => ?_⟩
+  refine ⟨C, hC, fun n hn X base hG hfit => ?_⟩
   obtain ⟨W, G, hI, _, _, hR⟩ := ptp_gate_full_exact (qs := qs) ((constPTPPolicy t T).withNegation m)
     hP n X base hG
   refine ⟨W, G, hI, fun φ => ?_⟩
-  obtain ⟨h1, h2, h3, h4, h5, _⟩ := hR φ
+  obtain ⟨h1, h2, h3, h4, h5⟩ := (hR φ).1 hfit
   refine le_trans (le_of_eq ?_) (hb n hn)
   unfold Shor.GateResources.totalGates ptpGateTotalD
   dsimp only

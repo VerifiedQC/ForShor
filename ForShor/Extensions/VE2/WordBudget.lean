@@ -23,18 +23,19 @@ theorem intrinsic_pair_bounds :
       2 * prefixError 33 33 ≤ 863 / 10 ^ 14 := by
   decide +kernel
 
+theorem phase_reference_bound : ephaseReal ≤ 1.30400e-3 := by
+  have h7 := (Rat.cast_le (K := ℝ)).mpr Shor.VE2.Reference.ve_p9_bound
+  have h8 := Shor.VE2.Reference.ve_p9_real
+  unfold ephaseReal
+  unfold EphaseRealClaim at h8
+  push_cast at h7 h8
+  linarith only [h7, h8]
+
 /-- A budget for both the intrinsic sums and more conservative exported charges
 when the caller supplies their outward bounds. -/
 theorem total_outward {Esyn Ecat : ℝ} (hsyn : Esyn ≤ 1.265e-8) (hcat : Ecat ≤ 8.63e-12) :
     157 * winVal_e + ephaseReal + eqftReal + eomReal + Esyn + Ecat ≤ 0.0046373 := by
-  have hphase : ephaseReal ≤ 1.30400e-3 := by
-    have h7 := (Rat.cast_le (K := ℝ)).mpr Shor.VE2.Reference.ve_p9_bound
-    have h8 := Shor.VE2.Reference.ve_p9_real
-    unfold ephaseReal
-    unfold EphaseRealClaim at h8
-    push_cast at h7 h8
-    linarith only [h7, h8]
-  linarith only [winVal_e_le, hphase, eqftReal_le, eomReal_le, hsyn, hcat]
+  linarith only [winVal_e_le, phase_reference_bound, eqftReal_le, eomReal_le, hsyn, hcat]
 
 theorem total_intrinsic :
     157 * winVal_e + ephaseReal + eqftReal + eomReal + (readoutWordSum : ℝ) +

@@ -201,9 +201,8 @@ theorem A_iface (R : RunLayout) (c : ℕ) {x : ℕ} (hx : x ∈ (R.A c).qubits) 
 theorem hp_take_disj (hS : R.Shape) (k : ℕ) : _root_.Disjoint (R.hp.qubits.take k).toFinset R.iface :=
   hp_disj_iface hS fun _ h => List.mem_of_mem_take h
 
-theorem helpers_lookup (hS : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) :
+theorem helpers_lookup_width (hS : R.Shape) (i c : ℕ) (hc : 9 ≤ c) (hc27 : c ≤ 27) :
     NProg.helpers (R.lookupP i c) R.iface = c - 8 := by
-  have hc27 : c ≤ 27 := by omega
   have hp := len_hp hS
   have wA : (R.Ahi c).width = c - 7 := by
     simp only [Ahi, A, RunLayout.width_take, RunLayout.width_drop, hS.pool, hS.k]; rw [min_eq_left hc27]
@@ -223,6 +222,10 @@ theorem helpers_lookup (hS : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) :
     · exact R.A_iface c (List.mem_of_mem_drop h)
     · exact R.A_iface c (List.mem_of_mem_take h)
     · exact R.bank_iface h
+
+theorem helpers_lookup (hS : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) :
+    NProg.helpers (R.lookupP i c) R.iface = c - 8 :=
+  helpers_lookup_width hS i c (by omega) (by omega)
 
 theorem helpers_qft (hS : R.Shape) (qs : List ℕ) (hq : ∀ x ∈ qs, x ∈ R.iface) (hl : 30 ≤ qs.length) :
     NProg.helpers (R.qftP qs) R.iface = 29 ∧ NProg.helpers (NProg.adj (R.qftP qs)) R.iface = 29 := by
@@ -296,21 +299,17 @@ theorem helpers_u4 (hS : R.Shape) (i : ℕ) : NProg.helpers (R.u4P i) R.iface = 
   · exact R.work_iface h
   · exact R.flag_iface
 
-theorem helpers_erase (hS : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) :
-    NProg.helpers (R.eraseP i c) R.iface = 16382 + (c - 14) := by
+theorem helpers_erase_width (hS : R.Shape) (i c : ℕ) (hc : 9 ≤ c) (hc27 : c ≤ 27) :
+    NProg.helpers (R.eraseP i c) R.iface = 2 ^ (c / 2 + 1) - 2 + (c - c / 2 - 1) := by
   have hp := len_hp hS
-  have hc27 : c ≤ 27 := by omega
   have wA : (R.A c).width = c := by simp only [A, RunLayout.width_take, hS.pool]; rw [min_eq_left hc27]
-  have hu : c / 2 = 13 := by omega
-  have ha : 2 ^ (c / 2 + 1) - 2 = 16382 := by rw [hu]; norm_num
+  have ha : 2 ^ (c / 2 + 1) ≤ 16384 := Nat.pow_le_pow_right (by decide) (show c / 2 + 1 ≤ 14 by omega)
   have hlist : (R.hp.take (2 ^ (c / 2 + 1) - 2)).qubits ++ ((R.hp.drop (2 ^ (c / 2 + 1) - 2)).take (c - c / 2 - 1)).qubits =
-      R.hp.qubits.take (16382 + (c - 14)) := by
-    show R.hp.qubits.take _ ++ (R.hp.qubits.drop _).take _ = _
-    rw [ha, hu, show c - 13 - 1 = c - 14 by omega, ← List.take_add]
+      R.hp.qubits.take (2 ^ (c / 2 + 1) - 2 + (c - c / 2 - 1)) := List.take_add.symm
   obtain ⟨h1, h2⟩ := support_eraseN (R.A c) R.bank (R.hp.take (2 ^ (c / 2 + 1) - 2))
     ((R.hp.drop (2 ^ (c / 2 + 1) - 2)).take (c - c / 2 - 1)) (R.B i) (R.oErase i) (by rw [wA]; omega)
-    (by rw [wA, RunLayout.width_take, ha]; simp only [Reg.width]; omega)
-    (by rw [wA, RunLayout.width_take, RunLayout.width_drop, ha, hu]; simp only [Reg.width]; omega)
+    (by rw [wA, RunLayout.width_take]; simp only [Reg.width]; omega)
+    (by rw [wA, RunLayout.width_take, RunLayout.width_drop]; simp only [Reg.width]; omega)
   rw [eraseP, helpers_eq h1 h2 ?_ (by rw [hlist]; exact hp_take_disj hS _), hlist,
     card_hp_take hS _ (by simp only [Reg.width]; omega)]
   intro x hx
@@ -319,10 +318,28 @@ theorem helpers_erase (hS : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) :
   · exact R.A_iface c h
   · exact R.bank_iface h
 
+theorem helpers_erase (hS : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) :
+    NProg.helpers (R.eraseP i c) R.iface = 16382 + (c - 14) := by
+  rw [helpers_erase_width hS i c (by omega) (by omega)]
+  rcases hc with rfl | rfl <;> rfl
+
 /-! ### Window and run summaries -/
 
 theorem workQ_iface (R : RunLayout) : ∀ x ∈ R.workQ, x ∈ R.iface := fun _ h => R.work_iface (List.mem_reverse.1 h)
 theorem dcQ_iface (R : RunLayout) : ∀ x ∈ R.dcQ, x ∈ R.iface := fun _ h => R.dc_iface (List.mem_reverse.1 h)
+
+/-- The selected arithmetic dominates both variable helper leases for every address
+supported by the fixed pool. No reference schedule index is used. -/
+theorem window_summary_width (hS : R.Shape) (i c : ℕ) (lo : 9 ≤ c) (hi : c ≤ 27)
+    (w : NWindow) (hw : w.comps = R.comps i c) (hl : w.live = R.winLive) (hb : w.bank = R.bankRest) :
+    w.summary = some ⟨6264, 6264, 887083⟩ := by
+  have qw := helpers_qft hS R.workQ R.workQ_iface (by simp [workQ, len_work hS])
+  have qd := helpers_qft hS R.dcQ R.dcQ_iface (by simp [dcQ, len_dc hS])
+  simp only [NWindow.summary, NWindow.items, hw, hl, hb, comps, List.map_cons, List.map_nil,
+    NComp.summ, NWindow.compItems, NComp.hlp, NComp.ins, helpers_lookup_width hS i c lo hi,
+    qw.1, qw.2, qd.1, qd.2, helpers_u3 hS, helpers_u4 hS i, helpers_erase_width hS i c lo hi,
+    card_winLive hS, card_bankRest hS, card_in1 hS, card_in2 hS, card_in5 hS, siteS1, siteS2, siteS5]
+  interval_cases c <;> decide +kernel
 
 /-- **Each window's summary is IF's window node's**: `⟨6264, 6264, 887083⟩`. -/
 theorem window_summary (hS : R.Shape) (i : ℕ) (hi : i < R.sched.length) :

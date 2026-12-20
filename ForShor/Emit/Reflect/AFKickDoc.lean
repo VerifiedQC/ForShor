@@ -173,7 +173,7 @@ def fullBoardScopes (board : String) : List KickLower.KScope :=
   -- the quotient-stream board (lane Q): J5's Steps 1, 2, 5 and their data / work QFTs; Steps 3-4 are W1 (no phase
   -- product, no QFT, no scratch register)
   if (board.splitOn "quotient").length > 1 then [.step1, .step2, .step5, .qftData, .qftWork] else
-  (if hybrid then [.step1, .step2, .step5, .qftData, .qftWork, .qftComparator, .hybridSite]
+  (if hybrid then [.step1, .step2, .step4, .step5, .qftData, .qftWork, .qftComparator, .hybridSite]
    else [.step1, .step2, .step4, .step5, .qftData, .qftWork, .qftScratch]) ++
   (if coherent then [.qftExponent] else [])
 

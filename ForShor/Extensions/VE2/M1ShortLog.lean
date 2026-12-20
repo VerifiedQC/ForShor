@@ -1,5 +1,7 @@
 import ForShor.Extensions.VE2.NativeCausal
 import ForShor.Extensions.VE2.LoweredWinSim
+import ForShor.Extensions.VE2.ParticipantTape
+import ForShor.Extensions.VE2.M1FlagBlock
 
 /-! Serialize the dynamic execution's virtual records in chronological order,
 dropping the unused guard addresses from both the log and the projection mask. -/
@@ -8,6 +10,32 @@ namespace Shor.VE2.Native.M1
 def skipped (R : RunLayout) (x : Record) (j : ℕ) : Bool :=
   (List.range R.sched.length).any fun i =>
     !(x.getD (R.oFlag i) false) && decide (R.oFlag i + 1 ≤ j ∧ j < R.oFlag i + 1 + R.u4B.numMeas)
+
+open Participant.Tape
+
+/-- Locate the retained flag and its auxiliary block on the executed tape. -/
+theorem flag_block_on {R : RunLayout} (fit : EraseFits R) (slots : R.Slots)
+    {i : ℕ} (hi : i < R.sched.length) :
+    R.oFlag i = (front R i).length ∧ ∃ tail,
+      mask R R.sched.length = front R i ++ false ::
+        (List.replicate R.u4B.numMeas true ++ tail) := by
+  refine ⟨(slots.flag i hi).trans (front_size fit hi).1.symm, ?_⟩
+  obtain ⟨t, ht⟩ := split_mask R hi
+  rw [mask_succ, tail_eq] at ht
+  refine ⟨List.replicate (R.qftP R.workQ).numMeas true ++
+    List.replicate R.bank.width false ++
+    List.replicate (eraseAndSlots (R.A (R.sched.getD i 0)).width) true ++
+    List.replicate (R.sched.getD i 0) false ++ t, ?_⟩
+  simp only [ht, back, middle, List.replicate_add, List.append_assoc,
+    List.cons_append, List.nil_append]
+
+theorem skipped_aux_on {R : RunLayout} (fit : EraseFits R) (slots : R.Slots)
+    {x : Record} {j : ℕ} (hj : skipped R x j = true) :
+    (mask R R.sched.length)[j]? = some true := by
+  obtain ⟨i, hi, he⟩ := List.any_eq_true.mp hj
+  obtain ⟨flag, t, block⟩ := flag_block_on fit slots (List.mem_range.mp hi)
+  have bounds := of_decide_eq_true (Bool.and_eq_true_iff.mp he).2
+  exact (flag_block_bits flag block).2 j bounds.1 bounds.2
 
 /-- A skipped address is in the first part of the post-flag auxiliary block,
 not in the subsequent 60,696 work-QFT slots, the bank or the readout. -/

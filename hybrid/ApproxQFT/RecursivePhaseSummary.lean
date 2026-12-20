@@ -43,8 +43,8 @@ def body {k : ℕ} (m : NegationMethod) (w : ℕ) (coeff : Fin (q k) → ℚ)
     | .negate _ =>
       let s := priced (negationPrice m w)
       s.seq (s.seq tail)
-    | .addScaled .. =>
-      let s := priced (cuccaroModAddResources w)
+    | .addScaled _ _ _ sh =>
+      let s := priced (cuccaroModAddResources (shiftedAddWidth w sh))
       s.seq (s.seq tail)
     | .phaseProduct _ =>
       match term with

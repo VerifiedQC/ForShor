@@ -173,6 +173,21 @@ theorem cuccaroModAddResources_totalGates_le_rippleAdderGateBound
   ]
   omega
 
+/-- A shifted add (an adder of width `w - shift`) costs at most the ripple-adder
+bound of the full width `w`, for every `shift` (including `w ≤ shift`, where the
+truncated subtraction gives width `0`). -/
+theorem cuccaroModAddResources_shifted_totalGates_le_rippleAdderGateBound
+    (w shift : ℕ) :
+    (cuccaroModAddResources (shiftedAddWidth w shift)).totalGates
+      ≤ rippleAdderGateBound w := by
+  simp [
+    cuccaroModAddResources,
+    shiftedAddWidth,
+    GateResources.totalGates,
+    rippleAdderGateBound
+  ]
+  omega
+
 theorem negateResources_totalGates_le_negateGateBound
     (r : ExtReg) :
     (negateResources r).totalGates
@@ -200,8 +215,8 @@ theorem shorGateCostModel_addScaled_le
       ≤ rippleAdderGateBound (ExtReg.width dst) := by
   rw [shorGateCostModel_addScaled_eq]
   simpa [addScaledResources] using
-    cuccaroModAddResources_totalGates_le_rippleAdderGateBound
-      (ExtReg.width dst)
+    cuccaroModAddResources_shifted_totalGates_le_rippleAdderGateBound
+      (ExtReg.width dst) shift
 
 /-! The same facts for the cost model of a negation method. Only the negation differs. -/
 
@@ -261,8 +276,8 @@ theorem shorGateCostModelFor_addScaled_le (nm : NegationMethod) (dst src : ExtRe
       ≤ rippleAdderGateBound (ExtReg.width dst) := by
   rw [shorGateCostModelFor_addScaled_eq]
   simpa [addScaledResources] using
-    cuccaroModAddResources_totalGates_le_rippleAdderGateBound
-      (ExtReg.width dst)
+    cuccaroModAddResources_shifted_totalGates_le_rippleAdderGateBound
+      (ExtReg.width dst) shift
 
 variable (nm : NegationMethod)
 
@@ -974,8 +989,8 @@ lemma lgc_addScaled_le
     rippleAdderGateBound (ExtReg.width dst) := by
   rw [lgc_addScaled]
   simpa [addScaledResources] using
-    cuccaroModAddResources_totalGates_le_rippleAdderGateBound
-      (ExtReg.width dst)
+    cuccaroModAddResources_shifted_totalGates_le_rippleAdderGateBound
+      (ExtReg.width dst) sh
 
 @[simp] lemma lgc_zeroExtend
     (initSize : ℕ) (r : ExtReg) (n : ℕ) :

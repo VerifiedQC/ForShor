@@ -29,17 +29,24 @@ structure RoundReady : Prop where
 
 variable {R S qs b i}
 
+theorem PulseLink.nonempty (h : R.PulseLink S) : 0 < R.sched.length := by
+  by_contra hn
+  have empty := List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_not_pos hn)
+  have total := h.fit.1
+  simp [empty] at total
+
 omit [GateSemanticsFacts qs] [LowerGateClass qs] [MeasureClass qs] in
-private theorem gradient_live (h : R.Linked S) (init : R.Prepared S qs b) :
+private theorem gradient_live (h : R.PulseLink S) (init : R.Prepared S qs b) :
     CleanClosure (R.IdealLive qs b []) (Grad.gradState R.cat b) := by
-  have h0 : 0 < R.sched.length := by rw [h.shape.sched]; simp [sched31]
+  have h0 := h.nonempty
   have hd : RegEncoding.toNat R.data b < R.N := by
-    rw [(h.window 0 h0).data, (h.window 0 h0).modulus]
+    rw [(h.link.window 0 h0).data, (h.link.window 0 h0).modulus]
     exact (init.valid 0 h0).1.1.1.1
   unfold Grad.gradState
   refine Finset.sum_induction _ _ (fun _ _ ha hb => CleanClosure.add ha hb) .zero (fun k _ => ?_)
   refine .smul _ (.ket _ ⟨?_, fun q _ hc _ => RegEncoding.bit_writeNat_out _ _ _ _ hc⟩)
-  rw [W1.Lookup.toNat_writeNat_disjoint h.shape.cat_data.symm]
+  have sep : R.data.qubits.Disjoint R.cat.qubits := h.geometry.cat_data.symm
+  rw [W1.Lookup.toNat_writeNat_disjoint sep]
   exact hd
 
 private theorem prefix_next (hi : i < R.sched.length) :
@@ -50,7 +57,7 @@ private theorem prefix_next (hi : i < R.sched.length) :
   rw [idealPrefix, prefixState, List.take_succ_eq_append_getElem hl, he, Catalyst.run_append]
   rfl
 
-theorem Linked.prefix_support (h : R.Linked S) (init : R.Prepared S qs b)
+theorem PulseLink.prefix_support (h : R.PulseLink S) (init : R.Prepared S qs b)
     (hi : i ≤ R.sched.length) :
     ∀ r, CleanClosure (R.IdealLive qs b []) (R.idealPrefix S qs b i r) := by
   induction i with
@@ -69,7 +76,8 @@ theorem Linked.prefix_support (h : R.Linked S) (init : R.Prepared S qs b)
     let χ := R.idealEntry S qs b i
     let μ := (MGateX.unitary (S i).w.idealWindow).eval χ
     have hc : ∀ r, CleanClosure (R.IdealLive qs b (S i).w.A.qubits) (μ r) := fun r =>
-      h.ideal_live hi' (h.shape.hadamard_live sub (ih (by omega) r))
+      h.ideal_live hi' (Shape.hadamard_live (R := {R with sched := sched31}) (A := (S i).w.A)
+        h.geometry sub (ih (by omega) r))
     have hs : ∀ r : Record, r.length ≠ Run.flag S i → μ r = 0 := by
       intro r hr
       have e : ψ r = 0 := Run.prefix_support S true hi'.le (Grad.gradState R.cat b) r hr
@@ -79,7 +87,13 @@ theorem Linked.prefix_support (h : R.Linked S) (init : R.Prepared S qs b)
     have hk := auxBank_clean (S i).bank (fun x hx => (live x hx).2.1)
       (eval_support (auxFlag (S i).w.flag) hs) hf
     rw [prefix_next hi']
-    exact h.shape.readout_live sub init.pool (Run.pos S R.sched.length) id (Run.offset S i) hk
+    exact Shape.readout_live (R := {R with sched := sched31}) (A := (S i).w.A) h.geometry sub init.pool
+      (Run.pos S R.sched.length) id (Run.offset S i) hk
+
+theorem Linked.prefix_support (h : R.Linked S) (init : R.Prepared S qs b)
+    (hi : i ≤ R.sched.length) :
+    ∀ r, CleanClosure (R.IdealLive qs b []) (R.idealPrefix S qs b i r) :=
+  h.pulseLink.prefix_support init hi
 
 theorem Prepared.prefix_mass (init : R.Prepared S qs b) (i : ℕ) :
     HasSum (recordProb (R.idealPrefix S qs b i)) 1 := by
@@ -99,7 +113,7 @@ theorem Linked.pool_reset (h : R.Linked S) (init : R.Prepared S qs b) (hi : i �
   refine (W1.Frame.toNat_congr _ ?_).trans init.pool
   exact fun q hq => hx.2 q (h.shape.pool_data hq) (h.shape.pool_cat hq) (by simp)
 
-theorem Linked.round_ready (h : R.Linked S) (init : R.Prepared S qs b) (hi : i < R.sched.length) :
+theorem PulseLink.round_ready (h : R.PulseLink S) (init : R.Prepared S qs b) (hi : i < R.sched.length) :
     R.RoundReady S qs b i := by
   have hp := init.prefix_mass i
   have hm := hasSum_recordProb_eval (.unitary (H_reg (Run.addr S i))) trivial hp
@@ -107,12 +121,19 @@ theorem Linked.round_ready (h : R.Linked S) (init : R.Prepared S qs b) (hi : i <
   have clean : ∀ r, CleanClosure (fun x => (S i).Valid qs x ∧ RegEncoding.toNat R.hp x = 0)
       (R.idealEntry S qs b i r) := by
     intro r
-    refine cc_mono (fun x hx => ⟨h.live_valid init hi sub hx, (hx.hp h.shape sub).trans init.hp⟩)
-      (h.shape.hadamard_live sub (h.prefix_support init hi.le r))
+    have live : CleanClosure (R.IdealLive qs b (S i).w.A.qubits) (R.idealEntry S qs b i r) :=
+      Shape.hadamard_live (R := {R with sched := sched31}) (A := (S i).w.A)
+        h.geometry sub (h.prefix_support init hi.le r)
+    refine cc_mono (fun x hx => ⟨h.live_valid init hi sub hx, ?_⟩) live
+    exact (IdealLive.hp (R := {R with sched := sched31}) (qs := qs) (b := b) (x := x)
+      (T := (S i).w.A.qubits) hx h.geometry sub).trans init.hp
   refine ⟨hp, ?_, fun r => mem_span_of_cc (cc_mono (fun _ hx => hx.1) (clean r)), clean, hm,
     hasSum_recordProb_eval (S i).idealX (idealX_isom _) hm⟩
   exact eval_support (.unitary (H_reg (Run.addr S i)))
     (Run.prefix_support S true hi.le (Grad.gradState R.cat b))
+
+theorem Linked.round_ready (h : R.Linked S) (init : R.Prepared S qs b) (hi : i < R.sched.length) :
+    R.RoundReady S qs b i := h.pulseLink.round_ready init hi
 
 theorem RoundReady.norm_one (h : R.RoundReady S qs b i) : mnorm qs (R.idealEntry S qs b i) = 1 := by
   have hm := h.mass.tsum_eq

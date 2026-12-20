@@ -2,6 +2,7 @@ import ForShor.Extensions.VE2.IFLookupCosts
 import ForShor.Extensions.VE2.PhysicalErase
 import ForShor.Extensions.VE2.LoweredWinStatic
 import ForShor.Extensions.VE2.NativeU3
+import ForShor.Extensions.VE2.ParticipantPulseLink
 
 set_option warningAsError true
 
@@ -37,7 +38,7 @@ private theorem splitB (s : Setup η) (b : qs.Basis) :
 
 variable {R : RunLayout} {S : ℕ → Setup η} {i : ℕ}
 
-theorem linked_ket (h : R.Linked S) (hi : i < R.sched.length) (b : qs.Basis)
+theorem linked_ket_on (h : R.PulseLink S) (hi : i < R.sched.length) (b : qs.Basis)
     (he : Entry qs (S i) R.hp b) :
     let s := S i
     let c := R.sched.getD i 0
@@ -51,24 +52,14 @@ theorem linked_ket (h : R.Linked S) (hi : i < R.sched.length) (b : qs.Basis)
   let c := R.sched.getD i 0
   let a := R.hp.take (c - R.k - 1)
   let v := RegEncoding.toNat s.w.A b
-  have w := h.window i hi
-  have hc : c = 27 ∨ c = 26 := by
-    unfold c
-    rw [h.shape.sched] at hi ⊢
-    exact sched31_mem i hi
+  have w := h.link.window i hi
+  obtain ⟨high, ha1⟩ := h.lookup_widths hi
   have ha : s.Ahi.width = a.width + 1 := by
-    have hp := h.shape.hp
     rw [show s.Ahi = R.Ahi c from w.hi.symm]
-    simp only [RunLayout.Ahi, RunLayout.A, a, RunLayout.width_take, RunLayout.width_drop,
-      h.shape.pool, h.shape.k]
-    omega
-  have ha1 : 1 ≤ a.width := by
-    have hp := h.shape.hp
-    rw [show a = R.hp.take (c - R.k - 1) from rfl, RunLayout.width_take, h.shape.k]
-    omega
+    exact high
   have sep : (s.w.A.qubits ++ s.bank.qubits).Disjoint R.hp.qubits := by
     intro q hq hp
-    apply h.separation hi (List.mem_append_right _ hp)
+    apply RunLayout.LinkedOn.separation h.fixed h.link hi (List.mem_append_right _ hp)
     simp only [RunLayout.compactWires, List.mem_append]
     exact Or.inl ((List.mem_append.mp hq).elim Or.inr (fun hb => Or.inl (Or.inr hb)))
   obtain ⟨da, db⟩ := List.disjoint_append_left.mp sep
@@ -92,7 +83,7 @@ theorem linked_ket (h : R.Linked S) (hi : i < R.sched.length) (b : qs.Basis)
   have hm : mask R i = B s.Alo.width s.Wd s.w.Tj := by rw [mask, w.split, w.word, w.table]
   have fit (x : ℕ) : mask R i x < 2 ^ s.bank.width := by
     rw [hm, s.bank_width]; exact B_lt _ _ _ hT x
-  have hf : s.B v < 2 ^ s.bank.width := (h.winStatic (K := R.rawStart i) (π := []) hi rfl).eB v
+  have hf : s.B v < 2 ^ s.bank.width := (h.staticAt hi).eB v
   have hp : s.sf_P qs (RegEncoding.writeNat s.bank (s.B v) b) := by
     unfold Setup.sf_P
     rw [Lookup.toNat_writeNat_disjoint s.bank_A.symm, RegEncoding.toNat_writeNat_of_lt _ _ _ hf,
@@ -107,8 +98,20 @@ theorem linked_ket (h : R.Linked S) (hi : i < R.sched.length) (b : qs.Basis)
   · rw [Lookup.toNat_writeNat_disjoint db.symm]; exact he.2.1
   · rw [RegEncoding.toNat_writeNat_of_lt _ _ _ (fit _), hm]; exact B_word0 _ _ _ hT _
 
+theorem linked_ket (h : R.Linked S) (hi : i < R.sched.length) (b : qs.Basis)
+    (he : Entry qs (S i) R.hp b) :
+    let s := S i
+    let c := R.sched.getD i 0
+    let v := RegEncoding.toNat s.w.A b
+    let u := RegEncoding.writeNat s.bank (mask R i v) b
+    let r := RegEncoding.writeNat s.bank (s.B v) b
+    sf_Ev (low R i c) b u ∧ sf_Ev (R.lookupP i c) b r ∧ Exit qs s R.hp r ∧
+      qs.ket u = qs.eval (PhysicalErase.retag s (mask R i)) (qs.ket r) ∧
+      RegEncoding.toNat R.hp u = 0 ∧ RegEncoding.toNat s.bank u % 2 ^ s.Wd = s.w.Tj v :=
+  linked_ket_on h.pulseLink hi b he
+
 /-- Measured lookup on every history, before any uses of the selected word. -/
-theorem live (h : R.Linked S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState qs)
+theorem live_on (h : R.PulseLink S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState qs)
     (hs : ∀ x : Record, x.length ≠ K → ψ x = 0) (hc : ∀ x, CleanClosure (Entry qs (S i) R.hp) (ψ x)) :
     let c := R.sched.getD i 0
     let p := low R i c
@@ -123,8 +126,8 @@ theorem live (h : R.Linked S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState q
   let U := PhysicalErase.retag (S i) (mask R i)
   have hz : Entry qs (S i) R.hp RegEncoding.zero :=
     ⟨toNat_zero' _, toNat_zero' _, toNat_zero' _, RegEncoding.bit_zero _⟩
-  have okp (x) : AndOK p (ψ x) := andOK_cc p (fun b hb => (linked_ket h hi b hb).1.2) hz (hc x)
-  have okq (x) : AndOK q (ψ x) := andOK_cc q (fun b hb => (linked_ket h hi b hb).2.1.2) hz (hc x)
+  have okp (x) : AndOK p (ψ x) := andOK_cc p (fun b hb => (linked_ket_on h hi b hb).1.2) hz (hc x)
+  have okq (x) : AndOK q (ψ x) := andOK_cc q (fun b hb => (linked_ket_on h hi b hb).2.1.2) hz (hc x)
   have ev {φ : qs.State} (hφ : CleanClosure (Entry qs (S i) R.hp) φ) :
       LowerGateClass.evalL p.coh φ = qs.eval U (LowerGateClass.evalL q.coh φ) ∧
       CleanClosure (Exit qs (S i) R.hp) (LowerGateClass.evalL q.coh φ) := by
@@ -133,7 +136,7 @@ theorem live (h : R.Linked S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState q
       rw [MGate.lowGate_evalL_zero_state, MGate.lowGate_evalL_zero_state, QSemantics.eval_zero]
       exact ⟨rfl, .zero⟩
     | ket b hb =>
-      obtain ⟨hp, hq, hd, ht, _⟩ := linked_ket h hi b hb
+      obtain ⟨hp, hq, hd, ht, _⟩ := linked_ket_on h hi b hb
       rw [hp.1, hq.1]
       exact ⟨ht, .ket _ hd⟩
     | add _ _ hu hv =>
@@ -142,7 +145,7 @@ theorem live (h : R.Linked S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState q
     | smul a _ hu =>
       rw [LowerGateClass.evalL_smul, LowerGateClass.evalL_smul, QSemantics.eval_smul, hu.1]
       exact ⟨rfl, .smul a hu.2⟩
-  have w := h.window i hi
+  have w := h.link.window i hi
   have hb : R.bank.width = 2 ^ (R.Alo c).width * R.W := by
     unfold c; rw [w.bank, w.lo, w.word, (S i).bank_width]
   have he : p.numMeas = q.numMeas := lookup_meas _ _ _ _ _ _ hb
@@ -163,6 +166,17 @@ theorem live (h : R.Linked S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState q
     · rw [sp x hx, sq x hx, QSemantics.eval_zero]
       exact ⟨rfl, .zero⟩
   exact ⟨sp, sq, fun x => (all x).1, fun x => (all x).2⟩
+
+theorem live (h : R.Linked S) (hi : i < R.sched.length) (K : ℕ) (ψ : MState qs)
+    (hs : ∀ x : Record, x.length ≠ K → ψ x = 0) (hc : ∀ x, CleanClosure (Entry qs (S i) R.hp) (ψ x)) :
+    let c := R.sched.getD i 0
+    let p := low R i c
+    let q := R.lookupP i c
+    (∀ x : Record, x.length ≠ K + q.numMeas → p.toX.eval ψ x = 0) ∧
+    (∀ x : Record, x.length ≠ K + q.numMeas → q.toX.eval ψ x = 0) ∧
+    (∀ x, p.toX.eval ψ x = qs.eval (PhysicalErase.retag (S i) (mask R i)) (q.toX.eval ψ x)) ∧
+    (∀ x, CleanClosure (Exit qs (S i) R.hp) (q.toX.eval ψ x)) :=
+  live_on h.pulseLink hi K ψ hs hc
 
 end Shor.VE2.Native.IFLookup
 

@@ -4,6 +4,7 @@ import ForShor.ShorVerification.Framework.PrimitiveSynthesis
 import ForShor.ShorVerification.Framework.PhaseLeaf
 import ForShor.ShorVerification.Submission.PTPLeafRule
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Main
+import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Proofs.ShiftCertificate
 import ForShor.ShorVerification.Framework.OverflowMode
 import ForShor.ShorVerification.Submission.PTPShave
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.AF.Proofs
@@ -29,6 +30,8 @@ PhaseTripleProduct counterpart of [`PolicyCheck.lean`](PolicyCheck.lean).
   (`PTPPolicy.chainContractsTight`): on the recursion the policy takes from 2048 at exact widths, every band
   applied at width `w` has `k ≤ w` and strictly shrinks the width. This is what the boards require of a
   submission.
+* `grow_shift_check`: exact grow widths at every selected shrinking node through the target
+  leave at least three wires in each shifted adder. The shave route has separate obligations.
 * `#assert_axioms` reads the axioms the finished terms depend on and fails unless they lie inside
   `propext`, `Classical.choice`, `Quot.sound`, so `native_decide`, `sorry` and a submitter's own `axiom` are
   rejected by name (see [`Audit.lean`](Audit.lean)).
@@ -112,9 +115,8 @@ theorem leaf_twice :
 
 /-! ### The ancilla-free lowering (`submittedOverflow := .shave`)
 
-`resolvedOverflow` defaults to `.grow`, which changes nothing: every rule below holds there
-(`Shor.ShaveRule.*_of_legacy`, the board clause is vacuous), and the printed document is the one
-printed before. At `.shave` the rotation reference is `PTP.AF.lower` (BUILD_SCOPE A §2.1, §9.1), its phase-product
+`resolvedOverflow` defaults to `.grow`, where the shifted-adder gate applies and the shave
+board clause is vacuous. At `.shave` the rotation reference is `PTP.AF.lower` (BUILD_SCOPE A §2.1, §9.1), its phase-product
 children lowered by `ofPolicyShaved` of the shipped ancilla-free PP ladder (`AfPp2048`, `shavePP`). The
 certificate is `correct_shave` (P-AF6 `ptpCorrect`, every premise discharged here), and the qubit bound is
 `shave_qubits` (`3n`, P-AF6 `shaved_card`). For `.catalyticB2`, `correct_kick` instead specializes
@@ -127,6 +129,52 @@ def resolvedOverflow : _root_.Shor.OverflowMode := by_elab
     (some `ForShor.ShorVerification.Submission.PTPPolicyTemplate)
 
 #assert_axioms _root_.PTPPolicySubmission.resolvedOverflow
+
+/-- Only grow uses the exact-width census. -/
+theorem grow_shift_check :
+    (_root_.PTPPolicySubmission.resolvedOverflow == .shave ||
+      _root_.PTPPolicySubmission.policy.growShiftCheck _root_.PTPPolicySubmission.target) = true := by
+  decide +kernel
+
+theorem grow_shifts_fit (mode : _root_.PTPPolicySubmission.resolvedOverflow = .grow)
+    (n : ℕ) (hn : n ≤ _root_.PTPPolicySubmission.target) :
+    _root_.PTPPolicySubmission.policy.ShiftsFitX n := by
+  have checked := _root_.PTPPolicySubmission.grow_shift_check
+  rw [mode] at checked
+  have fit := (_root_.PTPPolicySubmission.policy.growShiftCheck_iff
+    _root_.PTPPolicySubmission.target).mp checked
+  exact fun m hm => fit m (hm.trans hn)
+
+section
+open Shor Shor.PTP
+
+/-- Action, workspace and exact primitive census belong to the same standard
+grow circuit. This does not price a synthesized or an ancilla-free implementation. -/
+theorem grow_circuit (mode : _root_.PTPPolicySubmission.resolvedOverflow = .grow)
+    (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs]
+    (n : ℕ) (hn : n ≤ _root_.PTPPolicySubmission.target) (X : Fin 3 → ExtReg) (base : ℕ)
+    (good : Good X n base) :
+    let P := _root_.PTPPolicySubmission.policy
+    ∃ (W : List ℕ) (G : Angle → LowGate), PolicyImplX P X n W G ∧
+      (∀ q ∈ W, base ≤ q ∧ q < base + ptpWorkspaceX P n) ∧
+      (∀ (φ : Angle) (U : PTPPhaseOp qs X φ) (ψ : qs.State), PTPCleanState qs X n W ψ →
+        LowerGateClass.evalL (qs := qs) (G φ) ψ = U.op ψ) ∧
+      ∀ φ : Angle, let R := LowGate.resources P.resourceModel (G φ)
+        R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
+        R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧ R.cnot = ptpCnotFullX P n ∧
+        adjToffCount (G φ) = ptpAndDagX P n ∧
+        (LowGate.usedQubits (G φ)).card ≤ 3 * n + ptpWorkspaceX P n := by
+  obtain ⟨W, G, impl, bound, action, census⟩ := ptp_lowerExact_correct qs
+    _root_.PTPPolicySubmission.policy n X base _root_.PTPPolicySubmission.check good
+  refine ⟨W, G, impl, bound, action, fun φ => ?_⟩
+  obtain ⟨counts, rest⟩ := census φ
+  obtain ⟨rz, tof, x, h, cnot⟩ := counts (grow_shifts_fit mode n hn)
+  exact ⟨rz, tof, x, h, cnot, rest⟩
+end
+
+#assert_axioms _root_.PTPPolicySubmission.grow_shift_check
+#assert_axioms _root_.PTPPolicySubmission.grow_shifts_fit
+#assert_axioms _root_.PTPPolicySubmission.grow_circuit
 
 theorem shave_primitive :
     _root_.Shor.ShaveRule.shavePrimitivePTP _root_.PTPPolicySubmission.resolvedOverflow

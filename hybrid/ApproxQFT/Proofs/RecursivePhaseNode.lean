@@ -92,7 +92,7 @@ private theorem agreesNegate {P : ShorLoweringPolicy} {φ w} (r : ExtReg) (hw : 
 
 private theorem agreesAddScaled {P : ShorLoweringPolicy} {φ w} (dst src : ExtReg)
     (negSrc : Bool) (sh : ℕ) (hw : dst.width = w) :
-    Agrees (priced (cuccaroModAddResources w)) P φ (.AddScaled dst src negSrc sh) := by
+    Agrees (priced (cuccaroModAddResources (shiftedAddWidth w sh))) P φ (.AddScaled dst src negSrc sh) := by
   subst w
   exact ⟨rfl,rfl⟩
 

@@ -1603,10 +1603,10 @@ theorem hybCoreC_proofTq (h_mid : SF17p.mid_Stmt) (h_root : SF17p.root_Stmt) (h_
       sf_LW P.negation (scaledCT (middleK P t Lw k s) a r) L0 (k.lay.car.width + 1) :=
     fun s a r hr hw => sf_LW_mono (h_ct P hP t Lw k s f (hσ s) rfl hf (hfit s) a r L0 (rq r hr) hcatL0
       hcar hw) (by omega)
-  have MID : ∀ (x z : Reg), (∀ y ∈ x.qubits, y ∈ L0) → (∀ y ∈ z.qubits, y ∈ L0) → regSize x < bigMstar →
-      regSize z < bigMstar →
-      sf_SiteWTq P.negation L0 (k.lay.car.width + 1) (middleK P t Lw k .hybridSite) x z :=
-    fun x z hx hz wx wz θ => sf_LW_mono (h_mid P hP t Lw k .hybridSite f (hσ _) rfl hf (hfit .hybridSite) x z θ L0
+  have MID : ∀ (s : KScope) (x z : Reg), (∀ y ∈ x.qubits, y ∈ L0) → (∀ y ∈ z.qubits, y ∈ L0) →
+      regSize x < bigMstar → regSize z < bigMstar →
+      sf_SiteWTq P.negation L0 (k.lay.car.width + 1) (middleK P t Lw k s) x z :=
+    fun s x z hx hz wx wz θ => sf_LW_mono (h_mid P hP t Lw k s f (hσ s) rfl hf (hfit s) x z θ L0
       (rq x hx) (rq z hz) hcatL0 hcar (fun _ => ⟨wx, wz⟩)) (by omega)
   have ROOT : ∀ s (ctrl : Option ℕ) phi (x z : Reg), (∀ y ∈ x.qubits, y ∈ L0) → (∀ y ∈ z.qubits, y ∈ L0) →
       regSize x < bigMstar → regSize z < bigMstar → (∀ c, ctrl = some c → c ∈ L0) →
@@ -1637,9 +1637,9 @@ theorem hybCoreC_proofTq (h_mid : SF17p.mid_Stmt) (h_root : SF17p.root_Stmt) (h_
       (CT .qftData 1 _ mC wC)
       (ROOT .step2 none _ _ _ mW mC wWk wC (fun c h => by cases h))
       (CT .qftComparator 1 _ mWide wWide) (CT .qftComparator 1 _ mC wC)
-      (MID _ _ mFl mC wFl wC)
+      (MID .hybridSite _ _ mFl mC wFl wC)
       (CT .qftComparator 1 _ mAcc wAcc) (CT .qftComparator _ _ mLow wLow) (CT .qftComparator 1 _ mLow wLow)
-      (MID _ _ mHigh mAcc wHigh wAcc) (MID _ _ mLow mAcc wLow wAcc)
+      (MID .step4 _ _ mHigh mAcc wHigh wAcc) (MID .step4 _ _ mLow mAcc wLow wAcc)
       (CT .qftWork 1 _ mW wWk)
       (ROOT .step5 (some ctx.ctrl) _ _ _ mC mW wC wWk (fun c h => by cases h; exact hq0))
   next =>
@@ -2131,8 +2131,8 @@ theorem sf_N4Tq (h_mid : mid_Stmt) (h_root : root_Stmt) (h_ct : ct_Stmt)
   obtain ⟨esb, bsb, wsb⟩ := rt .step2 none (step2Coefficient ctx.N ctx.data ctx.work) _ _ sW sC hnone
   obtain ⟨eul, bul, wul⟩ := rt .step5 (some ctx.ctrl) (step5Coefficient (coreK5 ctx) ctx.N) _ _ sC sW hcL
   have w3 := fun θ => md .hybridSite (qubitReg ctx.flag) (dataCarry ctx) θ sF sC hzC
-  have w4l := fun θ => md .hybridSite (coreLayout ctx).lowWork (coreLayout ctx).accum θ sLo sA hzA
-  have w4h := fun θ => md .hybridSite (coreLayout ctx).highWork (coreLayout ctx).accum θ sHi sA hzA
+  have w4l := fun θ => md .step4 (coreLayout ctx).lowWork (coreLayout ctx).accum θ sLo sA hzA
+  have w4h := fun θ => md .step4 (coreLayout ctx).highWork (coreLayout ctx).accum θ sHi sA hzA
   refine ⟨CoreTerms.mk eld eq1 eq2 esb ecw ecc
       (if (qubitReg ctx.flag).width = 0 then 0 else k.lay.car.width) eca
       (if (coreLayout ctx).lowWork.width = 0 then 0 else k.lay.car.width) ecm ecl

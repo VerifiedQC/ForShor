@@ -115,7 +115,7 @@ theorem not_idle (h : R.Shape) {q : ℕ} (hq : q ∈ R.iface) (hf : q ≠ R.flag
 theorem bank_off (h : R.Shape) : R.bank.qubits.Disjoint (idle R) := fun _ hx =>
   not_idle h (R.bank_iface hx) (fun e => (partitions h).2.2.2.1 (e ▸ hx))
 
-theorem select_keep (h : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) (hT : ∀ v, R.T i v < 2 ^ R.W)
+theorem select_keep_width (h : R.Shape) (i c : ℕ) (hc : 9 ≤ c ∧ c ≤ 27) (hT : ∀ v, R.T i v < 2 ^ R.W)
     {k : ℕ} (hl : Len k Ψ)
     (hz : Z (ready R) Ψ) : Z (idle R) ((R.lookupP i c).toX.eval Ψ) := by
   have hw : (R.A c).width = c := by rw [A,width_take,h.pool,min_eq_left (by omega)]
@@ -145,6 +145,11 @@ theorem select_keep (h : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) (hT : ∀
   rw [he]
   exact CleanClosure.ket _ ((RegEncoding.bit_writeNat_out _ _ _ _ ((bank_off h).symm ht)).trans
     (hx t (List.mem_append_left _ ht)))
+
+theorem select_keep (h : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26) (hT : ∀ v, R.T i v < 2 ^ R.W)
+    {k : ℕ} (hl : Len k Ψ)
+    (hz : Z (ready R) Ψ) : Z (idle R) ((R.lookupP i c).toX.eval Ψ) :=
+  select_keep_width h i c (by omega) hT hl hz
 
 end Shor.VE2.Native.Forward.Pulse
 

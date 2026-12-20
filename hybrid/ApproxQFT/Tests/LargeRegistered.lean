@@ -88,7 +88,7 @@ private def registration : Registered := ⟨template, capacity, ⟨{
 private def run (r : Registered) : IO Unit := do
   let start ← IO.monoMsNow
   let count := LowGate.gateCount (upstreamAbstractModel P).toCostModel r.circuit
-  unless count == 141705 do throw (IO.userError s!"unexpected registered gate count {count}")
+  unless count == 141075 do throw (IO.userError s!"unexpected registered gate count {count}")
   let elapsed := (← IO.monoMsNow) - start
   IO.println s!"large registered core: N={modulus}, c=2, data=31, work=35, carry=32, scratch=69, gates={count}, elapsed={elapsed} ms"
 

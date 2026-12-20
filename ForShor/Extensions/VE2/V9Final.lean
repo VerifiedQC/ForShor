@@ -33,9 +33,9 @@ theorem Inputs.log2_N (h : R.Inputs S inst qs b) : Nat.log2 inst.N = 2047 := by
     Nat.log_eq_iff (Or.inl (by decide))]
   exact ⟨ifN_bits.1, ifN_bits.2⟩
 
-/-- **The numeric threshold.** At a 2048-bit modulus, `κ / log(log₂ N + 1) − 0.0046373 ≥ 0.0086`. -/
-theorem cf_threshold {N : ℕ} (hN : Nat.log2 N = 2047) :
-    κ / Real.log ((Nat.log2 N : ℝ) + 1) - 0.0046373 ≥ 0.0086 := by
+/-- Before debiting the error of any particular schedule. -/
+theorem cf_ideal_floor {N : ℕ} (hN : Nat.log2 N = 2047) :
+    κ / Real.log ((Nat.log2 N : ℝ) + 1) ≥ 0.01328 := by
   have hpi1 : Real.pi < 3.1416 := Real.pi_lt_d4
   have hl2 : Real.log 2 < 0.6931471808 := Real.log_two_lt_d9
   have hl2' : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -52,7 +52,12 @@ theorem cf_threshold {N : ℕ} (hN : Nat.log2 N = 2047) :
     have hprod : Real.pi ^ 2 * (11 * Real.log 2) < 9.8697 * 7.6247 :=
       mul_lt_mul'' hp2 hLb (by positivity) hLpos.le
     nlinarith
-  linarith
+  exact hk
+
+/-- Historical 157-window specialization. -/
+theorem cf_threshold {N : ℕ} (hN : Nat.log2 N = 2047) :
+    κ / Real.log ((Nat.log2 N : ℝ) + 1) - 0.0046373 ≥ 0.0086 := by
+  linarith only [cf_ideal_floor hN]
 
 /-- **V9 (generic).** For any run with `R.Inputs`, any exact slot projection `p` (`fiber`) and any complete CF
 search `T`, the actual native CF success is at least `κ / log 2048 − 0.0046373 ≥ 0.0086`. -/

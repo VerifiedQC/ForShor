@@ -1,5 +1,6 @@
 import ForShor.Extensions.VE2.LoweredLayout
 import ForShor.Extensions.VE2.LeafRecords
+import ForShor.Extensions.VE2.ParticipantPulseLink
 
 /-! D4 semantic inputs, on the very gates checked by `MatchWindow`. The allowance
 is determined by role, not supplied as an arbitrary tolerance by the caller. -/
@@ -55,7 +56,7 @@ theorem PhaseInputs.preserves (d : R.PhaseInputs S qs i) {g : LowGate}
   · exact diag_preserves e5 h
 
 /-- Consume the existing window implication with the selected allowances. -/
-theorem Linked.step (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
+theorem PulseLink.step (h : R.PulseLink S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
     (step : (S i).WinStepClaim qs) {ε : ℝ}
     (ok : W1.Sharp.WinOK ε (S i).w.env.data.active (S i).w.env.work.active)
     (u : U4.SignedU4Spec qs (S i).sU4 (S i).w.env.N (regSize (S i).w.env.work.active)
@@ -64,18 +65,29 @@ theorem Linked.step (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInput
     (valid : ∀ r, ψ r ∈ (S i).ValidSpan qs) (mass : Compose.Mass qs ψ) :
     Compose.mnorm qs (((S i).winX).eval ψ - ((S i).idealX).eval ψ) ≤
       (S i).winBudget ε (allowanceFor 1) (allowanceFor 2) (allowanceFor 5) * Compose.mnorm qs ψ := by
-  have w := h.window i hi
+  have w := h.link.window i hi
   obtain ⟨D1, D2, D5, e1, e2, e5, a1, a2, a5⟩ := d.diagonal
   rw [w.site1] at e1
   rw [w.site2] at e2
   rw [w.site5] at e5
   refine step ε ok _ _ _ D1 D2 D5 e1 e2 e5 a1 a2 a5 u ?_ ?_ ?_ k ψ support valid mass
-  · rw [← w.modulus, h.shape.N]
+  · rw [← w.modulus, show R.N = ifN from h.fixed.N]
     exact ifN_bits.2.le
-  · rw [← w.guardBits, h.shape.g]
+  · rw [← w.guardBits, show R.g = 14 from h.fixed.g]
   · rw [← w.site1, ← w.site2, ← w.site5]
     intro g hg q hq
     exact d.off g hg q (by simp only [List.mem_append]; exact .inl (.inl (.inl (.inl hq))))
+
+theorem Linked.step (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
+    (step : (S i).WinStepClaim qs) {ε : ℝ}
+    (ok : W1.Sharp.WinOK ε (S i).w.env.data.active (S i).w.env.work.active)
+    (u : U4.SignedU4Spec qs (S i).sU4 (S i).w.env.N (regSize (S i).w.env.work.active)
+      (S i).g ((S i).w.env.data.grow 1) (S i).w.env.work (S i).w.flag ((S i).U4Clean qs))
+    (k : ℕ) (ψ : MState qs) (support : ∀ r : Record, r.length ≠ k → ψ r = 0)
+    (valid : ∀ r, ψ r ∈ (S i).ValidSpan qs) (mass : Compose.Mass qs ψ) :
+    Compose.mnorm qs (((S i).winX).eval ψ - ((S i).idealX).eval ψ) ≤
+      (S i).winBudget ε (allowanceFor 1) (allowanceFor 2) (allowanceFor 5) * Compose.mnorm qs ψ :=
+  h.pulseLink.step hi d step ok u k ψ support valid mass
 
 #print axioms PhaseInputs.preserves
 #print axioms Linked.step

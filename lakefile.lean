@@ -117,6 +117,44 @@ lean_exe forshor_tree_policy_submission where
 lean_exe forshor_tree_policy_submission_core where
   root := `ForShor.ShorVerification.Submission.TreePolicyMainCore
 
+-- Windowed order-finding submission (AUDITED_DAG windowing + composable design selectors):
+-- `Submission/WindowedPolicyTemplate.lean` is the submitter's file (`namespace WindowedSubmission`),
+-- `Submission/WindowedPolicyCheck.lean` is the repo-owned root and acceptance check (kernel-checks
+-- `FitsWindows`, `CertifiedCount` 152..158, unconditional `RecoversWithExecDecoder` discharging
+-- `Words.WordAccuracy` via `WordAccuracyCert.wordAccuracy_proved`, composable design selector rules,
+-- and `#assert_axioms` across all submitted terms and headline certificates). The executable prints
+-- canonical `forshor.windowed-policy-submission/v1` JSON only if the build passes.
+--   lake build WindowedPolicySubmission forshor_windowed_policy_submission && lake exe forshor_windowed_policy_submission > windowed.json
+lean_lib «WindowedPolicySubmission» where
+  roots := #[`ForShor.ShorVerification.Submission.WindowedPolicyCheck]
+
+lean_exe forshor_windowed_policy_submission where
+  root := `ForShor.ShorVerification.Submission.WindowedPolicyMain
+
+-- Full umbrella covering all 139 verified `ForShor.Extensions.VE2.Windowed.*` modules (19 indegree-0 roots).
+-- Kept out of the default `ForShor` library so Track 1 targets and cache keys stay unchanged.
+lean_lib «WindowedAll» where
+  roots := #[
+    `ForShor.Extensions.VE2.Windowed.ArchiveControls,
+    `ForShor.Extensions.VE2.Windowed.ChunkChecks,
+    `ForShor.Extensions.VE2.Windowed.DecoderBinding,
+    `ForShor.Extensions.VE2.Windowed.GeneralLeafContextV2,
+    `ForShor.Extensions.VE2.Windowed.Gradient56,
+    `ForShor.Extensions.VE2.Windowed.HistoryChecks,
+    `ForShor.Extensions.VE2.Windowed.JoinChecks,
+    `ForShor.Extensions.VE2.Windowed.LiveExample,
+    `ForShor.Extensions.VE2.Windowed.Lookup44Bridge,
+    `ForShor.Extensions.VE2.Windowed.ObserveWitness,
+    `ForShor.Extensions.VE2.Windowed.OperandExample,
+    `ForShor.Extensions.VE2.Windowed.ParticipantCertificate,
+    `ForShor.Extensions.VE2.Windowed.SelectedProof,
+    `ForShor.Extensions.VE2.Windowed.SiblingCleanReturn,
+    `ForShor.Extensions.VE2.Windowed.SignedSelected,
+    `ForShor.Extensions.VE2.Windowed.SiteCheck,
+    `ForShor.Extensions.VE2.Windowed.VariableWindowCert,
+    `ForShor.Extensions.VE2.Windowed.VisitCheck,
+    `ForShor.Extensions.VE2.Windowed.Witness56]
+
 -- Test only, not a submission target (no CI builds it): the offered `.shave` menu's cells without a build per cell.
 -- `forshor_shave_menu_pilot <cell>` runs the programs the policy / tree / PTP executables run (`policyMainFull`,
 -- `treePolicyMainFull`, `ptpMainWith`, and the `_core` forms) at the values the cell's template would resolve to

@@ -1,6 +1,7 @@
 import ForShor.Extensions.VE2.M1Execution
 import ForShor.Extensions.VE2.GuardProjection
 import ForShor.Extensions.VE2.NativeProjection
+import ForShor.Extensions.VE2.M1Entrance
 
 /-! Execute the guarded call with an invocation-local log. Virtual addresses
 reserve space for a disabled call, but the call itself never runs. This is
@@ -87,7 +88,7 @@ theorem call_projected {i : ℕ} {ψ : MState qs} (h : Ready R.u4B (R.oFlag i) �
 
 /-- The two live cuts concern the same raw incoming state. The induction
 establishes that this is also the input reached by the dynamic execution. -/
-theorem aligned_state (h : R.Linked S)
+theorem aligned_state_on (h : R.PulseLink S)
     (cuts : ∀ i < R.sched.length, AtErase R S qs b i)
     (guards : ∀ i < R.sched.length, Ready R.u4B (R.oFlag i) (flagExit R i (incoming R b i))) :
     aligned R b = R.nativePulses.eval (MState.init (qs.ket b)) := by
@@ -98,16 +99,19 @@ theorem aligned_state (h : R.Linked S)
     | succ n ih =>
       have hi : n < R.sched.length := hn
       rw [List.range_succ, List.foldl_append, ih hi.le]
-      refine (step_eq (guards n hi)).trans ((window_eq h hi (cuts n hi)).trans ?_)
+      refine (step_eq (guards n hi)).trans ((window_eq_on h hi (cuts n hi)).trans ?_)
       unfold incoming
       rw [List.range_succ, List.map_append, List.foldl_append]
       rfl
-  have body : (List.range R.sched.length).foldl (fun ψ i => step R i ψ) (entry R b) =
-      R.run.pulseBody.eval (entry R b) := by
-    rw [fold_body]
-    exact loop R.sched.length le_rfl
-  refine Eq.trans ?_ (RunLayout.source_prepared h.shape b)
+  rw [Forward.Pulse.actual]
+  have body := (loop R.sched.length le_rfl).trans (incoming_eq_on (qs := qs) h.fixed b _)
   exact congrArg (MLowGateX.unitary (LowGate.adj (substitutePrep R.run.prep))).eval body
+
+theorem aligned_state (h : R.Linked S)
+    (cuts : ∀ i < R.sched.length, AtErase R S qs b i)
+    (guards : ∀ i < R.sched.length, Ready R.u4B (R.oFlag i) (flagExit R i (incoming R b i))) :
+    aligned R b = R.nativePulses.eval (MState.init (qs.ket b)) :=
+  aligned_state_on h.pulseLink cuts guards
 
 /-- All outcomes, including records of zero mass. Any further common logical
 decoder can be composed into `p`. No normalization or postselection occurs. -/

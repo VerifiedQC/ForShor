@@ -92,11 +92,26 @@ theorem impl_hyps_sat {Basis : Type*} [RegEncoding Basis] :
 
 /-- Its Rz / Toffoli census is the policy formula: `ptpResources fixed 20`
 (4 children of width 14: Rz = 4 · 14³ = 10976). -/
+theorem fixed_shiftsFit : fixed.ShiftsFitScan 20 := by
+  intro m hm T hc hlt
+  by_cases h20 : m = 20
+  · subst h20
+    have h : fixed.choose 20 = some fixedTable := rfl
+    rw [h] at hc
+    cases hc
+    rw [childWidth_20]
+    decide +kernel
+  · exfalso
+    have : fixed.choose m = none := by
+      interval_cases m <;> first | rfl | exact absurd rfl h20
+    rw [this] at hc
+    cases hc
+
 theorem impl_resources (θ : Angle) :
     let R := LowGate.resources fixed.resourceModel (ptpSubNode fixedTable SL (fun t j =>
       ptpLeafSandwich (θ * coeffN fixedTable 20 t) (Y j 0) (Y j 1) (Y j 2) 84 85))
     R.rz = (ptpResources fixed 20).rz ∧ R.toffoli = (ptpResources fixed 20).toffoli :=
-  ⟨(impl.resources θ).1, (impl.resources θ).2.1⟩
+  ⟨(impl.resources fixed_shiftsFit θ).1, (impl.resources fixed_shiftsFit θ).2.1⟩
 
 theorem ptpResources_fixed_20 : (ptpResources fixed 20).rz = 10976 := by decide +kernel
 
@@ -104,14 +119,17 @@ theorem ptpResources_fixed_20 : (ptpResources fixed 20).rz = 10976 := by decide 
 
 `negFixed` is `fixed` with a pair of negations of the second operand appended to the table program
 (`negate x₁; negate x₁` is the identity, so the point order, the returns-to-start check and the child width
-are unchanged). It has `A = 3` additions, `N = 2` negations and `P = 4` checkpoints; at the child width
+are unchanged). It has `A = 3` additions of total shift `S = 1` (one `addScaled` of shift `1`; an `addScaled` of shift `sh` is a Cuccaro
+adder of width `C - sh`, so the adders cost `A (5C - 7) - 5S` CNOT, `A (2C - 3) - 2S` Toffoli, `A (2C - 6) - 2S` X),
+`N = 2` negations and `P = 4` checkpoints; at the child width
 `C = 14` the node census is evaluated by the kernel under each method, and compared with the closed forms:
 
 * `scratch` (the pre-swap negation, `X = C + (2C - 6) + 2`, `CNOT = 5C - 7`, `Toffoli = 2C - 3`):
-  `CNOT = 3 (A + N)(5C - 7) = 945`, `Toffoli = 3 (A + N)(2C - 3) + P · 2 (C² + C³) = 23895`,
-  `X = 3 (A (2C - 6) + N (C + (2C - 6) + 2)) = 426`, and `C + 1 = 15` clean qubits;
+  `CNOT = 3 ((A + N)(5C - 7) - 5S) = 930`, `Toffoli = 3 ((A + N)(2C - 3) - 2S) + P · 2 (C² + C³) = 23889`,
+  `X = 3 (A (2C - 6) - 2S + N (C + (2C - 6) + 2)) = 420`, and `C + 1 = 15` clean qubits
+  (without the shift saving, `S = 0`, these are `945`, `23895`, `426`);
 * `oneQubit` (`X = 67`, `CNOT = 216`, `Toffoli = 140` per negation at `C = 14`):
-  `CNOT = 1863`, `Toffoli = 24585`, `X = 600`, and `1` clean qubit.
+  `CNOT = 1848`, `Toffoli = 24579`, `X = 594`, and `1` clean qubit (`1863`, `24585`, `600` for `S = 0`).
 
 Rz (`P C³ = 10976`) and H (`0`) are the same under both. -/
 
@@ -127,20 +145,20 @@ theorem negFixed_accepted : negFixed.check = true := by decide +kernel
 theorem negFixed_childWidth : childWidth 20 negTable.ops = 14 := by decide +kernel
 
 theorem negFixed_counts : addCount negTable.ops = 3 ∧ negCount negTable.ops = 2 ∧
-    cpCount negTable.ops = 4 := by decide +kernel
+    cpCount negTable.ops = 4 ∧ shiftSum negTable.ops = 1 := by decide +kernel
 
 /-- Pre-swap anchor: under `scratch` the census is the closed form of the version before the one-qubit
 negation. -/
 theorem negFixed_scratch_census :
     ptpResources (negFixed.withNegation .scratch) 20 =
-      ⟨0, 426, 945, 23895, 10976⟩ := by decide +kernel
+      ⟨0, 420, 930, 23889, 10976⟩ := by decide +kernel
 
 /-- Under `oneQubit` (the default) the census is the one of the one-qubit negation. -/
 theorem negFixed_oneQubit_census :
-    ptpResources negFixed 20 = ⟨0, 600, 1863, 24585, 10976⟩ := by decide +kernel
+    ptpResources negFixed 20 = ⟨0, 594, 1848, 24579, 10976⟩ := by decide +kernel
 
 theorem negFixed_scratch_cnotFull :
-    ptpCnotFull (negFixed.withNegation .scratch) 20 = 945 + 6 * (14 - topLimbWidth 20 2) := by
+    ptpCnotFull (negFixed.withNegation .scratch) 20 = 930 + 6 * (14 - topLimbWidth 20 2) := by
   decide +kernel
 
 theorem negFixed_cleanAnc :

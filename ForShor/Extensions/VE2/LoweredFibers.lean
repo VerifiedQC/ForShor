@@ -34,7 +34,7 @@ private def splitAt (m n : ℕ) :
     simp
   right_inv x := Subtype.ext (List.take_append_drop m x.1)
 
-private theorem sum_append (m n : ℕ) (f : Record → ℝ) :
+theorem sum_append (m n : ℕ) (f : Record → ℝ) :
     (∑ x : List.Vector Bool (m + n), f x.1) =
       ∑ x : List.Vector Bool m, ∑ z : List.Vector Bool n, f (x.1 ++ z.1) := by
   rw [← (splitAt m n).sum_comp, Fintype.sum_prod_type]

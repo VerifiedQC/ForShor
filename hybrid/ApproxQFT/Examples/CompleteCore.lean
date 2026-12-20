@@ -94,8 +94,8 @@ example :
   let t := registration.template
   let selected := CoreSummary.total t.policy t.ctx
   let baseline := CoreSummary.total (.baseline t.policy.compiler) t.ctx
-  return selected.resources.totalGates == 6017 && selected.frequency.support.length == 82 &&
-    baseline.resources.totalGates == 6427 && baseline.frequency.support.length == 84 &&
+  return selected.resources.totalGates == 5909 && selected.frequency.support.length == 82 &&
+    baseline.resources.totalGates == 6319 && baseline.frequency.support.length == 84 &&
     coreAllocated t.ctx == 28 && selected.resources.cleanAnc == 1 && baseline.resources.cleanAnc == 1
 
 end ArithmeticAQFT.Examples.CompleteCore

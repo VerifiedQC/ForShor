@@ -5,6 +5,7 @@ fixed-wire model means fresh zero wires plus the corresponding live-set trace. -
 import ForShor.Extensions.VE2.NativeCatalystInputs
 import ForShor.Extensions.VE2.LoweredPeak
 import ForShor.Extensions.VE2.LoweredRunT
+import ForShor.Extensions.VE2.ParticipantPulseLink
 
 namespace Shor.VE2.Native.RunLayout
 
@@ -77,12 +78,12 @@ has arbitrary bits outside the run. -/
 def dataOne (R : RunLayout) (qs : QSemantics) [RegEncoding qs.Basis] : qs.Basis :=
   flipB (qs := qs) (qAt R.data 0) RegEncoding.zero
 
-private theorem data_bits (hs : R.Shape) (h : R.Prepared S qs b) :
+private theorem data_bits (size : R.data.width = 2048) (h : R.Prepared S qs b) :
     ∀ q ∈ R.data.qubits, RegEncoding.bit q b = RegEncoding.bit q (R.dataOne qs) := by
   intro q hq
   obtain ⟨i, hi, rfl⟩ := (mem_iff_qAt R.data).mp hq
   rw [bit_qAt R.data b hi, h.data, dataOne]
-  have hw : 0 < R.data.width := by rw [hs.data]; decide
+  have hw : 0 < R.data.width := by rw [size]; decide
   by_cases he : i = 0
   · subst i
     rw [bit_flipB_self, RegEncoding.bit_zero]
@@ -92,14 +93,15 @@ private theorem data_bits (hs : R.Shape) (h : R.Prepared S qs b) :
 
 /-- Zeroing all spectators preserves every clean-register predicate in `Valid`.
 In particular the canonical ket is valid for the very same window family. -/
-theorem Prepared.canonical (h : R.Prepared S qs b) (link : R.Linked S) :
+theorem Prepared.canonical_on (h : R.Prepared S qs b) (link : R.PulseLink S) :
     R.Prepared S qs (R.dataOne qs) := by
+  have size : R.data.width = 2048 := link.fixed.data
   have data : RegEncoding.toNat R.data (R.dataOne qs) = RegEncoding.toNat R.data b :=
-    toNat_eq_of_bits R.data fun i hi => (data_bits link.shape h _ (qAt_mem _ hi)).symm
+    toNat_eq_of_bits R.data fun i hi => (data_bits size h _ (qAt_mem _ hi)).symm
   have bit (q) (hq : RegEncoding.bit q b = false) : RegEncoding.bit q (R.dataOne qs) = false := by
     by_cases he : q = qAt R.data 0
     · subst q
-      exact (data_bits link.shape h _ (qAt_mem _ (by rw [link.shape.data]; decide))).symm.trans hq
+      exact (data_bits size h _ (qAt_mem _ (by rw [size]; decide))).symm.trans hq
     · rw [dataOne, bit_flipB_ne he, RegEncoding.bit_zero]
   have zero (r : Reg) (hr : RegEncoding.toNat r b = 0) : RegEncoding.toNat r (R.dataOne qs) = 0 :=
     W1.Setup.toNat_zero_of_bits r fun q hq => bit q (W1.Setup.bits_zero_of_toNat_zero r hr q hq)
@@ -107,10 +109,13 @@ theorem Prepared.canonical (h : R.Prepared S qs b) (link : R.Linked S) :
     zero _ h.cat, zero _ h.pool, zero _ h.hp, ?_⟩
   intro i hi
   obtain ⟨⟨⟨⟨hd, hdf, hw, hwf, hf⟩, hs, hsf⟩, hl, ha⟩, hk, hq, hac, hpad, hcar⟩ := h.valid i hi
-  rw [(link.window i hi).data] at data
+  rw [(link.link.window i hi).data] at data
   exact ⟨⟨⟨⟨data.trans_lt hd, zero _ hdf, zero _ hw, zero _ hwf, zero _ hf⟩,
     zero _ hs, zero _ hsf⟩, zero _ hl, zero _ ha⟩, zero _ hk, bit _ hq,
     zero _ hac, zero _ hpad, zero _ hcar⟩
+
+theorem Prepared.canonical (h : R.Prepared S qs b) (link : R.Linked S) :
+    R.Prepared S qs (R.dataOne qs) := h.canonical_on link.pulseLink
 
 /-- For an existing witness, undo its one data bit to exhibit a clean source
 input on every physical run wire. Unused spectators are preserved. -/
@@ -120,8 +125,8 @@ theorem Prepared.clean_source (h : R.Prepared S qs b) (hs : R.Shape) :
   by_cases hd : q ∈ R.data.qubits
   · by_cases hl : q = qAt R.data 0
     · subst q
-      rw [bit_flipB_self, data_bits hs h _ hd, dataOne, bit_flipB_self, Bool.not_not, RegEncoding.bit_zero]
-    · rw [bit_flipB_ne hl, data_bits hs h q hd, dataOne, bit_flipB_ne hl, RegEncoding.bit_zero]
+      rw [bit_flipB_self, data_bits hs.data h _ hd, dataOne, bit_flipB_self, Bool.not_not, RegEncoding.bit_zero]
+    · rw [bit_flipB_ne hl, data_bits hs.data h q hd, dataOne, bit_flipB_ne hl, RegEncoding.bit_zero]
   have hn : q ≠ qAt R.data 0 := fun e => hd (e ▸ qAt_mem R.data (by rw [hs.data]; decide))
   rw [bit_flipB_ne hn]
   simp only [allQubits, List.mem_append, List.mem_singleton, hd, false_or] at hq

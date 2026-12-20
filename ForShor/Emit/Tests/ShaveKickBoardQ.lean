@@ -118,7 +118,8 @@ example : stmtQ .j5Semi .b2u 48 = 8888 := rfl
 /-- The scope, product flag and control of a hybrid slot (`afProviderK`'s classifier; `shave_kick_scoped`'s table). -/
 def slotScope : Hybrid.Slot → KScope × Bool × Bool
   | .load => (.step1, true, true) | .subtract => (.step2, true, false) | .unload => (.step5, true, true)
-  | .site3 | .site4Low | .site4High => (.hybridSite, true, false)
+  | .site3 => (.hybridSite, true, false)
+  | .site4Low | .site4High => (.step4, true, false)
   | .qft1 | .qft5 => (.qftWork, false, false) | .qft2 => (.qftData, false, false)
   | .cmpWide | .cmpCarry | .cmpAccum | .cmpLowM | .cmpLow => (.qftComparator, false, false)
 

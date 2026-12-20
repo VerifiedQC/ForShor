@@ -11,7 +11,8 @@ import ForShor.ShorVerification.Submission.ShaveKickBoards
 |---|---|
 | `qft1`, `qft5` (work), `qft2` (dataCarry) | `qftWork`, `qftData` |
 | `cmpWide`, `cmpCarry`, `cmpAccum`, `cmpLow`, `cmpScaled` | `qftComparator` |
-| `site3`, `site4` (P3, P4a-c) | `hybridSite` |
+| `site3` (P3) | `hybridSite` |
+| `site4` (P4a-c) | `step4` |
 | `load` (R1, controlled), `subtract` (R2), `unload` (R5, controlled) | `step1`, `step2`, `step5` |
 
 A slot whose scope is not kicked is `afProvider`'s. The transient is a fresh qubit above the reference layout (no
@@ -55,7 +56,7 @@ def afProviderK (P : ShorLoweringPolicy) (t : ShorLoweringTree) (L : PhaseProduc
   cmpLow := scaledCT (middleK P t L k .qftComparator) 1
   cmpScaled := scaledCT (middleK P t L k .qftComparator)
   site3 := middleK P t L k .hybridSite
-  site4 := middleK P t L k .hybridSite
+  site4 := middleK P t L k .step4
   load := rootK P t L k .step1 (some ctx.ctrl) (step1Coefficient ctx.c ctx.N) ctx.data.active ctx.work.active
   subtract := rootK P t L k .step2 none (step2Coefficient ctx.N ctx.data ctx.work) ctx.work.active (dataCarry ctx)
   unload := rootK P t L k .step5 (some ctx.ctrl) (step5Coefficient (coreK5 ctx) ctx.N) (dataCarry ctx)

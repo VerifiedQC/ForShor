@@ -1,6 +1,7 @@
 import ForShor.Extensions.VE2.M1TagOps
 import ForShor.Extensions.VE2.LoweredHelperFrame
 import ForShor.Extensions.VE2.LoweredPeak
+import ForShor.Extensions.VE2.ParticipantPulseLink
 
 set_option warningAsError true
 
@@ -11,10 +12,10 @@ variable {η : ℝ} {R : RunLayout} {S : ℕ → Setup η} {i : ℕ}
 
 def middleBits (R : RunLayout) := R.dc ++ R.work.qubits ++ [R.flag] ++ R.cat.qubits ++ R.hp.qubits
 
-theorem middle_off (h : R.Linked S) (hi : i < R.sched.length) :
+theorem middle_off_on (h : R.PulseLink S) (hi : i < R.sched.length) :
     (middleBits R).Disjoint (protectedBits (S i)) := by
   intro q hq ht
-  have w := h.window i hi
+  have w := h.link.window i hi
   have out : ¬ (S i).w.own q := by
     simp only [protectedBits, List.mem_cons, List.mem_append] at ht
     rcases ht with rfl | (hb | ha) | hc
@@ -24,7 +25,7 @@ theorem middle_off (h : R.Linked S) (hi : i < R.sched.length) :
     · exact (S i).w.anc_not_own hc
   have aux : q ∉ R.cat.qubits ++ R.hp.qubits := by
     intro hx
-    apply h.separation hi hx
+    apply LinkedOn.separation h.fixed h.link hi hx
     simp only [protectedBits, privateWires, compactWires, List.mem_cons, List.mem_append] at ht ⊢
     tauto
   rw [middleBits, List.append_assoc _ R.cat.qubits, w.dc, w.work, w.flag] at hq
@@ -35,6 +36,9 @@ theorem middle_off (h : R.Linked S) (hi : i < R.sched.length) :
     · exact out (.inr (.inl ((S i).w.work_owned a)))
     · exact out (.inr (.inr (.inr a)))
   · exact aux hm
+
+theorem middle_off (h : R.Linked S) (hi : i < R.sched.length) :
+    (middleBits R).Disjoint (protectedBits (S i)) := middle_off_on h.pulseLink hi
 
 theorem middle_within (hs : R.Shape) (i : ℕ) :
     (∀ l, l = R.workQ ∨ l = R.dcQ → Within (· ∈ middleBits R) (R.qftP l)) ∧
@@ -88,12 +92,12 @@ noncomputable def middle (R : RunLayout) (i : ℕ) (φ : MState qs) :=
   (((R.comps i (R.sched.getD i 0)).drop 1).take 9).foldl (fun χ c => c.toX.eval χ) φ
 
 /-- The exact nine components, including both branches of the measured U4. -/
-theorem transport (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
+theorem transport_on (h : R.PulseLink S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
     {B : ℕ → ℕ} (m : Mask (S i) B) {u v : MState qs} (start : Tags (S i) B u v) :
     Tags (S i) B (middle R i u) (middle R i v) := by
-  obtain ⟨qft, u3, u4⟩ := middle_within h.shape i
+  obtain ⟨qft, u3, u4⟩ := middle_within h.geometry i
   have step {p : NProg} (hp : Within (· ∈ middleBits R) p) {a b : MState qs} (e : Tags (S i) B a b) :=
-    e.prog m p (within_mono (fun _ hq => middle_off h hi hq) hp)
+    e.prog m p (within_mono (fun _ hq => middle_off_on h hi hq) hp)
   have site {g : LowGate} (hg : g ∈ [R.site1 i, R.site2 i, R.site5 i]) {a b : MState qs} (e : Tags (S i) B a b) :
       Tags (S i) B ((MLowGateX.unitary g).eval a) ((MLowGateX.unitary g).eval b) := fun x => (e x).site m d hg
   have w := qft R.workQ (.inl rfl)
@@ -102,6 +106,11 @@ theorem transport (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInputs 
   have z4 := site (g := R.site2 i) (by simp) (step c (step (within_adj w) z1))
   have z7 := step u4 (step u3 (step (within_adj c) z4))
   exact site (g := R.site5 i) (by simp) (step w z7)
+
+theorem transport (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
+    {B : ℕ → ℕ} (m : Mask (S i) B) {u v : MState qs} (start : Tags (S i) B u v) :
+    Tags (S i) B (middle R i u) (middle R i v) :=
+  transport_on h.pulseLink hi d m start
 
 end Shor.VE2.Native.M1
 

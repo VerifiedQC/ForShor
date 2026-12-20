@@ -52,28 +52,39 @@ noncomputable def beforeErase (w : NWindow) (ψ : MState qs) : MState qs :=
 
 variable {R} {η : ℝ} {S : ℕ → Setup η} {b : qs.Basis}
 
-theorem lowBank_fits (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ) :
+theorem lowBank_fits_on (h : R.PulseLink S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ) :
     lowBank R i v < 2 ^ (S i).bank.width := by
-  have w := h.window i hi
+  have w := h.link.window i hi
   rw [lowBank, w.word, w.table, w.split, (S i).bank_width]
   exact IFLookup.B_lt _ _ _ (fun j => (S i).w.Tj_ASize j) v
 
-theorem lowBank_angle (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ) :
+theorem lowBank_fits (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ) :
+    lowBank R i v < 2 ^ (S i).bank.width := lowBank_fits_on h.pulseLink hi v
+
+theorem lowBank_angle_on (h : R.PulseLink S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ) :
     lowBank R i v % 2 ^ R.W = R.B i v % 2 ^ R.W := by
-  have w := h.window i hi
+  have w := h.link.window i hi
   unfold lowBank RunLayout.B
   rw [w.word, w.table]
   exact IFLookup.same_word0 _ _ _ (fun j => (S i).w.Tj_ASize j) v
 
-theorem source_parity (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ)
+theorem lowBank_angle (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ) :
+    lowBank R i v % 2 ^ R.W = R.B i v % 2 ^ R.W := lowBank_angle_on h.pulseLink hi v
+
+theorem source_parity_on (h : R.PulseLink S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ)
     (z : Record) (hz : z.length = R.bank.width) :
     dotParity (PhysicalErase.logical R.W z) (lowBank R i v) =
       PhysicalErase.sourceParity R.k R.W (R.T i) v z := by
-  have w := h.window i hi
+  have w := h.link.window i hi
   refine PhysicalErase.parity _ _ _ ?_ v z ?_
   · rw [w.word, w.table]
     exact fun j => (S i).w.Tj_ASize j
   · rw [hz, w.bank, (S i).bank_width, w.split, w.word]
+
+theorem source_parity (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length) (v : ℕ)
+    (z : Record) (hz : z.length = R.bank.width) :
+    dotParity (PhysicalErase.logical R.W z) (lowBank R i v) =
+      PhysicalErase.sourceParity R.k R.W (R.T i) v z := source_parity_on h.pulseLink hi v z hz
 
 /-- The obligations at the live cut do not quantify over an ideal gradient,
 an ideal data state, or the outcome of the erase. -/
@@ -99,11 +110,11 @@ theorem fold_body (r : NRun) (ψ : MState qs) :
 
 variable [GateSemanticsFacts qs]
 
-theorem window_eq (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length)
+theorem window_eq_on (h : R.PulseLink S) {i : ℕ} (hi : i < R.sched.length)
     (cut : AtErase R S qs b i) :
     (lowWindow R i).pulseX.eval (incoming R b i) = (R.window i).pulseX.eval (incoming R b i) := by
-  have st := h.winStatic (K := R.rawStart i) (π := []) hi rfl
-  have e := erase_raw st (lowBank R i) (lowBank_fits h hi) (R.oErase i) _ _
+  have st := h.staticAt hi
+  have e := erase_raw st (lowBank R i) (lowBank_fits_on h hi) (R.oErase i) _ _
     cut.physical cut.reference cut.tag cut.clean
   let c := R.sched.getD i 0
   have ee : (lowErase R i c).toX.eval (beforeErase (lowWindow R i) (incoming R b i)) =
@@ -114,6 +125,11 @@ theorem window_eq (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length)
     exact e
   exact congrArg (fun χ : MState qs => (replay (R.window i).readout).eval
     ((R.window i).post.toX.eval ((MLowGateX.unitary LowGate.id).eval χ))) ee
+
+theorem window_eq (h : R.Linked S) {i : ℕ} (hi : i < R.sched.length)
+    (cut : AtErase R S qs b i) :
+    (lowWindow R i).pulseX.eval (incoming R b i) = (R.window i).pulseX.eval (incoming R b i) :=
+  window_eq_on h.pulseLink hi cut
 
 /-- Lift on *reachable* prefixes. Equal raw states include the readout log,
 so every later feedback selector sees the same history in both executions. -/

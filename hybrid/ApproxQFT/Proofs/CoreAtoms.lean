@@ -115,13 +115,13 @@ theorem step3_models (P : ShorLoweringPolicy) (N : ℕ) (data scratch : ExtReg) 
     (Price.seq (Price.adj diff) (Price.adj prep))))) (Price.seq subPrep
       (Price.seq (add data scratch) (Price.adj subPrep)))
 
-def differencePrice (P : ShorLoweringPolicy) (scratch : ExtReg) :=
+def differencePrice (P : ShorLoweringPolicy) (work scratch : ExtReg) :=
   ({} : GateResources).seq ((negateResourcesFor P.negation scratch).seq
-    ((cuccaroModAddResources scratch.width).seq {}))
+    ((cuccaroModAddResources (shiftedAddWidth scratch.width (regSize work.active))).seq {}))
 
 theorem difference_models (P : ShorLoweringPolicy) (data work scratch : ExtReg)
     (hd : data.CanGrow 1) (h : Policy.GateWorkspaceOK P (cmpLtNWDifference data work scratch hd)) :
-    Models (priced (differencePrice P scratch)) P (Policy.lowerGate P _ h) := by
+    Models (priced (differencePrice P work scratch)) P (Policy.lowerGate P _ h) := by
   exact ⟨rfl,rfl⟩
 
 end ArithmeticAQFT.CoreAtoms

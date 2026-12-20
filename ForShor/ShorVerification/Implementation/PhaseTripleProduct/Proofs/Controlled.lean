@@ -462,7 +462,7 @@ theorem ptp_ctl_lowerExact_correct_core (P : PTPPolicy) (n : ℕ) (X : Fin 3 →
       (fun b₁ hfit hclean => evalL_policyImplD_ket hP (admissible_exact P) hI φ b₁ hfit hclean)
       U hψ
   · intro φ
-    obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7⟩ := hR φ
+    obtain ⟨hrc, hr6, hr7⟩ := hR φ
     obtain ⟨m1, m2, m3, m4, m5⟩ := resources_maskGate P.resourceModel c
       ((X 0).active.qubits.zip Y.active.qubits)
     obtain ⟨u1, u2, u3, u4, u5⟩ := resources_unmaskGate P.resourceModel c
@@ -519,12 +519,14 @@ theorem ptp_ctl_lowerExact_correct_core (P : PTPPolicy) (n : ℕ) (X : Fin 3 →
     have hw1 : (X 1).active.width = n := by simpa [ExtReg.width, regSize] using hn 1
     have hw2 : (X 2).active.width = n := by simpa [ExtReg.width, regSize] using hn 2
     have hwY : Y.active.width = n := by simpa [ExtReg.width, regSize] using hY
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
+    refine ⟨fun hS => ?_, ?_, ?_⟩
+    · obtain ⟨hr1, hr2, hr3, hr4, hr5⟩ := hrc hS
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
     · rw [hAc]; omega
     · have hc := Finset.card_le_card hsub
       have hI : (Finset.Ico base (base + ptpWorkspaceX P n)).card ≤ ptpWorkspaceX P n := by simp

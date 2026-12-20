@@ -62,7 +62,7 @@ def Products.subtotal (p : Products) :=
 def residual (P : ShorLoweringPolicy) (c : ArithmeticContext) :=
   let h := priced {h := c.work.width}
   let step3 := priced (CoreAtoms.step3Price P c.N (c.data.grow 1) c.scratch)
-  let diff := priced (CoreAtoms.differencePrice P c.scratch)
+  let diff := priced (CoreAtoms.differencePrice P c.work c.scratch)
   h.seq (step3.seq (diff.seq ((priced {cnot := 1}).seq (diff.adjoint.seq h.adjoint))))
 
 def overhead (P : ShorLoweringPolicy) (c : ArithmeticContext) :=

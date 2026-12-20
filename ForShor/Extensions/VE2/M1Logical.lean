@@ -8,7 +8,7 @@ open W1.F0
 variable {qs qs' : QSemantics} {u : MState qs} {v : MState qs'}
   {p q : Record → Record} {η : ℝ} {S : ℕ → Setup η}
 
-private theorem group_sel (p : Record → Record) (sel : Record → ℕ)
+theorem group_sel (p : Record → Record) (sel : Record → ℕ)
     (hu : Summable (recordProb u)) (o : ℕ) :
     lawSel (sel ∘ p) u o = ∑' y, if sel y = o then Cat.push p (recordProb u) y else 0 := by
   let f (x : Record) := if sel (p x) = o then recordProb u x else 0

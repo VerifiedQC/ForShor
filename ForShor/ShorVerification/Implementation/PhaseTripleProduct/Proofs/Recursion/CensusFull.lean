@@ -38,7 +38,8 @@ def ptpCnotFull (P : PTPPolicy) (n : ℕ) : ℕ :=
   | none => 0
   | some T =>
       if _h : childWidth n T.ops < n then
-        3 * (addCount T.ops * (5 * childWidth n T.ops - 7) + negCount T.ops * negateCnotGatesFor P.negation (childWidth n T.ops)) +
+        3 * (addCount T.ops * (5 * childWidth n T.ops - 7) - 5 * shiftSum T.ops +
+            negCount T.ops * negateCnotGatesFor P.negation (childWidth n T.ops)) +
           6 * (childWidth n T.ops - topLimbWidth n T.k) +
           cpCount T.ops * ptpCnotFull P (childWidth n T.ops)
       else 0
@@ -159,7 +160,7 @@ theorem SplitLayout.ext_top {X : Fin 3 → ExtReg} {k C' C : ℕ} (SL : SplitLay
 
 /-- **CNOT through the full recursion** (sign-extension fan-out included). -/
 theorem PolicyImpl.cnot {P : PTPPolicy} {X : Fin 3 → ExtReg} {C : ℕ} {W : List ℕ}
-    {G : Angle → LowGate} (h : PolicyImpl P X C W G) (θ : Angle) :
+    {G : Angle → LowGate} (h : PolicyImpl P X C W G) (hfit : P.ShiftsFitScan C) (θ : Angle) :
     (LowGate.resources P.resourceModel (G θ)).cnot = ptpCnotFull P C := by
   unfold PTPPolicy.resourceModel
   induction h generalizing θ with
@@ -172,23 +173,31 @@ theorem PolicyImpl.cnot {P : PTPPolicy} {X : Fin 3 → ExtReg} {C : ℕ} {W : Li
       rw [hl]
       exact (ptpLeafSandwich_resources _ θ (X 0) (X 1) (X 2) t u).2.2.1
   | node X C T hX hC hc hlt SL G W' Wc hWc hW' hsub ih =>
+      have hfitT : ShiftsFit (childWidth C T.ops) T.ops := hfit C le_rfl T hc hlt
+      have hfit' : P.ShiftsFitScan (childWidth C T.ops) :=
+        fun m hm => hfit m (le_trans hm hlt.le)
       have hn : ptpCnotFull P C =
-          3 * (addCount T.ops * (5 * childWidth C T.ops - 7) + negCount T.ops * negateCnotGatesFor P.negation (childWidth C T.ops)) +
+          3 * (addCount T.ops * (5 * childWidth C T.ops - 7) - 5 * shiftSum T.ops +
+              negCount T.ops * negateCnotGatesFor P.negation (childWidth C T.ops)) +
             6 * (childWidth C T.ops - topLimbWidth C T.k) +
             cpCount T.ops * ptpCnotFull P (childWidth C T.ops) := by
         rw [ptpCnotFull, hc]
         simp only [hlt, ↓reduceDIte]
       show (LowGate.resources (shorGateResourceModelFor P.negation) (ptpSubNode T SL _)).cnot = _
       unfold ptpSubNode
-      have hb := (body_field fCnot P.negation SL.lay (fun t j => G j (θ * coeffN T C t))
-        (ptpCnotFull P (childWidth C T.ops)) (fun t j => ih j _) T.ops 0).trans
-          (bodyField_eq fCnot P.negation SL.lay.width _ T.ops)
-      simp only [fCnot, opRes, cuccaroModAddResources] at hb
+      have hb := (congrArg (· + 3 * fCnot.f (shiftDelta (shiftSum T.ops)))
+        (body_field fCnot P.negation SL.lay (fun t j => G j (θ * coeffN T C t))
+          (ptpCnotFull P (childWidth C T.ops)) (fun t j => ih j hfit' _) T.ops 0)).trans
+          (bodyField_eq fCnot P.negation SL.lay.width _ T.ops hfitT)
+      simp only [fCnot, shiftDelta, opRes, cuccaroModAddResources] at hb
+      obtain ⟨-, hf2, -⟩ := shiftSum_le_fields (childWidth C T.ops) T.ops hfitT
+      have hb' := census_close hf2 hb
+      rw [show SL.lay.width = childWidth C T.ops from rfl] at hb'
       simp only [LowGate.resources, GateResources.seq, cnot_alloc, SL.ext_top hX]
       rw [show (LowGate.resources (shorGateResourceModelFor P.negation) (body SL.lay _ 0 T.ops)).cnot = _
-        from hb, hn]
-      show _ = 3 * (addCount T.ops * (5 * SL.lay.width - 7) +
-        negCount T.ops * negateCnotGatesFor P.negation (SL.lay.width)) + _ + _
+        from hb', hn]
+      show _ = 3 * (addCount T.ops * (5 * childWidth C T.ops - 7) - 5 * shiftSum T.ops +
+        negCount T.ops * negateCnotGatesFor P.negation (childWidth C T.ops)) + _ + _
       ring
 
 /-- **Clean scratch through the full recursion** (scan widths): every gate-level recursion following `P`
@@ -331,7 +340,9 @@ operands and clean workspace, and whose complete census (ForShor's resource mode
 method, `P.resourceModel`; `shorGateResourceModel` for `oneQubit`)
 is the policy formulas: Rz, Toffoli, X, H = `ptpResources P n`, CNOT = `ptpCnotFull P n`,
 uncomputing Toffolis (And†) = `ptpAndDag P n`; qubits touched ≤ `3 n + ptpWorkspace P n`
-(model scratch `cleanAnc` of the arithmetic primitives aside). -/
+(model scratch `cleanAnc` of the arithmetic primitives aside). The Rz, Toffoli, X, H and CNOT equalities hold under
+the side condition `P.ShiftsFitScan n` (every shifted adder of width `≥ 3` at its node: the census charges an `addScaled`
+of shift `sh` as one adder of width `C' - sh`); the And† and qubit bounds are unconditional. -/
 theorem ptp_gate_full {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
     (P : PTPPolicy) (hP : P.check = true) (n : ℕ) (X : Fin 3 → ExtReg) (base : ℕ)
     (hG : Good X n base) :
@@ -344,15 +355,16 @@ theorem ptp_gate_full {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass q
             (((extToInt (X 0) b : ℤ) : ℂ) * ((extToInt (X 1) b : ℤ) : ℂ) *
               ((extToInt (X 2) b : ℤ) : ℂ))) • qs.ket b) ∧
       (∀ φ : Angle, let R := LowGate.resources P.resourceModel (G φ)
-        R.rz = (ptpResources P n).rz ∧ R.toffoli = (ptpResources P n).toffoli ∧
-          R.x = (ptpResources P n).x ∧ R.h = (ptpResources P n).h ∧
-          R.cnot = ptpCnotFull P n ∧ adjToffCount (G φ) = ptpAndDag P n ∧
+        (P.ShiftsFitScan n →
+          R.rz = (ptpResources P n).rz ∧ R.toffoli = (ptpResources P n).toffoli ∧
+            R.x = (ptpResources P n).x ∧ R.h = (ptpResources P n).h ∧ R.cnot = ptpCnotFull P n) ∧
+          adjToffCount (G φ) = ptpAndDag P n ∧
           (LowGate.usedQubits (G φ)).card ≤ 3 * n + ptpWorkspace P n) := by
   obtain ⟨W, G, hI, hB⟩ := exists_policyImpl P hP n X base hG
   refine ⟨W, G, hI, hB, fun φ b hfit hcl => evalL_policyImpl_ket hP hI φ b hfit hcl,
-    fun φ => ?_⟩
-  obtain ⟨h1, h2, h3, h4⟩ := hI.resources φ
-  exact ⟨h1, h2, h3, h4, hI.cnot φ, hI.andDag_count φ, qubits_le_of_policyImpl hI hG.1 hB φ⟩
+    fun φ => ⟨fun hS => ?_, hI.andDag_count φ, qubits_le_of_policyImpl hI hG.1 hB φ⟩⟩
+  obtain ⟨h1, h2, h3, h4⟩ := hI.resources hS φ
+  exact ⟨h1, h2, h3, h4, hI.cnot hS φ⟩
 
 end PTP
 end Shor

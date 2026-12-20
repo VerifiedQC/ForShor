@@ -78,10 +78,10 @@ private theorem flag_isom (s : Setup η) :
 
 /-- Window isometry follows from the actual D4 diagonal witnesses, even off
 the valid prefix. No window error or catalyst preparation estimate is needed. -/
-theorem Inputs.pre_isom (h : R.Inputs S inst qs b) (i : ℕ) (hi : i < R.sched.length) :
+theorem ComparisonInputs.pre_isom (h : R.ComparisonInputs S qs b) (i : ℕ) (hi : i < R.sched.length) :
     (Run.pre S false i).Isom qs := by
   obtain ⟨d1, d2, d5, e1, e2, e5, _⟩ := (h.phases i hi).diagonal
-  have w := h.instanceFit.linked.window i hi
+  have w := h.route.link.window i hi
   rw [w.site1] at e1
   rw [w.site2] at e2
   rw [w.site5] at e5
@@ -97,6 +97,9 @@ theorem Inputs.pre_isom (h : R.Inputs S inst qs b) (i : ℕ) (hi : i < R.sched.l
   exact ⟨trivial, trivial, trivial, site e1, (fun _ => adj_isom work), (fun _ => dc),
     site e2, (fun _ => adj_isom dc), trivial, flag_isom (S i), (fun _ => work), site e5,
     erase, trivial⟩
+
+theorem Inputs.pre_isom (h : R.Inputs S inst qs b) (i : ℕ) (hi : i < R.sched.length) :
+    (Run.pre S false i).Isom qs := h.comparison.pre_isom i hi
 
 omit [GateSemanticsFacts qs] [MeasureClass qs] in
 private theorem prep_isom (R : RunLayout) : sf_Iso qs (substitutePrep R.run.prep) := by

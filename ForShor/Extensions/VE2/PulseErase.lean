@@ -28,7 +28,7 @@ theorem measure_all (l : List ℕ) (Ψ : MState qs) : Z l ((NProg.toX (l.map NOp
     obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ho
     simp [NOp.qubits]; exact fun he => hm (he.symm ▸ hx)
 
-theorem erase_keep [GateSemanticsFacts qs] (h : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26)
+theorem erase_keep_width [GateSemanticsFacts qs] (h : R.Shape) (i c : ℕ) (hc : 9 ≤ c ∧ c ≤ 27)
     (hl : Len (R.oErase i) Ψ) (hz : Z (idle R) Ψ) : Z (ready R) ((R.eraseP i c).toX.eval Ψ) := by
   let o := R.oErase i
   let k := 2^(c/2+1)-2
@@ -56,7 +56,11 @@ theorem erase_keep [GateSemanticsFacts qs] (h : R.Shape) (i c : ℕ) (hc : c = 2
       exact measure_all _ _ _ b
   have hw : A.width = c := by unfold A RunLayout.A; rw [width_take,h.pool,min_eq_left (by omega)]
   have hp := h.hp
-  have hk : k = 16382 := by unfold k; rw [show c/2 = 13 by omega]; norm_num
+  have hk : k ≤ 16382 := by
+    have bound : 2 ^ (c/2+1) ≤ (16384 : ℕ) :=
+      Nat.pow_le_pow_right (by decide) (show c/2+1 ≤ 14 by omega)
+    unfold k
+    omega
   have hout : oh.qubits.Disjoint anc.qubits := by
     have nd := R.hp.nodup
     have ds : (R.hp.qubits.take k).Disjoint (R.hp.qubits.drop k) :=
@@ -92,6 +96,10 @@ theorem erase_keep [GateSemanticsFacts qs] (h : R.Shape) (i c : ℕ) (hc : c = 2
     (fun x hx => ?_) (hz'.span r))
   rw [(action r x hx).2]
   exact .smul _ (.ket _ (hx _ ht))
+
+theorem erase_keep [GateSemanticsFacts qs] (h : R.Shape) (i c : ℕ) (hc : c = 27 ∨ c = 26)
+    (hl : Len (R.oErase i) Ψ) (hz : Z (idle R) Ψ) : Z (ready R) ((R.eraseP i c).toX.eval Ψ) :=
+  erase_keep_width h i c (by omega) hl hz
 
 end Shor.VE2.Native.Forward.Pulse
 

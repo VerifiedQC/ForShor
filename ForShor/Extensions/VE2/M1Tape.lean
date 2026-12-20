@@ -163,4 +163,27 @@ theorem execute_eq : execute R y qs = shortState R (aligned R (R.dataOne qs)) y 
   unfold execute shortState
   exact execute_at_eq R y (Slots.pattern 157).length
 
+/-- Run the low-first substitution to the last virtual slot of this layout. -/
+noncomputable def executeOn (qs : QSemantics.{0}) [RegEncoding qs.Basis] [LowerGateClass qs]
+    [MeasureClass qs] : qs.State :=
+  executeAt R y (Participant.Tape.mask R R.sched.length).length qs
+
+theorem executeOn_eq : executeOn R y qs =
+    shortStateAt R (aligned R (R.dataOne qs)) (Participant.Tape.mask R R.sched.length).length y :=
+  execute_at_eq R y _
+
+/-- The actual short-tape program inherits the grouped law, conditional on
+support and normalization of the aligned run at the same executed layout. -/
+theorem executeOn_transfer (hu : SupportedOn R (aligned R (R.dataOne qs)))
+    (hm : HasSum (recordProb (aligned R (R.dataOne qs))) 1) :
+    HasSum (recordProb (fun y => executeOn R y qs)) 1 ∧ ∀ z,
+      Cat.push (shortDecoderOn R) (recordProb (fun y => executeOn R y qs)) z =
+      Cat.push (proj 0 (Participant.Tape.mask R R.sched.length))
+        (recordProb (aligned R (R.dataOne qs))) z := by
+  have he : (fun y => executeOn R y qs) =
+      shortStateAt R (aligned R (R.dataOne qs)) (Participant.Tape.mask R R.sched.length).length :=
+    funext fun y => executeOn_eq R y
+  rw [he]
+  exact physical_transfer_on hu hm
+
 end Shor.VE2.Native.M1

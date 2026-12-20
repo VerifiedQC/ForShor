@@ -418,22 +418,23 @@ theorem k2hm_N4 (P : ShorLoweringPolicy) (hP : P.Admissible) (σ : KScopes) (p :
       exact sf_N3b _ _ _ _ (root_proofL P hP .bands (ofPolicyShaved P) k s g hs hmode (h3 s g hs) (hfitL s g hs) htF
         ctl phi x z L0
         (hx.trans hsub) (hz.trans hsub) (fun c' h => (hcl c' h).1) htL hcat hdisj (fun _ => ⟨hwid x hx, hwid z hz⟩))
-  have md : ∀ (x z : Reg), regQubitSet x ⊆ hybridBase ctx → regQubitSet z ⊆ hybridBase ctx → Shor.Disjoint x z →
-      2 ≤ z.width → ∃ e ≤ (if (σ .hybridSite).isSome then k.lay.car.width else 0), ∀ θ : Angle,
-        WalkFact (scratchFor P.negation) L0 (middleK P .bands (ofPolicyShaved P) k .hybridSite x z θ) e := by
-    intro x z hx hz hxz hzw
-    cases hs : σ .hybridSite with
+  have md : ∀ (s : KScope) (x z : Reg), regQubitSet x ⊆ hybridBase ctx → regQubitSet z ⊆ hybridBase ctx →
+      Shor.Disjoint x z → 2 ≤ z.width →
+      ∃ e ≤ (if (σ s).isSome then k.lay.car.width else 0), ∀ θ : Angle,
+        WalkFact (scratchFor P.negation) L0 (middleK P .bands (ofPolicyShaved P) k s x z θ) e := by
+    intro s x z hx hz hxz hzw
+    cases hs : σ s with
     | none =>
       refine ⟨0, Nat.zero_le _, fun θ => ?_⟩
-      have e : middleK P .bands (ofPolicyShaved P) k .hybridSite = Hybrid.AFProvider.afMiddle (ofPolicyShaved P) := by
-        unfold middleK; rw [show k.σ .hybridSite = none from hs]
+      have e : middleK P .bands (ofPolicyShaved P) k s = Hybrid.AFProvider.afMiddle (ofPolicyShaved P) := by
+        unfold middleK; rw [show k.σ s = none from hs]
       rw [e]
       exact (Hybrid.AFP9.afSites_walk (ofPolicyShaved P) hN0 hP0 hPW hCW L0 x z hxz (hx.trans hsub)
         (hz.trans hsub)).1 θ
     | some g =>
       simp only [Option.isSome_some, ite_true]
       refine ⟨if x.width = 0 then 0 else k.lay.car.width, by split <;> omega, fun θ => ?_⟩
-      exact sf4_mid_walkL P hP .bands (ofPolicyShaved P) k .hybridSite g hs hmode (h3 _ g hs) (hfitL _ g hs) x z θ L0
+      exact sf4_mid_walkL P hP .bands (ofPolicyShaved P) k s g hs hmode (h3 _ g hs) (hfitL _ g hs) x z θ L0
         (hx.trans hsub) (hz.trans hsub) hcat hcarD (fun _ => ⟨hwid x hx, hwid z hz⟩) hzw hcar
   have hdc : (dataCarry ctx).qubits = ctx.data.active.qubits ++ [dataTop ctx] := dataCarry_qubits ctx
   have hzC : 2 ≤ (dataCarry ctx).width := by
@@ -471,9 +472,9 @@ theorem k2hm_N4 (P : ShorLoweringPolicy) (hP : P.Admissible) (σ : KScopes) (p :
     (fun c' h => by cases h) d2
   obtain ⟨eul, bul, wul⟩ := rt .step5 (some ctx.ctrl) (step5Coefficient (coreK5 ctx) ctx.N) _ _ sC sW
     (fun c' h => by cases h; exact ⟨hctrl, c3, c2⟩) d3
-  obtain ⟨e3, b3, w3⟩ := md (qubitReg ctx.flag) (dataCarry ctx) sF sC d4 hzC
-  obtain ⟨e4l, b4l, w4l⟩ := md (coreLayout ctx).lowWork (coreLayout ctx).accum sLo sA d5 hzA
-  obtain ⟨e4h, b4h, w4h⟩ := md (coreLayout ctx).highWork (coreLayout ctx).accum sHi sA d6 hzA
+  obtain ⟨e3, b3, w3⟩ := md .hybridSite (qubitReg ctx.flag) (dataCarry ctx) sF sC d4 hzC
+  obtain ⟨e4l, b4l, w4l⟩ := md .step4 (coreLayout ctx).lowWork (coreLayout ctx).accum sLo sA d5 hzA
+  obtain ⟨e4h, b4h, w4h⟩ := md .step4 (coreLayout ctx).highWork (coreLayout ctx).accum sHi sA d6 hzA
   refine ⟨CoreTerms.mk eld eq1 eq2 esb ecw ecc e3 eca e4l ecm ecl e4h eul eq5,
     ⟨wq1, wq2, wq5, wcw, wcc, wca, wcm, wcl, w3, w4l, fun _ => w4h, wld, wsb, wul⟩, ?_⟩
   simp only [Option.isSome_some, Option.isSome_none, Bool.false_eq_true, ite_true, ite_false, Nat.add_zero]

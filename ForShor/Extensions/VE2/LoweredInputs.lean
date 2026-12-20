@@ -20,7 +20,18 @@ structure Inputs : Prop where
   phases : ∀ i < R.sched.length, R.PhaseInputs S qs i
   synthesis : WordAccuracy qs
 
+/-- Inputs for comparing laws, indexed by the actual layout. No order-finding
+promise or computed distance is needed to compare these two executions. -/
+structure ComparisonInputs : Prop where
+  route : R.PulseLink S
+  initial : R.Prepared S qs b
+  phases : ∀ i < R.sched.length, R.PhaseInputs S qs i
+  synthesis : WordAccuracy qs
+
 variable {R S inst qs b}
+
+theorem Inputs.comparison (h : R.Inputs S inst qs b) : R.ComparisonInputs S qs b :=
+  ⟨h.instanceFit.linked.pulseLink, h.initial, h.phases, h.synthesis⟩
 
 theorem Inputs.budget (h : R.Inputs S inst qs b) :
     157 * W1.RunSharp.winVal_e + phaseCharge R.run + Budget.eqftReal + Budget.eomReal +

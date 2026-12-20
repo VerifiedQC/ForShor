@@ -350,14 +350,24 @@ For the concrete adder implementation we use the Cuccaro modulo adder:
 `negSrc = true` does not need a different gate count: subtraction is
 the inverse of the corresponding reversible addition circuit.
 
-The `shift` is treated as a logical wiring offset, following the
-multiplication paper's convention.
+`AddScaled dst src neg sh` is `dst := dst + 2^sh * src` modulo `2^w`, `w`
+the width of `dst`. The product `2^sh * src` is never formed: the low `w - sh`
+bits of `src` are added into the high `w - sh` bits of `dst` (the low `sh` bits
+of `dst` are untouched), one Cuccaro adder of width `w - sh`. A shift that
+leaves the register (`w ≤ sh`) adds nothing. (Before this definition the cost
+was `cuccaroModAddResources w` whatever the shift, the shift being a free
+"logical wiring offset"; the semantics of `AddScaled` are unchanged.)
+Cuccaro's published formula holds for width `≥ 3`; the census lemmas carry that
+side condition.
 --------------------------------------------------------- -/
 
+/-- Width of the adder that realises a shifted add into a `w`-bit register. -/
+def shiftedAddWidth (w shift : ℕ) : ℕ := w - shift
+
 def addScaledResources
-    (dst _src : ExtReg) (_negSrc : Bool) (_shift : ℕ) :
+    (dst _src : ExtReg) (_negSrc : Bool) (shift : ℕ) :
     GateResources :=
-  cuccaroModAddResources (ExtReg.width dst)
+  cuccaroModAddResources (shiftedAddWidth (ExtReg.width dst) shift)
 
 /-! ---------------------------------------------------------
     Radix reversal

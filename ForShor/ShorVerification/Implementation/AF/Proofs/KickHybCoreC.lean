@@ -290,10 +290,10 @@ theorem hybCoreC_proof (h_mid : SF17p.mid_Stmt) (h_root : SF17p.root_Stmt) (h_ct
       sf_LW P.negation (scaledCT (middleK P .bands Lw k s) a r) L0 (k.lay.car.width + 1) :=
     fun s a r hr hw => sf_LW_mono (h_ct P hP .bands Lw k s f (hσ s) rfl hf (hfit s) a r L0 (rq r hr) hcatL0
       hcar hw) (by omega)
-  have MID : ∀ (x z : Reg), (∀ y ∈ x.qubits, y ∈ L0) → (∀ y ∈ z.qubits, y ∈ L0) → regSize x < bigMstar →
-      regSize z < bigMstar →
-      sf_SiteW P.negation L0 (k.lay.car.width + 1) (middleK P .bands Lw k .hybridSite) x z :=
-    fun x z hx hz wx wz θ => sf_LW_mono (h_mid P hP .bands Lw k .hybridSite f (hσ _) rfl hf (hfit .hybridSite) x z θ L0
+  have MID : ∀ (s : KScope) (x z : Reg), (∀ y ∈ x.qubits, y ∈ L0) → (∀ y ∈ z.qubits, y ∈ L0) →
+      regSize x < bigMstar → regSize z < bigMstar →
+      sf_SiteW P.negation L0 (k.lay.car.width + 1) (middleK P .bands Lw k s) x z :=
+    fun s x z hx hz wx wz θ => sf_LW_mono (h_mid P hP .bands Lw k s f (hσ s) rfl hf (hfit s) x z θ L0
       (rq x hx) (rq z hz) hcatL0 hcar (fun _ => ⟨wx, wz⟩)) (by omega)
   have ROOT : ∀ s (ctrl : Option ℕ) phi (x z : Reg), (∀ y ∈ x.qubits, y ∈ L0) → (∀ y ∈ z.qubits, y ∈ L0) →
       regSize x < bigMstar → regSize z < bigMstar → (∀ c, ctrl = some c → c ∈ L0) →
@@ -324,9 +324,9 @@ theorem hybCoreC_proof (h_mid : SF17p.mid_Stmt) (h_root : SF17p.root_Stmt) (h_ct
       (CT .qftData 1 _ mC wC)
       (ROOT .step2 none _ _ _ mW mC wWk wC (fun c h => by cases h))
       (CT .qftComparator 1 _ mWide wWide) (CT .qftComparator 1 _ mC wC)
-      (MID _ _ mFl mC wFl wC)
+      (MID .hybridSite _ _ mFl mC wFl wC)
       (CT .qftComparator 1 _ mAcc wAcc) (CT .qftComparator _ _ mLow wLow) (CT .qftComparator 1 _ mLow wLow)
-      (MID _ _ mHigh mAcc wHigh wAcc) (MID _ _ mLow mAcc wLow wAcc)
+      (MID .step4 _ _ mHigh mAcc wHigh wAcc) (MID .step4 _ _ mLow mAcc wLow wAcc)
       (CT .qftWork 1 _ mW wWk)
       (ROOT .step5 (some ctx.ctrl) _ _ _ mC mW wC wWk (fun c h => by cases h; exact hq0))
   next =>

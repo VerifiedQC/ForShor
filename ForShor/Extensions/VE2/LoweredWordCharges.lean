@@ -56,8 +56,7 @@ private theorem prefix_cost (i : ℕ) (hi : i ≤ R.sched.length) :
       List.sum_append, List.sum_singleton, Finset.sum_range_add]
     simp only [window, window_cost, offset, List.getD_eq_getElem _ _ h]
 
-theorem assignedReadout_eq (hs : R.sched = sched31) : assignedReadout R.run = readoutWordSum := by
-  have hn : R.sched.sum = 4096 := by rw [hs]; simp [sched31]
+theorem assignedReadout_of_sum (hn : R.sched.sum = 4096) : assignedReadout R.run = readoutWordSum := by
   have expand (t : ℕ) : bitCost t =
       ∑ d ∈ Finset.range 25, if d < t then wordError (d + 2) else 0 := by
     rw [← Finset.sum_filter]
@@ -74,6 +73,9 @@ theorem assignedReadout_eq (hs : R.sched = sched31) : assignedReadout R.run = re
     ext t; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
   rw [← Finset.sum_filter, e, Finset.sum_const, Nat.card_Ico, nsmul_eq_mul,
     show 4096 - (d + 1) = 4095 - d by omega]
+
+theorem assignedReadout_eq (hs : R.sched = sched31) : assignedReadout R.run = readoutWordSum :=
+  assignedReadout_of_sum R (by rw [hs]; simp [sched31])
 
 private theorem word_foot (q k : ℕ) : (actualWord q k).ownedFoot ⊆ {q} := by
   unfold actualWord

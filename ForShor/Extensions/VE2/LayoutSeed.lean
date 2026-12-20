@@ -37,7 +37,8 @@ theorem fixture_unit : 1 < 51 ∧ 51 < ifN ∧ Nat.Coprime 51 ifN :=
 #print axioms fixture_unit
 
 set_option exponentiation.threshold 2049 in
-theorem seed : ∃ (s : Setup (referencePrecision ℓe)) (b : Model.qs.Basis), Seed s b := by
+theorem seed_with_capacity : ∃ (s : Setup (referencePrecision ℓe)) (b : Model.qs.Basis),
+    27 ≤ s.w.anc.width ∧ Seed s b := by
   let P := standardPolicy 2 (by decide)
   have hP : P.Admissible := standardPolicy_admissible 2 (by decide)
   have hn : Nat.log2 fixture.N = 2047 := by
@@ -57,7 +58,16 @@ theorem seed : ∃ (s : Setup (referencePrecision ℓe)) (b : Model.qs.Basis), S
   obtain ⟨s, hw, hk, hg, hp, _, _, _, ⟨u⟩⟩ := Witness.liftWindow w (by omega) (by rw [hd]; exact ifN_bits.2)
   obtain ⟨hv, ho⟩ := Witness.start P fixture s u (by rw [hw]; rfl) (by rw [hw]; rfl)
     (by rw [hw]; rfl) (by rw [hw]; rfl)
-  refine ⟨s, b1 P fixture ℓe, by rw [hw]; rfl, by rw [hw]; exact hd, ?_, by rw [hw]; exact ha,
+  have capacity : 27 ≤ s.w.anc.width := by
+    rw [hw]
+    change 27 ≤ (W1.RunNV.anc P fixture ℓe).width
+    rw [W1.RunNV.anc, interval_width, referenceXWidth]
+    have h27 : 2 ^ 27 ≤ fixture.N :=
+      le_trans (Nat.pow_le_pow_right (by norm_num) (by norm_num)) (N_bounds fixture hn).1
+    have hsq : fixture.N ≤ fixture.N ^ 2 := Nat.le_self_pow (by norm_num) _
+    have hpos : 2 * fixture.N ^ 2 ≠ 0 := by have := fixture.range; positivity
+    exact (Nat.le_log2 hpos).2 (by omega)
+  refine ⟨s, b1 P fixture ℓe, capacity, by rw [hw]; rfl, by rw [hw]; exact hd, ?_, by rw [hw]; exact ha,
     hk, hp, hg, ⟨u⟩, hv, ho, ?_⟩
   · rw [hw]
     have e : w.env.work.active.width = w.env.data.active.width + 58 := pad_e P hP fixture
@@ -65,9 +75,14 @@ theorem seed : ∃ (s : Setup (referencePrecision ℓe)) (b : Model.qs.Basis), S
   · rw [hw]
     exact fun _ => toNat_b1_off P fixture ℓe
 
-theorem resize {s : Setup η} {b : Model.qs.Basis} (h : Seed s b) (c : ℕ) (hc : 7 ≤ c) (hu : c ≤ 27)
+theorem seed : ∃ (s : Setup (referencePrecision ℓe)) (b : Model.qs.Basis), Seed s b := by
+  obtain ⟨s, b, _, h⟩ := seed_with_capacity
+  exact ⟨s, b, h⟩
+
+theorem resize_with_anc {s : Setup η} {b : Model.qs.Basis} (h : Seed s b)
+    (c : ℕ) (hc : 7 ≤ c) (hu : c ≤ 27)
     (k : ℕ → ℕ) (hk : ∀ j, Nat.Coprime (k j) ifN) :
-    ∃ t : Setup η, t.w.env = s.w.env ∧ t.w.flag = s.w.flag ∧ t.bank = s.bank ∧
+    ∃ t : Setup η, t.w.anc = s.w.anc ∧ t.w.env = s.w.env ∧ t.w.flag = s.w.flag ∧ t.bank = s.bank ∧
       t.w.L1 = s.w.L1 ∧ t.w.L5 = s.w.L5 ∧ t.w.A = s.w.A.take c ∧ t.w.A.width = c ∧
       t.Alo = t.w.A.take 7 ∧ t.Ahi = t.w.A.drop 7 ∧ t.Alo.width = 7 ∧ t.w.k = k ∧
       t.p = 31 ∧ t.g = 14 ∧ Nonempty t.U4Inst ∧ privateWires t = privateWires s ∧
@@ -102,12 +117,22 @@ theorem resize {s : Setup η} {b : Model.qs.Basis} (h : Seed s b) (c : ℕ) (hc 
     site2 := .id
     site5 := .id }
   obtain ⟨u⟩ := h.signed
-  refine ⟨t, rfl, rfl, rfl, rfl, rfl, rfl, ec, rfl, rfl, lo, rfl, h.p, h.g,
+  refine ⟨t, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ec, rfl, rfl, lo, rfl, h.p, h.g,
     ⟨u.n, u.N_lt, u.dc_width, u.acc_width, u.pad_width, u.car_width, u.sU4_eq, u.nodup, u.flag_out, ?_⟩,
     rfl, rfl, rfl, rfl, h.valid⟩
   intro q hq
   obtain ⟨a, e, f, g, j, l⟩ := u.ws_out q hq
   exact ⟨a, fun ha => e (sub _ ha), f, g, j, l⟩
+
+theorem resize {s : Setup η} {b : Model.qs.Basis} (h : Seed s b) (c : ℕ) (hc : 7 ≤ c) (hu : c ≤ 27)
+    (k : ℕ → ℕ) (hk : ∀ j, Nat.Coprime (k j) ifN) :
+    ∃ t : Setup η, t.w.env = s.w.env ∧ t.w.flag = s.w.flag ∧ t.bank = s.bank ∧
+      t.w.L1 = s.w.L1 ∧ t.w.L5 = s.w.L5 ∧ t.w.A = s.w.A.take c ∧ t.w.A.width = c ∧
+      t.Alo = t.w.A.take 7 ∧ t.Ahi = t.w.A.drop 7 ∧ t.Alo.width = 7 ∧ t.w.k = k ∧
+      t.p = 31 ∧ t.g = 14 ∧ Nonempty t.U4Inst ∧ privateWires t = privateWires s ∧
+      t.site1 = .id ∧ t.site2 = .id ∧ t.site5 = .id ∧ t.Valid Model.qs b := by
+  obtain ⟨t, _, ht⟩ := resize_with_anc h c hc hu k hk
+  exact ⟨t, ht⟩
 
 #print axioms seed
 #print axioms resize

@@ -42,22 +42,16 @@ private theorem pre (a : Away R t) (j : ℕ) {ψ : MState qs} (hz : Still t ψ) 
   · exact a.pool (List.mem_of_mem_take hx)
   · exact a.work hx
 
-private theorem ports (h : R.Linked S) (hj : i < R.sched.length) (a : Away R t) :
+private theorem ports (h : R.PulseLink S) (hj : i < R.sched.length) (a : Away R t) :
     let c := R.sched.getD i 0
     (∀ o ∈ R.lookupP i c, t ∉ o.qubits) ∧ (∀ o ∈ R.eraseP i c, t ∉ o.qubits) := by
   let c := R.sched.getD i 0
   let anc := R.hp.take (c - R.k - 1)
-  have w := h.window i hj
-  have st := h.winStatic (K := R.rawStart i) (π := []) hj rfl
-  have hc : c = 27 ∨ c = 26 := Forward.Pulse.width h.shape hj
+  have w := h.link.window i hj
+  have st := h.staticAt hj
   have hp : t ∉ R.hp.qubits := fun e => a.hp e
-  have hh : (R.Ahi c).width = anc.width + 1 := by
-    have := h.shape.hp
-    simp only [Ahi, A, anc, width_take, width_drop, h.shape.pool, h.shape.k]
-    omega
-  have ha : 1 ≤ anc.width := by
-    have := h.shape.hp
-    unfold anc; rw [width_take, h.shape.k]; omega
+  have sizes : (R.Ahi c).width = anc.width + 1 ∧ 1 ≤ anc.width := h.lookup_widths hj
+  obtain ⟨hh, ha⟩ := sizes
   have hb : R.bank.width = 2 ^ (R.Alo c).width * R.W := by
     unfold c; rw [w.bank, w.lo, w.word, (S i).bank_width]
   have hl := (support_lookupN (R.Ahi c) (R.Alo c) R.bank anc R.W (R.T i) (by omega) hh ha hb).1
@@ -113,7 +107,7 @@ private theorem readout (a : Away R t) (c n : ℕ) (hc : c ≤ R.pool.width)
       exact ih (fun _ h => hs (List.mem_cons_of_mem _ h)) _ (one o (hs List.mem_cons_self) hf)
   exact all _ (List.Subset.refl _) _ hz
 
-private theorem advance (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
+private theorem advance (h : R.PulseLink S) (hi : i < R.sched.length) (d : R.PhaseInputs S qs i)
     (a : Away R t) {ψ : MState qs} (hz : Still t ψ) : Still t ((R.window i).pulseX.eval ψ) := by
   obtain ⟨lk, er⟩ := ports h hi a
   obtain ⟨qft, u3, u4⟩ := a.uses i
@@ -134,8 +128,8 @@ private theorem advance (h : R.Linked S) (hi : i < R.sched.length) (d : R.PhaseI
     rw [LowerGateClass.evalL_id]
     exact hφ x
   have hw : t ∉ R.work.qubits := a.work
-  have hc := Forward.Pulse.width h.shape hi
-  exact readout a (R.sched.getD i 0) (R.offset i) (by rw [h.shape.pool]; omega)
+  have bound : R.sched.getD i 0 ≤ R.pool.width := (h.width hi).2.trans_eq h.fixed.pool.symm
+  exact readout a (R.sched.getD i 0) (R.offset i) bound
     (hadamards _ hw (id_keep z11))
 
 private theorem prepared (a : Away R t) (hz : RegEncoding.bit t b = false) :
@@ -161,7 +155,7 @@ private theorem prepared (a : Away R t) (hz : RegEncoding.bit t b = false) :
   exact aux _ le_rfl
 
 /-- Full synthesized prefix and current prelude, for any wire satisfying the locality certificate. -/
-theorem spectator_prefix (h : R.Linked S) (hi : i < R.sched.length)
+theorem spectator_prefix_on (h : R.PulseLink S) (hi : i < R.sched.length)
     (phases : ∀ j < R.sched.length, R.PhaseInputs S qs j) (a : Away R t)
     (hz : RegEncoding.bit t b = false) :
     ∀ x, ZeroAt t ((R.window i).pre.toX.eval (prefixState R (Forward.Pulse.init R (qs := qs) b) i) x) := by
@@ -173,6 +167,12 @@ theorem spectator_prefix (h : R.Linked S) (hi : i < R.sched.length)
       rw [prefixState, List.range_succ, List.map_append, List.foldl_append]
       exact advance h hj' (phases j hj') a (ih (by omega))
   exact pre a i (walk i le_rfl)
+
+theorem spectator_prefix (h : R.Linked S) (hi : i < R.sched.length)
+    (phases : ∀ j < R.sched.length, R.PhaseInputs S qs j) (a : Away R t)
+    (hz : RegEncoding.bit t b = false) :
+    ∀ x, ZeroAt t ((R.window i).pre.toX.eval (prefixState R (Forward.Pulse.init R (qs := qs) b) i) x) :=
+  spectator_prefix_on h.pulseLink hi phases a hz
 
 end Shor.VE2.Native.IFLookup
 

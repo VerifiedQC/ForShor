@@ -335,15 +335,10 @@ theorem width_take (r : Reg) (c : ℕ) : (r.take c).width = min c r.width := by
 theorem width_drop (r : Reg) (c : ℕ) : (r.drop c).width = r.width - c := by
   simp [Reg.width, Reg.drop, List.length_drop]
 
-/-- **The T of window `i`'s body is IF's per-window T** (components in IF's order). -/
-theorem window_bodyT (hS : R.Shape) (i : ℕ) (hi : i < R.sched.length) :
-    (R.window i).bodyT = winTF (R.sched.getD i 0) := by
-  have hc : R.sched.getD i 0 = 27 ∨ R.sched.getD i 0 = 26 := by
-    rw [hS.sched] at hi ⊢; exact sched31_mem i hi
-  obtain ⟨c, hcdef⟩ : ∃ c, R.sched.getD i 0 = c := ⟨_, rfl⟩
-  rw [hcdef] at hc ⊢
-  have hc27 : c ≤ 27 := by omega
-  have hc26 : 26 ≤ c := by omega
+/-- Only the hardware fields enter the component costs. The high lookup address must be
+nonempty, and the complete address must fit the existing pool. -/
+theorem componentT (hS : R.Shape) (i c : ℕ) (hc : 8 ≤ c) (hc27 : c ≤ 27) :
+    ((R.comps i c).map NComp.tcost).sum = winTF c := by
   have hp := hS.hp
   -- the components
   have eL : NProg.tcost (R.lookupP i c) = TCount.lookupT 2048 7 c := by
@@ -351,7 +346,7 @@ theorem window_bodyT (hS : R.Shape) (i : ℕ) (hi : i < R.sched.length) :
     · simp only [Ahi, Alo, A, width_take, width_drop, hS.pool, hS.k, W, hS.n]
       rw [min_eq_left hc27, min_eq_left (by omega : 7 ≤ c)]
       unfold TCount.lookupT
-      rcases hc with h | h <;> rw [h] <;> norm_num
+      ring
     · simp only [Ahi, A, width_take, width_drop, hS.pool, hS.k]; omega
     · simp only [Ahi, A, width_take, width_drop, hS.pool, hS.k]; omega
     · simp only [Alo, A, width_take, hS.pool, hS.k, hS.bank, W, hS.n]
@@ -396,12 +391,34 @@ theorem window_bodyT (hS : R.Shape) (i : ℕ) (hi : i < R.sched.length) :
     · simp only [A, width_take, hS.pool, min_eq_left hc27]
     · simp only [A, width_take, hS.pool, min_eq_left hc27]; omega
     · simp only [A, width_take, width_drop, hS.pool, min_eq_left hc27]
-      rcases hc with h | h <;> rw [h] <;> norm_num <;> omega
+      have limit : 2 ^ (c / 2 + 1) ≤ 16384 := Nat.pow_le_pow_right (by decide) (show c / 2 + 1 ≤ 14 by omega)
+      omega
+  simp only [comps, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+    NComp.tcost, eL, eQw.1, eQw.2, eQd.1, eQd.2, eU3, eU4, eE, winTF]
+  ring
+
+/-- Replace only the schedule when checking the fixed hardware fields. Tables, phase
+sites and record slots in the priced circuit are those of `R` itself. -/
+def FixedHardware (R : RunLayout) : Prop := ({ R with sched := sched31 } : RunLayout).Shape
+
+theorem window_bodyT_for_width (hS : R.FixedHardware) (i : ℕ)
+    (hc : 8 ≤ R.sched.getD i 0) (hmax : R.sched.getD i 0 ≤ 27) :
+    (R.window i).bodyT = winTF (R.sched.getD i 0) := by
   have eH : ∀ l : List ℕ, NProg.tcost (l.map NOp.h) = 0 := fun l => by
     simp [tcost_eq_cnt, cnt_map, NOp.tcost]
-  simp only [window, NWindow.bodyT, comps, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    NComp.tcost, hcdef, eL, eQw.1, eQw.2, eQd.1, eQd.2, eU3, eU4, eE, eH, winTF]
-  ring
+  simp only [window, NWindow.bodyT, eH, zero_add, add_zero]
+  exact componentT (R := { R with sched := sched31 }) hS i _ hc hmax
+
+/-- The fixed reference is a specialization of the width-indexed body cost. -/
+theorem window_bodyT (hS : R.Shape) (i : ℕ) (hi : i < R.sched.length) :
+    (R.window i).bodyT = winTF (R.sched.getD i 0) := by
+  have hc : R.sched.getD i 0 = 27 ∨ R.sched.getD i 0 = 26 := by
+    rw [hS.sched] at hi ⊢; exact sched31_mem i hi
+  have hw : R.FixedHardware := by
+    unfold FixedHardware
+    rw [← hS.sched]
+    exact hS
+  exact window_bodyT_for_width hw i (by omega) (by omega)
 
 end RunLayout
 

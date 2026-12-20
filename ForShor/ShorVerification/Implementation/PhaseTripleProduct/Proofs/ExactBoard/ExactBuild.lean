@@ -199,15 +199,17 @@ theorem ptp_gate_full_D {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass
             (((extToInt (X 0) b : ℤ) : ℂ) * ((extToInt (X 1) b : ℤ) : ℂ) *
               ((extToInt (X 2) b : ℤ) : ℂ))) • qs.ket b) ∧
       (∀ φ : Angle, let R := LowGate.resources P.resourceModel (G φ)
-        R.rz = (ptpResourcesD P wd n).rz ∧ R.toffoli = (ptpResourcesD P wd n).toffoli ∧
-          R.x = (ptpResourcesD P wd n).x ∧ R.h = (ptpResourcesD P wd n).h ∧
-          R.cnot = ptpCnotFullD P wd n ∧ adjToffCount (G φ) = ptpAndDagD P wd n ∧
+        (P.ShiftsFitD wd n →
+          R.rz = (ptpResourcesD P wd n).rz ∧ R.toffoli = (ptpResourcesD P wd n).toffoli ∧
+            R.x = (ptpResourcesD P wd n).x ∧ R.h = (ptpResourcesD P wd n).h ∧
+            R.cnot = ptpCnotFullD P wd n) ∧
+          adjToffCount (G φ) = ptpAndDagD P wd n ∧
           (LowGate.usedQubits (G φ)).card ≤ 3 * n + ptpWorkspaceD P wd n) := by
   obtain ⟨W, G, hI, hB⟩ := exists_policyImplD P hP wd hwd n X base hG
   refine ⟨W, G, hI, hB, fun φ b hfit hcl => evalL_policyImplD_ket hP hwd hI φ b hfit hcl,
-    fun φ => ?_⟩
-  obtain ⟨h1, h2, h3, h4⟩ := hI.resources φ
-  exact ⟨h1, h2, h3, h4, hI.cnot φ, hI.andDag_count φ, qubits_le_of_policyImplD hI hG.1 hB φ⟩
+    fun φ => ⟨fun hS => ?_, hI.andDag_count φ, qubits_le_of_policyImplD hI hG.1 hB φ⟩⟩
+  obtain ⟨h1, h2, h3, h4⟩ := hI.resources hS φ
+  exact ⟨h1, h2, h3, h4, hI.cnot hS φ⟩
 
 /-- **O5 headline: gate-level PTP correctness and census at EXACT widths.** For a checked
 policy `P`, every width `n` and three pairwise disjoint `n`-qubit registers below `base`, there
@@ -229,9 +231,11 @@ theorem ptp_gate_full_exact {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateC
             (((extToInt (X 0) b : ℤ) : ℂ) * ((extToInt (X 1) b : ℤ) : ℂ) *
               ((extToInt (X 2) b : ℤ) : ℂ))) • qs.ket b) ∧
       (∀ φ : Angle, let R := LowGate.resources P.resourceModel (G φ)
-        R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
-          R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧
-          R.cnot = ptpCnotFullX P n ∧ adjToffCount (G φ) = ptpAndDagX P n ∧
+        (P.ShiftsFitX n →
+          R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
+            R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧
+            R.cnot = ptpCnotFullX P n) ∧
+          adjToffCount (G φ) = ptpAndDagX P n ∧
           (LowGate.usedQubits (G φ)).card ≤ 3 * n + ptpWorkspaceX P n) :=
   ptp_gate_full_D P hP exactRule (admissible_exact P) n X base hG
 
@@ -249,9 +253,11 @@ theorem ptp_gate_full_of_D {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateCl
             (((extToInt (X 0) b : ℤ) : ℂ) * ((extToInt (X 1) b : ℤ) : ℂ) *
               ((extToInt (X 2) b : ℤ) : ℂ))) • qs.ket b) ∧
       (∀ φ : Angle, let R := LowGate.resources P.resourceModel (G φ)
-        R.rz = (ptpResources P n).rz ∧ R.toffoli = (ptpResources P n).toffoli ∧
-          R.x = (ptpResources P n).x ∧ R.h = (ptpResources P n).h ∧
-          R.cnot = ptpCnotFull P n ∧ adjToffCount (G φ) = ptpAndDag P n ∧
+        (P.ShiftsFitScan n →
+          R.rz = (ptpResources P n).rz ∧ R.toffoli = (ptpResources P n).toffoli ∧
+            R.x = (ptpResources P n).x ∧ R.h = (ptpResources P n).h ∧
+            R.cnot = ptpCnotFull P n) ∧
+          adjToffCount (G φ) = ptpAndDag P n ∧
           (LowGate.usedQubits (G φ)).card ≤ 3 * n + ptpWorkspace P n) := by
   obtain ⟨W, G, hI, hB, hC, hR⟩ :=
     ptp_gate_full_D (qs := qs) P hP scanRule (admissible_scan P hP) n X base hG

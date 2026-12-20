@@ -52,10 +52,10 @@ private theorem read_test (R : RunLayout) (c n : ℕ) (Φ : MState qs) :
       · simp at hg; rcases hg with rfl | rfl <;> trivial
   exact all _ (List.Subset.refl _) Φ
 
-theorem initial [GateSemanticsFacts qs] {b : qs.Basis} (h : R.Shape) (hp : R.Prepared S qs b) :
+theorem initial_on [GateSemanticsFacts qs] {b : qs.Basis} (hw : R.FixedHardware) (hp : R.Prepared S qs b) :
     Len 0 (init R (qs := qs) b) ∧ Z (ready R) (init R (qs := qs) b) := by
   have hl : Len 0 (MState.init (qs.ket b)) := by intro r hr; cases r <;> simp_all [MState.init]
-  refine ⟨len_eval hl (.unitary _),prep_keep h ?_⟩
+  refine ⟨len_eval hl (.unitary _),prep_keep (R := { R with sched := sched31 }) hw ?_⟩
   intro t ht r
   have he : RegEncoding.bit t b = false := by
     rcases List.mem_append.mp ht with hm | hm
@@ -66,6 +66,10 @@ theorem initial [GateSemanticsFacts qs] {b : qs.Basis} (h : R.Shape) (hp : R.Pre
   cases r
   · exact CleanClosure.ket _ he
   · exact CleanClosure.zero
+
+theorem initial [GateSemanticsFacts qs] {b : qs.Basis} (h : R.Shape) (hp : R.Prepared S qs b) :
+    Len 0 (init R (qs := qs) b) ∧ Z (ready R) (init R (qs := qs) b) :=
+  initial_on (by unfold FixedHardware; rw [← h.sched]; exact h) hp
 
 private theorem next_len (h : Len (R.rawStart i) Ψ) :
     Len (R.rawStart (i+1)) ((R.window i).pulseX.eval Ψ) := by
@@ -78,7 +82,7 @@ private theorem next_len (h : Len (R.rawStart i) Ψ) :
 variable [GateSemanticsFacts qs]
 
 /-- Induction for any initializer, including M1's post-X variant. -/
-theorem entrance (h : R.Linked S) (d : ∀ j < R.sched.length, R.PhaseInputs S qs j)
+theorem entrance_on (h : R.PulseLink S) (d : ∀ j < R.sched.length, R.PhaseInputs S qs j)
     (hl : Len 0 Ψ) (hz : Z (ready R) Ψ) (i : ℕ) (hi : i ≤ R.sched.length) :
     Len (R.rawStart i) (prefixState R Ψ i) ∧ Z (ready R) (prefixState R Ψ i) := by
   induction i with
@@ -91,8 +95,14 @@ theorem entrance (h : R.Linked S) (d : ∀ j < R.sched.length, R.PhaseInputs S q
       simp only [prefixState,List.range_succ,List.map_append,List.foldl_append,List.map_singleton,
         List.foldl_cons,List.foldl_nil]
     rw [e]
-    have cs := width h.shape hi
-    exact ⟨next_len a, replay_keep h.shape _ _ (by rw [h.shape.pool]; omega) (cycle h hi (d i hi) a b).2⟩
+    have bound : R.sched.getD i 0 ≤ R.pool.width := (h.width hi).2.trans_eq h.fixed.pool.symm
+    exact ⟨next_len a, replay_keep (R := { R with sched := sched31 }) h.geometry
+      (R.sched.getD i 0) (R.offset i) bound (cycle_on h hi (d i hi) a b).2⟩
+
+theorem entrance (h : R.Linked S) (d : ∀ j < R.sched.length, R.PhaseInputs S qs j)
+    (hl : Len 0 Ψ) (hz : Z (ready R) Ψ) (i : ℕ) (hi : i ≤ R.sched.length) :
+    Len (R.rawStart i) (prefixState R Ψ i) ∧ Z (ready R) (prefixState R Ψ i) :=
+  entrance_on h.pulseLink d hl hz i hi
 
 theorem native_entrance (h : R.Linked S) (d : ∀ j < R.sched.length, R.PhaseInputs S qs j)
     {b : qs.Basis} (hp : R.Prepared S qs b) (i : ℕ) (hi : i ≤ R.sched.length) :

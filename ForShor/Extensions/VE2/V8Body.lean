@@ -78,7 +78,7 @@ theorem sum_roundEps (S : ℕ → Setup η) (i : ℕ) :
 
 /-- **V8, body bound.** Every round of the actual body is within `roundCharge` of the ideal round on the
 ideal prefix, given the window step for every window. -/
-theorem Inputs.body (h : R.Inputs S inst qs b) (step : ∀ i < R.sched.length, (S i).WinStepClaim qs) :
+theorem ComparisonInputs.body (h : R.ComparisonInputs S qs b) (step : ∀ i < R.sched.length, (S i).WinStepClaim qs) :
     Catalyst.BodyBound qs R.cat b (Run.idealBody S R.sched.length) (Run.actualBody S R.sched.length)
       (fun i => ∑ k ∈ Finset.range 2, roundEps S i k) := by
   set M := R.sched.length
@@ -87,7 +87,7 @@ theorem Inputs.body (h : R.Inputs S inst qs b) (step : ∀ i < R.sched.length, (
       (∀ ψ, LowerGateClass.evalL (S i).site5 ψ = D5.op ψ) := by
     intro i hi
     obtain ⟨D1, D2, D5, e1, e2, e5, -⟩ := (h.phases i hi).diagonal
-    have w := h.instanceFit.linked.window i hi
+    have w := h.route.link.window i hi
     refine ⟨D1, D2, D5, ?_, ?_, ?_⟩
     · intro ψ; rw [← w.site1]; exact e1 ψ
     · intro ψ; rw [← w.site2]; exact e2 ψ
@@ -117,6 +117,10 @@ theorem Inputs.body (h : R.Inputs S inst qs b) (step : ∀ i < R.sched.length, (
       have hro := Catalyst.BlockBound.readout (qs := qs) S M i ready.pre_mass
       exact ⟨hpre.append hro, rfl, rfl⟩)
   simpa only [hlen] using key
+
+theorem Inputs.body (h : R.Inputs S inst qs b) (step : ∀ i < R.sched.length, (S i).WinStepClaim qs) :
+    Catalyst.BodyBound qs R.cat b (Run.idealBody S R.sched.length) (Run.actualBody S R.sched.length)
+      (fun i => ∑ k ∈ Finset.range 2, roundEps S i k) := h.comparison.body step
 
 /-- **V8 on the compact exact-gradient interface** (VE-words `Inputs.compact_exact_lifetime`). The synthesised
 readout words are charged once (`assignedReadout`); the catalyst preparation is **not** charged here. It is

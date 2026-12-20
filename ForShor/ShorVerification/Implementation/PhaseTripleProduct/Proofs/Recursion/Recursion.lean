@@ -551,9 +551,11 @@ theorem alloc_field_zero (m : NegationMethod) {X : Fin 3 → ExtReg} {k C' : ℕ
 following `P` at width `C` has exactly the Rz, Toffoli, X and H counts of the policy
 formula `ptpResources P C`, counted by the policy's resource model `P.resourceModel` (the negation
 method `P.negation`; the extension gates are CNOT-only: `signExtend` is charged
-`n` CNOTs by ForShor's model, so CNOT is not covered here). -/
+`n` CNOTs by ForShor's model, so CNOT is not covered here). The formula charges each shifted add as one adder of
+width `C' - sh` (total shift `S` per node); it equals the count under `P.ShiftsFitScan C` (every shifted adder of width
+`≥ 3` at its node). -/
 theorem PolicyImpl.resources {P : PTPPolicy} {X : Fin 3 → ExtReg} {C : ℕ} {W : List ℕ}
-    {G : Angle → LowGate} (h : PolicyImpl P X C W G) (θ : Angle) :
+    {G : Angle → LowGate} (h : PolicyImpl P X C W G) (hfit : P.ShiftsFitScan C) (θ : Angle) :
     let R := LowGate.resources P.resourceModel (G θ)
     R.rz = (ptpResources P C).rz ∧ R.toffoli = (ptpResources P C).toffoli ∧
       R.x = (ptpResources P C).x ∧ R.h = (ptpResources P C).h := by
@@ -571,38 +573,40 @@ theorem PolicyImpl.resources {P : PTPPolicy} {X : Fin 3 → ExtReg} {C : ℕ} {W
       exact ⟨h1, h2, h4, h5⟩
   | node X C T hX hC hc hlt SL G W' Wc hWc hW' hsub ih =>
       have hn : ptpResources P C = nodeCensusFor P.negation (childWidth C T.ops) (addCount T.ops)
-          (negCount T.ops) (cpCount T.ops) (ptpResources P (childWidth C T.ops)) := by
+          (negCount T.ops) (cpCount T.ops) (shiftSum T.ops) (ptpResources P (childWidth C T.ops)) := by
         rw [ptpResources, hc]
         simp only [hlt, ↓reduceDIte]
-      have hch := fun j => ih j
+      have hfitT : ShiftsFit (childWidth C T.ops) T.ops := hfit C le_rfl T hc hlt
+      have hfit' : P.ShiftsFitScan (childWidth C T.ops) :=
+        fun m hm => hfit m (le_trans hm hlt.le)
+      have hch := fun j => ih j hfit'
       have key : ∀ (F : AddField), (∀ n, F.f { cnot := n } = 0) → ∀ (c : ℕ),
           (∀ j θ', F.f (LowGate.resources (shorGateResourceModelFor P.negation) (G j θ')) = c) →
           F.f (LowGate.resources (shorGateResourceModelFor P.negation)
-            (ptpSubNode T SL (fun t j => G j (θ * coeffN T C t)))) =
+            (ptpSubNode T SL (fun t j => G j (θ * coeffN T C t)))) +
+              3 * F.f (shiftDelta (shiftSum T.ops)) =
           3 * (addCount T.ops * F.f (cuccaroModAddResources (childWidth C T.ops)) +
             negCount T.ops * F.f (opRes P.negation (childWidth C T.ops) (.negate (k := 1) 0))) +
               cpCount T.ops * c := by
         intro F hF c hc'
         unfold ptpSubNode
         simp only [LowGate.resources, F.seq, alloc_field_zero P.negation SL F hF, zero_add, add_zero]
-        exact (body_field F P.negation SL.lay _ c (fun t j => hc' j _) T.ops 0).trans
-          (bodyField_eq F P.negation SL.lay.width c T.ops)
+        exact (congrArg (· + 3 * F.f (shiftDelta (shiftSum T.ops)))
+          (body_field F P.negation SL.lay _ c (fun t j => hc' j _) T.ops 0)).trans
+          (bodyField_eq F P.negation SL.lay.width c T.ops hfitT)
+      obtain ⟨hf1, hf2, hf3⟩ := shiftSum_le_fields (childWidth C T.ops) T.ops hfitT
       have hrz := key fRz (fun _ => rfl) _ fun j θ' => (hch j θ').1
       have hto := key fToff (fun _ => rfl) _ fun j θ' => (hch j θ').2.1
       have hx := key fX (fun _ => rfl) _ fun j θ' => (hch j θ').2.2.1
       have hh := key fH (fun _ => rfl) _ fun j θ' => (hch j θ').2.2.2
-      simp only [fRz, fToff, fX, fH, opRes, cuccaroModAddResources] at hrz hto hx hh
+      simp only [fRz, fToff, fX, fH, shiftDelta, opRes, cuccaroModAddResources] at hrz hto hx hh
       dsimp only
       rw [hn]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).rz = _ from hrz]
-        simp only [nodeCensusFor]; try ring
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).toffoli = _ from hto]
-        simp only [nodeCensusFor]
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).x = _ from hx]
-        simp only [nodeCensusFor]
-      · rw [show (LowGate.resources (shorGateResourceModelFor P.negation) _).h = _ from hh]
-        simp only [nodeCensusFor]; try ring
+      · simpa [nodeCensusFor] using hrz
+      · simp only [nodeCensusFor]; exact census_close hf3 hto
+      · simp only [nodeCensusFor]; exact census_close hf1 hx
+      · simpa [nodeCensusFor] using hh
 
 end PTP
 end Shor

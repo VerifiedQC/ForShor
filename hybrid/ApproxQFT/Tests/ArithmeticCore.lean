@@ -76,7 +76,7 @@ private def actual := buildCore mixed ctx hw
 #eval coreResources mixed ctx hw
 example : rootRadices actual false = coreSites.map (fun s => (siteRole s, siteDirection s)) := by
   decide +kernel
-#guard coreResources mixed ctx hw == { h := 36, x := 189, cnot := 891, toffoli := 331, rz := 474, cleanAnc := 1 }
+#guard coreResources mixed ctx hw == { h := 36, x := 181, cnot := 871, toffoli := 323, rz := 474, cleanAnc := 1 }
 #guard (coreHistogram mixed ctx hw).toFinset.card == 19
 
 /-- Mutation controls act on the emitted low syntax. -/

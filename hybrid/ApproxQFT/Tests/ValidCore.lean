@@ -37,7 +37,7 @@ example : [⟨2, by decide, 0, false⟩, ⟨1, by decide, 1/2, true⟩].foldl
 
 #guard coreAllocated ctx == 28
 #guard corePeak mixed ctx capacity == 29
-#guard coreResources mixed ctx capacity == { h := 74, x := 403, cnot := 2700, toffoli := 729, rz := 2111, cleanAnc := 1 }
+#guard coreResources mixed ctx capacity == { h := 74, x := 379, cnot := 2640, toffoli := 705, rz := 2111, cleanAnc := 1 }
 #guard (coreHistogram mixed ctx capacity).toFinset.card == 82
 #eval coreResources mixed ctx capacity
 #eval (coreHistogram mixed ctx capacity).toFinset.card

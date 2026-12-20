@@ -133,7 +133,7 @@ def hybridRows : List (KScope × Bool × Bool × ℕ × ℕ × ℕ) :=
    (.qftData, false, false, dataW + 1, 0, 2), (.step2, true, false, workW + 1, dataW + 2, 1),
    (.qftComparator, false, false, dataW + 2, 0, 4), (.qftComparator, false, false, dataW + 1, 0, 2),
    (.hybridSite, true, false, 2, dataW + 2, 1), (.qftComparator, false, false, dataW + 1, 0, 4),
-   (.hybridSite, true, false, workW + 1, dataW + 2, 4), (.qftComparator, false, false, workW, 0, 2),
+   (.step4, true, false, workW + 1, dataW + 2, 4), (.qftComparator, false, false, workW, 0, 2),
    (.qftComparator, false, false, workW, 0, 2), (.qftWork, false, false, workW, 0, 1),
    (.step5, true, true, dataW + 2, workW + 1, 1)]
 
@@ -185,7 +185,7 @@ def cutRows (flag : Bool) : List (CutSlot × KScope × Bool × Bool × ℕ × �
    (.wide, .qftComparator, false, false, dataW + 2, 0, if flag then 2 else 4),
    (.carry, .qftComparator, false, false, dataW + 1, 0, 2), (.site3, .hybridSite, true, false, 2, dataW + 2, 1),
    (.accum, .qftComparator, false, false, dataW + 1, 0, 4),
-   (.site4, .hybridSite, true, false, workW + 1, dataW + 2, 4), (.lowM, .qftComparator, false, false, workW, 0, 2),
+   (.site4, .step4, true, false, workW + 1, dataW + 2, 4), (.lowM, .qftComparator, false, false, workW, 0, 2),
    (.low, .qftComparator, false, false, workW, 0, 2), (.t5, .qftWork, false, false, workW, 0, 1),
    (.unload, .step5, true, true, dataW + 2, workW + 1, 1)]
 
@@ -210,7 +210,7 @@ def cutRoots (coherent : Bool) (c : CutSpec) : List Root :=
 /-- The board's scopes (`KickDoc.fullBoardScopes` without the quotient board). -/
 def boardScopes (c : Circuit) (coherent : Bool) : List KScope :=
   (match c with
-   | .hybrid => [.step1, .step2, .step5, .qftData, .qftWork, .qftComparator, .hybridSite]
+   | .hybrid => [.step1, .step2, .step4, .step5, .qftData, .qftWork, .qftComparator, .hybridSite]
    | .j5 => [.step1, .step2, .step4, .step5, .qftData, .qftWork, .qftScratch]) ++
   (if coherent then [.qftExponent] else [])
 
@@ -571,10 +571,11 @@ map with a kicked scope and no AF-B3 scope, at the run's layout: `4399 + cat + l
 (`SF17p.hyb_K3_peak` …), which the label names there. The cut, flag-carry and driver runs, the coherent readout and a
 declared B route are not covered (no theorem states them). -/
 
-/-- A hybrid slot scope (`SF17p.k2hsK`: work, data, comparator transforms, the sites, Step 2) is kicked. -/
+/-- A hybrid slot scope (`SF17p.k2hsK`: work, data, comparator transforms, the sites, Steps 2 and 4)
+is kicked. -/
 def hybSlotK (σ : KScopes) : Bool :=
   (σ .qftWork).isSome || (σ .qftData).isSome || (σ .qftComparator).isSome || (σ .hybridSite).isSome ||
-    (σ .step2).isSome
+    (σ .step4).isSome || (σ .step2).isSome
 
 /-- The load or the unload (`SF17p.k2hrK`) is kicked. -/
 def hybRootK (σ : KScopes) : Bool := (σ .step1).isSome || (σ .step5).isSome

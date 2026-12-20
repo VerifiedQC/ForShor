@@ -10,7 +10,8 @@ variable {η : ℝ} {R : RunLayout} {S : ℕ → Setup η} {b : qs.Basis}
 
 /-- Identify the *input* states, before taking any step or dropping any
 records. Only the physical data X is commuted past actual synthesis. -/
-theorem entry_eq (hs : R.Shape) (b : qs.Basis) : entry R b = Forward.Pulse.init R (qs := qs) b := by
+theorem entry_eq_on (hw : R.FixedHardware) (b : qs.Basis) : entry R b = Forward.Pulse.init R (qs := qs) b := by
+  have hs : ({ R with sched := sched31 } : RunLayout).Shape := hw
   have off : qAt R.data 0 ∉ (substitutePrep R.run.prep).lowFootprint := fun h =>
     Finset.disjoint_left.mp (external_ports hs).2.2.1 (lsb_external hs)
       (R.prepFoot (LowGate.lowFootprint_subset_ownedFoot _ h))
@@ -21,6 +22,13 @@ theorem entry_eq (hs : R.Shape) (b : qs.Basis) : entry R b = Forward.Pulse.init 
     rw [← comm, evalL_X_flip, flipB_flipB]
   · simp [entry,Forward.Pulse.init,dataX,NOp.toX,MLowGateX.eval,MState.init,hr]
 
+theorem entry_eq (hs : R.Shape) (b : qs.Basis) : entry R b = Forward.Pulse.init R (qs := qs) b :=
+  entry_eq_on (R := R) (by unfold FixedHardware; rw [← hs.sched]; exact hs) b
+
+theorem incoming_eq_on (hw : R.FixedHardware) (b : qs.Basis) (i : ℕ) :
+    incoming R b i = prefixState R (Forward.Pulse.init R (qs := qs) b) i := by
+  rw [incoming, entry_eq_on hw]; rfl
+
 /-- Exact bridge to the common M1 entrance at all raw prefixes. -/
 theorem incoming_eq (hs : R.Shape) (b : qs.Basis) (i : ℕ) :
     incoming R b i = prefixState R (Forward.Pulse.init R (qs := qs) b) i := by
@@ -28,12 +36,18 @@ theorem incoming_eq (hs : R.Shape) (b : qs.Basis) (i : ℕ) :
 
 variable [GateSemanticsFacts qs]
 
+theorem incoming_clean_on (h : R.PulseLink S) (phases : ∀ j < R.sched.length, R.PhaseInputs S qs j)
+    (hp : R.Prepared S qs b) (i : ℕ) (hi : i ≤ R.sched.length) :
+    Len (R.rawStart i) (incoming R b i) ∧ Z (ready R) (incoming R b i) := by
+  rw [incoming_eq_on h.fixed]
+  obtain ⟨hl,hz⟩ := initial_on h.fixed hp
+  exact entrance_on h phases hl hz i hi
+
 /-- Supply `hl` and `hz` of `M1.live`, including at the right endpoint. -/
 theorem incoming_clean (h : R.Linked S) (phases : ∀ j < R.sched.length, R.PhaseInputs S qs j)
     (hp : R.Prepared S qs b) (i : ℕ) (hi : i ≤ R.sched.length) :
-    Len (R.rawStart i) (incoming R b i) ∧ Z (ready R) (incoming R b i) := by
-  rw [incoming_eq h.shape]
-  exact native_entrance h phases hp i hi
+    Len (R.rawStart i) (incoming R b i) ∧ Z (ready R) (incoming R b i) :=
+  incoming_clean_on h.pulseLink phases hp i hi
 
 /-- Consumer using the literal reference `beforeErase` and the same raw
 entrance. The tag transport and the `sf_P` part are separate obligations. -/

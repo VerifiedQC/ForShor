@@ -185,9 +185,9 @@ theorem cutCore_LW (h_mid : SF17p.mid_Stmt) (h_root : SF17p.root_Stmt) (h_ct : S
       sf_LW P.negation (scaledCT (middleK P t Lw k .qftComparator) aa r) L (k.lay.car.width + 1) :=
     fun aa r hr => sf_LW_mono (h_ct P hP t Lw k .qftComparator f (hσ _) hmode hf hfit aa r L hr hcat hcar
       (rw' r hr)) (by omega)
-  have MID : ∀ (x z : Reg), regQubitSet x ⊆ L → regQubitSet z ⊆ L →
-      sf_SiteW P.negation L (k.lay.car.width + 1) (middleK P t Lw k .hybridSite) x z :=
-    fun x z hx hz θ => sf_LW_mono (h_mid P hP t Lw k .hybridSite f (hσ _) hmode hf hfit x z θ L hx hz hcat hcar
+  have MID : ∀ (s : KScope) (x z : Reg), regQubitSet x ⊆ L → regQubitSet z ⊆ L →
+      sf_SiteW P.negation L (k.lay.car.width + 1) (middleK P t Lw k s) x z :=
+    fun s x z hx hz θ => sf_LW_mono (h_mid P hP t Lw k s f (hσ s) hmode hf hfit x z θ L hx hz hcat hcar
       (fun _ => ⟨rw' x hx, rw' z hz⟩)) (by omega)
   have ROOT : ∀ s' (ctrl : Option ℕ) phi (x z : Reg), regQubitSet x ⊆ L → regQubitSet z ⊆ L →
       (∀ c, ctrl = some c → c ∈ L) →
@@ -204,13 +204,13 @@ theorem cutCore_LW (h_mid : SF17p.mid_Stmt) (h_root : SF17p.root_Stmt) (h_ct : S
   | false =>
     exact sf_coreFor (S := afCutProviderK P t Lw k ctx a) (s := s) (pt sW) m3 mF sWide mT m4
       (CS .qftWork a.t1 _ sW) hLoad (CS .qftData a.t2 _ sC) hSub
-      (MS a.wide _ sWide) (MS a.carry _ sC) (MID _ _ sFl sC) (MS a.accum _ sA) (CT _ _ sLo) (MS a.low _ sLo)
-      (MID _ _ sHi sA) (MID _ _ sLo sA) (CS .qftWork a.t5 _ sW) hUnl
+      (MS a.wide _ sWide) (MS a.carry _ sC) (MID .hybridSite _ _ sFl sC) (MS a.accum _ sA) (CT _ _ sLo) (MS a.low _ sLo)
+      (MID .step4 _ _ sHi sA) (MID .step4 _ _ sLo sA) (CS .qftWork a.t5 _ sW) hUnl
   | true =>
     exact sf_coreForFlag (S := afCutProviderK P t Lw k ctx a) (s := s) (pt sW) mF sFW mT m4
       (CS .qftWork a.t1 _ sW) hLoad (CS .qftData a.t2 _ sC) hSub
-      (MS a.wide _ sFW) (MS a.carry _ sC) (MID _ _ sFl sC) (MS a.accum _ sA) (CT _ _ sLo) (MS a.low _ sLo)
-      (MID _ _ sHi sA) (MID _ _ sLo sA) (CS .qftWork a.t5 _ sW) hUnl
+      (MS a.wide _ sFW) (MS a.carry _ sC) (MID .hybridSite _ _ sFl sC) (MS a.accum _ sA) (CT _ _ sLo) (MS a.low _ sLo)
+      (MID .step4 _ _ sHi sA) (MID .step4 _ _ sLo sA) (CS .qftWork a.t5 _ sW) hUnl
 
 /-- Every core over a provider begins with the load root after the retained Hadamards: its peak is below the core's. -/
 theorem load_lb (m : NegationMethod) (S : SiteProvider) (ctx : ArithmeticAQFT.ArithmeticContext) (L : Finset ℕ)

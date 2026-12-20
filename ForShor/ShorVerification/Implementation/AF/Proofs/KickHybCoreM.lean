@@ -489,8 +489,8 @@ theorem sf_N4 (h_mid : mid_Stmt) (h_root : root_Stmt) (h_ct : ct_Stmt)
   obtain ⟨esb, bsb, wsb⟩ := rt .step2 none (step2Coefficient ctx.N ctx.data ctx.work) _ _ sW sC hnone
   obtain ⟨eul, bul, wul⟩ := rt .step5 (some ctx.ctrl) (step5Coefficient (coreK5 ctx) ctx.N) _ _ sC sW hcL
   have w3 := fun θ => md .hybridSite (qubitReg ctx.flag) (dataCarry ctx) θ sF sC hzC
-  have w4l := fun θ => md .hybridSite (coreLayout ctx).lowWork (coreLayout ctx).accum θ sLo sA hzA
-  have w4h := fun θ => md .hybridSite (coreLayout ctx).highWork (coreLayout ctx).accum θ sHi sA hzA
+  have w4l := fun θ => md .step4 (coreLayout ctx).lowWork (coreLayout ctx).accum θ sLo sA hzA
+  have w4h := fun θ => md .step4 (coreLayout ctx).highWork (coreLayout ctx).accum θ sHi sA hzA
   refine ⟨CoreTerms.mk eld eq1 eq2 esb ecw ecc
       (if (qubitReg ctx.flag).width = 0 then 0 else k.lay.car.width) eca
       (if (coreLayout ctx).lowWork.width = 0 then 0 else k.lay.car.width) ecm ecl

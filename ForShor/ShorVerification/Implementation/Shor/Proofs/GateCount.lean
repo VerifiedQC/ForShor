@@ -966,6 +966,7 @@ lemma step3_gateCount_le_negateBound
   generalize (negateResourcesFor nm scratch).totalGates = g at hneg ⊢
   simp [
     addScaledResources,
+    shiftedAddWidth,
     cuccaroModAddResources,
     GateResources.totalGates
   ]
@@ -1055,6 +1056,7 @@ lemma cmpLtNWDifference_gateCount_le_negateBound
   generalize (negateResourcesFor nm scratch).totalGates = g at hneg ⊢
   simp [
     addScaledResources,
+    shiftedAddWidth,
     cuccaroModAddResources,
     GateResources.totalGates
   ]

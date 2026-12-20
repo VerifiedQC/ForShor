@@ -34,7 +34,7 @@ variable {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
 def SiteIso (R : RunLayout) (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs] : Prop :=
   ∀ i < R.sched.length, sf_Iso qs (R.site1 i) ∧ sf_Iso qs (R.site2 i) ∧ sf_Iso qs (R.site5 i)
 
-private theorem replay_iso (p : NProg) : Cat.Iso qs (replay p) := by
+theorem replay_iso (p : NProg) : Cat.Iso qs (replay p) := by
   have hop (o : NOp) : Cat.Iso qs (replayOp o) := by
     unfold replayOp
     split

@@ -62,19 +62,35 @@ noncomputable def shortState (R : RunLayout) (u : MState qs) : MState qs :=
 def Supported (R : RunLayout) (u : MState qs) : Prop :=
   ∀ x, u x ≠ 0 → x.length = (Slots.pattern 157).length ∧ ValidLog R x
 
+def SupportedOn (R : RunLayout) (u : MState qs) : Prop :=
+  ∀ x, u x ≠ 0 → x.length = (Participant.Tape.mask R R.sched.length).length ∧ ValidLog R x
+
+def shortDecoderAt (R : RunLayout) (tape : List Bool) (y : Record) : Record :=
+  proj 0 tape (restoreAt R y tape.length)
+
+def shortDecoderOn (R : RunLayout) : Record → Record :=
+  shortDecoderAt R (Participant.Tape.mask R R.sched.length)
+
 -- Keep the scan bound symbolic: reducing the benchmark's mask would construct
 -- hundreds of millions of list entries during simplification.
-private theorem short_branch_at (h : R.Linked S) (u : MState qs) (x : Record) (n : ℕ)
-    (len : x.length = n) (valid : ValidLog R x) :
+private theorem short_branch_at (u : MState qs) (x : Record) (n : ℕ)
+    (len : x.length = n)
+    (inv : scan R (physical R x ++ []) x.length = (x, (physical R x).length)) :
     shortStateAt R u n (physical R x) = u x ∧ restoreAt R (physical R x) n = x := by
-  have inv := scan_valid h valid []
   rw [List.append_nil, len] at inv
   simp only [shortStateAt, restoreAt, cursor, inv, ite_true, and_self]
 
 theorem short_branch (h : R.Linked S) {u : MState qs} (hu : Supported R u) {x : Record} (hx : u x ≠ 0) :
     shortState R u (physical R x) = u x ∧ restore R (physical R x) = x := by
   unfold shortState restore
-  exact short_branch_at h u x (Slots.pattern 157).length (hu x hx).1 (hu x hx).2
+  exact short_branch_at u x (Slots.pattern 157).length (hu x hx).1 (scan_valid h (hu x hx).2 [])
+
+/-- The supported branch is indexed by the executed mask, not a selected clock. -/
+theorem short_branch_on (R : RunLayout) (u : MState qs) (x : Record)
+    (len : x.length = (Participant.Tape.mask R R.sched.length).length) (valid : ValidLog R x) :
+    let n := (Participant.Tape.mask R R.sched.length).length
+    shortStateAt R u n (physical R x) = u x ∧ restoreAt R (physical R x) n = x :=
+  short_branch_at u x _ len (scan_valid_on valid [])
 
 private theorem short_origin_at (R : RunLayout) (u : MState qs) (y : Record) (n : ℕ)
     (hy : shortStateAt R u n y ≠ 0) :
@@ -97,60 +113,73 @@ theorem short_origin {u : MState qs} {y : Record} (hy : shortState R u y ≠ 0) 
 
 /-- The injection is on the supported histories. It would be false on all
 lists because ignored, nonzero placeholders also serialize to the empty block. -/
-theorem physical_prob (h : R.Linked S) {u : MState qs} (hu : Supported R u) :
-    recordProb (shortState R u) = Cat.push (physical R) (recordProb u) := by
+private theorem physical_prob_at (R : RunLayout) (u : MState qs) (n : ℕ)
+    (branch : ∀ {x}, u x ≠ 0 → shortStateAt R u n (physical R x) = u x ∧
+      restoreAt R (physical R x) n = x) :
+    recordProb (shortStateAt R u n) = Cat.push (physical R) (recordProb u) := by
   funext y
-  rw [Cat.push, tsum_eq_single (restore R y)]
-  · by_cases hy : shortState R u y = 0
+  rw [Cat.push, tsum_eq_single (restoreAt R y n)]
+  · by_cases hy : shortStateAt R u n y = 0
     · rw [recordProb, hy, norm_zero, zero_pow (by decide : 2 ≠ 0)]
       split
       next he =>
-        by_cases h0 : u (restore R y) = 0
+        by_cases h0 : u (restoreAt R y n) = 0
         · simp [recordProb, h0]
-        have e := (short_branch h hu h0).1
+        have e := (branch h0).1
         rw [he, hy] at e
         exact (h0 e.symm).elim
       · rfl
-    · obtain ⟨he, eq⟩ := short_origin hy
+    · obtain ⟨he, eq⟩ := short_origin_at R u y n hy
       rw [ite_eq_left he, recordProb, eq, recordProb]
   · intro x hne
     split
     next he =>
       have hx : u x = 0 := by
         by_contra hn
-        exact hne (he ▸ (short_branch h hu hn).2.symm)
+        exact hne (he ▸ (branch hn).2.symm)
       simp [recordProb, hx]
     · rfl
 
+theorem physical_prob (h : R.Linked S) {u : MState qs} (hu : Supported R u) :
+    recordProb (shortState R u) = Cat.push (physical R) (recordProb u) :=
+  physical_prob_at R u (Slots.pattern 157).length (fun hx => short_branch h hu hx)
+
+theorem physical_prob_on {u : MState qs} (hu : SupportedOn R u) :
+    recordProb (shortStateAt R u (Participant.Tape.mask R R.sched.length).length) =
+      Cat.push (physical R) (recordProb u) :=
+  physical_prob_at R u _ (fun {x} hx => short_branch_on R u x (hu x hx).1 (hu x hx).2)
+
 /-- Normalization precedes regrouping. The second push accounts for every
 short record mapping to each compact flag/bank/readout record. -/
-theorem physical_transfer (h : R.Linked S) {u : MState qs} (hu : Supported R u)
+private theorem physical_transfer_at (R : RunLayout) (u : MState qs) (tape : List Bool)
+    (branch : ∀ {x}, u x ≠ 0 → shortStateAt R u tape.length (physical R x) = u x ∧
+      restoreAt R (physical R x) tape.length = x)
     (hm : HasSum (recordProb u) 1) :
-    HasSum (recordProb (shortState R u)) 1 ∧ ∀ y,
-      Cat.push (shortDecoder R) (recordProb (shortState R u)) y =
-      Cat.push (proj 0 (Slots.pattern 157)) (recordProb u) y := by
-  rw [physical_prob h hu]
+    HasSum (recordProb (shortStateAt R u tape.length)) 1 ∧ ∀ y,
+      Cat.push (shortDecoderAt R tape) (recordProb (shortStateAt R u tape.length)) y =
+      Cat.push (proj 0 tape) (recordProb u) y := by
+  rw [physical_prob_at R u tape.length branch]
   refine ⟨Cat.push_sum _ hm, fun y => ?_⟩
-  let f (x : Record) := if proj 0 (Slots.pattern 157) x = y then recordProb u x else 0
+  let f (x : Record) := if proj 0 tape x = y then recordProb u x else 0
   have hf : Summable f := by
-    apply (hm.summable.indicator {x | proj 0 (Slots.pattern 157) x = y}).congr
+    apply (hm.summable.indicator {x | proj 0 tape x = y}).congr
     intro x
-    by_cases e : proj 0 (Slots.pattern 157) x = y <;> simp [Set.indicator, f, e]
+    by_cases e : proj 0 tape x = y <;> simp [Set.indicator, f, e]
   change _ = ∑' x, f x
   rw [← (Cat.push_sum (physical R) hf.hasSum).tsum_eq]
   unfold Cat.push
   apply tsum_congr
   intro z
-  by_cases hz : shortDecoder R z = y
+  by_cases hz : shortDecoderAt R tape z = y
   · rw [ite_eq_left hz]
     apply tsum_congr
     intro x
     by_cases e : physical R x = z
     · by_cases hx : u x = 0
       · simp [recordProb, hx, f]
-      have eq := (short_branch h hu hx).2
+      have eq := (branch hx).2
       rw [e] at eq
-      rw [shortDecoder, eq] at hz
+      rw [shortDecoderAt, eq] at hz
       simp [f, hz]
     · simp [e]
   · rw [ite_eq_right hz]
@@ -160,10 +189,26 @@ theorem physical_transfer (h : R.Linked S) {u : MState qs} (hu : Supported R u)
     by_cases e : physical R x = z
     · by_cases hx : u x = 0
       · simp [recordProb, hx, f]
-      have eq := (short_branch h hu hx).2
+      have eq := (branch hx).2
       rw [e] at eq
-      rw [shortDecoder, eq] at hz
+      rw [shortDecoderAt, eq] at hz
       simp [f, hz]
     · simp [e]
+
+theorem physical_transfer (h : R.Linked S) {u : MState qs} (hu : Supported R u)
+    (hm : HasSum (recordProb u) 1) :
+    HasSum (recordProb (shortState R u)) 1 ∧ ∀ y,
+      Cat.push (shortDecoder R) (recordProb (shortState R u)) y =
+      Cat.push (proj 0 (Slots.pattern 157)) (recordProb u) y :=
+  physical_transfer_at R u (Slots.pattern 157) (fun hx => short_branch h hu hx) hm
+
+theorem physical_transfer_on {u : MState qs} (hu : SupportedOn R u)
+    (hm : HasSum (recordProb u) 1) :
+    let tape := Participant.Tape.mask R R.sched.length
+    HasSum (recordProb (shortStateAt R u tape.length)) 1 ∧ ∀ y,
+      Cat.push (shortDecoderOn R) (recordProb (shortStateAt R u tape.length)) y =
+      Cat.push (proj 0 tape) (recordProb u) y :=
+  physical_transfer_at R u (Participant.Tape.mask R R.sched.length)
+    (fun {x} hx => short_branch_on R u x (hu x hx).1 (hu x hx).2) hm
 
 end Shor.VE2.Native.M1

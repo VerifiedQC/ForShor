@@ -448,6 +448,25 @@ def negCount {k : ℕ} : Prog k → ℕ
   | .negate _ :: ops => negCount ops + 1
   | _ :: ops => negCount ops
 
+/-- The shifts of the `addScaled` operations of a program, in program order. -/
+def shiftList {k : ℕ} : Prog k → List ℕ
+  | [] => []
+  | .addScaled _ _ _ sh :: ops => sh :: shiftList ops
+  | _ :: ops => shiftList ops
+
+/-- **Total shift `S`** of a program: the sum of the shifts of its `addScaled` operations. The census of a node
+(`nodeCensusFor`) depends on a table only through `A = addCount`, `N = negCount`, `P = cpCount` and this `S`:
+an `addScaled` of shift `sh` into a register of working width `C` is one Cuccaro adder of width `C - sh`
+(`addScaledResources`), which costs the width-`C` adder minus `(2, 5, 2) · sh` (X, CNOT, Toffoli). -/
+def shiftSum {k : ℕ} (ops : Prog k) : ℕ := (shiftList ops).sum
+
+/-- **The side condition of the shifted-adder census**: every shifted adder of the program has width
+`≥ 3` at working width `C` (Cuccaro's published formula holds for width `≥ 3`), i.e. `C - maxShift ≥ 3`. -/
+def ShiftsFit {k : ℕ} (C : ℕ) (ops : Prog k) : Prop := ∀ sh ∈ shiftList ops, sh + 3 ≤ C
+
+instance {k : ℕ} (C : ℕ) (ops : Prog k) : Decidable (ShiftsFit C ops) :=
+  inferInstanceAs (Decidable (∀ sh ∈ shiftList ops, sh + 3 ≤ C))
+
 /-- Additive census record (H, X, CNOT, Toffoli, Rz). -/
 structure Census where
   h : ℕ
@@ -493,17 +512,22 @@ def negateCleanAncFor : NegationMethod → ℕ → ℕ
   | .oneQubit, _ => 1
   | .scratch, w => w + 1
 
-/-- Node census at working width `C` for a table with `A` adds, `N` negates and
-`P` checkpoints, children costing `ch` each, with negations charged by method `m`. -/
-def nodeCensusFor (m : NegationMethod) (C A N P : ℕ) (ch : Census) : Census :=
+/-- Node census at working width `C` for a table with `A` adds of total shift `S`, `N` negates and
+`P` checkpoints, children costing `ch` each, with negations charged by method `m`.
+
+Closed form of the shifted adders: an `addScaled` of shift `sh` is a Cuccaro adder of width `C - sh`, so over the
+`A` adds (all slots, hence the factor `3`) the adders cost `A · (2C - 6) - 2S` X, `A · (5C - 7) - 5S` CNOT and
+`A · (2C - 3) - 2S` Toffoli. This is exact when every shifted adder has width `≥ 3` (`ShiftsFit C ops`);
+the gate-level census theorems (`ptpNode_resourcesFor`, ...) carry that hypothesis. -/
+def nodeCensusFor (m : NegationMethod) (C A N P S : ℕ) (ch : Census) : Census :=
   ⟨P * ch.h,
-   3 * (A * (2 * C - 6) + N * negateXGatesFor m C) + P * ch.x,
-   3 * (A * (5 * C - 7) + N * negateCnotGatesFor m C) + P * ch.cnot,
-   3 * (A * (2 * C - 3) + N * negateToffoliGatesFor m C) + P * ch.toffoli,
+   3 * (A * (2 * C - 6) - 2 * S + N * negateXGatesFor m C) + P * ch.x,
+   3 * (A * (5 * C - 7) - 5 * S + N * negateCnotGatesFor m C) + P * ch.cnot,
+   3 * (A * (2 * C - 3) - 2 * S + N * negateToffoliGatesFor m C) + P * ch.toffoli,
    P * ch.rz⟩
 
 /-- Node census under the default (`oneQubit`) negation method. -/
-def nodeCensus (C A N P : ℕ) (ch : Census) : Census := nodeCensusFor .oneQubit C A N P ch
+def nodeCensus (C A N P S : ℕ) (ch : Census) : Census := nodeCensusFor .oneQubit C A N P S ch
 
 /-- Clean scratch qubits one node holds at working width `C` with `A` adds and `N` negates: an addition holds
 one (the carry), a negation `negateCleanAncFor m C`, and the node holds them one at a time. -/
@@ -684,6 +708,21 @@ abbrev exactRule : WidthRule := fun T n => ptpTightWidth T n
 def Admissible (P : PTPPolicy) (wd : WidthRule) : Prop :=
   ∀ b ∈ P.bands, ∀ n, 0 < n → ptpTightWidth b.table n ≤ wd b.table n
 
+/-- **The shifted-adder side condition along the ladder, node widths `wd`, up to width `N`**: at every width
+`m ≤ N` where `P` chooses a table `T` that shrinks (`wd T m < m`), every shifted adder of `T` has width `≥ 3`
+at the working width `wd T m` (`ShiftsFit`). It is exactly what makes the closed-form census
+`ptpResourcesD`/`ptpCnotFullD` (total shift `S` per node) equal the gate-level count: an `addScaled` of shift `sh`
+is a Cuccaro adder of width `wd T m - sh`. A recursion from width `N` only visits widths `≤ N`. -/
+def PTPPolicy.ShiftsFitD (P : PTPPolicy) (wd : WidthRule) (N : ℕ) : Prop :=
+  ∀ m ≤ N, ∀ T, P.choose m = some T → wd T m < m → ShiftsFit (wd T m) T.ops
+
+/-- The same side condition at the scan widths (`childWidth m T.ops`; `ptpResources`), up to width `N`. -/
+def PTPPolicy.ShiftsFitScan (P : PTPPolicy) (N : ℕ) : Prop :=
+  ∀ m ≤ N, ∀ T, P.choose m = some T → childWidth m T.ops < m → ShiftsFit (childWidth m T.ops) T.ops
+
+/-- The same side condition on the exact board (`exactRule`; `ptpResourcesX`), up to width `N`. -/
+abbrev PTPPolicy.ShiftsFitX (P : PTPPolicy) (N : ℕ) : Prop := P.ShiftsFitD exactRule N
+
 /-- **A gate-level PTP recursion following `P` with node widths `wd`** (as `PolicyImpl`, with
 `childWidth C T.ops` replaced by `wd T C`). -/
 inductive PolicyImplD (P : PTPPolicy) (wd : WidthRule) :
@@ -710,7 +749,7 @@ def ptpResourcesD (P : PTPPolicy) (wd : WidthRule) (n : ℕ) : Census :=
   | some T =>
       if _h : wd T n < n then
         nodeCensusFor P.negation (wd T n) (addCount T.ops) (negCount T.ops) (cpCount T.ops)
-          (ptpResourcesD P wd (wd T n))
+          (shiftSum T.ops) (ptpResourcesD P wd (wd T n))
       else leafCensus n
 termination_by n
 
@@ -729,7 +768,8 @@ def ptpCnotFullD (P : PTPPolicy) (wd : WidthRule) (n : ℕ) : ℕ :=
   | none => 0
   | some T =>
       if _h : wd T n < n then
-        3 * (addCount T.ops * (5 * wd T n - 7) + negCount T.ops * negateCnotGatesFor P.negation (wd T n)) +
+        3 * (addCount T.ops * (5 * wd T n - 7) - 5 * shiftSum T.ops +
+            negCount T.ops * negateCnotGatesFor P.negation (wd T n)) +
           6 * (wd T n - topLimbWidth n T.k) +
           cpCount T.ops * ptpCnotFullD P wd (wd T n)
       else 0
@@ -894,18 +934,22 @@ def PTPCleanBasisU (qs : QSemantics) [RegEncoding qs.Basis] (X : Fin 3 → ExtRe
 
 /-! ## The claims -/
 
-/-- The gate-level census of a circuit equals the exact-board formulas for `P` at width `n`. -/
+/-- The gate-level census of a circuit equals the exact-board formulas for `P` at width `n`. The gate counts
+(`rz`, `toffoli`, `x`, `h`, `cnot`) are the closed forms of `ptpResourcesX`/`ptpCnotFullX`, which charge a shifted add
+as one adder of width `C - sh` (total shift `S` per node); they equal the circuit's counts under the side condition
+`P.ShiftsFitX n` (every shifted adder of the ladder from `n` has width `≥ 3`). The And† count and the qubit bound hold unconditionally. -/
 def PTPExactCensus (P : PTPPolicy) (n : ℕ) (G : LowGate) : Prop :=
   let R := LowGate.resources P.resourceModel G
-  R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
-    R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧
-    R.cnot = ptpCnotFullX P n ∧ adjToffCount G = ptpAndDagX P n ∧
+  (P.ShiftsFitX n →
+    R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
+      R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧ R.cnot = ptpCnotFullX P n) ∧
+    adjToffCount G = ptpAndDagX P n ∧
     (LowGate.usedQubits G).card ≤ 3 * n + ptpWorkspaceX P n
 
 /-- **Assertion (state level, exact board).** For a checked policy `P` and three pairwise disjoint `n`-qubit
 registers below `base`, there is a circuit family following `P` at exact widths, with workspace
 `W` above `base`, which acts as the PTP phase operator on every clean state (for every
-specification operator `U`) and has the exact-board gate counts (equalities) and a qubit upper bound. For `n = 0` no basis ket is
+specification operator `U`) and has the exact-board gate counts (equalities, under the side condition `P.ShiftsFitX n` of `PTPExactCensus`) and a qubit upper bound. For `n = 0` no basis ket is
 clean (`FitsSignedWidth` needs `0 < n`), so the state-level conjunct is vacuous there (the circuit, the
 workspace bound and the census are still required). -/
 def PTPLowerExactCorrect (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs]
@@ -921,9 +965,10 @@ def PTPLowerExactCorrect (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClas
 recursion plus `2n` Toffoli (`n` of them `†Toffoli`) and `n + 1` qubits. -/
 def PTPCtlExactCensus (P : PTPPolicy) (n : ℕ) (G : LowGate) : Prop :=
   let R := LowGate.resources P.resourceModel G
-  R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli + 2 * n ∧
-    R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧
-    R.cnot = ptpCnotFullX P n ∧ adjToffCount G = ptpAndDagX P n + n ∧
+  (P.ShiftsFitX n →
+    R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli + 2 * n ∧
+      R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧ R.cnot = ptpCnotFullX P n) ∧
+    adjToffCount G = ptpAndDagX P n + n ∧
     (LowGate.usedQubits G).card ≤ 4 * n + ptpWorkspaceX P n + 1
 
 /-- **Assertion: controlled PTP at exact widths** (clean subspace; `n ≥ 1`; gate counts are
@@ -951,9 +996,11 @@ the extensions (`2 (d₀ + d₁ + d₂)`: extend and undo); `usedQubits` at most
 framework's `cleanAnc` scratch is not included). Vacuous if some operand has width `0`. -/
 def PTPPadExactCensus (P : PTPPolicy) (n : ℕ) (d : Fin 3 → ℕ) (G : LowGate) : Prop :=
   let R := LowGate.resources P.resourceModel G
-  R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
-    R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧
-    R.cnot = ptpCnotFullX P n + 2 * (d 0 + d 1 + d 2) ∧ adjToffCount G = ptpAndDagX P n ∧
+  (P.ShiftsFitX n →
+    R.rz = (ptpResourcesX P n).rz ∧ R.toffoli = (ptpResourcesX P n).toffoli ∧
+      R.x = (ptpResourcesX P n).x ∧ R.h = (ptpResourcesX P n).h ∧
+      R.cnot = ptpCnotFullX P n + 2 * (d 0 + d 1 + d 2)) ∧
+    adjToffCount G = ptpAndDagX P n ∧
     (LowGate.usedQubits G).card ≤ 3 * n + ptpWorkspaceX P n
 
 /-- **Assertion: PTP on operands of unequal widths, exact board** (padding construction; clean
@@ -994,6 +1041,7 @@ def PTPCircuitGateCountBound (qs : QSemantics) [RegEncoding qs.Basis] [LowerGate
   T.contract = true → (constPTPPolicy t T).check = true →
     ∀ m : NegationMethod, ∃ C : ℝ, 0 < C ∧
       ∀ (n : ℕ), 1 ≤ n → ∀ (X : Fin 3 → ExtReg) (base : ℕ), Good X n base →
+      ((constPTPPolicy t T).withNegation m).ShiftsFitX n →
       ∃ (W : List ℕ) (G : Angle → LowGate),
         PolicyImplX ((constPTPPolicy t T).withNegation m) X n W G ∧
         ∀ φ : Angle,

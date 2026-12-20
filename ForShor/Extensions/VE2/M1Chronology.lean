@@ -1,4 +1,5 @@
 import ForShor.Extensions.VE2.M1ShortLog
+import ForShor.Extensions.VE2.M1ScanInverse
 
 /-! Dynamic serialization. `scan R y j` is computed from the physical log `y`
 alone. Its second component counts emissions strictly before virtual slot `j`.
@@ -53,6 +54,16 @@ theorem flag_live (h : R.Linked S) (x : Record) {i : ℕ} (hi : i < R.sched.leng
     List.getElem?_append_right le_rfl, Nat.sub_self] at e
   exact Bool.false_ne_true (Option.some.inj (show some false = some true from e))
 
+open Participant.Tape
+
+theorem flag_live_on (fit : EraseFits R) (slots : R.Slots) (x : Record)
+    {i : ℕ} (hi : i < R.sched.length) : skipped R x (R.oFlag i) = false := by
+  apply Bool.eq_false_iff.mpr
+  intro bad
+  have e := skipped_aux_on fit slots bad
+  obtain ⟨flag, t, block⟩ := flag_block_on fit slots hi
+  exact Bool.false_ne_true (Option.some.inj ((flag_block_bits flag block).1.symm.trans e))
+
 /-- A decision never depends on the suppressed value or a future flag. -/
 theorem causal {x x' : Record} {j : ℕ}
     (he : ∀ i < R.sched.length, R.oFlag i < j → x.getD (R.oFlag i) false = x'.getD (R.oFlag i) false) :
@@ -82,7 +93,9 @@ theorem physical_snoc (R : RunLayout) (x : Record) (v : Bool) :
 
 /-- Scanning an arbitrary extension of an emitted prefix consumes exactly that
 prefix. It recovers every retained bit, even for noncanonical virtual inputs. -/
-theorem scan_prefix (h : R.Linked S) (x : Record) (tail : Record) :
+theorem scan_prefix_of_live
+    (liveFlag : ∀ (v : Record) {i : ℕ}, i < R.sched.length → skipped R v (R.oFlag i) = false)
+    (x : Record) (tail : Record) :
     let p := scan R (physical R x ++ tail) x.length
     p.1.length = x.length ∧ p.2 = (physical R x).length ∧
     ∀ j < x.length, p.1.getD j false = if skipped R x j then false else x.getD j false := by
@@ -95,7 +108,7 @@ theorem scan_prefix (h : R.Linked S) (x : Record) (tail : Record) :
     have guard : skipped R p.1 x.length = skipped R x x.length := by
       apply causal
       intro i hi hlo
-      exact (bits _ hlo).trans (by rw [flag_live h x hi]; rfl)
+      exact (bits _ hlo).trans (by rw [liveFlag x hi]; rfl)
     have result : scan R (physical R (x ++ [v]) ++ tail) (x ++ [v]).length =
         (p.1 ++ [if skipped R x x.length then false else v], (physical R (x ++ [v])).length) := by
       rw [List.length_append, List.length_singleton, physical_snoc, List.append_assoc, scan]
@@ -116,6 +129,18 @@ theorem scan_prefix (h : R.Linked S) (x : Record) (tail : Record) :
     · rw [List.getD_append _ _ _ _ (lt.trans_eq hlen.symm), List.getD_append _ _ _ _ lt]
       exact bits _ lt
 
+theorem scan_prefix (h : R.Linked S) (x : Record) (tail : Record) :
+    let p := scan R (physical R x ++ tail) x.length
+    p.1.length = x.length ∧ p.2 = (physical R x).length ∧
+    ∀ j < x.length, p.1.getD j false = if skipped R x j then false else x.getD j false :=
+  scan_prefix_of_live (R := R) (flag_live h) x tail
+
+theorem scan_prefix_on (fit : EraseFits R) (slots : R.Slots) (x tail : Record) :
+    let p := scan R (physical R x ++ tail) x.length
+    p.1.length = x.length ∧ p.2 = (physical R x).length ∧
+    ∀ j < x.length, p.1.getD j false = if skipped R x j then false else x.getD j false :=
+  scan_prefix_of_live (R := R) (flag_live_on fit slots) x tail
+
 /-- On the supported (zero-padded) histories an actual online inverse exists.
 This is not equality between the physical record and the virtual record. -/
 theorem scan_valid (h : R.Linked S) {x : Record} (hx : ValidLog R x) (tail : Record) :
@@ -131,6 +156,13 @@ theorem scan_valid (h : R.Linked S) {x : Record} (hx : ValidLog R x) (tail : Rec
     · rfl
   simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj,
     List.getElem?_eq_getElem hj', Option.getD_some] using e.trans hw
+
+/-- Padded prefixes reconstruct exactly, so the inverse itself needs no layout link. -/
+theorem scan_valid_on {x : Record} (hx : ValidLog R x) (tail : Record) :
+    scan R (physical R x ++ tail) x.length = (x, (physical R x).length) :=
+  scan_padded_inverse (skipped R) (physical R) (scan R)
+    (fun v t _ h => skipped_append R v t h) rfl (physical_snoc R)
+    (fun _ => rfl) (fun _ _ => rfl) x tail hx
 
 /-- Every nonsuppressed reference, including a later invocation's local key,
 is read from its branch-dependent physical address. -/

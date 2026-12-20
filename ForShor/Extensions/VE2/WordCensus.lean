@@ -107,25 +107,44 @@ theorem window_sites (R : RunLayout) (i : ℕ) :
 noncomputable def phaseCharge (run : NRun) : ℝ :=
   (run.windows.map fun w => 2 * Real.pi * (((siteLedger w).map Prod.snd).sum : ℚ)).sum
 
-theorem phase_assignment (R : RunLayout) (hs : R.sched = sched31) :
-    phaseCharge R.run = Budget.ephaseReal := by
-  have hl : R.sched.length = 157 := by rw [hs]; simp [sched31]
+/-- One copy of each of the three allowances per executed window. -/
+noncomputable def phasePer : ℝ := 2 * Real.pi * ((siteAllowance selected31Records 1 +
+    siteAllowance selected31Records 2 + siteAllowance selected31Records 5 : ℚ) : ℝ)
+
+theorem phase_assignment_count (R : RunLayout) :
+    phaseCharge R.run = R.sched.length * phasePer := by
   unfold phaseCharge RunLayout.run
   simp only [List.map_map, Function.comp_def, siteLedger, window_sites, List.map_cons, List.map_nil,
     List.zip_cons_cons, List.zip_nil_left, List.sum_cons, List.sum_nil, add_zero, ← add_assoc]
-  rw [sf_rows_list_sum, Finset.sum_const, Finset.card_range, hl, nsmul_eq_mul]
-  exact_mod_cast selected31_phase
+  rw [sf_rows_list_sum, Finset.sum_const, Finset.card_range, nsmul_eq_mul, phasePer]
+
+theorem phase_assignment_of_length (R : RunLayout) (hl : R.sched.length = 157) :
+    phaseCharge R.run = Budget.ephaseReal := by
+  rw [phase_assignment_count, hl, Nat.cast_ofNat]
+  exact selected31_phase
+
+theorem phase_assignment (R : RunLayout) (hs : R.sched = sched31) :
+    phaseCharge R.run = Budget.ephaseReal :=
+  phase_assignment_of_length R (by rw [hs]; simp [sched31])
 
 /-- The two scalar D5 slots, instantiated at the assigned words. This is a ledger
 identity and bound, not a semantic synthesis theorem. -/
-theorem assigned_budget (ε : ℕ → ℝ) (R : RunLayout) (hs : R.sched = sched31) (hc : R.cat.width = 33)
+theorem assigned_budget_of_schedule (ε : ℕ → ℝ) (R : RunLayout)
+    (hl : R.sched.length = 157) (hn : R.sched.sum = 4096) (hc : R.cat.width = 33)
     (H_syn_readout : (∑ d ∈ Finset.range 25, ((4096 - (d + 1) : ℕ) : ℝ) * synth ε (d + 2)) ≤ 1.26e-8)
     (H_syn_catalyst : 2 * (∑ i ∈ Finset.range 33, synth ε (33 - i)) ≤ 8.6e-12) :
     157 * winVal_e + phaseCharge R.run + Budget.eqftReal + Budget.eomReal +
       readoutCharge ε R.run + catalystCharge ε R.run ≤ 0.0046373 := by
-  have hn : R.sched.sum = 4096 := by rw [hs]; decide +kernel
-  rw [phase_assignment R hs, readout_assignment, catalyst_assignment, hn, hc]
+  rw [phase_assignment_of_length R hl, readout_assignment, catalyst_assignment, hn, hc]
   exact Budget.total_e_Hsyn H_syn_readout H_syn_catalyst
+
+theorem assigned_budget (ε : ℕ → ℝ) (R : RunLayout) (hs : R.sched = sched31) (hc : R.cat.width = 33)
+    (H_syn_readout : (∑ d ∈ Finset.range 25, ((4096 - (d + 1) : ℕ) : ℝ) * synth ε (d + 2)) ≤ 1.26e-8)
+    (H_syn_catalyst : 2 * (∑ i ∈ Finset.range 33, synth ε (33 - i)) ≤ 8.6e-12) :
+    157 * winVal_e + phaseCharge R.run + Budget.eqftReal + Budget.eomReal +
+      readoutCharge ε R.run + catalystCharge ε R.run ≤ 0.0046373 :=
+  assigned_budget_of_schedule ε R (by rw [hs]; simp [sched31]) (by rw [hs]; decide +kernel)
+    hc H_syn_readout H_syn_catalyst
 
 end Shor.VE2.Native.Words
 

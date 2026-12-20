@@ -221,7 +221,7 @@ theorem ptp_pad_lowerExact_correct_core {qs : QSemantics} [RegEncoding qs.Basis]
           (fun b₁ hfit hclean => evalL_policyImplD_ket hP (admissible_exact P) hI φ b₁ hfit hclean)
           b hb) hψ
   · intro φ
-    obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7⟩ := hR φ
+    obtain ⟨hrc, hr6, hr7⟩ := hR φ
     obtain ⟨p1, p2, p3, p4, p5⟩ := resources_padGate P d X
     have hRc : LowGate.resources P.resourceModel (padCtl X d (G φ)) =
         GateResources.seq (LowGate.resources P.resourceModel (padGate X d))
@@ -262,12 +262,14 @@ theorem ptp_pad_lowerExact_correct_core {qs : QSemantics} [RegEncoding qs.Basis]
       · exact Finset.mem_union_left _ (hun q (hpad q hp))
     have hcard : ∀ s : Fin 3, (padReg X d s).active.qubits.toFinset.card ≤ n := fun s =>
       (List.toFinset_card_le _).trans (le_of_eq (hG.1 s))
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
-    · rw [hRc]; simp only [GateResources.seq]; omega
+    refine ⟨fun hS => ?_, ?_, ?_⟩
+    · obtain ⟨hr1, hr2, hr3, hr4, hr5⟩ := hrc hS
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
+      · rw [hRc]; simp only [GateResources.seq]; omega
     · rw [hAc]; exact hr6
     · calc (LowGate.usedQubits (padCtl X d (G φ))).card
           ≤ _ := Finset.card_le_card hsub

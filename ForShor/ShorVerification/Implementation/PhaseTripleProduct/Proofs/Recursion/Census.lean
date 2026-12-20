@@ -17,28 +17,33 @@ arbitrary `m`; the policy-level ones use `P.resourceModel`, i.e. the policy's ow
 
 Proved, for one node at working width `C` (all `3k` slots of width `C`), with
 `A`, `N`, `P` the numbers of `addScaled`, `negate` and `phaseProduct` operations of
-the table (`P = 3k - 2` for a contract-passing table).
+the table (`P = 3k - 2` for a contract-passing table), and `S = shiftSum` the total shift of its `addScaled`
+operations. An `addScaled` of shift `sh` into a `C`-bit slot is ONE Cuccaro adder of width `C - sh`
+(`addScaledResources`), costing the width-`C` adder minus `(2, 5, 2) · sh` (X, CNOT, Toffoli); so over the node
+the adders cost `A (5C - 7) - 5S` CNOT and so on, exactly when every shifted adder has width `≥ 3`
+(`ShiftsFit C T.ops`, a hypothesis of the node theorems; `S = 0` is the earlier form).
 
 **Sandwich-leaf children (default; `ptpNode_resources`, `ptpNode_adjToffCount`,
 `ptpNode_cleanAnc_le`, `ptpNode_qubits_le`):**
 
     Rz      = P · C³                                  (exactly one per leaf cell)
-    Toffoli = 3 (A (2C - 3) + N · negToff m C) + P · 2 (C² + C³)     (leaves: P(C² + C³) And + as many And†)
+    Toffoli = 3 (A (2C - 3) - 2S + N · negToff m C) + P · 2 (C² + C³)     (leaves: P(C² + C³) And + as many And†)
     † Toffoli (uncompute) = P · (C² + C³)
-    CNOT    = 3 (A (5C - 7) + N · negCnot m C)
-    X       = 3 (A (2C - 6) + N · negX m C)
+    CNOT    = 3 (A (5C - 7) - 5S + N · negCnot m C)
+    X       = 3 (A (2C - 6) - 2S + N · negX m C)
     H       = 0
     model scratch ancillas ≤ nodeCleanAncFor m C A N   (≤ C + 1);  qubits touched ≤ 3 k C + 2 (slots + 2 leaf ancillas)
 
 with `negX m C`, `negCnot m C`, `negToff m C` the `negateXGatesFor m C`, ... of `Statement.lean`: for
 `oneQubit` they are `negateXGates C` (`5C - 3` / `5C + 1`), `negateCnotGates C`, `negateToffoliGates C`; for
-`scratch` they are `C + (2C - 6) + 2`, `5C - 7` and `2C - 3`, so that for `scratch` the node census is exactly
-the pre-swap one `CNOT = 3 (A + N)(5C - 7)`, `Toffoli = 3 (A + N)(2C - 3) + ...`,
-`X = 3 (A (2C - 6) + N (C + (2C - 6) + 2))` (`nodeCensusFor_scratch`).
+`scratch` they are `C + (2C - 6) + 2`, `5C - 7` and `2C - 3`, so that for `scratch` the node census is the
+pre-swap one `CNOT = 3 ((A + N)(5C - 7) - 5S)`, `Toffoli = 3 ((A + N)(2C - 3) - 2S) + ...`,
+`X = 3 (A (2C - 6) - 2S + N (C + (2C - 6) + 2))` (`nodeCensusFor_scratch`; `S = 0`: the formulas before the shifted
+adders were charged at width `C - sh`).
 
 **CCPhase-leaf children (documented alternative; `ptpNodeCCPhase_resources`, ...):**
-`Rz = P · 5C³`, `CNOT = 3 (A (5C - 7) + N · negCnot m C) + P · 2C³`,
-`Toffoli = 3 (A (2C - 3) + N · negToff m C) + P · 2C³`, same `X`, `H`; qubits ≤ 3 k C.
+`Rz = P · 5C³`, `CNOT = 3 (A (5C - 7) - 5S + N · negCnot m C) + P · 2C³`,
+`Toffoli = 3 (A (2C - 3) - 2S + N · negToff m C) + P · 2C³`, same `X`, `H`; qubits ≤ 3 k C.
 
 Leaves alone (width `w` operands): sandwich `Rz = w³, Toffoli = 2(w² + w³), CNOT = 0`
 (`ptpLeafSandwich_resources`, any resource model, no disjointness hypothesis);
@@ -95,7 +100,7 @@ theorem leafCCPhase_resources (M : LowGateResourceModel) (φ : Angle) (x y z : E
 /-- Resources of one operation on one operand at slot width `C` under ForShor's resource model for the
 negation method `m` (`shorGateResourceModelFor m`). -/
 def opRes (m : NegationMethod) (C : ℕ) {k : ℕ} : valid_ops k → GateResources
-  | .addScaled _ _ _ _ => cuccaroModAddResources C
+  | .addScaled _ _ _ sh => cuccaroModAddResources (shiftedAddWidth C sh)
   | .negate _ =>
       { x := negateXGatesFor m C
         cnot := negateCnotGatesFor m C
@@ -131,20 +136,77 @@ theorem opGate_resources (m : NegationMethod) {k : ℕ} (Lay : NodeLayout k) (s 
         addScaledResources, opRes, Lay.slot_width]
   | phaseProduct i => rfl
 
-/-- The `scratch` node census is exactly the pre-swap closed form (`CNOT = 3 (A + N)(5C - 7)`,
-`Toffoli = 3 (A + N)(2C - 3) + ...`, `X = 3 (A (2C - 6) + N (C + (2C - 6) + 2))`). -/
-theorem nodeCensusFor_scratch (C A N P : ℕ) (ch : Census) :
-    nodeCensusFor .scratch C A N P ch =
+/-- The `scratch` node census is the pre-swap closed form (`CNOT = 3 (A + N)(5C - 7)`,
+`Toffoli = 3 (A + N)(2C - 3) + ...`, `X = 3 (A (2C - 6) + N (C + (2C - 6) + 2))`) with the shifted adders' savings
+`5S`, `2S`, `2S` taken off (`S` the total shift; for `S = 0` it is the pre-swap form exactly). -/
+theorem nodeCensusFor_scratch (C A N P S : ℕ) (ch : Census) :
+    nodeCensusFor .scratch C A N P S ch =
       ⟨P * ch.h,
-       3 * (A * (2 * C - 6) + N * (C + (2 * C - 6) + 2)) + P * ch.x,
-       3 * ((A + N) * (5 * C - 7)) + P * ch.cnot,
-       3 * ((A + N) * (2 * C - 3)) + P * ch.toffoli,
+       3 * (A * (2 * C - 6) - 2 * S + N * (C + (2 * C - 6) + 2)) + P * ch.x,
+       3 * (A * (5 * C - 7) - 5 * S + N * (5 * C - 7)) + P * ch.cnot,
+       3 * (A * (2 * C - 3) - 2 * S + N * (2 * C - 3)) + P * ch.toffoli,
        P * ch.rz⟩ := by
-  simp only [nodeCensusFor, negateXGatesFor, negateCnotGatesFor, negateToffoliGatesFor, Nat.add_mul]
+  simp only [nodeCensusFor, negateXGatesFor, negateCnotGatesFor, negateToffoliGatesFor]
 
 /-- For `oneQubit` the generic node census is the one of swap 001 (`nodeCensus`). -/
-theorem nodeCensusFor_oneQubit (C A N P : ℕ) (ch : Census) :
-    nodeCensusFor .oneQubit C A N P ch = nodeCensus C A N P ch := rfl
+theorem nodeCensusFor_oneQubit (C A N P S : ℕ) (ch : Census) :
+    nodeCensusFor .oneQubit C A N P S ch = nodeCensus C A N P S ch := rfl
+
+/-! ### The shifted-adder identity
+
+`cuccaroModAddResources (C - sh)` plus `(2, 5, 2) · sh` (X, CNOT, Toffoli) is `cuccaroModAddResources C` when
+`sh + 3 ≤ C` (Cuccaro's formula `2m - 6`, `5m - 7`, `2m - 3`, `m ≥ 3`). -/
+
+/-- What a shift of `s` saves on the adder: `2 s` X, `5 s` CNOT, `2 s` Toffoli. -/
+def shiftDelta (s : ℕ) : GateResources := { x := 2 * s, cnot := 5 * s, toffoli := 2 * s }
+
+theorem shiftDelta_add (a b : ℕ) :
+    GateResources.seq (shiftDelta a) (shiftDelta b) = shiftDelta (a + b) := by
+  simp only [GateResources.seq, shiftDelta]
+  congr 1 <;> omega
+
+theorem cuccaro_shift (C sh : ℕ) (h : sh + 3 ≤ C) :
+    GateResources.seq (cuccaroModAddResources (shiftedAddWidth C sh)) (shiftDelta sh) =
+      cuccaroModAddResources C := by
+  simp only [GateResources.seq, shiftDelta, cuccaroModAddResources, shiftedAddWidth]
+  congr 1 <;> omega
+
+theorem shiftSum_cons_addScaled {k : ℕ} (d s : Fin k) (neg : Bool) (sh : ℕ) (ops : Prog k) :
+    shiftSum (.addScaled d s neg sh :: ops) = sh + shiftSum ops := by
+  simp [shiftSum, shiftList]
+
+/-- The total shift of `ops` is at most `A · (C - 3)` when every shifted adder fits. -/
+theorem shiftSum_le {k : ℕ} (C : ℕ) (ops : Prog k) (h : ShiftsFit C ops) :
+    shiftSum ops ≤ addCount ops * (C - 3) := by
+  induction ops with
+  | nil => simp [shiftSum, shiftList]
+  | cons op ops ih =>
+      cases op with
+      | addScaled d s neg sh =>
+          have hs : sh + 3 ≤ C := h sh (by simp [shiftList])
+          have h' : ShiftsFit C ops := fun x hx => h x (by simp [shiftList, hx])
+          have := ih h'
+          have h3 : sh ≤ C - 3 := by omega
+          rw [shiftSum_cons_addScaled]
+          simp only [addCount]
+          nlinarith [h3, this]
+      | shiftL i n => simpa [shiftSum, shiftList, addCount] using ih h
+      | shiftR i n => simpa [shiftSum, shiftList, addCount] using ih h
+      | negate i => simpa [shiftSum, shiftList, addCount] using ih h
+      | phaseProduct i => simpa [shiftSum, shiftList, addCount] using ih h
+
+/-- The three savings fit under the adders' counts: `2 S ≤ A (2C - 6)`, `5 S ≤ A (5C - 7)`, `2 S ≤ A (2C - 3)`. -/
+theorem shiftSum_le_fields {k : ℕ} (C : ℕ) (ops : Prog k) (h : ShiftsFit C ops) :
+    2 * shiftSum ops ≤ addCount ops * (2 * C - 6) ∧ 5 * shiftSum ops ≤ addCount ops * (5 * C - 7) ∧
+      2 * shiftSum ops ≤ addCount ops * (2 * C - 3) := by
+  have h1 := shiftSum_le C ops h
+  refine ⟨?_, ?_, ?_⟩
+  · calc 2 * shiftSum ops ≤ 2 * (addCount ops * (C - 3)) := Nat.mul_le_mul_left _ h1
+      _ = addCount ops * (2 * C - 6) := by rw [Nat.mul_left_comm]; congr 1; omega
+  · calc 5 * shiftSum ops ≤ 5 * (addCount ops * (C - 3)) := Nat.mul_le_mul_left _ h1
+      _ ≤ addCount ops * (5 * C - 7) := by rw [Nat.mul_left_comm]; exact Nat.mul_le_mul_left _ (by omega)
+  · calc 2 * shiftSum ops ≤ 2 * (addCount ops * (C - 3)) := Nat.mul_le_mul_left _ h1
+      _ ≤ addCount ops * (2 * C - 3) := by rw [Nat.mul_left_comm]; exact Nat.mul_le_mul_left _ (by omega)
 
 /-- An additive field of the body, operation by operation. -/
 def bodyField (F : AddField) (m : NegationMethod) {k : ℕ} (C : ℕ) (childF : ℕ) : Prog k → ℕ
@@ -172,63 +234,118 @@ theorem body_field (F : AddField) (m : NegationMethod) {k : ℕ} (Lay : NodeLayo
 
 
 
+/-- Arithmetic of the closed forms: if the field plus the saving `d` of the shifted adders is the old closed form,
+then the field is the old closed form with `d` taken off the adders' part (`d ≤ a`). -/
+theorem census_close {R a d b e : ℕ} (hle : d ≤ a) (h : R + 3 * d = 3 * (a + b) + e) :
+    R = 3 * (a - d + b) + e := by omega
+
+/-- **The body field in closed form.** With `S = shiftSum ops` the total shift of the table's adds, the field of
+the body plus `3 · F(shiftDelta S)` (the saving of the shifted adders, over the three slots) is the old per-add
+closed form `3 (A · F(adder C) + N · F(negation C)) + P · childF`. Needs `ShiftsFit C ops`. -/
 theorem bodyField_eq (F : AddField) (m : NegationMethod) {k : ℕ} (C childF : ℕ) :
-    ∀ ops : Prog k, bodyField F m C childF ops =
-      3 * (addCount ops * F.f (cuccaroModAddResources C) +
-        negCount ops * F.f (opRes m C (.negate (k := 1) 0))) + cpCount ops * childF
-  | [] => by simp [bodyField, addCount, negCount, cpCount]
-  | op :: ops => by
-      have ih := bodyField_eq F m C childF ops
-      cases op <;> simp only [bodyField, addCount, negCount, cpCount, ih, opRes, F.zero] <;> ring
+    ∀ ops : Prog k, ShiftsFit C ops →
+      bodyField F m C childF ops + 3 * F.f (shiftDelta (shiftSum ops)) =
+        3 * (addCount ops * F.f (cuccaroModAddResources C) +
+          negCount ops * F.f (opRes m C (.negate (k := 1) 0))) + cpCount ops * childF
+  | [], _ => by
+      have : shiftDelta (shiftSum ([] : Prog k)) = {} := by simp [shiftSum, shiftList, shiftDelta]
+      simp [bodyField, addCount, negCount, cpCount, this, F.zero]
+  | op :: ops, h => by
+      have h' : ShiftsFit C ops := fun x hx => h x (by cases op <;> simp_all [shiftList])
+      have ih := bodyField_eq F m C childF ops h'
+      cases op with
+      | addScaled d s neg sh =>
+          have hs : sh + 3 ≤ C := h sh (by simp [shiftList])
+          have e1 := F.seq (cuccaroModAddResources (shiftedAddWidth C sh)) (shiftDelta sh)
+          rw [cuccaro_shift C sh hs] at e1
+          have e2 := F.seq (shiftDelta sh) (shiftDelta (shiftSum ops))
+          rw [shiftDelta_add] at e2
+          simp only [shiftSum_cons_addScaled, bodyField, addCount, negCount, cpCount, opRes] at ih ⊢
+          nlinarith [e1, e2, ih]
+      | shiftL i n =>
+          have hS : shiftSum (.shiftL i n :: ops) = shiftSum ops := rfl
+          simp only [bodyField, addCount, negCount, cpCount, opRes, F.zero, hS, mul_zero, zero_add]
+          exact ih
+      | shiftR i n =>
+          have hS : shiftSum (.shiftR i n :: ops) = shiftSum ops := rfl
+          simp only [bodyField, addCount, negCount, cpCount, opRes, F.zero, hS, mul_zero, zero_add]
+          exact ih
+      | negate i =>
+          have hS : shiftSum (.negate i :: ops) = shiftSum ops := rfl
+          simp only [bodyField, addCount, negCount, cpCount, opRes, hS] at ih ⊢
+          nlinarith [ih]
+      | phaseProduct i =>
+          have hS : shiftSum (.phaseProduct i :: ops) = shiftSum ops := rfl
+          simp only [bodyField, addCount, negCount, cpCount, hS]
+          nlinarith [ih]
 
 /-- **PTP node census (one node, sandwich-leaf children), proved from the lowering, for negation
-method `m`.** Exactly one Rz per leaf cell: `P · C³`. -/
+method `m`.** Exactly one Rz per leaf cell: `P · C³`. With `S = shiftSum T.ops` the total shift of the table's
+adds, the adders cost `A · (5C - 7) - 5S` CNOT (resp. `A (2C - 3) - 2S` Toffoli, `A (2C - 6) - 2S` X): each
+`addScaled` of shift `sh` is one Cuccaro adder of width `C - sh`. Needs `ShiftsFit C T.ops` (every shifted adder
+of width `≥ 3`). -/
 theorem ptpNode_resourcesFor (m : NegationMethod) (T : PTPTable) (Lay : NodeLayout T.k) (n : ℕ)
-    (φ : Angle) (ta ua : ℕ) :
+    (φ : Angle) (ta ua : ℕ) (hS : ShiftsFit Lay.width T.ops) :
     let R := LowGate.resources (shorGateResourceModelFor m) (ptpNode T Lay n φ ta ua)
     let C := Lay.width
     let A := addCount T.ops
     let N := negCount T.ops
     let P := cpCount T.ops
+    let S := shiftSum T.ops
     R.rz = P * (C * C * C) ∧
-    R.cnot = 3 * (A * (5 * C - 7) + N * negateCnotGatesFor m C) ∧
-    R.toffoli = 3 * (A * (2 * C - 3) + N * negateToffoliGatesFor m C) +
+    R.cnot = 3 * (A * (5 * C - 7) - 5 * S + N * negateCnotGatesFor m C) ∧
+    R.toffoli = 3 * (A * (2 * C - 3) - 2 * S + N * negateToffoliGatesFor m C) +
       P * (2 * (C * C + C * C * C)) ∧
-    R.x = 3 * (A * (2 * C - 6) + N * negateXGatesFor m C) ∧
+    R.x = 3 * (A * (2 * C - 6) - 2 * S + N * negateXGatesFor m C) ∧
     R.h = 0 := by
-  intro R C A N P
+  intro R C A N P S
   have hw : ∀ s i, (Lay.slot s i).width = C := Lay.slot_width
-  have go : ∀ F : AddField, F.f R =
+  have go : ∀ F : AddField, F.f R + 3 * F.f (shiftDelta S) =
       3 * (A * F.f (cuccaroModAddResources C) + N * F.f (opRes m C (.negate (k := 1) 0))) +
         P * (C * C * (2 * F.f { toffoli := 1 } + C * F.f { toffoli := 2, rz := 1 })) := fun F =>
-    (body_field F m Lay (fun t i => ptpLeafSandwich (φ * coeffN T n t) (Lay.slot 0 i)
+    (congrArg (· + 3 * F.f (shiftDelta S))
+      (body_field F m Lay (fun t i => ptpLeafSandwich (φ * coeffN T n t) (Lay.slot 0 i)
         (Lay.slot 1 i) (Lay.slot 2 i) ta ua)
       (C * C * (2 * F.f { toffoli := 1 } + C * F.f { toffoli := 2, rz := 1 }))
-      (fun t i => by rw [leafSandwich_field, hw, hw, hw]) T.ops 0).trans
-      (bodyField_eq F m C _ T.ops)
+      (fun t i => by rw [leafSandwich_field, hw, hw, hw]) T.ops 0)).trans
+      (bodyField_eq F m C _ T.ops hS)
+  obtain ⟨hf1, hf2, hf3⟩ := shiftSum_le_fields C T.ops hS
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · have h := go fRz; simp only [fRz, opRes, cuccaroModAddResources] at h; rw [show R.rz = _ from h]; ring
-  · have h := go fCnot; simp only [fCnot, opRes, cuccaroModAddResources] at h
-    rw [show R.cnot = _ from h]; ring
-  · have h := go fToff; simp only [fToff, opRes, cuccaroModAddResources] at h
-    rw [show R.toffoli = _ from h]; ring
-  · have h := go fX; simp only [fX, opRes, cuccaroModAddResources] at h
-    rw [show R.x = _ from h]; ring
-  · have h := go fH; simp only [fH, opRes, cuccaroModAddResources] at h; rw [show R.h = _ from h]; ring
+  · have h := go fRz; simp only [fRz, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.rz = _
+    nlinarith [h]
+  · have h := go fCnot; simp only [fCnot, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.cnot = _
+    have e : A * (5 * C - 7) - 5 * S + 5 * S = A * (5 * C - 7) := Nat.sub_add_cancel hf2
+    nlinarith [h, e]
+  · have h := go fToff; simp only [fToff, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.toffoli = _
+    have e : A * (2 * C - 3) - 2 * S + 2 * S = A * (2 * C - 3) := Nat.sub_add_cancel hf3
+    nlinarith [h, e]
+  · have h := go fX; simp only [fX, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.x = _
+    have e : A * (2 * C - 6) - 2 * S + 2 * S = A * (2 * C - 6) := Nat.sub_add_cancel hf1
+    nlinarith [h, e]
+  · have h := go fH; simp only [fH, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.h = _
+    nlinarith [h]
 
 /-- The `oneQubit` instance of `ptpNode_resourcesFor` (`shorGateResourceModel`). -/
-theorem ptpNode_resources (T : PTPTable) (Lay : NodeLayout T.k) (n : ℕ) (φ : Angle) (ta ua : ℕ) :
+theorem ptpNode_resources (T : PTPTable) (Lay : NodeLayout T.k) (n : ℕ) (φ : Angle) (ta ua : ℕ)
+    (hS : ShiftsFit Lay.width T.ops) :
     let R := LowGate.resources shorGateResourceModel (ptpNode T Lay n φ ta ua)
     let C := Lay.width
     let A := addCount T.ops
     let N := negCount T.ops
     let P := cpCount T.ops
+    let S := shiftSum T.ops
     R.rz = P * (C * C * C) ∧
-    R.cnot = 3 * (A * (5 * C - 7) + N * negateCnotGates C) ∧
-    R.toffoli = 3 * (A * (2 * C - 3) + N * negateToffoliGates C) + P * (2 * (C * C + C * C * C)) ∧
-    R.x = 3 * (A * (2 * C - 6) + N * negateXGates C) ∧
+    R.cnot = 3 * (A * (5 * C - 7) - 5 * S + N * negateCnotGates C) ∧
+    R.toffoli = 3 * (A * (2 * C - 3) - 2 * S + N * negateToffoliGates C) +
+      P * (2 * (C * C + C * C * C)) ∧
+    R.x = 3 * (A * (2 * C - 6) - 2 * S + N * negateXGates C) ∧
     R.h = 0 :=
-  ptpNode_resourcesFor .oneQubit T Lay n φ ta ua
+  ptpNode_resourcesFor .oneQubit T Lay n φ ta ua hS
 
 /-- Uncomputing Toffolis (`† Toffoli`, the Qualtran And†) of the node: all in the
 leaves, `P · (C² + C³)`; the same number of computing Toffolis (And) are in the
@@ -256,51 +373,67 @@ theorem ptpNode_adjToffCount (T : PTPTable) (Lay : NodeLayout T.k) (n : ℕ) (φ
       | _ =>
           simp only [body, opGates, adjToffCount, hop, ih, cpCount]; ring
 
-/-- **PTP node census, CCPhase-leaf children** (documented alternative), for negation method `m`. -/
+/-- **PTP node census, CCPhase-leaf children** (documented alternative), for negation method `m`
+(shifted adders as in `ptpNode_resourcesFor`; needs `ShiftsFit C T.ops`). -/
 theorem ptpNodeCCPhase_resourcesFor (m : NegationMethod) (T : PTPTable) (Lay : NodeLayout T.k)
-    (n : ℕ) (φ : Angle) :
+    (n : ℕ) (φ : Angle) (hS : ShiftsFit Lay.width T.ops) :
     let R := LowGate.resources (shorGateResourceModelFor m) (ptpNodeCCPhase T Lay n φ)
     let C := Lay.width
     let A := addCount T.ops
     let N := negCount T.ops
     let P := cpCount T.ops
+    let S := shiftSum T.ops
     R.rz = P * (5 * (C * C * C)) ∧
-    R.cnot = 3 * (A * (5 * C - 7) + N * negateCnotGatesFor m C) + P * (2 * (C * C * C)) ∧
-    R.toffoli = 3 * (A * (2 * C - 3) + N * negateToffoliGatesFor m C) + P * (2 * (C * C * C)) ∧
-    R.x = 3 * (A * (2 * C - 6) + N * negateXGatesFor m C) ∧
+    R.cnot = 3 * (A * (5 * C - 7) - 5 * S + N * negateCnotGatesFor m C) + P * (2 * (C * C * C)) ∧
+    R.toffoli = 3 * (A * (2 * C - 3) - 2 * S + N * negateToffoliGatesFor m C) + P * (2 * (C * C * C)) ∧
+    R.x = 3 * (A * (2 * C - 6) - 2 * S + N * negateXGatesFor m C) ∧
     R.h = 0 := by
-  intro R C A N P
+  intro R C A N P S
   have hw : ∀ s i, (Lay.slot s i).width = C := Lay.slot_width
-  have go : ∀ F : AddField, F.f R =
+  have go : ∀ F : AddField, F.f R + 3 * F.f (shiftDelta S) =
       3 * (A * F.f (cuccaroModAddResources C) + N * F.f (opRes m C (.negate (k := 1) 0))) +
         P * (F.f { rz := 5, cnot := 2, toffoli := 2 } * (C * C * C)) := fun F =>
-    (body_field F m Lay (fun t i => ptpLeafCCPhase (φ * coeffN T n t) (Lay.slot 0 i) (Lay.slot 1 i)
+    (congrArg (· + 3 * F.f (shiftDelta S))
+      (body_field F m Lay (fun t i => ptpLeafCCPhase (φ * coeffN T n t) (Lay.slot 0 i) (Lay.slot 1 i)
         (Lay.slot 2 i)) (F.f { rz := 5, cnot := 2, toffoli := 2 } * (C * C * C))
-      (fun t i => by rw [leafCCPhase_field F _ _ _ _ _ (triple_disjoint Lay i), hw, hw, hw]) T.ops 0).trans
-      (bodyField_eq F m C _ T.ops)
+      (fun t i => by rw [leafCCPhase_field F _ _ _ _ _ (triple_disjoint Lay i), hw, hw, hw]) T.ops 0)).trans
+      (bodyField_eq F m C _ T.ops hS)
+  obtain ⟨hf1, hf2, hf3⟩ := shiftSum_le_fields C T.ops hS
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · have h := go fRz; simp only [fRz, opRes, cuccaroModAddResources] at h; rw [show R.rz = _ from h]; ring
-  · have h := go fCnot; simp only [fCnot, opRes, cuccaroModAddResources] at h
-    rw [show R.cnot = _ from h]
-  · have h := go fToff; simp only [fToff, opRes, cuccaroModAddResources] at h
-    rw [show R.toffoli = _ from h]
-  · have h := go fX; simp only [fX, opRes, cuccaroModAddResources] at h
-    rw [show R.x = _ from h]; ring
-  · have h := go fH; simp only [fH, opRes, cuccaroModAddResources] at h; rw [show R.h = _ from h]; ring
+  · have h := go fRz; simp only [fRz, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.rz = _
+    nlinarith [h]
+  · have h := go fCnot; simp only [fCnot, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.cnot = _
+    have e : A * (5 * C - 7) - 5 * S + 5 * S = A * (5 * C - 7) := Nat.sub_add_cancel hf2
+    nlinarith [h, e]
+  · have h := go fToff; simp only [fToff, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.toffoli = _
+    have e : A * (2 * C - 3) - 2 * S + 2 * S = A * (2 * C - 3) := Nat.sub_add_cancel hf3
+    nlinarith [h, e]
+  · have h := go fX; simp only [fX, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.x = _
+    have e : A * (2 * C - 6) - 2 * S + 2 * S = A * (2 * C - 6) := Nat.sub_add_cancel hf1
+    nlinarith [h, e]
+  · have h := go fH; simp only [fH, shiftDelta, opRes, cuccaroModAddResources] at h
+    show R.h = _
+    nlinarith [h]
 
 /-- The `oneQubit` instance of `ptpNodeCCPhase_resourcesFor` (`shorGateResourceModel`). -/
-theorem ptpNodeCCPhase_resources (T : PTPTable) (Lay : NodeLayout T.k) (n : ℕ) (φ : Angle) :
+theorem ptpNodeCCPhase_resources (T : PTPTable) (Lay : NodeLayout T.k) (n : ℕ) (φ : Angle)
+    (hS : ShiftsFit Lay.width T.ops) :
     let R := LowGate.resources shorGateResourceModel (ptpNodeCCPhase T Lay n φ)
     let C := Lay.width
     let A := addCount T.ops
     let N := negCount T.ops
     let P := cpCount T.ops
+    let S := shiftSum T.ops
     R.rz = P * (5 * (C * C * C)) ∧
-    R.cnot = 3 * (A * (5 * C - 7) + N * negateCnotGates C) + P * (2 * (C * C * C)) ∧
-    R.toffoli = 3 * (A * (2 * C - 3) + N * negateToffoliGates C) + P * (2 * (C * C * C)) ∧
-    R.x = 3 * (A * (2 * C - 6) + N * negateXGates C) ∧
+    R.cnot = 3 * (A * (5 * C - 7) - 5 * S + N * negateCnotGates C) + P * (2 * (C * C * C)) ∧
+    R.toffoli = 3 * (A * (2 * C - 3) - 2 * S + N * negateToffoliGates C) + P * (2 * (C * C * C)) ∧
+    R.x = 3 * (A * (2 * C - 6) - 2 * S + N * negateXGates C) ∧
     R.h = 0 :=
-  ptpNodeCCPhase_resourcesFor .oneQubit T Lay n φ
+  ptpNodeCCPhase_resourcesFor .oneQubit T Lay n φ hS
 
 /-- **Peak model scratch of a body, tight, for method `m`.** If every child needs at most `c` clean qubits,
 the body needs at most `max (nodeCleanAncFor m C A N) c`: one for the Cuccaro carry of an addition, and
@@ -534,7 +667,7 @@ def ptpResources (P : PTPPolicy) (n : ℕ) : Census :=
   | some T =>
       if _h : childWidth n T.ops < n then
         nodeCensusFor P.negation (childWidth n T.ops) (addCount T.ops) (negCount T.ops)
-          (cpCount T.ops) (ptpResources P (childWidth n T.ops))
+          (cpCount T.ops) (shiftSum T.ops) (ptpResources P (childWidth n T.ops))
       else leafCensus n
 termination_by n
 
@@ -546,7 +679,7 @@ def ptpResourcesCCPhase (P : PTPPolicy) (n : ℕ) : Census :=
   | some T =>
       if _h : childWidth n T.ops < n then
         nodeCensusFor P.negation (childWidth n T.ops) (addCount T.ops) (negCount T.ops)
-          (cpCount T.ops) (ptpResourcesCCPhase P (childWidth n T.ops))
+          (cpCount T.ops) (shiftSum T.ops) (ptpResourcesCCPhase P (childWidth n T.ops))
       else leafCensusCCPhase n
 termination_by n
 
@@ -563,18 +696,19 @@ children (the child width selects the leaf), every additive field of
 leaves) at working width `C = childWidth n T.ops`. -/
 theorem ptpResources_depth_one (P : PTPPolicy) (n : ℕ) (T : PTPTable) (hc : P.choose n = some T)
     (hlt : childWidth n T.ops < n) (hleaf : P.choose (childWidth n T.ops) = none)
-    (Lay : NodeLayout T.k) (hw : Lay.width = childWidth n T.ops) (φ : Angle) (ta ua : ℕ) :
+    (Lay : NodeLayout T.k) (hw : Lay.width = childWidth n T.ops) (φ : Angle) (ta ua : ℕ)
+    (hS : ShiftsFit (childWidth n T.ops) T.ops) :
     let R := LowGate.resources P.resourceModel (ptpNode T Lay n φ ta ua)
     let c := ptpResources P n
     c.rz = R.rz ∧ c.cnot = R.cnot ∧ c.toffoli = R.toffoli ∧ c.x = R.x ∧ c.h = R.h := by
   intro R c
   have hc' : c = nodeCensusFor P.negation (childWidth n T.ops) (addCount T.ops) (negCount T.ops)
-      (cpCount T.ops) (leafCensus (childWidth n T.ops)) := by
+      (cpCount T.ops) (shiftSum T.ops) (leafCensus (childWidth n T.ops)) := by
     simp only [c]
     rw [ptpResources, hc]
     simp only [hlt, ↓reduceDIte]
     rw [ptpResources, hleaf]
-  obtain ⟨h1, h2, h3, h4, h5⟩ := ptpNode_resourcesFor P.negation T Lay n φ ta ua
+  obtain ⟨h1, h2, h3, h4, h5⟩ := ptpNode_resourcesFor P.negation T Lay n φ ta ua (hw ▸ hS)
   rw [hc']
   simp only [R, PTPPolicy.resourceModel] at *
   rw [h1, h2, h3, h4, h5, hw]
@@ -584,18 +718,19 @@ theorem ptpResources_depth_one (P : PTPPolicy) (n : ℕ) (T : PTPTable) (hc : P.
 theorem ptpResourcesCCPhase_depth_one (P : PTPPolicy) (n : ℕ) (T : PTPTable)
     (hc : P.choose n = some T) (hlt : childWidth n T.ops < n)
     (hleaf : P.choose (childWidth n T.ops) = none)
-    (Lay : NodeLayout T.k) (hw : Lay.width = childWidth n T.ops) (φ : Angle) :
+    (Lay : NodeLayout T.k) (hw : Lay.width = childWidth n T.ops) (φ : Angle)
+    (hS : ShiftsFit (childWidth n T.ops) T.ops) :
     let R := LowGate.resources P.resourceModel (ptpNodeCCPhase T Lay n φ)
     let c := ptpResourcesCCPhase P n
     c.rz = R.rz ∧ c.cnot = R.cnot ∧ c.toffoli = R.toffoli ∧ c.x = R.x ∧ c.h = R.h := by
   intro R c
   have hc' : c = nodeCensusFor P.negation (childWidth n T.ops) (addCount T.ops) (negCount T.ops)
-      (cpCount T.ops) (leafCensusCCPhase (childWidth n T.ops)) := by
+      (cpCount T.ops) (shiftSum T.ops) (leafCensusCCPhase (childWidth n T.ops)) := by
     simp only [c]
     rw [ptpResourcesCCPhase, hc]
     simp only [hlt, ↓reduceDIte]
     rw [ptpResourcesCCPhase, hleaf]
-  obtain ⟨h1, h2, h3, h4, h5⟩ := ptpNodeCCPhase_resourcesFor P.negation T Lay n φ
+  obtain ⟨h1, h2, h3, h4, h5⟩ := ptpNodeCCPhase_resourcesFor P.negation T Lay n φ (hw ▸ hS)
   rw [hc']
   simp only [R, PTPPolicy.resourceModel] at *
   rw [h1, h2, h3, h4, h5, hw]
