@@ -5,6 +5,10 @@ Captured at a31848a with `lake exe forshor_policy_submission` (plain and
 `--balanced`) and `lake exe forshor_ptp_policy_submission`. The hashes include
 the newline, the submission envelope and all of its IR; don't rebaseline for
 semiclassical-only changes.
+
+The PTP hash was re-recorded at c5c1a0f: the output gained only the
+`checks.grow_shift_fit` entry (PTPPolicySubmission.grow_shifts_fit); with
+that entry removed it is byte-identical to the a31848a baseline.
 """
 import hashlib
 import sys
@@ -12,7 +16,7 @@ import sys
 EXPECTED = {
     "policy": "dcac12605eaa7d711c02b18006529be6579b2384fe2a9733fcf6bdba868f4e47",
     "balanced": "24e3e3c5c6f1aca793ec61ed942244302604f462110bf9cf023b0348e11ca5b2",
-    "ptp": "becc52e7d28c94cbb914970e4d3d9807687183c5dc9ebe69519192aeae463653",
+    "ptp": "e0814528bd0a02cccc862482e9571c6ad84fa951a19af27580f9b64199dd7193",
 }
 
 if len(sys.argv) != 2 or sys.argv[1] not in EXPECTED:
