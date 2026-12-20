@@ -67,8 +67,8 @@ theorem expandWindows_mem_bounds (runs : List (Nat × Nat))
 /-- Kernel proof that the zero-Mathlib `scheduleT` used by `WindowedPolicyMain` is
     equal to `Shor.VE2.Native.scheduleT`. -/
 theorem scheduleT_eq_native (ws : List Nat) :
-    scheduleT ws = _root_.Shor.VE2.Native.scheduleT ws := by
-  simp only [scheduleT, _root_.Shor.VE2.Native.scheduleT, compactWindowT, _root_.Shor.VE2.Native.compactWindowT]
+    scheduleT ws = _root_.Shor.VE2.Native.scheduleT ws :=
+  rfl
 
 end Shor.WindowedPolicy
 
