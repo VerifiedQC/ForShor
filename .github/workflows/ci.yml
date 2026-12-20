@@ -136,6 +136,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Free runner disk
+        # The windowed modules' build outgrows the hosted runner's free disk. These preinstalled
+        # toolchains are never used by this job; removing them frees about 25 GB before the build.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
       - name: Start memory sampler
         # Measurement only, no step depends on it. Records memory every 5 s for the whole job
         # (scripts/ci_memwatch.py) so the memory headroom beside the 9-12 GB exact evaluations
