@@ -6439,17 +6439,17 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 493,
+     "line": 494,
      "name": "Shor.AF.SF17p.k2hm_N5"
     },
     {
      "kind": "theorem",
-     "line": 559,
+     "line": 560,
      "name": "Shor.AF.SF17p.k2hm_core"
     },
     {
      "kind": "theorem",
-     "line": 591,
+     "line": 592,
      "name": "Shor.AF.SF17p.hybrid_measured_mixed"
     }
    ],
@@ -6464,7 +6464,7 @@ window.GRAPH = {
     "AF/Proofs/KickBoardK2Loose.lean"
    ],
    "kind": "file",
-   "lines": 657,
+   "lines": 658,
    "name": "KickBoardK2HybMixed.lean",
    "path": "AF/Proofs/KickBoardK2HybMixed.lean"
   },
@@ -6523,42 +6523,42 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 49,
+     "line": 50,
      "name": "Shor.AF.SF17p.k2hE_root"
     },
     {
      "kind": "theorem",
-     "line": 58,
+     "line": 59,
      "name": "Shor.AF.SF17p.k2hp_relabel"
     },
     {
      "kind": "theorem",
-     "line": 73,
+     "line": 74,
      "name": "Shor.AF.SF17p.k2hp_ctrl"
     },
     {
      "kind": "theorem",
-     "line": 89,
+     "line": 90,
      "name": "Shor.AF.SF17p.k2hp_N2"
     },
     {
      "kind": "theorem",
-     "line": 186,
+     "line": 187,
      "name": "Shor.AF.SF17p.k2hp_N4"
     },
     {
      "kind": "theorem",
-     "line": 338,
+     "line": 340,
      "name": "Shor.AF.SF17p.k2hp_N5"
     },
     {
      "kind": "theorem",
-     "line": 404,
+     "line": 406,
      "name": "Shor.AF.SF17p.k2hp_core"
     },
     {
      "kind": "theorem",
-     "line": 436,
+     "line": 438,
      "name": "Shor.AF.SF17p.hybrid_measured_partial"
     }
    ],
@@ -6573,7 +6573,7 @@ window.GRAPH = {
     "AF/Proofs/KickHybCoreM.lean"
    ],
    "kind": "file",
-   "lines": 502,
+   "lines": 504,
    "name": "KickBoardK2HybPartial.lean",
    "path": "AF/Proofs/KickBoardK2HybPartial.lean"
   },
@@ -8052,27 +8052,27 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 193,
+     "line": 194,
      "name": "Shor.AF.SF17p.k2hm_N5Tq"
     },
     {
      "kind": "theorem",
-     "line": 259,
+     "line": 260,
      "name": "Shor.AF.SF17p.k2hm_coreTq"
     },
     {
      "kind": "theorem",
-     "line": 291,
+     "line": 292,
      "name": "Shor.AF.SF17p.tree_hybrid_measured_mixed"
     },
     {
      "kind": "theorem",
-     "line": 360,
+     "line": 361,
      "name": "Shor.AF.SF17p.tree_hybrid_measured_partial"
     },
     {
      "kind": "theorem",
-     "line": 373,
+     "line": 374,
      "name": "Shor.AF.SF17p.tree_hybrid_measured_load"
     }
    ],
@@ -8086,7 +8086,7 @@ window.GRAPH = {
     "AF/Proofs/KickBoardTree.lean"
    ],
    "kind": "file",
-   "lines": 389,
+   "lines": 390,
    "name": "KickBoardTreeHybPartial.lean",
    "path": "AF/Proofs/KickBoardTreeHybPartial.lean"
   },
@@ -10925,12 +10925,12 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 109,
+     "line": 112,
      "name": "Shor.AF.SF17h.tree_cut_comparator_peak_le"
     },
     {
      "kind": "theorem",
-     "line": 159,
+     "line": 162,
      "name": "Shor.AF.SF17h.cut_comparator_peak_le"
     }
    ],
@@ -10944,7 +10944,7 @@ window.GRAPH = {
     "AF/Proofs/KickCutCoreW.lean"
    ],
    "kind": "file",
-   "lines": 168,
+   "lines": 171,
    "name": "KickHybridComparatorCutPeak.lean",
    "path": "AF/Proofs/KickHybridComparatorCutPeak.lean"
   },
@@ -23011,7 +23011,7 @@ window.GRAPH = {
     "Framework/Semantics",
     "Framework/ToomCookTable.lean"
    ],
-   "declCount": 543,
+   "declCount": 544,
    "fileCount": 28,
    "fsPath": "Framework",
    "kind": "folder",
@@ -24134,7 +24134,7 @@ window.GRAPH = {
     "Framework/Gatecount/PolicyModel.lean",
     "Framework/Gatecount/ResourceModel.lean"
    ],
-   "declCount": 57,
+   "declCount": 58,
    "fileCount": 3,
    "fsPath": "Framework/Gatecount",
    "kind": "folder",
@@ -24384,87 +24384,92 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 357,
+     "line": 365,
+     "name": "Shor.shiftedAddWidth"
+    },
+    {
+     "kind": "def",
+     "line": 367,
      "name": "Shor.addScaledResources"
     },
     {
      "kind": "def",
-     "line": 369,
+     "line": 379,
      "name": "Shor.radixReverseResources"
     },
     {
      "kind": "def",
-     "line": 383,
+     "line": 393,
      "name": "Shor.shorGateResourceModel"
     },
     {
      "kind": "def",
-     "line": 407,
+     "line": 417,
      "name": "Shor.shorGateResourceModelFor"
     },
     {
      "kind": "theorem",
-     "line": 410,
+     "line": 420,
      "name": "Shor.shorGateResourceModelFor_oneQubit"
     },
     {
      "kind": "theorem",
-     "line": 413,
+     "line": 423,
      "name": "Shor.shorGateResourceModelFor_negate"
     },
     {
      "kind": "def",
-     "line": 418,
+     "line": 428,
      "name": "Shor.shorGateCostModel"
     },
     {
      "kind": "def",
-     "line": 428,
+     "line": 438,
      "name": "Shor.regQubitSet"
     },
     {
      "kind": "def",
-     "line": 431,
+     "line": 441,
      "name": "Shor.extRegActiveQubits"
     },
     {
      "kind": "def",
-     "line": 434,
+     "line": 444,
      "name": "Shor.extRegGrowQubits"
     },
     {
      "kind": "def",
-     "line": 437,
+     "line": 447,
      "name": "Shor.LowGate.usedQubits"
     },
     {
      "kind": "def",
-     "line": 475,
+     "line": 485,
      "name": "Shor.LowGate.qubitCount"
     },
     {
      "kind": "theorem",
-     "line": 486,
+     "line": 496,
      "name": "Shor.LowGate.gateCount_id_eq"
     },
     {
      "kind": "theorem",
-     "line": 491,
+     "line": 501,
      "name": "Shor.LowGate.gateCount_seq_eq"
     },
     {
      "kind": "theorem",
-     "line": 496,
+     "line": 506,
      "name": "Shor.LowGate.gateCount_adj_eq"
     },
     {
      "kind": "theorem",
-     "line": 501,
+     "line": 511,
      "name": "Shor.LowGate.gateCount_H_eq"
     },
     {
      "kind": "theorem",
-     "line": 506,
+     "line": 516,
      "name": "Shor.LowGate.gateCount_X_eq"
     }
    ],
@@ -24484,7 +24489,7 @@ window.GRAPH = {
     "Framework/NegationMethod.lean"
    ],
    "kind": "file",
-   "lines": 511,
+   "lines": 521,
    "name": "ResourceModel.lean",
    "path": "Framework/Gatecount/ResourceModel.lean"
   },
@@ -32148,7 +32153,7 @@ window.GRAPH = {
     "PhaseProduct/TreeControlled.lean",
     "PhaseProduct/TreeWidths.lean"
    ],
-   "declCount": 1588,
+   "declCount": 1589,
    "fileCount": 79,
    "fsPath": "Implementation/PhaseProduct",
    "kind": "folder",
@@ -32233,7 +32238,7 @@ window.GRAPH = {
     "PhaseProduct/Proofs/Spec",
     "PhaseProduct/Proofs/States.lean"
    ],
-   "declCount": 1293,
+   "declCount": 1294,
    "fileCount": 73,
    "fsPath": "Implementation/PhaseProduct/Proofs",
    "kind": "folder",
@@ -34364,7 +34369,7 @@ window.GRAPH = {
     "PhaseProduct/Proofs/GateCount/Lemmas.lean",
     "PhaseProduct/Proofs/GateCount/Policy.lean"
    ],
-   "declCount": 154,
+   "declCount": 155,
    "fileCount": 3,
    "fsPath": "Implementation/PhaseProduct/Proofs/GateCount",
    "kind": "folder",
@@ -34618,442 +34623,447 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 176,
+     "line": 179,
+     "name": "Shor.cuccaroModAddResources_shifted_totalGates_le_rippleAdderGateBound"
+    },
+    {
+     "kind": "theorem",
+     "line": 191,
      "name": "Shor.negateResources_totalGates_le_negateGateBound"
     },
     {
      "kind": "theorem",
-     "line": 188,
+     "line": 203,
      "name": "Shor.shorGateCostModel_negate_le"
     },
     {
      "kind": "theorem",
-     "line": 195,
+     "line": 210,
      "name": "Shor.shorGateCostModel_addScaled_le"
     },
     {
      "kind": "theorem",
-     "line": 208,
+     "line": 223,
      "name": "Shor.shorGateCostModelFor_shiftL"
     },
     {
      "kind": "theorem",
-     "line": 213,
+     "line": 228,
      "name": "Shor.shorGateCostModelFor_shiftR"
     },
     {
      "kind": "theorem",
-     "line": 218,
+     "line": 233,
      "name": "Shor.shorGateCostModelFor_zeroExtend"
     },
     {
      "kind": "theorem",
-     "line": 223,
+     "line": 238,
      "name": "Shor.shorGateCostModelFor_signExtend"
     },
     {
      "kind": "theorem",
-     "line": 228,
+     "line": 243,
      "name": "Shor.shorGateCostModelFor_zeroDealloc"
     },
     {
      "kind": "theorem",
-     "line": 233,
+     "line": 248,
      "name": "Shor.shorGateCostModelFor_signDealloc"
     },
     {
      "kind": "theorem",
-     "line": 238,
+     "line": 253,
      "name": "Shor.shorGateCostModelFor_negate_eq"
     },
     {
      "kind": "theorem",
-     "line": 241,
+     "line": 256,
      "name": "Shor.shorGateCostModelFor_addScaled_eq"
     },
     {
      "kind": "theorem",
-     "line": 246,
+     "line": 261,
      "name": "Shor.shorGateCostModelFor_radixReverse"
     },
     {
      "kind": "theorem",
-     "line": 253,
+     "line": 268,
      "name": "Shor.shorGateCostModelFor_negate_le"
     },
     {
      "kind": "theorem",
-     "line": 258,
+     "line": 273,
      "name": "Shor.shorGateCostModelFor_addScaled_le"
     },
     {
      "kind": "lemma",
-     "line": 282,
+     "line": 297,
      "name": "Shor.updateWidthState_bounded"
     },
     {
      "kind": "lemma",
-     "line": 391,
+     "line": 406,
      "name": "Shor.widthsOfState_bounded"
     },
     {
      "kind": "lemma",
-     "line": 402,
+     "line": 417,
      "name": "Shor.neededWidthsBounded_mono"
     },
     {
      "kind": "lemma",
-     "line": 414,
+     "line": 429,
      "name": "Shor.mergeNeededWidths_bounded"
     },
     {
      "kind": "lemma",
-     "line": 431,
+     "line": 446,
      "name": "Shor.scanNeededWidthsAux_bounded"
     },
     {
      "kind": "lemma",
-     "line": 490,
+     "line": 505,
      "name": "Shor.commonNeededWidth_le_of_bounded"
     },
     {
      "kind": "lemma",
-     "line": 511,
+     "line": 526,
      "name": "Shor.phaseSplitLogicalWidth_le_topHeavy"
     },
     {
      "kind": "lemma",
-     "line": 553,
+     "line": 568,
      "name": "Shor.initWidthState_bounded_topHeavy"
     },
     {
      "kind": "lemma",
-     "line": 599,
+     "line": 614,
      "name": "Shor.nextSignedWidth_le_topHeavy_add_growth"
     },
     {
      "kind": "lemma",
-     "line": 641,
+     "line": 656,
      "name": "Shor.genOpsWithProduct_nextSignedWidth_topHeavy"
     },
     {
      "kind": "lemma",
-     "line": 663,
+     "line": 678,
      "name": "Shor.genOpsWithProduct_balanced_nextSignedWidth"
     },
     {
      "kind": "lemma",
-     "line": 728,
+     "line": 743,
      "name": "Shor.genOpsWithProduct_nextSignedWidth_le_input_add_const"
     },
     {
      "kind": "lemma",
-     "line": 747,
+     "line": 762,
      "name": "Shor.genOpsWithProduct_no_recurse_implies_small_operand"
     },
     {
      "kind": "lemma",
-     "line": 833,
+     "line": 848,
      "name": "Shor.lgc_id"
     },
     {
      "kind": "lemma",
-     "line": 845,
+     "line": 860,
      "name": "Shor.lgc_seq"
     },
     {
      "kind": "lemma",
-     "line": 869,
+     "line": 884,
      "name": "Shor.lowerGateRec_transport_initSize_eq"
     },
     {
      "kind": "lemma",
-     "line": 881,
+     "line": 896,
      "name": "Shor.lowerGateRec_cast_gate_of_eq"
     },
     {
      "kind": "lemma",
-     "line": 898,
+     "line": 913,
      "name": "Shor.lowerGateRec_mpr_gate_of_eq"
     },
     {
      "kind": "lemma",
-     "line": 912,
+     "line": 927,
      "name": "Shor.lgc_shiftL"
     },
     {
      "kind": "lemma",
-     "line": 921,
+     "line": 936,
      "name": "Shor.lgc_shiftR"
     },
     {
      "kind": "lemma",
-     "line": 930,
+     "line": 945,
      "name": "Shor.lgc_negate"
     },
     {
      "kind": "lemma",
-     "line": 940,
+     "line": 955,
      "name": "Shor.lgc_negate_le"
     },
     {
      "kind": "lemma",
-     "line": 951,
+     "line": 966,
      "name": "Shor.lgc_addScaled"
     },
     {
      "kind": "lemma",
-     "line": 964,
+     "line": 979,
      "name": "Shor.lgc_addScaled_le"
     },
     {
      "kind": "lemma",
-     "line": 980,
+     "line": 995,
      "name": "Shor.lgc_zeroExtend"
     },
     {
      "kind": "lemma",
-     "line": 989,
+     "line": 1004,
      "name": "Shor.lgc_signExtend"
     },
     {
      "kind": "lemma",
-     "line": 998,
+     "line": 1013,
      "name": "Shor.lgc_zeroDealloc"
     },
     {
      "kind": "lemma",
-     "line": 1007,
+     "line": 1022,
      "name": "Shor.lgc_signDealloc"
     },
     {
      "kind": "lemma",
-     "line": 1016,
+     "line": 1031,
      "name": "Shor.lgc_radixReverse"
     },
     {
      "kind": "def",
-     "line": 1041,
+     "line": 1056,
      "name": "Shor.BookkeepingGate"
     },
     {
      "kind": "def",
-     "line": 1057,
+     "line": 1072,
      "name": "Shor.bookkeepingGateCost"
     },
     {
      "kind": "lemma",
-     "line": 1074,
+     "line": 1089,
      "name": "Shor.gateCount_lowerGateRec_eq_bookkeepingCost"
     },
     {
      "kind": "lemma",
-     "line": 1195,
+     "line": 1210,
      "name": "Shor.allocChunkGate_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1206,
+     "line": 1221,
      "name": "Shor.deallocChunkGate_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1217,
+     "line": 1232,
      "name": "Shor.compileSignedAllocationsAux_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1241,
+     "line": 1256,
      "name": "Shor.compileSignedDeallocationsAux_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1265,
+     "line": 1280,
      "name": "Shor.compileSignedAllocations_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1275,
+     "line": 1290,
      "name": "Shor.compileSignedDeallocations_bookkeeping"
     },
     {
      "kind": "lemma",
-     "line": 1285,
+     "line": 1300,
      "name": "Shor.lgc_allocs"
     },
     {
      "kind": "lemma",
-     "line": 1297,
+     "line": 1312,
      "name": "Shor.lgc_deallocs"
     },
     {
      "kind": "lemma",
-     "line": 1310,
+     "line": 1325,
      "name": "Shor.gateCount_standardSignedPhaseLoweringPlan"
     },
     {
      "kind": "lemma",
-     "line": 1331,
+     "line": 1346,
      "name": "Shor.gateCount_standardSignedPhaseLoweringPlan_of_not_recurse"
     },
     {
      "kind": "lemma",
-     "line": 1359,
+     "line": 1374,
      "name": "Shor.phaseProgramOverheadFor_cons"
     },
     {
      "kind": "lemma",
-     "line": 1363,
+     "line": 1378,
      "name": "Shor.bookkeepingGateCost_allocChunkGate_le_width"
     },
     {
      "kind": "lemma",
-     "line": 1385,
+     "line": 1400,
      "name": "Shor.bookkeepingGateCost_deallocChunkGate_le_width"
     },
     {
      "kind": "lemma",
-     "line": 1407,
+     "line": 1422,
      "name": "Shor.bookkeepingGateCost_compileSignedAllocationsAux_le"
     },
     {
      "kind": "lemma",
-     "line": 1498,
+     "line": 1513,
      "name": "Shor.bookkeepingGateCost_compileSignedDeallocationsAux_le"
     },
     {
      "kind": "lemma",
-     "line": 1589,
+     "line": 1604,
      "name": "Shor.lgc_allocs_le"
     },
     {
      "kind": "lemma",
-     "line": 1607,
+     "line": 1622,
      "name": "Shor.lgc_deallocs_le"
     },
     {
      "kind": "lemma",
-     "line": 1626,
+     "line": 1641,
      "name": "Shor.lgc_body_le"
     },
     {
      "kind": "lemma",
-     "line": 2076,
+     "line": 2091,
      "name": "Shor.lowerSignedPhaseProd_one_level_cost_le"
     },
     {
      "kind": "lemma",
-     "line": 2414,
+     "line": 2429,
      "name": "Shor.phaseArithmeticOpCostFor_mono"
     },
     {
      "kind": "lemma",
-     "line": 2427,
+     "line": 2442,
      "name": "Shor.phaseProgramOverheadFor_mono"
     },
     {
      "kind": "lemma",
-     "line": 2449,
+     "line": 2464,
      "name": "Shor.lowerSignedPhaseProd_one_level_cost_le_nat"
     },
     {
      "kind": "lemma",
-     "line": 2523,
+     "line": 2538,
      "name": "Shor.signedPhaseProductGateCountFor_bounded_on_bounded_inputs"
     },
     {
      "kind": "lemma",
-     "line": 2695,
+     "line": 2710,
      "name": "Shor.one_lt_phaseProductExponent"
     },
     {
      "kind": "lemma",
-     "line": 2718,
+     "line": 2733,
      "name": "Shor.rpow_phaseProductExponent_eq_q"
     },
     {
      "kind": "lemma",
-     "line": 2740,
+     "line": 2755,
      "name": "Shor.balanced_nextSignedWidth_shifted"
     },
     {
      "kind": "lemma",
-     "line": 2804,
+     "line": 2819,
      "name": "Shor.balanced_phaseProduct_recurrence_solution"
     },
     {
      "kind": "lemma",
-     "line": 3031,
+     "line": 3046,
      "name": "Shor.phaseProductSafeRate_le_scaled_rpow"
     },
     {
      "kind": "lemma",
-     "line": 3112,
+     "line": 3127,
      "name": "Shor.natCast_le_phaseProduct_rpow"
     },
     {
      "kind": "lemma",
-     "line": 3132,
+     "line": 3147,
      "name": "Shor.signedPhaseProductGateCountFor_eq_direct_of_not_recurse"
     },
     {
      "kind": "lemma",
-     "line": 3161,
+     "line": 3176,
      "name": "Shor.signedPhaseProductGateCountFor_unsignedView_recurse_case_bound"
     },
     {
      "kind": "lemma",
-     "line": 3556,
+     "line": 3571,
      "name": "Shor.signedPhaseProductGateCountFor_unsignedView_no_recurse_case_bound"
     },
     {
      "kind": "lemma",
-     "line": 3770,
+     "line": 3785,
      "name": "Shor.signedPhaseProductGateCountFor_shifted_bound_of_balanced"
     },
     {
      "kind": "lemma",
-     "line": 3833,
+     "line": 3848,
      "name": "Shor.prog_balanced_nextSignedWidth"
     },
     {
      "kind": "lemma",
-     "line": 3924,
+     "line": 3939,
      "name": "Shor.prog_nextSignedWidth_le_input_add_const"
     },
     {
      "kind": "lemma",
-     "line": 3941,
+     "line": 3956,
      "name": "Shor.prog_no_recurse_implies_small_operand"
     },
     {
      "kind": "lemma",
-     "line": 4044,
+     "line": 4059,
      "name": "Shor.CPhaseProductReduction.lgc_cbody_le_five"
     },
     {
      "kind": "lemma",
-     "line": 4244,
+     "line": 4259,
      "name": "Shor.CPhaseProductReduction.cSignedPhaseProductGateCountFor_le_five_signed"
     },
     {
      "kind": "lemma",
-     "line": 4602,
+     "line": 4617,
      "name": "Shor.CPhaseProductReduction.cSignedPhaseProductGateCount_le_five_signed"
     },
     {
      "kind": "lemma",
-     "line": 4635,
+     "line": 4650,
      "name": "Shor.signedPhaseProductGateCountFor_shifted_bound_of_programOK"
     },
     {
      "kind": "lemma",
-     "line": 4666,
+     "line": 4681,
      "name": "Shor.signedPhaseProductGateCount_bounded_on_bounded_inputs"
     },
     {
      "kind": "lemma",
-     "line": 4685,
+     "line": 4700,
      "name": "Shor.signedPhaseProductGateCount_shifted_bound_of_programOK"
     }
    ],
@@ -35084,7 +35094,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 4705,
+   "lines": 4720,
    "name": "Lemmas.lean",
    "path": "PhaseProduct/Proofs/GateCount/Lemmas.lean"
   },
@@ -42058,8 +42068,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs",
     "PhaseTripleProduct/Statement.lean"
    ],
-   "declCount": 1098,
-   "fileCount": 44,
+   "declCount": 1142,
+   "fileCount": 48,
    "fsPath": "Implementation/PhaseTripleProduct",
    "kind": "folder",
    "name": "PhaseTripleProduct",
@@ -43537,7 +43547,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Peak/BoardNumerals/Row6f7d25984ff8.lean",
     "PhaseTripleProduct/Proofs/Peak/BoardNumerals/Row82eaf805f71c.lean",
     "PhaseTripleProduct/Proofs/Peak/BoardNumerals/Row85fbe1296fbd.lean",
-    "PhaseTripleProduct/Proofs/Peak/BoardNumerals/Rowc733baf3cd08.lean"
+    "PhaseTripleProduct/Proofs/Peak/BoardNumerals/Rowc733baf3cd08.lean",
+    "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean"
    ],
    "imports": [
     "PhaseTripleProduct/Proofs/Asymptotic.lean",
@@ -43565,6 +43576,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Peak",
     "PhaseTripleProduct/Proofs/QubitsTight.lean",
     "PhaseTripleProduct/Proofs/Recursion",
+    "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+    "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
     "PhaseTripleProduct/Proofs/Support",
     "PhaseTripleProduct/Proofs/Surface.lean",
     "PhaseTripleProduct/Proofs/Table",
@@ -43573,8 +43586,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Values",
     "PhaseTripleProduct/Proofs/Witness"
    ],
-   "declCount": 686,
-   "fileCount": 35,
+   "declCount": 724,
+   "fileCount": 39,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs",
    "kind": "folder",
    "name": "Proofs",
@@ -43670,32 +43683,32 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 191,
+     "line": 195,
      "name": "Shor.PTP.cast_three_k_sub_two"
     },
     {
      "kind": "theorem",
-     "line": 195,
+     "line": 199,
      "name": "Shor.PTP.ptpExponent_rpow"
     },
     {
      "kind": "theorem",
-     "line": 202,
+     "line": 206,
      "name": "Shor.PTP.one_lt_ptpExponent"
     },
     {
      "kind": "theorem",
-     "line": 211,
+     "line": 215,
      "name": "Shor.PTP.choose_const"
     },
     {
      "kind": "theorem",
-     "line": 218,
+     "line": 222,
      "name": "Shor.PTP.ptp_gateTotal_bound_core"
     },
     {
      "kind": "theorem",
-     "line": 293,
+     "line": 298,
      "name": "Shor.PTP.ptp_circuit_gateCount_bound_core"
     }
    ],
@@ -43710,7 +43723,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 318,
+   "lines": 324,
    "name": "Asymptotic.lean",
    "path": "PhaseTripleProduct/Proofs/Asymptotic.lean"
   },
@@ -43843,7 +43856,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 553,
+   "lines": 555,
    "name": "Controlled.lean",
    "path": "PhaseTripleProduct/Proofs/Controlled.lean"
   },
@@ -43895,12 +43908,12 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 220,
+     "line": 222,
      "name": "Shor.PTP.ptp_gate_full_exact"
     },
     {
      "kind": "theorem",
-     "line": 240,
+     "line": 244,
      "name": "Shor.PTP.ptp_gate_full_of_D"
     }
    ],
@@ -43917,7 +43930,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 262,
+   "lines": 268,
    "name": "ExactBuild.lean",
    "path": "PhaseTripleProduct/Proofs/ExactBoard/ExactBuild.lean"
   },
@@ -44088,32 +44101,32 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 147,
+     "line": 148,
      "name": "Shor.PTP.PolicyImplD.resources"
     },
     {
      "kind": "theorem",
-     "line": 200,
+     "line": 204,
      "name": "Shor.PTP.PolicyImplD.andDag_count"
     },
     {
      "kind": "theorem",
-     "line": 225,
+     "line": 229,
      "name": "Shor.PTP.PolicyImplD.cnot"
     },
     {
      "kind": "theorem",
-     "line": 262,
+     "line": 275,
      "name": "Shor.PTP.PolicyImplD.cleanAnc_le"
     },
     {
      "kind": "theorem",
-     "line": 289,
+     "line": 302,
      "name": "Shor.PTP.PolicyImplD.usedQubits"
     },
     {
      "kind": "theorem",
-     "line": 354,
+     "line": 367,
      "name": "Shor.PTP.qubits_le_of_policyImplD"
     }
    ],
@@ -44129,7 +44142,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 382,
+   "lines": 395,
    "name": "ExactRecursion.lean",
    "path": "PhaseTripleProduct/Proofs/ExactBoard/ExactRecursion.lean"
   },
@@ -45520,7 +45533,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Recursion/CensusFull.lean",
     "PhaseTripleProduct/Proofs/Recursion/Recursion.lean"
    ],
-   "declCount": 113,
+   "declCount": 120,
    "fileCount": 4,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Recursion",
    "kind": "folder",
@@ -45637,7 +45650,7 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 330,
+     "line": 331,
      "name": "Shor.PTP.ptp_gate_correct"
     }
    ],
@@ -45651,7 +45664,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 349,
+   "lines": 350,
    "name": "Build.lean",
    "path": "PhaseTripleProduct/Proofs/Recursion/Build.lean"
   },
@@ -45659,204 +45672,240 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "theorem",
-     "line": 64,
+     "line": 69,
      "name": "Shor.PTP.cell_resources"
     },
     {
      "kind": "theorem",
-     "line": 72,
+     "line": 77,
      "name": "Shor.PTP.leafCCPhase_field"
     },
     {
      "kind": "theorem",
-     "line": 81,
+     "line": 86,
      "name": "Shor.PTP.leafCCPhase_resources"
     },
     {
      "kind": "def",
-     "line": 97,
+     "line": 102,
      "name": "Shor.PTP.opRes"
     },
     {
      "kind": "theorem",
-     "line": 109,
+     "line": 114,
      "name": "Shor.PTP.negateResourcesFor_eq"
     },
     {
      "kind": "theorem",
-     "line": 117,
+     "line": 122,
      "name": "Shor.PTP.negateCleanAncFor_pos"
     },
     {
      "kind": "theorem",
-     "line": 120,
+     "line": 125,
      "name": "Shor.PTP.opGate_resources"
     },
     {
      "kind": "theorem",
-     "line": 136,
+     "line": 142,
      "name": "Shor.PTP.nodeCensusFor_scratch"
     },
     {
      "kind": "theorem",
-     "line": 146,
+     "line": 152,
      "name": "Shor.PTP.nodeCensusFor_oneQubit"
     },
     {
      "kind": "def",
-     "line": 150,
+     "line": 161,
+     "name": "Shor.PTP.shiftDelta"
+    },
+    {
+     "kind": "theorem",
+     "line": 163,
+     "name": "Shor.PTP.shiftDelta_add"
+    },
+    {
+     "kind": "theorem",
+     "line": 168,
+     "name": "Shor.PTP.cuccaro_shift"
+    },
+    {
+     "kind": "theorem",
+     "line": 174,
+     "name": "Shor.PTP.shiftSum_cons_addScaled"
+    },
+    {
+     "kind": "theorem",
+     "line": 179,
+     "name": "Shor.PTP.shiftSum_le"
+    },
+    {
+     "kind": "theorem",
+     "line": 199,
+     "name": "Shor.PTP.shiftSum_le_fields"
+    },
+    {
+     "kind": "def",
+     "line": 212,
      "name": "Shor.PTP.bodyField"
     },
     {
      "kind": "theorem",
-     "line": 155,
+     "line": 217,
      "name": "Shor.PTP.body_field"
     },
     {
      "kind": "theorem",
-     "line": 175,
+     "line": 239,
+     "name": "Shor.PTP.census_close"
+    },
+    {
+     "kind": "theorem",
+     "line": 245,
      "name": "Shor.PTP.bodyField_eq"
     },
     {
      "kind": "theorem",
-     "line": 186,
+     "line": 287,
      "name": "Shor.PTP.ptpNode_resourcesFor"
     },
     {
      "kind": "theorem",
-     "line": 220,
+     "line": 334,
      "name": "Shor.PTP.ptpNode_resources"
     },
     {
      "kind": "theorem",
-     "line": 236,
+     "line": 353,
      "name": "Shor.PTP.ptpNode_adjToffCount"
     },
     {
      "kind": "theorem",
-     "line": 260,
+     "line": 378,
      "name": "Shor.PTP.ptpNodeCCPhase_resourcesFor"
     },
     {
      "kind": "theorem",
-     "line": 292,
+     "line": 423,
      "name": "Shor.PTP.ptpNodeCCPhase_resources"
     },
     {
      "kind": "theorem",
-     "line": 308,
+     "line": 441,
      "name": "Shor.PTP.body_cleanAnc_leFor"
     },
     {
      "kind": "theorem",
-     "line": 349,
+     "line": 482,
      "name": "Shor.PTP.body_cleanAnc_le"
     },
     {
      "kind": "theorem",
-     "line": 360,
+     "line": 493,
      "name": "Shor.PTP.ptpNode_cleanAnc_leFor"
     },
     {
      "kind": "theorem",
-     "line": 370,
+     "line": 503,
      "name": "Shor.PTP.ptpNode_cleanAnc_le"
     },
     {
      "kind": "theorem",
-     "line": 375,
+     "line": 508,
      "name": "Shor.PTP.ptpNodeCCPhase_cleanAnc_leFor"
     },
     {
      "kind": "theorem",
-     "line": 392,
+     "line": 525,
      "name": "Shor.PTP.ptpNodeCCPhase_cleanAnc_le"
     },
     {
      "kind": "def",
-     "line": 401,
+     "line": 534,
      "name": "Shor.PTP.slotQubits"
     },
     {
      "kind": "theorem",
-     "line": 405,
+     "line": 538,
      "name": "Shor.PTP.mem_slotQubits"
     },
     {
      "kind": "theorem",
-     "line": 410,
+     "line": 543,
      "name": "Shor.PTP.slotQubits_card_le"
     },
     {
      "kind": "theorem",
-     "line": 432,
+     "line": 565,
      "name": "Shor.PTP.usedQubits_CCPhase_subset"
     },
     {
      "kind": "theorem",
-     "line": 439,
+     "line": 572,
      "name": "Shor.PTP.body_usedQubits_subset"
     },
     {
      "kind": "theorem",
-     "line": 471,
+     "line": 604,
      "name": "Shor.PTP.ptpNode_usedQubits_subset"
     },
     {
      "kind": "theorem",
-     "line": 481,
+     "line": 614,
      "name": "Shor.PTP.ptpNode_qubits_le"
     },
     {
      "kind": "theorem",
-     "line": 488,
+     "line": 621,
      "name": "Shor.PTP.ptpNodeCCPhase_usedQubits_subset"
     },
     {
      "kind": "theorem",
-     "line": 514,
+     "line": 647,
      "name": "Shor.PTP.ptpNodeCCPhase_qubits_le"
     },
     {
      "kind": "def",
-     "line": 521,
+     "line": 654,
      "name": "Shor.PTP.Census.total"
     },
     {
      "kind": "def",
-     "line": 525,
+     "line": 658,
      "name": "Shor.PTP.leafCensusCCPhase"
     },
     {
      "kind": "def",
-     "line": 531,
+     "line": 664,
      "name": "Shor.PTP.ptpResources"
     },
     {
      "kind": "def",
-     "line": 543,
+     "line": 676,
      "name": "Shor.PTP.ptpResourcesCCPhase"
     },
     {
      "kind": "def",
-     "line": 557,
+     "line": 690,
      "name": "Shor.PTP.ptpQubitsCCPhase"
     },
     {
      "kind": "theorem",
-     "line": 564,
+     "line": 697,
      "name": "Shor.PTP.ptpResources_depth_one"
     },
     {
      "kind": "theorem",
-     "line": 584,
+     "line": 718,
      "name": "Shor.PTP.ptpResourcesCCPhase_depth_one"
     }
    ],
-   "docstring": "# PTP gate census and qubit layout, from the gate-level lowering\n\nThe analogue of ForShor's `ResourceModel` / `Workspace.reserveNeed` for PTP,\nread off the circuits of `PTP/Leaf.lean` and `PTP/Node.lean` under ForShor's\nown structural resource model (Cuccaro adders, shifts as wiring; basis `H, X, CNOT,\nToffoli, Rz` plus peak clean scratch ancillas). The model depends on how a negation is\nrealised (`NegationMethod`): `Shor.shorGateResourceModelFor m`, which is\n`Shor.shorGateResourceModel` for `m = oneQubit` (complement plus a single-ancilla increment)\nand charges the pre-swap negation (complement plus a Cuccaro adder against a clean\nconstant-one register) for `m = scratch`. Every node-level theorem below is stated for an\narbitrary `m`; the policy-level ones use `P.resourceModel`, i.e. the policy's own\n`negation` field.\n\nProved, for one node at working width `C` (all `3k` slots of width `C`), with\n`A`, `N`, `P` the numbers of `addScaled`, `negate` and `phaseProduct` operations of\nthe table (`P = 3k - 2` for a contract-passing table).\n\n**Sandwich-leaf children (default; `ptpNode_resources`, `ptpNode_adjToffCount`,\n`ptpNode_cleanAnc_le`, `ptpNode_qubits_le`):**\n\n    Rz      = P \u00b7 C\u00b3                                  (exactly one per leaf cell)\n    Toffoli = 3 (A (2C - 3) + N \u00b7 negToff m C) + P \u00b7 2 (C\u00b2 + C\u00b3)     (leaves: P(C\u00b2 + C\u00b3) And + as many And\u2020)\n    \u2020 Toffoli (uncompute) = P \u00b7 (C\u00b2 + C\u00b3)\n    CNOT    = 3 (A (5C - 7) + N \u00b7 negCnot m C)\n    X       = 3 (A (2C - 6) + N \u00b7 negX m C)\n    H       = 0\n    model scratch ancillas \u2264 nodeCleanAncFor m C A N   (\u2264 C + 1);  qubits touched \u2264 3 k C + 2 (slots + 2 leaf ancillas)\n\nwith `negX m C`, `negCnot m C`, `negToff m C` the `negateXGatesFor m C`, ... of `Statement.lean`: for\n`oneQubit` they are `negateXGates C` (`5C - 3` / `5C + 1`), `negateCnotGates C`, `negateToffoliGates C`; for\n`scratch` they are `C + (2C - 6) + 2`, `5C - 7` and `2C - 3`, so that for `scratch` the node census is exactly\nthe pre-swap one `CNOT = 3 (A + N)(5C - 7)`, `Toffoli = 3 (A + N)(2C - 3) + ...`,\n`X = 3 (A (2C - 6) + N (C + (2C - 6) + 2))` (`nodeCensusFor_scratch`).\n\n**CCPhase-leaf children (documented alternative; `ptpNodeCCPhase_resources`, ...):**\n`Rz = P \u00b7 5C\u00b3`, `CNOT = 3 (A (5C - 7) + N \u00b7 negCnot m C) + P \u00b7 2C\u00b3`,\n`Toffoli = 3 (A (2C - 3) + N \u00b7 negToff m C) + P \u00b7 2C\u00b3`, same `X`, `H`; qubits \u2264 3 k C.\n\nLeaves alone (width `w` operands): sandwich `Rz = w\u00b3, Toffoli = 2(w\u00b2 + w\u00b3), CNOT = 0`\n(`ptpLeafSandwich_resources`, any resource model, no disjointness hypothesis);\nCCPhase `Rz = 5 w\u00b3, CNOT = 2 w\u00b3, Toffoli = 2 w\u00b3` (`leafCCPhase_resources`).\n\n`ptpResources P n` (policy level) composes the node formula recursively down\nthe policy's ladder, with the leaf formula at the bottom; `ptpReserveNeed P n`\nis ForShor's `reserveNeed` recursion for three operands. At depth one (the\nchild width is a leaf width) `ptpResources` is the proved node census\n(`ptpResources_depth_one`; `ptpResourcesCCPhase`, `ptpResourcesCCPhase_depth_one` for the CCPhase leaf); deeper levels compose the same node formula, which\nis proved per node but whose composition is not yet a gate-level theorem\n(`PTP/Node.lean`, residual).",
+   "docstring": "# PTP gate census and qubit layout, from the gate-level lowering\n\nThe analogue of ForShor's `ResourceModel` / `Workspace.reserveNeed` for PTP,\nread off the circuits of `PTP/Leaf.lean` and `PTP/Node.lean` under ForShor's\nown structural resource model (Cuccaro adders, shifts as wiring; basis `H, X, CNOT,\nToffoli, Rz` plus peak clean scratch ancillas). The model depends on how a negation is\nrealised (`NegationMethod`): `Shor.shorGateResourceModelFor m`, which is\n`Shor.shorGateResourceModel` for `m = oneQubit` (complement plus a single-ancilla increment)\nand charges the pre-swap negation (complement plus a Cuccaro adder against a clean\nconstant-one register) for `m = scratch`. Every node-level theorem below is stated for an\narbitrary `m`; the policy-level ones use `P.resourceModel`, i.e. the policy's own\n`negation` field.\n\nProved, for one node at working width `C` (all `3k` slots of width `C`), with\n`A`, `N`, `P` the numbers of `addScaled`, `negate` and `phaseProduct` operations of\nthe table (`P = 3k - 2` for a contract-passing table), and `S = shiftSum` the total shift of its `addScaled`\noperations. An `addScaled` of shift `sh` into a `C`-bit slot is ONE Cuccaro adder of width `C - sh`\n(`addScaledResources`), costing the width-`C` adder minus `(2, 5, 2) \u00b7 sh` (X, CNOT, Toffoli); so over the node\nthe adders cost `A (5C - 7) - 5S` CNOT and so on, exactly when every shifted adder has width `\u2265 3`\n(`ShiftsFit C T.ops`, a hypothesis of the node theorems; `S = 0` is the earlier form).\n\n**Sandwich-leaf children (default; `ptpNode_resources`, `ptpNode_adjToffCount`,\n`ptpNode_cleanAnc_le`, `ptpNode_qubits_le`):**\n\n    Rz      = P \u00b7 C\u00b3                                  (exactly one per leaf cell)\n    Toffoli = 3 (A (2C - 3) - 2S + N \u00b7 negToff m C) + P \u00b7 2 (C\u00b2 + C\u00b3)     (leaves: P(C\u00b2 + C\u00b3) And + as many And\u2020)\n    \u2020 Toffoli (uncompute) = P \u00b7 (C\u00b2 + C\u00b3)\n    CNOT    = 3 (A (5C - 7) - 5S + N \u00b7 negCnot m C)\n    X       = 3 (A (2C - 6) - 2S + N \u00b7 negX m C)\n    H       = 0\n    model scratch ancillas \u2264 nodeCleanAncFor m C A N   (\u2264 C + 1);  qubits touched \u2264 3 k C + 2 (slots + 2 leaf ancillas)\n\nwith `negX m C`, `negCnot m C`, `negToff m C` the `negateXGatesFor m C`, ... of `Statement.lean`: for\n`oneQubit` they are `negateXGates C` (`5C - 3` / `5C + 1`), `negateCnotGates C`, `negateToffoliGates C`; for\n`scratch` they are `C + (2C - 6) + 2`, `5C - 7` and `2C - 3`, so that for `scratch` the node census is the\npre-swap one `CNOT = 3 ((A + N)(5C - 7) - 5S)`, `Toffoli = 3 ((A + N)(2C - 3) - 2S) + ...`,\n`X = 3 (A (2C - 6) - 2S + N (C + (2C - 6) + 2))` (`nodeCensusFor_scratch`; `S = 0`: the formulas before the shifted\nadders were charged at width `C - sh`).\n\n**CCPhase-leaf children (documented alternative; `ptpNodeCCPhase_resources`, ...):**\n`Rz = P \u00b7 5C\u00b3`, `CNOT = 3 (A (5C - 7) - 5S + N \u00b7 negCnot m C) + P \u00b7 2C\u00b3`,\n`Toffoli = 3 (A (2C - 3) - 2S + N \u00b7 negToff m C) + P \u00b7 2C\u00b3`, same `X`, `H`; qubits \u2264 3 k C.\n\nLeaves alone (width `w` operands): sandwich `Rz = w\u00b3, Toffoli = 2(w\u00b2 + w\u00b3), CNOT = 0`\n(`ptpLeafSandwich_resources`, any resource model, no disjointness hypothesis);\nCCPhase `Rz = 5 w\u00b3, CNOT = 2 w\u00b3, Toffoli = 2 w\u00b3` (`leafCCPhase_resources`).\n\n`ptpResources P n` (policy level) composes the node formula recursively down\nthe policy's ladder, with the leaf formula at the bottom; `ptpReserveNeed P n`\nis ForShor's `reserveNeed` recursion for three operands. At depth one (the\nchild width is a leaf width) `ptpResources` is the proved node census\n(`ptpResources_depth_one`; `ptpResourcesCCPhase`, `ptpResourcesCCPhase_depth_one` for the CCPhase leaf); deeper levels compose the same node formula, which\nis proved per node but whose composition is not yet a gate-level theorem\n(`PTP/Node.lean`, residual).",
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Recursion/Census.lean",
    "importedBy": [
-    "PhaseTripleProduct/Proofs/Recursion/Recursion.lean"
+    "PhaseTripleProduct/Proofs/Recursion/Recursion.lean",
+    "PhaseTripleProduct/Proofs/ShiftDifferential.lean"
    ],
    "imports": [
     "Framework/Gatecount/ResourceModel.lean",
@@ -45864,7 +45913,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 605,
+   "lines": 740,
    "name": "Census.lean",
    "path": "PhaseTripleProduct/Proofs/Recursion/Census.lean"
   },
@@ -45882,62 +45931,62 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 47,
+     "line": 48,
      "name": "Shor.PTP.body_count"
     },
     {
      "kind": "theorem",
-     "line": 61,
+     "line": 62,
      "name": "Shor.PTP.adjToffCount_alloc"
     },
     {
      "kind": "theorem",
-     "line": 75,
+     "line": 76,
      "name": "Shor.PTP.PolicyImpl.andDag_count"
     },
     {
      "kind": "theorem",
-     "line": 99,
+     "line": 100,
      "name": "Shor.PTP.cnot_alloc"
     },
     {
      "kind": "theorem",
-     "line": 122,
+     "line": 123,
      "name": "Shor.PTP.cleanAnc_alloc"
     },
     {
      "kind": "theorem",
-     "line": 147,
+     "line": 148,
      "name": "Shor.PTP.SplitLayout.ext_top"
     },
     {
      "kind": "theorem",
-     "line": 161,
+     "line": 162,
      "name": "Shor.PTP.PolicyImpl.cnot"
     },
     {
      "kind": "theorem",
-     "line": 197,
+     "line": 206,
      "name": "Shor.PTP.PolicyImpl.cleanAnc_le"
     },
     {
      "kind": "theorem",
-     "line": 225,
+     "line": 234,
      "name": "Shor.PTP.SplitLayout.mem_slot"
     },
     {
      "kind": "theorem",
-     "line": 234,
+     "line": 243,
      "name": "Shor.PTP.PolicyImpl.usedQubits"
     },
     {
      "kind": "theorem",
-     "line": 300,
+     "line": 309,
      "name": "Shor.PTP.qubits_le_of_policyImpl"
     },
     {
      "kind": "theorem",
-     "line": 335,
+     "line": 346,
      "name": "Shor.PTP.ptp_gate_full"
     }
    ],
@@ -45952,7 +46001,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 358,
+   "lines": 370,
    "name": "CensusFull.lean",
    "path": "PhaseTripleProduct/Proofs/Recursion/CensusFull.lean"
   },
@@ -46145,7 +46194,7 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 555,
+     "line": 557,
      "name": "Shor.PTP.PolicyImpl.resources"
     }
    ],
@@ -46162,9 +46211,134 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 608,
+   "lines": 612,
    "name": "Recursion.lean",
    "path": "PhaseTripleProduct/Proofs/Recursion/Recursion.lean"
+  },
+  "PhaseTripleProduct/Proofs/ShiftCertificate.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 10,
+     "name": "Shor.PTP.start_demand"
+    },
+    {
+     "kind": "theorem",
+     "line": 34,
+     "name": "Shor.PTP.ptpTightWidth_lower"
+    },
+    {
+     "kind": "def",
+     "line": 44,
+     "name": "Shor.PTP.PTPPolicy.shiftCertificate"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.PTP.PTPPolicy.shiftsFitX_of_certificate"
+    },
+    {
+     "kind": "theorem",
+     "line": 66,
+     "name": "Shor.PTP.PTPPolicy.shiftsFitD_of_exact"
+    },
+    {
+     "kind": "def",
+     "line": 76,
+     "name": "Shor.PTP.PTPPolicy.growShiftAt"
+    },
+    {
+     "kind": "theorem",
+     "line": 83,
+     "name": "Shor.PTP.PTPPolicy.growShiftAt_iff"
+    },
+    {
+     "kind": "def",
+     "line": 99,
+     "name": "Shor.PTP.PTPPolicy.growShiftCheck"
+    },
+    {
+     "kind": "theorem",
+     "line": 102,
+     "name": "Shor.PTP.PTPPolicy.growShiftCheck_iff"
+    }
+   ],
+   "docstring": "A sufficient shifted-adder certificate without enumerating operand widths.\nThe starting unsigned limb is already in the exact demand, irrespective of the\nprogram's later states. Failure of this test is not evidence of non-fit.",
+   "fsPath": "Implementation/PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+   "importedBy": [
+    "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+    "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean"
+   ],
+   "imports": [
+    "PhaseTripleProduct/Proofs/Table/Contract.lean",
+    "PhaseTripleProduct/Proofs/Values/Exact.lean"
+   ],
+   "kind": "file",
+   "lines": 115,
+   "name": "ShiftCertificate.lean",
+   "path": "PhaseTripleProduct/Proofs/ShiftCertificate.lean"
+  },
+  "PhaseTripleProduct/Proofs/ShiftDifferential.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 8,
+     "name": "Shor.PTP.ShiftDifferential.actual"
+    },
+    {
+     "kind": "def",
+     "line": 11,
+     "name": "Shor.PTP.ShiftDifferential.step"
+    },
+    {
+     "kind": "def",
+     "line": 17,
+     "name": "Shor.PTP.ShiftDifferential.baseline"
+    },
+    {
+     "kind": "def",
+     "line": 28,
+     "name": "Shor.PTP.ShiftDifferential.restore"
+    },
+    {
+     "kind": "theorem",
+     "line": 31,
+     "name": "Shor.PTP.ShiftDifferential.step_restore"
+    },
+    {
+     "kind": "theorem",
+     "line": 40,
+     "name": "Shor.PTP.ShiftDifferential.actual_step"
+    },
+    {
+     "kind": "theorem",
+     "line": 48,
+     "name": "Shor.PTP.ShiftDifferential.differential"
+    },
+    {
+     "kind": "theorem",
+     "line": 67,
+     "name": "Shor.PTP.ShiftDifferential.exact_grow"
+    },
+    {
+     "kind": "theorem",
+     "line": 72,
+     "name": "Shor.PTP.ShiftDifferential.full_width_boundary"
+    }
+   ],
+   "docstring": "Compare the standard PTP grow census at identical widths and choices,\nincluding sign extension. No synthesis, shave or kick pricing is implied.",
+   "fsPath": "Implementation/PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+   "importedBy": [
+    "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
+   ],
+   "imports": [
+    "PhaseTripleProduct/Proofs/Recursion/Census.lean",
+    "PhaseTripleProduct/Proofs/ShiftCertificate.lean"
+   ],
+   "kind": "file",
+   "lines": 77,
+   "name": "ShiftDifferential.lean",
+   "path": "PhaseTripleProduct/Proofs/ShiftDifferential.lean"
   },
   "PhaseTripleProduct/Proofs/Support": {
    "children": [
@@ -46540,6 +46714,7 @@ window.GRAPH = {
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Table/Contract.lean",
    "importedBy": [
     "PhaseTripleProduct/AF/Proofs.lean",
+    "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
     "PhaseTripleProduct/Proofs/Table/PolicyPoints.lean",
     "PhaseTripleProduct/Proofs/Table/Width.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean"
@@ -46935,7 +47110,7 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 284,
+   "lines": 286,
    "name": "Unbalanced.lean",
    "path": "PhaseTripleProduct/Proofs/Unbalanced.lean"
   },
@@ -47179,6 +47354,7 @@ window.GRAPH = {
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Values/Exact.lean",
    "importedBy": [
     "PhaseTripleProduct/Proofs/ExactBoard/ExactNode.lean",
+    "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
     "PhaseTripleProduct/Proofs/Threshold.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean"
    ],
@@ -47259,17 +47435,96 @@ window.GRAPH = {
   },
   "PhaseTripleProduct/Proofs/Witness": {
    "children": [
+    "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean",
     "PhaseTripleProduct/Proofs/Witness/ExactFault.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean",
-    "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean"
+    "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean",
+    "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
    ],
-   "declCount": 89,
-   "fileCount": 3,
+   "declCount": 102,
+   "fileCount": 5,
    "fsPath": "Implementation/PhaseTripleProduct/Proofs/Witness",
    "kind": "folder",
    "name": "Witness",
    "path": "PhaseTripleProduct/Proofs/Witness",
    "readmeHtml": null
+  },
+  "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean": {
+   "declarations": [
+    {
+     "kind": "def",
+     "line": 20,
+     "name": "Shor.PTP.Witness.shiftsFitAt"
+    },
+    {
+     "kind": "def",
+     "line": 26,
+     "name": "Shor.PTP.Witness.shiftsFitCheck"
+    },
+    {
+     "kind": "theorem",
+     "line": 28,
+     "name": "Shor.PTP.Witness.shiftsFitX_of_check"
+    },
+    {
+     "kind": "theorem",
+     "line": 41,
+     "name": "Shor.PTP.Witness.row82eaf805f71c_shiftsFit_512"
+    },
+    {
+     "kind": "theorem",
+     "line": 44,
+     "name": "Shor.PTP.Witness.row82eaf805f71c_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 47,
+     "name": "Shor.PTP.Witness.row265a0f53acbc_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 50,
+     "name": "Shor.PTP.Witness.row2ed7dc90d130_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 53,
+     "name": "Shor.PTP.Witness.row6f7d25984ff8_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 56,
+     "name": "Shor.PTP.Witness.row85fbe1296fbd_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 59,
+     "name": "Shor.PTP.Witness.rowc733baf3cd08_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 62,
+     "name": "Shor.PTP.Witness.reference_fit"
+    },
+    {
+     "kind": "theorem",
+     "line": 66,
+     "name": "Shor.PTP.Witness.row82eaf805f71c_active"
+    }
+   ],
+   "docstring": "# The PhaseTripleProduct board policies satisfy the shifted-adder side condition\n\n`PTPPolicy.ShiftsFitX N` (every shifted adder of a node taken at a width `m \u2264 N` has width `\u2265 3` at that node's exact working\nwidth) is what makes the census of the exact board equal the gate-level count (`PTPExactCensus`). It is decidable:\n`shiftsFitCheck` evaluates it width by width, and `shiftsFitX_of_check` turns the evaluation into the proposition.\nFor the shipped tables the threshold certificate suffices for every target width.",
+   "fsPath": "Implementation/PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean",
+   "importedBy": [
+    "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
+   ],
+   "imports": [
+    "PhaseTripleProduct/Main.lean",
+    "PhaseTripleProduct/Proofs/ShiftCertificate.lean"
+   ],
+   "kind": "file",
+   "lines": 71,
+   "name": "BoardShiftsFit.lean",
+   "path": "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean"
   },
   "PhaseTripleProduct/Proofs/Witness/ExactFault.lean": {
    "declarations": [
@@ -47699,61 +47954,66 @@ window.GRAPH = {
     {
      "kind": "theorem",
      "line": 95,
+     "name": "Shor.PTP.Witness.fixed_shiftsFit"
+    },
+    {
+     "kind": "theorem",
+     "line": 110,
      "name": "Shor.PTP.Witness.impl_resources"
     },
     {
      "kind": "theorem",
-     "line": 101,
+     "line": 116,
      "name": "Shor.PTP.Witness.ptpResources_fixed_20"
     },
     {
      "kind": "def",
-     "line": 119,
+     "line": 137,
      "name": "Shor.PTP.Witness.negTable"
     },
     {
      "kind": "def",
-     "line": 123,
+     "line": 141,
      "name": "Shor.PTP.Witness.negFixed"
     },
     {
      "kind": "theorem",
-     "line": 125,
+     "line": 143,
      "name": "Shor.PTP.Witness.negFixed_accepted"
     },
     {
      "kind": "theorem",
-     "line": 127,
+     "line": 145,
      "name": "Shor.PTP.Witness.negFixed_childWidth"
     },
     {
      "kind": "theorem",
-     "line": 129,
+     "line": 147,
      "name": "Shor.PTP.Witness.negFixed_counts"
     },
     {
      "kind": "theorem",
-     "line": 134,
+     "line": 152,
      "name": "Shor.PTP.Witness.negFixed_scratch_census"
     },
     {
      "kind": "theorem",
-     "line": 139,
+     "line": 157,
      "name": "Shor.PTP.Witness.negFixed_oneQubit_census"
     },
     {
      "kind": "theorem",
-     "line": 142,
+     "line": 160,
      "name": "Shor.PTP.Witness.negFixed_scratch_cnotFull"
     },
     {
      "kind": "theorem",
-     "line": 146,
+     "line": 164,
      "name": "Shor.PTP.Witness.negFixed_cleanAnc"
     },
     {
      "kind": "theorem",
-     "line": 151,
+     "line": 169,
      "name": "Shor.PTP.Witness.fixed_methods_agree"
     }
    ],
@@ -47769,9 +48029,23 @@ window.GRAPH = {
     "PhaseTripleProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 154,
+   "lines": 172,
    "name": "RecursionWitness.lean",
    "path": "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean"
+  },
+  "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean": {
+   "declarations": [],
+   "docstring": "Private regression root for matched-width primitive gate comparisons.",
+   "fsPath": "Implementation/PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean",
+   "importedBy": [],
+   "imports": [
+    "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+    "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean"
+   ],
+   "kind": "file",
+   "lines": 4,
+   "name": "ShiftChecks.lean",
+   "path": "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
   },
   "PhaseTripleProduct/Statement.lean": {
    "declarations": [
@@ -48116,408 +48390,438 @@ window.GRAPH = {
      "name": "Shor.PTP.negCount"
     },
     {
-     "kind": "structure",
+     "kind": "def",
      "line": 452,
+     "name": "Shor.PTP.shiftList"
+    },
+    {
+     "kind": "def",
+     "line": 461,
+     "name": "Shor.PTP.shiftSum"
+    },
+    {
+     "kind": "def",
+     "line": 465,
+     "name": "Shor.PTP.ShiftsFit"
+    },
+    {
+     "kind": "structure",
+     "line": 471,
      "name": "Shor.PTP.Census"
     },
     {
      "kind": "def",
-     "line": 462,
+     "line": 481,
      "name": "Shor.PTP.leafCensus"
     },
     {
      "kind": "def",
-     "line": 477,
+     "line": 496,
      "name": "Shor.PTP.negateXGatesFor"
     },
     {
      "kind": "def",
-     "line": 482,
+     "line": 501,
      "name": "Shor.PTP.negateCnotGatesFor"
     },
     {
      "kind": "def",
-     "line": 487,
+     "line": 506,
      "name": "Shor.PTP.negateToffoliGatesFor"
     },
     {
      "kind": "def",
-     "line": 492,
+     "line": 511,
      "name": "Shor.PTP.negateCleanAncFor"
     },
     {
      "kind": "def",
-     "line": 498,
+     "line": 522,
      "name": "Shor.PTP.nodeCensusFor"
     },
     {
      "kind": "def",
-     "line": 506,
+     "line": 530,
      "name": "Shor.PTP.nodeCensus"
     },
     {
      "kind": "def",
-     "line": 510,
+     "line": 534,
      "name": "Shor.PTP.nodeCleanAncFor"
     },
     {
      "kind": "def",
-     "line": 516,
+     "line": 540,
      "name": "Shor.PTP.ptpReserveNeed"
     },
     {
      "kind": "def",
-     "line": 533,
+     "line": 557,
      "name": "Shor.PTP.ptpCleanAnc"
     },
     {
      "kind": "def",
-     "line": 550,
+     "line": 574,
      "name": "Shor.PTP.ptpQubits"
     },
     {
      "kind": "def",
-     "line": 557,
+     "line": 581,
      "name": "Shor.PTP.chunkReg"
     },
     {
      "kind": "structure",
-     "line": 566,
+     "line": 590,
      "name": "Shor.PTP.SplitLayout"
     },
     {
      "kind": "def",
-     "line": 580,
+     "line": 604,
      "name": "Shor.PTP.SplitLayout.lay"
     },
     {
      "kind": "def",
-     "line": 593,
+     "line": 617,
      "name": "Shor.PTP.SplitLayout.top"
     },
     {
      "kind": "def",
-     "line": 596,
+     "line": 620,
      "name": "Shor.PTP.SplitLayout.R"
     },
     {
      "kind": "def",
-     "line": 602,
+     "line": 626,
      "name": "Shor.PTP.SplitLayout.alloc"
     },
     {
      "kind": "def",
-     "line": 613,
+     "line": 637,
      "name": "Shor.PTP.ptpSubNode"
     },
     {
      "kind": "inductive",
-     "line": 629,
+     "line": 653,
      "name": "Shor.PTP.PolicyImpl"
     },
     {
      "kind": "def",
-     "line": 644,
+     "line": 668,
      "name": "Shor.PTP.Good"
     },
     {
      "kind": "def",
-     "line": 649,
+     "line": 673,
      "name": "Shor.PTP.topLimbWidth"
     },
     {
      "kind": "def",
-     "line": 657,
+     "line": 681,
      "name": "Shor.PTP.PTPPolicy.rungOK"
     },
     {
      "kind": "def",
-     "line": 663,
+     "line": 687,
      "name": "Shor.PTP.PTPPolicy.chainContractsTight"
     },
     {
      "kind": "inductive",
-     "line": 667,
+     "line": 691,
      "name": "Shor.PTP.PTPPolicy.ExactReach"
     },
     {
      "kind": "abbrev",
-     "line": 678,
+     "line": 702,
      "name": "Shor.PTP.WidthRule"
     },
     {
      "kind": "abbrev",
-     "line": 681,
+     "line": 705,
      "name": "Shor.PTP.exactRule"
     },
     {
      "kind": "def",
-     "line": 684,
+     "line": 708,
      "name": "Shor.PTP.Admissible"
     },
     {
+     "kind": "def",
+     "line": 716,
+     "name": "Shor.PTP.PTPPolicy.ShiftsFitD"
+    },
+    {
+     "kind": "def",
+     "line": 720,
+     "name": "Shor.PTP.PTPPolicy.ShiftsFitScan"
+    },
+    {
+     "kind": "abbrev",
+     "line": 724,
+     "name": "Shor.PTP.PTPPolicy.ShiftsFitX"
+    },
+    {
      "kind": "inductive",
-     "line": 689,
+     "line": 728,
      "name": "Shor.PTP.PolicyImplD"
     },
     {
      "kind": "abbrev",
-     "line": 704,
+     "line": 743,
      "name": "Shor.PTP.PolicyImplX"
     },
     {
      "kind": "def",
-     "line": 707,
+     "line": 746,
      "name": "Shor.PTP.ptpResourcesD"
     },
     {
      "kind": "def",
-     "line": 718,
+     "line": 757,
      "name": "Shor.PTP.ptpAndDagD"
     },
     {
      "kind": "def",
-     "line": 727,
+     "line": 766,
      "name": "Shor.PTP.ptpCnotFullD"
     },
     {
      "kind": "def",
-     "line": 739,
+     "line": 779,
      "name": "Shor.PTP.ptpWorkspaceD"
     },
     {
      "kind": "abbrev",
-     "line": 749,
+     "line": 789,
      "name": "Shor.PTP.ptpResourcesX"
     },
     {
      "kind": "abbrev",
-     "line": 751,
+     "line": 791,
      "name": "Shor.PTP.ptpCnotFullX"
     },
     {
      "kind": "abbrev",
-     "line": 753,
+     "line": 793,
      "name": "Shor.PTP.ptpAndDagX"
     },
     {
      "kind": "abbrev",
-     "line": 755,
+     "line": 795,
      "name": "Shor.PTP.ptpWorkspaceX"
     },
     {
      "kind": "def",
-     "line": 758,
+     "line": 798,
      "name": "Shor.PTP.ptpWsTD"
     },
     {
      "kind": "def",
-     "line": 766,
+     "line": 806,
      "name": "Shor.PTP.ptpReserveNeedD"
     },
     {
      "kind": "def",
-     "line": 774,
+     "line": 814,
      "name": "Shor.PTP.ptpCleanAncD"
     },
     {
      "kind": "def",
-     "line": 785,
+     "line": 825,
      "name": "Shor.PTP.opGrowth"
     },
     {
      "kind": "def",
-     "line": 793,
+     "line": 833,
      "name": "Shor.PTP.growth"
     },
     {
      "kind": "def",
-     "line": 799,
+     "line": 839,
      "name": "Shor.PTP.ptpGateTotalD"
     },
     {
      "kind": "def",
-     "line": 804,
+     "line": 844,
      "name": "Shor.PTP.ptpExponent"
     },
     {
      "kind": "def",
-     "line": 807,
+     "line": 847,
      "name": "Shor.PTP.constPTPPolicy"
     },
     {
      "kind": "def",
-     "line": 812,
+     "line": 852,
      "name": "Shor.PTP.ptpEigenphase"
     },
     {
      "kind": "structure",
-     "line": 819,
+     "line": 859,
      "name": "Shor.PTP.PTPPhaseOp"
     },
     {
      "kind": "def",
-     "line": 827,
+     "line": 867,
      "name": "Shor.PTP.PTPCleanBasis"
     },
     {
      "kind": "abbrev",
-     "line": 832,
+     "line": 872,
      "name": "Shor.PTP.PTPCleanState"
     },
     {
      "kind": "def",
-     "line": 837,
+     "line": 877,
      "name": "Shor.PTP.maskGate"
     },
     {
      "kind": "def",
-     "line": 842,
+     "line": 882,
      "name": "Shor.PTP.unmaskGate"
     },
     {
      "kind": "def",
-     "line": 847,
+     "line": 887,
      "name": "Shor.PTP.maskReg"
     },
     {
      "kind": "def",
-     "line": 849,
+     "line": 889,
      "name": "Shor.PTP.unmaskReg"
     },
     {
      "kind": "def",
-     "line": 852,
+     "line": 892,
      "name": "Shor.PTP.ctlGate"
     },
     {
      "kind": "def",
-     "line": 857,
+     "line": 897,
      "name": "Shor.PTP.ptpCtlEigenphase"
     },
     {
      "kind": "structure",
-     "line": 862,
+     "line": 902,
      "name": "Shor.PTP.PTPCtlPhaseOp"
     },
     {
      "kind": "def",
-     "line": 870,
+     "line": 910,
      "name": "Shor.PTP.padGate"
     },
     {
      "kind": "def",
-     "line": 874,
+     "line": 914,
      "name": "Shor.PTP.padCtl"
     },
     {
      "kind": "structure",
-     "line": 878,
+     "line": 918,
      "name": "Shor.PTP.PadOK"
     },
     {
      "kind": "abbrev",
-     "line": 883,
+     "line": 923,
      "name": "Shor.PTP.padReg"
     },
     {
      "kind": "def",
-     "line": 886,
+     "line": 926,
      "name": "Shor.PTP.padNew"
     },
     {
      "kind": "def",
-     "line": 891,
+     "line": 931,
      "name": "Shor.PTP.PTPCleanBasisU"
     },
     {
      "kind": "def",
-     "line": 898,
+     "line": 941,
      "name": "Shor.PTP.PTPExactCensus"
     },
     {
      "kind": "def",
-     "line": 911,
+     "line": 955,
      "name": "Shor.PTP.PTPLowerExactCorrect"
     },
     {
      "kind": "def",
-     "line": 922,
+     "line": 966,
      "name": "Shor.PTP.PTPCtlExactCensus"
     },
     {
      "kind": "def",
-     "line": 936,
+     "line": 981,
      "name": "Shor.PTP.PTPCtlLowerExactCorrect"
     },
     {
      "kind": "def",
-     "line": 952,
+     "line": 997,
      "name": "Shor.PTP.PTPPadExactCensus"
     },
     {
      "kind": "def",
-     "line": 962,
+     "line": 1009,
      "name": "Shor.PTP.PTPPadLowerExactCorrect"
     },
     {
      "kind": "def",
-     "line": 978,
+     "line": 1025,
      "name": "Shor.PTP.PTPGateTotalBound"
     },
     {
      "kind": "def",
-     "line": 992,
+     "line": 1039,
      "name": "Shor.PTP.PTPCircuitGateCountBound"
     },
     {
      "kind": "def",
-     "line": 1008,
+     "line": 1056,
      "name": "Shor.PTP.PTPQubitsTight"
     },
     {
      "kind": "def",
-     "line": 1017,
+     "line": 1065,
      "name": "Shor.PTP.PTPQubitsTightExact"
     },
     {
      "kind": "def",
-     "line": 1029,
+     "line": 1077,
      "name": "Shor.PTP.PTPQubitsLePtpQubits"
     },
     {
      "kind": "abbrev",
-     "line": 1036,
+     "line": 1084,
      "name": "Shor.PTP.ptpScanWidth"
     },
     {
      "kind": "def",
-     "line": 1042,
+     "line": 1090,
      "name": "Shor.PTP.ptpPeakQubits"
     },
     {
      "kind": "def",
-     "line": 1054,
+     "line": 1102,
      "name": "Shor.PTP.PTPPeakQubits"
     },
     {
      "kind": "def",
-     "line": 1063,
+     "line": 1111,
      "name": "Shor.PTP.PTPPeakQubitsExact"
     },
     {
      "kind": "def",
-     "line": 1073,
+     "line": 1121,
      "name": "Shor.PTP.PTPPeakQubitsScan"
     },
     {
      "kind": "def",
-     "line": 1085,
+     "line": 1133,
      "name": "Shor.PTP.PTPPeakLePtpQubitsAdd"
     },
     {
      "kind": "def",
-     "line": 1091,
+     "line": 1139,
      "name": "Shor.PTP.PTPChainContractsTightIffReach"
     }
    ],
@@ -48565,7 +48869,7 @@ window.GRAPH = {
     "PhaseProduct/Statement.lean"
    ],
    "kind": "file",
-   "lines": 1097,
+   "lines": 1145,
    "name": "Statement.lean",
    "path": "PhaseTripleProduct/Statement.lean"
   },
@@ -67210,332 +67514,332 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 976,
+     "line": 977,
      "name": "Shor.step3Slope"
     },
     {
      "kind": "lemma",
-     "line": 981,
+     "line": 982,
      "name": "Shor.step3_gateCount_le"
     },
     {
      "kind": "lemma",
-     "line": 1002,
+     "line": 1003,
      "name": "Shor.fastConstMulInto_gateCount_decompose"
     },
     {
      "kind": "lemma",
-     "line": 1026,
+     "line": 1027,
      "name": "Shor.cmpLtNWDifference_gateCount_le_negateBound"
     },
     {
      "kind": "def",
-     "line": 1064,
+     "line": 1066,
      "name": "Shor.diffSlope"
     },
     {
      "kind": "lemma",
-     "line": 1069,
+     "line": 1071,
      "name": "Shor.cmpLtNWDifference_gateCount_le"
     },
     {
      "kind": "lemma",
-     "line": 1091,
+     "line": 1093,
      "name": "Shor.step4_gateCount_decompose"
     },
     {
      "kind": "lemma",
-     "line": 1113,
+     "line": 1115,
      "name": "Shor.width_step1Workspace_zExt"
     },
     {
      "kind": "lemma",
-     "line": 1120,
+     "line": 1122,
      "name": "Shor.width_step2Workspace_zExt"
     },
     {
      "kind": "lemma",
-     "line": 1129,
+     "line": 1131,
      "name": "Shor.width_step5Workspace_zExt"
     },
     {
      "kind": "lemma",
-     "line": 1136,
+     "line": 1138,
      "name": "Shor.rpow_le_constPow_mul_rpow"
     },
     {
      "kind": "lemma",
-     "line": 1178,
+     "line": 1180,
      "name": "Shor.cmodMulInPlaceCore_gateCount_phase_bound_of_slopes"
     },
     {
      "kind": "def",
-     "line": 1733,
+     "line": 1735,
      "name": "Shor.coreSlope"
     },
     {
      "kind": "theorem",
-     "line": 1737,
+     "line": 1739,
      "name": "Shor.slopes_core_le"
     },
     {
      "kind": "lemma",
-     "line": 1742,
+     "line": 1744,
      "name": "Shor.cmodMulInPlaceCore_gateCount_phase_bound"
     },
     {
      "kind": "lemma",
-     "line": 1796,
+     "line": 1798,
      "name": "Shor.modExpApproxValid_gateCount_phase_bound_of_core"
     },
     {
      "kind": "lemma",
-     "line": 1928,
+     "line": 1930,
      "name": "Shor.lowered_initY1_gateCount_le"
     },
     {
      "kind": "lemma",
-     "line": 1942,
+     "line": 1944,
      "name": "Shor.orderFindingApprox_gateCount_decompose"
     },
     {
      "kind": "lemma",
-     "line": 1977,
+     "line": 1979,
      "name": "Shor.orderFindingApproxLow_gateCount_phase_bound"
     },
     {
      "kind": "lemma",
-     "line": 2154,
+     "line": 2156,
      "name": "Shor.phaseProduct_succ_rate_le_shorGateRate"
     },
     {
      "kind": "lemma",
-     "line": 2171,
+     "line": 2173,
      "name": "Shor.shor_y_width_le_x_width"
     },
     {
      "kind": "lemma",
-     "line": 2185,
+     "line": 2187,
      "name": "Shor.shor_x_width_le_two_y_width"
     },
     {
      "kind": "lemma",
-     "line": 2220,
+     "line": 2222,
      "name": "Shor.Algorithm1Precision.work_width_le_mul"
     },
     {
      "kind": "lemma",
-     "line": 2244,
+     "line": 2246,
      "name": "Shor.eventually_two_add_mul_pow_le_two_pow"
     },
     {
      "kind": "lemma",
-     "line": 2276,
+     "line": 2278,
      "name": "Shor.shorPrecision_inv_le"
     },
     {
      "kind": "lemma",
-     "line": 2319,
+     "line": 2321,
      "name": "Shor.algorithm1ExtraBits_shorPrecision_eventually_linear"
     },
     {
      "kind": "lemma",
-     "line": 2355,
+     "line": 2357,
      "name": "Shor.ShorApproxSetup.toShorGateCountLayout"
     },
     {
      "kind": "theorem",
-     "line": 2452,
+     "line": 2454,
      "name": "Shor.Policy.shorGateCountBoundSetupFor_of_components"
     },
     {
      "kind": "theorem",
-     "line": 2523,
+     "line": 2525,
      "name": "Shor.shorGateCountBoundFor_of_components"
     },
     {
      "kind": "theorem",
-     "line": 2546,
+     "line": 2548,
      "name": "Shor.shorGateCountBoundFor_of_programOK"
     },
     {
      "kind": "lemma",
-     "line": 2581,
+     "line": 2583,
      "name": "Shor.exists_k_phaseProductExponent_le"
     },
     {
      "kind": "theorem",
-     "line": 2658,
+     "line": 2660,
      "name": "Shor.exists_phaseProductProgramOK"
     },
     {
      "kind": "theorem",
-     "line": 2678,
+     "line": 2680,
      "name": "Shor.shorGateCountBoundAtShorPrecisionFor_of_bound"
     },
     {
      "kind": "def",
-     "line": 2714,
+     "line": 2716,
      "name": "Shor.PhaseProductGateCountBound"
     },
     {
      "kind": "def",
-     "line": 2727,
+     "line": 2729,
      "name": "Shor.CPhaseProductGateCountBound"
     },
     {
      "kind": "theorem",
-     "line": 2739,
+     "line": 2741,
      "name": "Shor.PhaseProductGateCountBoundFor_oneQubit"
     },
     {
      "kind": "theorem",
-     "line": 2745,
+     "line": 2747,
      "name": "Shor.CPhaseProductGateCountBoundFor_oneQubit"
     },
     {
      "kind": "def",
-     "line": 2752,
+     "line": 2754,
      "name": "Shor.loweredGateCount"
     },
     {
      "kind": "def",
-     "line": 2761,
+     "line": 2763,
      "name": "Shor.shorOrderFindingGateCount"
     },
     {
      "kind": "theorem",
-     "line": 2781,
+     "line": 2783,
      "name": "Shor.phaseProductGateCountBound_of_programOK"
     },
     {
      "kind": "theorem",
-     "line": 2793,
+     "line": 2795,
      "name": "Shor.CPhaseProductReduction.cPhaseProductGateCountBound_of_programOK"
     },
     {
      "kind": "theorem",
-     "line": 2807,
+     "line": 2809,
      "name": "Shor.shorGateCountBound_of_components"
     },
     {
      "kind": "theorem",
-     "line": 2828,
+     "line": 2830,
      "name": "Shor.shorGateCountBound_of_programOK"
     },
     {
      "kind": "theorem",
-     "line": 2843,
+     "line": 2845,
      "name": "Shor.shorGateCountBoundAtShorPrecision_of_bound"
     },
     {
      "kind": "theorem",
-     "line": 2858,
+     "line": 2860,
      "name": "Shor.exists_shorGateCountBound_generated"
     },
     {
      "kind": "theorem",
-     "line": 2888,
+     "line": 2890,
      "name": "Shor.step3Slope_scratch"
     },
     {
      "kind": "theorem",
-     "line": 2889,
+     "line": 2891,
      "name": "Shor.diffSlope_scratch"
     },
     {
      "kind": "theorem",
-     "line": 2890,
+     "line": 2892,
      "name": "Shor.coreSlope_scratch"
     },
     {
      "kind": "theorem",
-     "line": 2891,
+     "line": 2893,
      "name": "Shor.step3Slope_oneQubit"
     },
     {
      "kind": "theorem",
-     "line": 2892,
+     "line": 2894,
      "name": "Shor.diffSlope_oneQubit"
     },
     {
      "kind": "theorem",
-     "line": 2893,
+     "line": 2895,
      "name": "Shor.coreSlope_oneQubit"
     },
     {
      "kind": "lemma",
-     "line": 2896,
+     "line": 2898,
      "name": "Shor.step3_gateCount_le_scratch"
     },
     {
      "kind": "lemma",
-     "line": 2907,
+     "line": 2909,
      "name": "Shor.cmpLtNWDifference_gateCount_le_scratch"
     },
     {
      "kind": "lemma",
-     "line": 2919,
+     "line": 2921,
      "name": "Shor.step3_gateCount_le_oneQubit"
     },
     {
      "kind": "lemma",
-     "line": 2930,
+     "line": 2932,
      "name": "Shor.cmpLtNWDifference_gateCount_le_oneQubit"
     },
     {
      "kind": "def",
-     "line": 2951,
+     "line": 2953,
      "name": "Shor.ShorGateCountBoundPricedBy"
     },
     {
      "kind": "theorem",
-     "line": 2968,
+     "line": 2970,
      "name": "Shor.shorGateCountBoundFor_iff_pricedBy"
     },
     {
      "kind": "theorem",
-     "line": 2978,
+     "line": 2980,
      "name": "Shor.shorGateCountBound_resourceModel"
     },
     {
      "kind": "lemma",
-     "line": 2999,
+     "line": 3001,
      "name": "Shor.Policy.lowerGate_PhaseProdUsing_gateCount_eq_signed"
     },
     {
      "kind": "lemma",
-     "line": 3011,
+     "line": 3013,
      "name": "Shor.Policy.lowerGate_CPhaseProdUsing_gateCount_eq_cSigned"
     },
     {
      "kind": "lemma",
-     "line": 3024,
+     "line": 3026,
      "name": "Shor.Policy.signedPhaseProductGateCountFor_grown_bound"
     },
     {
      "kind": "theorem",
-     "line": 3059,
+     "line": 3061,
      "name": "Shor.Policy.phaseProductGateCountBoundFor_of_admissible"
     },
     {
      "kind": "theorem",
-     "line": 3071,
+     "line": 3073,
      "name": "Shor.Policy.cPhaseProductGateCountBoundFor_of_admissible"
     },
     {
      "kind": "theorem",
-     "line": 3095,
+     "line": 3097,
      "name": "Shor.Policy.qftGateCountBoundFor_of_admissible"
     },
     {
      "kind": "theorem",
-     "line": 3102,
+     "line": 3104,
      "name": "Shor.Policy.shorGateCountBoundFor_of_admissible"
     },
     {
      "kind": "theorem",
-     "line": 3114,
+     "line": 3116,
      "name": "Shor.Policy.shorGateCountBoundAtShorPrecisionFor_of_bound"
     }
    ],
@@ -67560,7 +67864,7 @@ window.GRAPH = {
     "Shor/Statement.lean"
    ],
    "kind": "file",
-   "lines": 3133,
+   "lines": 3135,
    "name": "GateCount.lean",
    "path": "Shor/Proofs/GateCount.lean"
   },
@@ -80176,10 +80480,14 @@ window.GRAPH = {
       [
        "PhaseTripleProduct/Main.lean",
        "PhaseTripleProduct/Proofs/Peak/BoardNumerals/Rowc733baf3cd08.lean"
+      ],
+      [
+       "PhaseTripleProduct/Main.lean",
+       "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean"
       ]
      ],
      "to": "PhaseTripleProduct/Proofs",
-     "weight": 6
+     "weight": 7
     },
     {
      "from": "PhaseTripleProduct/Proofs",
@@ -80530,6 +80838,8 @@ window.GRAPH = {
     "PhaseTripleProduct/Proofs/Peak",
     "PhaseTripleProduct/Proofs/QubitsTight.lean",
     "PhaseTripleProduct/Proofs/Recursion",
+    "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+    "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
     "PhaseTripleProduct/Proofs/Support",
     "PhaseTripleProduct/Proofs/Surface.lean",
     "PhaseTripleProduct/Proofs/Table",
@@ -80646,6 +80956,17 @@ window.GRAPH = {
      "from": "PhaseTripleProduct/Proofs/Recursion",
      "pairs": [
       [
+       "PhaseTripleProduct/Proofs/Recursion/Census.lean",
+       "PhaseTripleProduct/Proofs/ShiftDifferential.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs/Recursion",
+     "pairs": [
+      [
        "PhaseTripleProduct/Proofs/Recursion/CensusFull.lean",
        "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean"
       ],
@@ -80656,6 +80977,39 @@ window.GRAPH = {
      ],
      "to": "PhaseTripleProduct/Proofs/Witness",
      "weight": 2
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+       "PhaseTripleProduct/Proofs/ShiftDifferential.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+       "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/Witness",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+       "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/Witness",
+     "weight": 1
     },
     {
      "from": "PhaseTripleProduct/Proofs/Support",
@@ -80713,6 +81067,17 @@ window.GRAPH = {
      "from": "PhaseTripleProduct/Proofs/Table",
      "pairs": [
       [
+       "PhaseTripleProduct/Proofs/Table/Contract.lean",
+       "PhaseTripleProduct/Proofs/ShiftCertificate.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs/Table",
+     "pairs": [
+      [
        "PhaseTripleProduct/Proofs/Table/Width.lean",
        "PhaseTripleProduct/Proofs/Values/Semantics.lean"
       ]
@@ -80755,6 +81120,17 @@ window.GRAPH = {
       ]
      ],
      "to": "PhaseTripleProduct/Proofs/Gates",
+     "weight": 1
+    },
+    {
+     "from": "PhaseTripleProduct/Proofs/Values",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/Values/Exact.lean",
+       "PhaseTripleProduct/Proofs/ShiftCertificate.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
      "weight": 1
     },
     {
@@ -80817,7 +81193,7 @@ window.GRAPH = {
      },
      {
       "target": "PhaseTripleProduct/Main.lean",
-      "weight": 6
+      "weight": 7
      },
      {
       "target": "PhaseProduct",
@@ -81127,6 +81503,10 @@ window.GRAPH = {
      {
       "target": "Lowerer",
       "weight": 1
+     },
+     {
+      "target": "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
+      "weight": 1
      }
     ],
     "providers": [
@@ -81225,6 +81605,10 @@ window.GRAPH = {
       "weight": 1
      },
      {
+      "target": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+      "weight": 1
+     },
+     {
       "target": "PhaseTripleProduct/Proofs/Values",
       "weight": 1
      }
@@ -81283,6 +81667,10 @@ window.GRAPH = {
       "weight": 1
      },
      {
+      "target": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+      "weight": 1
+     },
+     {
       "target": "PhaseTripleProduct/Proofs/Threshold.lean",
       "weight": 1
      }
@@ -81306,11 +81694,24 @@ window.GRAPH = {
   },
   "PhaseTripleProduct/Proofs/Witness": {
    "children": [
+    "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean",
     "PhaseTripleProduct/Proofs/Witness/ExactFault.lean",
     "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean",
-    "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean"
+    "PhaseTripleProduct/Proofs/Witness/RecursionWitness.lean",
+    "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
    ],
    "edges": [
+    {
+     "from": "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean",
+     "pairs": [
+      [
+       "PhaseTripleProduct/Proofs/Witness/BoardShiftsFit.lean",
+       "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean"
+      ]
+     ],
+     "to": "PhaseTripleProduct/Proofs/Witness/ShiftChecks.lean",
+     "weight": 1
+    },
     {
      "from": "PhaseTripleProduct/Proofs/Witness/FaultChallenge.lean",
      "pairs": [
@@ -81359,7 +81760,19 @@ window.GRAPH = {
       "weight": 2
      },
      {
+      "target": "PhaseTripleProduct/Main.lean",
+      "weight": 1
+     },
+     {
       "target": "PhaseTripleProduct/Proofs/ExactBoard",
+      "weight": 1
+     },
+     {
+      "target": "PhaseTripleProduct/Proofs/ShiftCertificate.lean",
+      "weight": 1
+     },
+     {
+      "target": "PhaseTripleProduct/Proofs/ShiftDifferential.lean",
       "weight": 1
      },
      {
