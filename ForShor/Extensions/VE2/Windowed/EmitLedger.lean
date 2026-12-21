@@ -30,14 +30,15 @@ theorem mapped_within {S T : ℕ → Prop} (hp : Within S p)
   obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hq
   exact hρ a (hp o ho a ha)
 
-private theorem heap56_realized : Realized Leaf.rec56.τ 77 117 heap56 :=
-  (GeneralLeaf.direct_realized Leaf.rec56.τ 77 117 (by decide)).1
+private theorem heap56_realized : Realized Leaf.rec56.τ 77 117 heap56 := by
+  rw [heap56_def]
+  exact (GeneralLeaf.direct_realized Leaf.rec56.τ 77 117 (by decide)).1
 
 theorem local56_within : Within (fun q => q < C + 64) (GeneralLeaf.program 77 117 heap56) := by
   exact (GeneralLeaf.program_ledger 77 117 heap56 Leaf.rec56.τ 77 (by decide) (by decide)
     heap56_realized).1
 
-attribute [local irreducible] heap56 C
+attribute [local irreducible] C
 
 variable (R : RunLayout) (extras : List ℕ)
 

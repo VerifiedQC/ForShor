@@ -3,10 +3,10 @@ import ForShor.Extensions.VE2.Windowed.RowDefs
 open Shor Shor.W1 Shor.VE2
 namespace Shor.VE2.Native.GeneralLeaf.Rec56.Dynamic
 
-private theorem heap56_mono : 77 ≤ heap56.next :=
-  (GeneralLeaf.direct_realized Leaf.rec56.τ 77 117 (by decide)).1.mono
+private theorem heap56_mono : 77 ≤ heap56.next := by
+  rw [heap56_def]
+  exact (GeneralLeaf.direct_realized Leaf.rec56.τ 77 117 (by decide)).1.mono
 
-attribute [local irreducible] heap56
 
 variable {η : ℝ} {R : RunLayout} {i : ℕ} {s : Setup η} {b : Model.qs.Basis}
 

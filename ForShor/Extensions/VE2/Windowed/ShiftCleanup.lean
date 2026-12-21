@@ -3,7 +3,7 @@ import ForShor.Extensions.VE2.Windowed.CleanupDefs
 open Shor Shor.W1 Shor.VE2
 namespace Shor.VE2.Native.GeneralLeaf.Rec56.Dynamic.Lease
 
-attribute [local irreducible] heap56 C
+attribute [local irreducible] C
 
 theorem physical_branch (R : RunLayout) (b t : Model.qs.Basis) (y : ℕ) :
     CatBranch R b t (RegEncoding.writeNat R.cat y b) (RegEncoding.writeNat R.cat y t) := by

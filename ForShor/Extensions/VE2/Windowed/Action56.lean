@@ -4,14 +4,14 @@ open Shor Shor.W1 Shor.VE2
 namespace Shor.VE2.Native.GeneralLeaf.Rec56.Dynamic.Lease
 open Borrowed Leaf NativeBody BasisTrace
 
-private theorem heap56_realized : Realized Leaf.rec56.τ 77 117 heap56 :=
-  (direct_realized Leaf.rec56.τ 77 117 (by decide)).1
+private theorem heap56_realized : Realized Leaf.rec56.τ 77 117 heap56 := by
+  rw [heap56_def]
+  exact (direct_realized Leaf.rec56.τ 77 117 (by decide)).1
 
 variable {R : RunLayout} {extras : List ℕ} {b : Model.qs.Basis}
     {η : ℝ} {s : Setup η} {i : ℕ}
 
 section Opaque56
-attribute [local irreducible] heap56
 
 theorem gathered56_cat (hw : R.FixedHardware) (hm : R.MatchWindow i s)
     (hz : Clean R extras b) :
@@ -51,8 +51,8 @@ theorem local56_low (q : Model.qs.Basis) :
 
 end Opaque56
 
--- `local56_trace` instantiates `HeapState.directTrace` at `direct rec56.τ`, so it keeps
--- `heap56` reducible; only the realization fact is reused from above.
+-- `local56_trace` instantiates `HeapState.directTrace` at `direct rec56.τ` and transports it
+-- to the sealed `heap56` with `heap56_def`.
 theorem local56_trace (x z : ℕ → Bool) (q : Model.qs.Basis)
     (hlive : Live 77 77 heap56 x z q) :
     let k := localK56 q
@@ -72,11 +72,15 @@ theorem local56_trace (x z : ℕ → Bool) (q : Model.qs.Basis)
     rw [RegEncoding.writeNat_toNat]
     exact frame
   rw [← endpoint]
-  exact (HeapState.directTrace Leaf.rec56.τ 77 77 117 (by decide) (by decide)
-    x z q (k % 2 ^ 30) hlive low).2.2
+  -- `heap56` is sealed; transport the direct-heap trace along `heap56_def`.
+  have trace := fun (hl : Live 77 77 (direct Leaf.rec56.τ 77 117) x z q)
+      (hw : Low (view 77 117 (direct Leaf.rec56.τ 77 117) 0) q (k % 2 ^ 30)) =>
+    (HeapState.directTrace Leaf.rec56.τ 77 77 117 (by decide) (by decide)
+      x z q (k % 2 ^ 30) hl hw).2.2
+  rw [← heap56_def] at trace
+  exact trace hlive low
 
 section Opaque56'
-attribute [local irreducible] heap56
 
 theorem middle56_actual (hw : R.FixedHardware) (hm : R.MatchWindow i s)
     (hz : Clean R extras b) :

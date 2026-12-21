@@ -5,7 +5,7 @@ namespace Shor.VE2.Native.GeneralLeaf.Rec56.Dynamic.Lease
 
 variable (R : RunLayout) (extras : List ℕ)
 
-attribute [local irreducible] heap56 C
+attribute [local irreducible] C
 
 private theorem interval_bounds (s n q : ℕ) :
     q ∈ (Reg.interval s n).qubits ↔ s ≤ q ∧ q < s + n := by

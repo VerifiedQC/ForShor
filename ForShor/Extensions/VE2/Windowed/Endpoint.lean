@@ -4,7 +4,6 @@ open Shor Shor.W1 Shor.VE2
 namespace Shor.VE2.Native.GeneralLeaf.Rec56.Dynamic.Lease
 open BasisTrace
 
-attribute [local irreducible] heap56
 
 variable {R : RunLayout} {extras : List ℕ} {b t v : Model.qs.Basis}
     {x z : ℕ → Bool} {y : ℕ} {α : ℂ}

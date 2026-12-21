@@ -823,8 +823,9 @@ theorem leafChain_ledger {inv : Model.qs.Basis → Prop} (before after : NProg)
 
 /-! ## 4. Specializations to `Context56` (U2) and `Ternary.Context` (U1/U5) -/
 
-private theorem rec56_heap56_mono : 77 ≤ GeneralLeaf.Rec56.Dynamic.heap56.next :=
-  (GeneralLeaf.direct_realized Leaf.rec56.τ 77 117 (by decide)).1.mono
+private theorem rec56_heap56_mono : 77 ≤ GeneralLeaf.Rec56.Dynamic.heap56.next := by
+  rw [GeneralLeaf.Rec56.Dynamic.heap56_def]
+  exact (GeneralLeaf.direct_realized Leaf.rec56.τ 77 117 (by decide)).1.mono
 
 private theorem rec56_C_eq :
     Lease.C = GeneralLeaf.catStart 77 GeneralLeaf.Rec56.Dynamic.heap56 :=
@@ -832,7 +833,7 @@ private theorem rec56_C_eq :
 
 section Rec56WireMap
 
-attribute [local irreducible] GeneralLeaf.Rec56.Dynamic.heap56 Lease.C
+attribute [local irreducible] Lease.C
 
 private theorem rec56_posRange (c : ℕ) : 0 < c + 64 := by
   omega
