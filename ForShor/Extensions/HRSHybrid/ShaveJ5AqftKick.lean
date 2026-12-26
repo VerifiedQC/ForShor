@@ -9,7 +9,7 @@ import ForShor.Emit.Reflect.AFKickDoc
 
 `.grow` offers the driver beside the kick-capable declarations:
 * `leafAqft` holds for every leaf, `uniform` and `cma` included;
-* `aqftExclusive` admits `catalyticB2` (only `adaptiveB3` is refused beside the driver);
+* `aqftExclusive` admits every primitive, `catalyticB2` included;
 * `aqftCatalyticStep` admits every catalytic step.
 
 So the `.shave` J5 board must take them together.

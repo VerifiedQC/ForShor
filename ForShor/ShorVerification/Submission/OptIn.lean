@@ -392,9 +392,11 @@ def step3NeedsHybrid (c : _root_.Shor.ComparatorChoice) (s : _root_.Shor.HybridS
 /-! ### Catalytic phase-product steps beside the other opt-ins
 
 A catalytic step (`PhaseBackend.catalytic`) is priced on the reference multiplier's own Step 1/2/4/5
-products, with the semiclassical readout and the QFT families on one catalyst register. The two rules
-below refuse the two opt-ins that act on those same products and are not composed with it. Each holds
-for the defaults and for every qualified profile (no profile has a catalytic step). -/
+products, with the semiclassical readout and the QFT families on one catalyst register. Of the two
+rules below, `comparatorCatalyticStep` refuses a catalytic `step4` beside the hybrid, whose Step 4 is its
+streamed comparator; `catalyticStepPrimitive` is discharged, because a primitive takes exactly the leaves
+the step leaves.
+Both hold for the defaults and for every qualified profile (no profile has a catalytic step). -/
 
 /-- `R:cmp-catalytic-step`. Beside the HRS-PP-hybrid a catalytic phase-product step names the Step 1, 2 or 5
 product, which the hybrid runs as the reference multiplier's own; Step 4 is the hybrid's streamed comparator,
@@ -415,27 +417,16 @@ theorem comparatorCatalyticStep_of_legacy (c : _root_.Shor.ComparatorChoice) (d 
 
 #assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_of_legacy
 
-/-- `R:catalytic-step-primitive`, narrowed to `adaptiveB3`. `catalyticB2` (the `uniform` PhaseProduct leaf)
-re-synthesises the phase-product leaf rotations of the run as kicks into the run's phase gradient; a catalytic step
-replaces the leaves of its step by constant-multiply-accumulate leaves, which are not synthesised rotations, so the two
-name disjoint leaves and are priced together. `adaptiveB3` stays refused beside a catalytic step (and beside every
-full-run design: `exclusive`). Every pair the earlier rule (`p == .rossSelinger || !d.anyCatalyticStep`)
-accepted is still accepted (`catalyticStepPrimitive_of_legacy`). -/
-def catalyticStepPrimitive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p != .adaptiveB3 || !d.anyCatalyticStep
-
-theorem catalyticStepPrimitive_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
-    (h : (p == .rossSelinger || !d.anyCatalyticStep) = true) : catalyticStepPrimitive d p = true := by
-  unfold catalyticStepPrimitive; revert h
-  generalize d.anyCatalyticStep = b
-  cases b <;> cases p <;> decide
-
-theorem catalyticStepPrimitive_catalyticB2 (d : _root_.Shor.FullRunDesign) :
-    catalyticStepPrimitive d .catalyticB2 = true := by
-  unfold catalyticStepPrimitive; generalize d.anyCatalyticStep = b; cases b <;> decide
-
-#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_of_legacy
-#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_catalyticB2
+/-- `R:catalytic-step-primitive`, now discharged for every pair. A catalytic step and a primitive name
+disjoint sites of one run: the step takes its own step's leaves (every leaf, or those within its
+`maxLeafBits`) and turns them into exact additions into the run's phase gradient, and the primitive
+(`catalyticB2`'s kick or `adaptiveB3`'s probe) takes every phase-product leaf rotation that is left,
+the residual leaves of a step with a cutoff included. The two partition the leaf rotations, the step's
+allowance is a claim on the one pool beside the primitive's, and the gradient is one register sized for
+both, so the pair is one circuit and is priced as one. Every pair the earlier rule accepted is still
+accepted (`catalyticStepPrimitive_of_legacy`). -/
+def catalyticStepPrimitive (_d : _root_.Shor.FullRunDesign) (_p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  true
 
 /-- `R:primitive-global-synthesis`, lifted for `catalyticB2`. `catalyticB2` (the `uniform` PhaseProduct
 leaf) re-synthesises every phase-product leaf rotation of the run as a kick into its phase gradient, and
@@ -470,7 +461,7 @@ elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive := .adaptiveB3 is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which is priced beside a catalytic step, or remove one of them."
+  "submittedPrimitive and a catalytic phase-product step are both set, and that pair is not qualified (Shor.OptIn.catalyticStepPrimitive). Every pair is qualified by this rule: the step takes its own leaves and the primitive every leaf rotation left, so if this ever refuses, the rule and the template that calls it disagree."
 
 open Lean Elab Tactic in
 elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -572,23 +563,42 @@ transform there. -/
 def aqftHybridScratch (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver) : Bool :=
   c == .scratch || (aqftRoles a).all fun (role, _) => role != "scratch"
 
-/-- `R:exclusive`, the driver form, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic worst-case T and
-is priced on the full order-finding board beside the driver; `adaptiveB3` stays a standalone-board primitive.
-Every pair the earlier rule (`(aqftRoles a).isEmpty || p == .rossSelinger`) accepted is still accepted
+/-- `R:exclusive`, the driver form, now discharged for every pair. The driver and a primitive name
+disjoint sites of one run: each role the driver approximates rebuilds its family's transforms, whose
+kept phases are the driver's own rotations (priced at the run's Ross-Selinger rate, or, for an
+`arithmeticCT` role, its table's phase products), and the primitive (`catalyticB2`'s kick or
+`adaptiveB3`'s probe) takes the phase-product leaf rotations and the native transforms no role
+rebuilds. The driver's allowance is a claim on the one pool beside the primitive's, so the pair is one
+circuit and is priced as one. Every pair the earlier rule accepted is still accepted
 (`aqftExclusive_of_legacy`). -/
-def aqftExclusive (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  (aqftRoles a).isEmpty || p != .adaptiveB3
+def aqftExclusive (_a : Option _root_.Shor.AqftDriver) (_p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  true
+
+/-! The two widenings, as theorems: each rule admits everything it admitted before, and admits both
+priced primitives beside every catalytic step and every driver. -/
+
+theorem catalyticStepPrimitive_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (_h : (p == .rossSelinger || !d.anyCatalyticStep) = true) : catalyticStepPrimitive d p = true := rfl
+
+theorem catalyticStepPrimitive_catalyticB2 (d : _root_.Shor.FullRunDesign) :
+    catalyticStepPrimitive d .catalyticB2 = true := rfl
+
+theorem catalyticStepPrimitive_adaptiveB3 (d : _root_.Shor.FullRunDesign) :
+    catalyticStepPrimitive d .adaptiveB3 = true := rfl
 
 theorem aqftExclusive_of_legacy (a : Option _root_.Shor.AqftDriver) (p : _root_.Shor.PrimitiveSynthesis)
-    (h : ((aqftRoles a).isEmpty || p == .rossSelinger) = true) : aqftExclusive a p = true := by
-  unfold aqftExclusive; revert h
-  generalize (aqftRoles a).isEmpty = b; cases b <;> cases p <;> decide
+    (_h : ((aqftRoles a).isEmpty || p == .rossSelinger) = true) : aqftExclusive a p = true := rfl
 
-theorem aqftExclusive_catalyticB2 (a : Option _root_.Shor.AqftDriver) : aqftExclusive a .catalyticB2 = true := by
-  unfold aqftExclusive; generalize (aqftRoles a).isEmpty = b; cases b <;> decide
+theorem aqftExclusive_catalyticB2 (a : Option _root_.Shor.AqftDriver) : aqftExclusive a .catalyticB2 = true := rfl
 
+theorem aqftExclusive_adaptiveB3 (a : Option _root_.Shor.AqftDriver) : aqftExclusive a .adaptiveB3 = true := rfl
+
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_of_legacy
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_catalyticB2
+#assert_axioms _root_.Shor.OptIn.catalyticStepPrimitive_adaptiveB3
 #assert_axioms _root_.Shor.OptIn.aqftExclusive_of_legacy
 #assert_axioms _root_.Shor.OptIn.aqftExclusive_catalyticB2
+#assert_axioms _root_.Shor.OptIn.aqftExclusive_adaptiveB3
 
 /-- The design names a synthesis method somewhere: the global `synthesis` field, a QFT family's
 rotation field, or a step's method (the explicit Ross-Selinger default is not a method). -/
@@ -675,7 +685,7 @@ elab "aqft_hybrid_scratch_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedAqftDriver and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive). Every pair is qualified by this rule: the driver rebuilds its roles' transforms and the primitive takes every other phase site, so if this ever refuses, the rule and the template that calls it disagree."
 
 open Lean Elab Tactic in
 elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -697,7 +707,7 @@ exactly as before. `uniform` is `catalyticB2`: its effective design is the decla
 Every earlier rule keeps deciding the declared declarations, overrides included (`attestable`,
 `semiclassicalOnlyWide`, the comparator, method and driver rules); the leaf's own sites are decided by the rules
 below. They are not a declared full-run design, so the readout rule does not read them and a leaf takes either
-readout. `exclusive` and `comparatorExclusive` only refuse `adaptiveB3`, which `leafTwice` keeps away from a leaf.
+readout. `exclusive` and `comparatorExclusive` are discharged for every pair, so they decide nothing about a leaf.
 
 Beside the HRS-PP-hybrid the leaf names every PhaseProduct call by kind, as the global `synthesis` field
 does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorCatalyticStep`
@@ -766,7 +776,7 @@ theorem leafAttestable_of_legacy (d : _root_.Shor.FullRunDesign) (l : _root_.Sho
 
 /-- `R:leaf-aqft`, the `uniform` and `cma` forms: `aqftExclusive` and `aqftCatalyticStep` read on the leaf's
 sites. Both are accepted now (the driver's cutoffs and the leaf's phase-product leaves are disjoint
-ledgers; `adaptiveB3` is still refused beside the driver by `aqftExclusive` on the effective primitive), so this
+ledgers, and `aqftExclusive` is discharged for every primitive, the effective one included), so this
 rule holds for every leaf (`leafAqft_of_legacy`). -/
 def leafAqft (_a : Option _root_.Shor.AqftDriver) (_l : _root_.Shor.PhaseLeaf) : Bool := true
 

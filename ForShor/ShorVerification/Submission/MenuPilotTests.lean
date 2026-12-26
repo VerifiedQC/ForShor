@@ -294,7 +294,8 @@ def bPolicyName (x : String) : Bool :=
 -- lane K: catalytic families and steps, cma rest, the tree; and the two refusals .grow makes too
 #guard ["F-8", "K-1", "K-2", "K-3", "K-6", "K-7"].all fun id => fails id == []
 #guard (fails "K-4").contains "comparator_catalytic_step" && !(fails "K-4").contains "shave_full_run"
-#guard (fails "K-5").contains "fullRun_primitive_exclusive" && !(fails "K-5").contains "shave_primitive"
+#guard (fails "K-5").contains "primitive_global_synthesis" && !(fails "K-5").contains "fullRun_primitive_exclusive"
+  && !(fails "K-5").contains "shave_primitive"
 #guard Shor.ShaveRule.shaveDesign { synthesis := some .fallback } && Shor.ShaveRule.shaveDesign { step5 := some .mixedFallback } &&
   Shor.ShaveRule.shaveDesign { exponent := some ⟨.rossSelinger, .exact⟩, comparatorRotations := some .direct }
 #guard !Shor.ShaveRule.shaveDesign Shor.FullRunDesign.quotientExact && !Shor.ShaveRule.shaveDesign Shor.FullRunDesign.splitStep4Kicks &&

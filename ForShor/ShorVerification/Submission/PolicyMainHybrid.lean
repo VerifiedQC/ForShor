@@ -55,7 +55,7 @@ contexts for every driver the menu admits. Only the upper bound is claimed, no e
 admit. Kick forms and banded families are derived (B19). -/
 def shaveDriverDoc (c : PolicyCell) : Except String Lean.Json := do
   let some a := _root_.Shor.AqftDriver.canon c.aqft | throw "R:shave-aqft: no approximated role"
-  -- beside the driver every primitive the rules admit (Ross–Selinger, catalyticB2; adaptiveB3 is R:exclusive), every
+  -- beside the driver every primitive the rules admit (Ross–Selinger, catalyticB2, adaptiveB3), every
   -- leaf (rotations, uniform, cma, signedProduct) and every full-run design, approximate Ross–Selinger families on the
   -- families the driver leaves exact included (the banded AF QFT; R:aqft-stacked refuses the others)
   let fams := _root_.Shor.ShaveRule.approxFamilies c.fullRun

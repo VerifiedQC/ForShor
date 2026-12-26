@@ -187,7 +187,7 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `scaledRouteOn` | with the scratch comparator, a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family; with `.hrsPPHybrid` every route is named |
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
 | `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic Step 4: Step 4 is the hybrid's streamed comparator, whose products are a different inventory; a catalytic Step 1, 2 or 5 is priced on the reference multiplier's products the hybrid runs as its own |
-| `catalyticStepPrimitive` | a catalytic phase-product step with `submittedPrimitive := .adaptiveB3`, with any comparator (`.catalyticB2` is priced beside it: the two name disjoint leaves) |
+| `catalyticStepPrimitive` | nothing: discharged for every pair. A catalytic step takes its own step's leaves and a primitive (`catalyticB2` or `adaptiveB3`) every leaf rotation left, so the two are priced as one run |
 | `primitiveGlobalSynthesis` | `.adaptiveB3` with a global `synthesis` method. Lifted for `.catalyticB2` (and the `uniform` and `cma` leaves): the global method then names the rotations outside the phase-product leaves only |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
@@ -231,7 +231,7 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftMultiplier` | a driver with `quotientStream` or `splitCompare` |
 | `aqftNotStacked` | a driver role together with a catalytic or approximate `QftChoice` on its family, or a hybrid cutoff on its slots |
 | `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
-| `aqftExclusive` | a driver with `submittedPrimitive := .adaptiveB3` |
+| `aqftExclusive` | nothing: discharged for every pair. The driver rebuilds its roles' transforms and a primitive (`catalyticB2` or `adaptiveB3`) takes every other phase site, so the two are priced as one run |
 | `aqftCatalyticStep` | nothing: a driver and a catalytic phase-product step are built on disjoint ledgers |
 | `aqftSynthesis` | with the scratch comparator, a synthesis method on the family of a role the driver approximates (the global method, the steps' methods and the other families' rotation backends are priced beside the driver from one pool; with `.hrsPPHybrid` every method is) |
 
@@ -288,7 +288,7 @@ precondition. A PhaseTripleProduct policy takes the default and `rotations` leav
 | `leafHybridStep4Field` (`R:leaf-design`) | a `rotations` or `cma` leaf beside `.hrsPPHybrid` with a catalytic or kick `step4` (a `step4` that names a synthesis method, an explicit Ross-Selinger one included, overrides the leaf on the hybrid's own Step 4 products) |
 | `primitiveDefaultStep` (`R:primitive-default-step`) | nothing: beside `.uniform` or `submittedPrimitive := .catalyticB2` an explicit `stepN := some .rossSelinger` is kept in the document as an override |
 | `leafDeclaredSemiclassical` (`R:semiclassical`) | beside a `rotations` or `cma` leaf, a declared full-run design on a readout `semiclassicalOnly` refuses it on; the message says the declared design, not the leaf, is what the readout rule refuses |
-| `leafAqft` (`R:leaf-aqft`) | nothing: the driver's cutoffs and the leaf's phase-product leaves are disjoint ledgers (`adaptiveB3` is still refused beside the driver by `aqftExclusive`) |
+| `leafAqft` (`R:leaf-aqft`) | nothing: the driver's cutoffs and the leaf's phase-product leaves are disjoint ledgers, and `aqftExclusive` is discharged for every primitive |
 | `leafAqftSynthesis` (`R:leaf-aqft`) | nothing: a `rotations` leaf beside the driver is accepted on both routes |
 | `signedProductAqft` (`R:signed-product-aqft`) | a `signedProduct` leaf beside an approximate-QFT driver (every other leaf is unaffected) |
 | `signedProductDesign` (`R:signed-product-design`) | a `signedProduct` leaf beside a multiplier topology or a catalytic phase-product step (every other leaf is unaffected); beside a non-default `submittedPrimitive` it is refused by `leafTwice`, and on a PhaseTripleProduct policy by `ptpLeafForm` (`R:leaf-ptp`) |

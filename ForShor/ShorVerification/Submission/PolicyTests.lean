@@ -1186,7 +1186,6 @@ private theorem beq_sc_coh : (SubmissionReadout.semiclassical == SubmissionReado
 private theorem beq_coh_coh : (SubmissionReadout.coherent == SubmissionReadout.coherent) = true := rfl
 private theorem beq_routeA : (ScaledCatalyticRoute.inPlaceMultiply == ScaledCatalyticRoute.inPlaceMultiply) = true := rfl
 private theorem beq_rs : (PrimitiveSynthesis.rossSelinger == PrimitiveSynthesis.rossSelinger) = true := rfl
-private theorem bne_rs_b3 : (PrimitiveSynthesis.rossSelinger != PrimitiveSynthesis.adaptiveB3) = true := rfl
 
 /-- A design without the exponent family is not exponent-only. -/
 theorem exponentOnly_of_exponent_none {d : FullRunDesign} (h : d.exponent = none) :
@@ -1255,7 +1254,7 @@ theorem comparatorRules_of_exponentOnly {d : FullRunDesign} (h : d.exponentOnly 
       comparatorMultiplier, comparatorSelectiveKick, selectiveKickSteps, selectiveKickGradientBits,
       scaledRouteNeedsCatalytic, approxCTNotStacked, exactTarget, exclusive,
       PhaseBackend.isSelectiveKick, PhaseBackend.kickBitsOffered, hm, hd, hw, hs, hc, hsr, h1, h2,
-      h4, h5, hcr, beq_routeA, bne_rs_b3]
+      h4, h5, hcr, beq_routeA]
 
 #assert_axioms _root_.Shor.ExponentCoherentTests.exponentOnly_of_exponent_none
 #assert_axioms _root_.Shor.ExponentCoherentTests.attestableOn_of_exponent_none
@@ -1629,14 +1628,18 @@ example : aqftHybridScratch .hrsPPHybrid (some { scratch := .directCT 3 }) = tru
 
 -- aqft_exclusive_check
 example : aqftExclusive (some { work := .classic 3 }) .rossSelinger = true := by aqft_exclusive_check
+-- both priced primitives are qualified beside every driver: the driver rebuilds its roles, the primitive
+-- takes every other phase site
 example : aqftExclusive (some { work := .classic 3 }) .catalyticB2 = true := by aqft_exclusive_check
 #guard aqftExclusive none .adaptiveB3 && aqftExclusive (some {}) .adaptiveB3
 example (a : Option AqftDriver) (p : PrimitiveSynthesis) (h : ((aqftRoles a).isEmpty || p == .rossSelinger) = true) :=
   aqftExclusive_of_legacy a p h
 example (a : Option AqftDriver) : aqftExclusive a .catalyticB2 = true := aqftExclusive_catalyticB2 a
-/-- error: submittedAqftDriver and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.aqftExclusive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
-#guard_msgs in
+example (a : Option AqftDriver) : aqftExclusive a .adaptiveB3 = true := aqftExclusive_adaptiveB3 a
 example : aqftExclusive (some { work := .classic 3 }) .adaptiveB3 = true := by aqft_exclusive_check
+example : aqftExclusive (some { work := .arithmeticCT 40, scratch := .directCT 9 }) .adaptiveB3 = true := by
+  aqft_exclusive_check
+#guard offeredAqftMenu.all fun (_, a, _, _) => aqftExclusive (some a) .catalyticB2 && aqftExclusive (some a) .adaptiveB3
 
 /-! The driver beside a catalytic phase-product step and beside a synthesis method: each pair is refused
 by its own rule; the defaults, every offered driver design and a driver beside a QFT design on another
@@ -1708,10 +1711,10 @@ end Shor.IntegrationSeamTests
 
 A catalytic step is priced on the reference multiplier's Step 1/2/4/5 products with the semiclassical readout. Beside
 the HRS-PP-hybrid only a catalytic Step 4 is refused (`R:cmp-catalytic-step`: Step 4 is the streamed comparator's own
-product; Steps 1, 2 and 5 are priced on the reference multiplier's products the hybrid runs as its own), and beside the
-primitive only `.adaptiveB3` is refused (`R:catalytic-step-primitive`: `.catalyticB2` names a disjoint leaf); beside a
-rotation backend the combined body carries the step; on the coherent readout `semiclassicalOnly` refuses it. The
-defaults and every qualified profile pass both rules. -/
+product; Steps 1, 2 and 5 are priced on the reference multiplier's products the hybrid runs as its own); beside either
+priced primitive it is accepted (`R:catalytic-step-primitive` is discharged: the step takes its own leaves, the
+primitive every leaf left); beside a rotation backend the combined body carries the step; on the coherent readout
+`semiclassicalOnly` refuses it. The defaults and every qualified profile pass both rules. -/
 
 namespace Shor.CatalyticStepSeamTests
 
@@ -1746,15 +1749,16 @@ def step4Cat : FullRunDesign := { step4 := some (.catalytic ceil1e3) }
 -- the earlier rule's accepted pairs stay accepted
 example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.anyCatalyticStep) = true) :=
   comparatorCatalyticStep_of_legacy c d h
--- beside the primitive only adaptiveB3 is refused; the coherent readout refuses a catalytic step
--- catalyticB2 is accepted beside a catalytic step (disjoint leaves); adaptiveB3 is not
-#guard catalyticStepPrimitive step2Cat .catalyticB2 && !catalyticStepPrimitive step2Cat .adaptiveB3
+-- the coherent readout refuses a catalytic step (below); beside either primitive it is accepted: the step
+-- takes its own leaves, the primitive every leaf left
+#guard catalyticStepPrimitive step2Cat .catalyticB2 && catalyticStepPrimitive step2Cat .adaptiveB3
 #guard FullRunDesign.qualified.all fun p => catalyticStepPrimitive p.1 .catalyticB2 && catalyticStepPrimitive p.1 .adaptiveB3
 example (d : FullRunDesign) (p : PrimitiveSynthesis) (h : (p == .rossSelinger || !d.anyCatalyticStep) = true) :=
   catalyticStepPrimitive_of_legacy d p h
 example (d : FullRunDesign) : catalyticStepPrimitive d .catalyticB2 = true := catalyticStepPrimitive_catalyticB2 d
+example (d : FullRunDesign) : catalyticStepPrimitive d .adaptiveB3 = true := catalyticStepPrimitive_adaptiveB3 d
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
-#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 step2Cat
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 step2Cat
 #guard !allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger step2Cat
 -- beside a rotation backend or a global method the combined body carries it
 #guard attestable { step2Cat with dataRotations := some .fallback }
@@ -1774,9 +1778,9 @@ example (d : FullRunDesign) : catalyticStepPrimitive d .catalyticB2 = true := ca
 example : comparatorCatalyticStep .hrsPPHybrid step4Cat = true := by comparator_catalytic_step_check
 
 example : catalyticStepPrimitive step2Cat .catalyticB2 = true := by catalytic_step_primitive_check
-/-- error: submittedPrimitive := .adaptiveB3 is refused together with a catalytic phase-product step (Shor.OptIn.catalyticStepPrimitive): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which is priced beside a catalytic step, or remove one of them. -/
-#guard_msgs in
 example : catalyticStepPrimitive step2Cat .adaptiveB3 = true := by catalytic_step_primitive_check
+example : catalyticStepPrimitive { step1 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3) } .adaptiveB3
+    = true := by catalytic_step_primitive_check
 
 -- catalyticB2 beside the global synthesis method is admitted (the lift: the method then names the rotations
 -- outside the phase-product leaves); adaptiveB3 stays refused, by this rule and by `exclusive`
@@ -2074,7 +2078,7 @@ example : leafDeclaredSemiclassical .scratch step2Cat cma25 .coherent = true := 
 -- leaf_aqft_check and leaf_aqft_synthesis_check
 private def driver : Option AqftDriver := some { work := .directCT 85 }
 #guard leafAqft none .uniform && leafAqft (some {}) cma25 && leafAqft driver (.rotations .fallback)
-#guard leafAqft driver .uniform && leafAqft driver cma25 && aqftExclusive driver .catalyticB2 && !aqftExclusive driver .adaptiveB3
+#guard leafAqft driver .uniform && leafAqft driver cma25 && aqftExclusive driver .catalyticB2 && aqftExclusive driver .adaptiveB3
 #guard leafAqftSynthesis .scratch none (.rotations .fallback) && leafAqftSynthesis .hrsPPHybrid driver (.rotations .fallback)
 #guard leafAqftSynthesis .scratch driver .rotations && leafAqftSynthesis .scratch driver (.rotations .direct)
 #guard aqftSynthesis .scratch driver (FullRunDesign.reference.withLeaf (.rotations .direct))
@@ -2197,11 +2201,11 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
 
 #guard leafMenu.all fun (p, l, c, r, d, v) => leafAllRules p l c r none d == v
 -- beside the approximate-QFT driver: every leaf form is admitted on the reference route and on the hybrid
--- the driver beside a uniform or cma leaf is accepted; adaptiveB3 is still refused beside it
+-- the driver beside a uniform or cma leaf is accepted, as is either priced primitive beside it
 #guard leafAllRules .rossSelinger (some .uniform) .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some cma25) .scratch .semiclassical driver .reference
 #guard leafAllRules .catalyticB2 none .scratch .semiclassical driver .reference
-#guard !leafAllRules .adaptiveB3 none .scratch .semiclassical driver .reference
+#guard leafAllRules .adaptiveB3 none .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .scratch .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver .reference
 #guard leafAllRules .rossSelinger (some (.rotations .fallback)) .hrsPPHybrid .semiclassical driver { step4 := some .rossSelinger }
