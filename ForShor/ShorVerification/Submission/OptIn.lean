@@ -34,13 +34,16 @@ exponent family stays refused there (`R:exponent-measured`). -/
 def attestableOn (d : _root_.Shor.FullRunDesign) (r : _root_.Shor.SubmissionReadout) : Bool :=
   attestable d || (r == .coherent && d.exponentOnly)
 
-/-- `R:exclusive`, narrowed to `adaptiveB3`. `catalyticB2` has a deterministic
-worst-case T, so it is priced on the full order-finding board beside a full-run design, sharing the
-run's one phase gradient. `adaptiveB3` is a standalone-board primitive that the full order-finding board does not take: it stays
-a standalone-board primitive and is refused together with a full-run design. Every pair the earlier
-rule (`d == .reference || p == .rossSelinger`) accepted is still accepted (`exclusive_of_legacy`). -/
-def exclusive (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  d == .reference || p != .adaptiveB3
+/-- `R:exclusive`, now discharged for every pair. `catalyticB2` has a deterministic worst-case T and
+`adaptiveB3` an expected count, and both are priced on the full order-finding board beside a full-run
+design, sharing the run's one phase gradient. An expected count is ranked as an expected count: the
+consumer states which kind of number a result's T is, so a primitive is not kept off a ranked board
+for having one. What can still refuse `adaptiveB3` is arithmetic, not opt-in: a design whose probe
+sites exceed what the pinned atlas certifies at the run's tolerance has no priced circuit, and the
+consumer refuses it there by name. Every pair the earlier rules accepted is still accepted
+(`exclusive_of_legacy`, `exclusive_adaptiveB3`). -/
+def exclusive (_d : _root_.Shor.FullRunDesign) (_p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  true
 
 /-- A full-run design is priced on the semiclassical readout, except an exponent-only design, which
 names the coherent readout's exponent QFT (`attestableOn` refuses it on the semiclassical one), and a
@@ -100,7 +103,7 @@ elab "full_run_attestable_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "full_run_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3 is a standalone-board primitive, priced on the standalone PhaseProduct board, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedFullRunDesign and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.exclusive). Every pair is qualified by this rule: a primitive whose T is an expected count ranks as one, so if this ever refuses, the rule and the template that calls it disagree."
 
 open Lean Elab Tactic in
 elab "full_run_semiclassical_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -179,41 +182,33 @@ method adds to the very register the hybrid removes. -/
 def comparatorNegation (c : _root_.Shor.ComparatorChoice) (n : _root_.Shor.NegationMethod) : Bool :=
   c == .scratch || n == .oneQubit
 
-/-- `R:exclusive`, the comparator form, narrowed to `adaptiveB3`. `catalyticB2` is
-priced on the hybrid's phase-product sites, sharing the run's one phase gradient; `adaptiveB3`'s
-expected-count T is taken by no ranked board. Every pair the earlier rule
-(`c == .scratch || p == .rossSelinger`) accepted is still accepted (`comparatorExclusive_of_legacy`). -/
-def comparatorExclusive (c : _root_.Shor.ComparatorChoice) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  c == .scratch || p != .adaptiveB3
+/-- `R:exclusive`, the comparator form, discharged for every pair. `catalyticB2` and `adaptiveB3` are
+both priced on the hybrid's phase-product sites, sharing the run's one phase gradient; the expected
+count `adaptiveB3` carries is ranked as one. Every pair the earlier rule accepted is still accepted
+(`comparatorExclusive_of_legacy`, `comparatorExclusive_adaptiveB3`). -/
+def comparatorExclusive (_c : _root_.Shor.ComparatorChoice) (_p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  true
 
-/-! The narrowing, as theorems: each rule only admits more than before, admits `catalyticB2`
-with every design and comparator, and still refuses `adaptiveB3` off the defaults. -/
+/-! The widening, as theorems: each rule admits everything it admitted before, admits `catalyticB2`
+with every design and comparator, and now admits `adaptiveB3` with them too. -/
 
 theorem exclusive_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
-    (h : (d == .reference || p == .rossSelinger) = true) : exclusive d p = true := by
-  unfold exclusive; revert h; generalize (d == _root_.Shor.FullRunDesign.reference) = b
-  cases b <;> cases p <;> decide
+    (_h : (d == .reference || p == .rossSelinger) = true) : exclusive d p = true := rfl
 
-theorem exclusive_catalyticB2 (d : _root_.Shor.FullRunDesign) : exclusive d .catalyticB2 = true := by
-  unfold exclusive; generalize (d == _root_.Shor.FullRunDesign.reference) = b; cases b <;> decide
+theorem exclusive_catalyticB2 (d : _root_.Shor.FullRunDesign) : exclusive d .catalyticB2 = true := rfl
 
-theorem exclusive_reference (p : _root_.Shor.PrimitiveSynthesis) : exclusive .reference p = true := by
-  have h : (_root_.Shor.FullRunDesign.reference == _root_.Shor.FullRunDesign.reference) = true := by decide
-  unfold exclusive; rw [h]; rfl
+theorem exclusive_reference (p : _root_.Shor.PrimitiveSynthesis) : exclusive .reference p = true := rfl
 
-theorem exclusive_adaptiveB3 (d : _root_.Shor.FullRunDesign) (h : (d == .reference) = false) :
-    exclusive d .adaptiveB3 = false := by
-  unfold exclusive; rw [h]; rfl
+theorem exclusive_adaptiveB3 (d : _root_.Shor.FullRunDesign) : exclusive d .adaptiveB3 = true := rfl
 
 theorem comparatorExclusive_of_legacy (c : _root_.Shor.ComparatorChoice) (p : _root_.Shor.PrimitiveSynthesis)
-    (h : (c == .scratch || p == .rossSelinger) = true) : comparatorExclusive c p = true := by
-  revert h; cases c <;> cases p <;> decide
+    (_h : (c == .scratch || p == .rossSelinger) = true) : comparatorExclusive c p = true := rfl
 
 theorem comparatorExclusive_catalyticB2 (c : _root_.Shor.ComparatorChoice) :
-    comparatorExclusive c .catalyticB2 = true := by
-  cases c <;> decide
+    comparatorExclusive c .catalyticB2 = true := rfl
 
-theorem comparatorExclusive_adaptiveB3 : comparatorExclusive .hrsPPHybrid .adaptiveB3 = false := by decide
+theorem comparatorExclusive_adaptiveB3 (c : _root_.Shor.ComparatorChoice) :
+    comparatorExclusive c .adaptiveB3 = true := rfl
 
 #assert_axioms _root_.Shor.OptIn.exclusive_of_legacy
 #assert_axioms _root_.Shor.OptIn.exclusive_catalyticB2
@@ -507,7 +502,7 @@ elab "comparator_negation_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "comparator_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3 is a standalone-board primitive, and the hybrid is priced on the full order-finding board, which does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them."
+  "submittedComparator and submittedPrimitive are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive). Every pair is qualified by this rule: a primitive whose T is an expected count ranks as one, so if this ever refuses, the rule and the template that calls it disagree."
 
 open Lean Elab Tactic in
 elab "comparator_selective_kick_check" : tactic => _root_.Shor.kernelOrRefuse

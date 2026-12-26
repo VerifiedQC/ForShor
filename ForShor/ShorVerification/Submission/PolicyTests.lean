@@ -412,12 +412,13 @@ private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide�
 #guard !attestable { multiplier := .quotientStream, data := some ⟨.catalytic, .exact⟩ }
 #guard exclusive FullRunDesign.quotientExact .rossSelinger
 #guard exclusive .reference .catalyticB2
--- catalyticB2 is priced on the full board beside a full-run design; adaptiveB3 stays refused (a ranked board takes deterministic T only)
+-- both primitives are priced on the full board beside a full-run design: an expected T is ranked as one
 #guard exclusive FullRunDesign.quotientExact .catalyticB2
 #guard exclusive { data := some ⟨.catalytic, .exact⟩ } .catalyticB2
 #guard exclusive .reference .adaptiveB3
-#guard !exclusive FullRunDesign.quotientExact .adaptiveB3
-#guard !exclusive { data := some ⟨.catalytic, .exact⟩ } .adaptiveB3
+#guard exclusive FullRunDesign.quotientExact .adaptiveB3
+#guard exclusive { data := some ⟨.catalytic, .exact⟩ } .adaptiveB3
+#guard FullRunDesign.qualified.all fun p => exclusive p.1 .adaptiveB3
 #guard FullRunDesign.qualified.all fun p => exclusive p.1 .catalyticB2
 #guard semiclassicalOnly .scratch FullRunDesign.quotientExact .semiclassical
 #guard semiclassicalOnly .scratch .reference .coherent
@@ -487,8 +488,8 @@ example : attestableOn { exponent := some ⟨.catalytic, .exact⟩, data := some
 
 example : exclusive FullRunDesign.quotientExact .catalyticB2 = true := by full_run_exclusive_check
 
-/-- error: submittedFullRunDesign and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.exclusive): adaptiveB3 is a standalone-board primitive, priced on the standalone PhaseProduct board, and the full order-finding board does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
-#guard_msgs in
+-- adaptiveB3 beside a full-run design is qualified: its expected T is ranked as an expected T
+#guard exclusive FullRunDesign.quotientExact .adaptiveB3
 example : exclusive FullRunDesign.quotientExact .adaptiveB3 = true := by
   full_run_exclusive_check
 
@@ -784,10 +785,10 @@ def offeredHybridMenu : List (Option HybridApproxCT × ScaledCatalyticRoute × S
 #guard offeredHybridMenu.all fun (a, rt, r, d) => allRules .hrsPPHybrid a rt r .oneQubit .rossSelinger d
 -- the guard can fail: off the menu, the remaining rules still refuse the hybrid
 #guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .scratch .rossSelinger .reference)
-#guard !(allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 .reference)
--- Every offered hybrid design also passes with catalyticB2, and none with adaptiveB3
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 .reference
+-- Every offered hybrid design passes with either priced primitive: the rules treat them alike
 #guard offeredHybridMenu.all fun (a, rt, r, d) => allRules .hrsPPHybrid a rt r .oneQubit .catalyticB2 d
-#guard offeredHybridMenu.all fun (a, rt, r, d) => !allRules .hrsPPHybrid a rt r .oneQubit .adaptiveB3 d
+#guard offeredHybridMenu.all fun (a, rt, r, d) => allRules .hrsPPHybrid a rt r .oneQubit .adaptiveB3 d
 #guard !(allRules .hrsPPHybrid none routeBY .semiclassical .oneQubit .rossSelinger .reference)
 
 -- comparator_scratch_family_check
@@ -885,12 +886,10 @@ example : comparatorNegation .hrsPPHybrid PolicySubmission.policyScratch.negatio
 example : comparatorExclusive .hrsPPHybrid .rossSelinger = true := by comparator_exclusive_check
 #guard comparatorExclusive .scratch .catalyticB2
 example : comparatorExclusive .scratch .catalyticB2 = true := by comparator_exclusive_check
--- catalyticB2 with the hybrid is accepted; adaptiveB3 stays refused (a ranked board takes deterministic T only)
+-- both primitives are accepted with the hybrid; an expected T is ranked as an expected T
 #guard comparatorExclusive .hrsPPHybrid .catalyticB2
 example : comparatorExclusive .hrsPPHybrid .catalyticB2 = true := by comparator_exclusive_check
-#guard !(comparatorExclusive .hrsPPHybrid .adaptiveB3)
-/-- error: submittedComparator := .hrsPPHybrid and submittedPrimitive := .adaptiveB3 are both set, and that pair is not qualified (Shor.OptIn.comparatorExclusive): adaptiveB3 is a standalone-board primitive, and the hybrid is priced on the full order-finding board, which does not take it. Use .catalyticB2 (deterministic worst case), or remove one of them. -/
-#guard_msgs in
+#guard comparatorExclusive .hrsPPHybrid .adaptiveB3
 example : comparatorExclusive .hrsPPHybrid .adaptiveB3 = true := by
   comparator_exclusive_check
 
@@ -1286,7 +1285,7 @@ def exponentChoices : List QftChoice :=
     .coherent .oneQubit .rossSelinger { exponent := some q }
 -- the guards can fail: beside the semiclassical readout every corner is refused (R:exponent-measured), with
 -- either comparator; beside the coherent readout, another family, a topology, a rotation backend or
--- adaptiveB3 still refuses (catalyticB2 on the full board narrowed R:exclusive to adaptiveB3; catalyticB2 is accepted, pinned below)
+-- either priced primitive is accepted beside the coherent exponent family (pinned below)
 #guard exponentChoices.all fun q =>
   !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { exponent := some q }
 #guard exponentChoices.all fun q =>
@@ -1297,7 +1296,7 @@ def exponentChoices : List QftChoice :=
   { exponent := some ⟨.catalytic, .exact⟩, multiplier := .quotientStream }
 #guard !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .rossSelinger
   { exponent := some ⟨.catalytic, .exact⟩, exponentRotations := some .fallback }
-#guard !Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .adaptiveB3
+#guard Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .adaptiveB3
   { exponent := some ⟨.catalytic, .exact⟩ }
 #guard Shor.ComparatorTests.allRules .scratch none .inPlaceMultiply .coherent .oneQubit .catalyticB2
   { exponent := some ⟨.catalytic, .exact⟩ }

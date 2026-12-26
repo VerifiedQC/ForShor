@@ -69,7 +69,7 @@ private def profiles : List FullRunDesign :=
   let c : PolicyCell := { overflow := .shave, readout := .semiclassical, fullRun := d, leaf := cma none }
   both { c with readout := .coherent } ["leaf_declared_semiclassical"] &&
     both { c with primitive := .catalyticB2 } ["leaf_twice"] &&
-    both { c with primitive := .adaptiveB3, leaf := .defaultLeaf } ["fullRun_primitive_exclusive"] &&
+    both { c with primitive := .adaptiveB3, leaf := .defaultLeaf } [] &&
     both { c with aqft := some { scratch := .classic 8 } } ["aqft_multiplier"]
 
 #guard [OverflowMode.grow, .shave].all fun m =>
