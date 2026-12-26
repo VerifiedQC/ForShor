@@ -359,8 +359,8 @@ theorem fallbackExponentOn_semiclassical (d : _root_.Shor.FullRunDesign) :
 
 /-- `R:cmp-step4-method`. A synthesis method on Step 4 beside the HRS-PP-hybrid names the hybrid's own Step 4
 products (the streamed comparator's two halves), as the step methods on Steps 1, 2 and 5 name its own products
-there. Every pair is accepted (`comparatorStep4Method_of_legacy`); a catalytic or kick `step4` is refused by
-`comparatorCatalyticStep` and `comparatorSelectiveKick`. -/
+there. Every pair is accepted (`comparatorStep4Method_of_legacy`); a catalytic `step4` is accepted too
+(`comparatorCatalyticStep` is discharged), and a kick `step4` is refused by `comparatorSelectiveKick`. -/
 def comparatorStep4Method (_c : _root_.Shor.ComparatorChoice) (_d : _root_.Shor.FullRunDesign) : Bool := true
 
 theorem comparatorStep4Method_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
@@ -392,30 +392,35 @@ def step3NeedsHybrid (c : _root_.Shor.ComparatorChoice) (s : _root_.Shor.HybridS
 /-! ### Catalytic phase-product steps beside the other opt-ins
 
 A catalytic step (`PhaseBackend.catalytic`) is priced on the reference multiplier's own Step 1/2/4/5
-products, with the semiclassical readout and the QFT families on one catalyst register. Of the two
-rules below, `comparatorCatalyticStep` refuses a catalytic `step4` beside the hybrid, whose Step 4 is its
-streamed comparator; `catalyticStepPrimitive` is discharged, because a primitive takes exactly the leaves
-the step leaves.
-Both hold for the defaults and for every qualified profile (no profile has a catalytic step). -/
+products, with the semiclassical readout and the QFT families on one catalyst register. The rules below
+are discharged for every input: beside the HRS-PP-hybrid a catalytic step kicks the hybrid's own Step 1, 2, 4
+and 5 products (`comparatorCatalyticStep`), a primitive takes exactly the leaves the step leaves
+(`catalyticStepPrimitive`), and a primitive and the global synthesis method partition the run's rotation
+sites (`primitiveGlobalSynthesis`). Each is stated against the rule it replaces (`*_of_legacy`). -/
 
-/-- `R:cmp-catalytic-step`. Beside the HRS-PP-hybrid a catalytic phase-product step names the Step 1, 2 or 5
-product, which the hybrid runs as the reference multiplier's own; Step 4 is the hybrid's streamed comparator,
-whose products are a different inventory, so a catalytic `step4` is refused there. Every pair the earlier
-rule (`c == .scratch || !d.anyCatalyticStep`) accepted is still accepted
-(`comparatorCatalyticStep_of_legacy`). -/
-def comparatorCatalyticStep (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .scratch || !_root_.Shor.PhaseBackend.isCatalytic d.step4
+/-- `R:cmp-catalytic-step`, now discharged for every pair. Beside the HRS-PP-hybrid a catalytic phase-product
+step names the hybrid's own products of that step: Steps 1, 2 and 5, which the hybrid runs as the reference
+multiplier's, and Step 4, the streamed comparator's two halves. The step turns those products' leaves (every
+leaf, or those within its `maxLeafBits`) into exact additions into the run's one phase gradient, the gradient
+the hybrid's own phases already use, and its allowance is a claim on the one synthesis pool beside the
+hybrid's. So the pair is one circuit and is priced as one, on every step. Every pair the earlier rules
+accepted is still accepted (`comparatorCatalyticStep_of_legacy`, `comparatorCatalyticStep_of_step4Rule`). -/
+def comparatorCatalyticStep (_c : _root_.Shor.ComparatorChoice) (_d : _root_.Shor.FullRunDesign) : Bool :=
+  true
 
 theorem comparatorCatalyticStep_of_legacy (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
-    (h : (c == .scratch || !d.anyCatalyticStep) = true) : comparatorCatalyticStep c d = true := by
-  cases c
-  · rfl
-  · change (!d.anyCatalyticStep) = true at h
-    change (!_root_.Shor.PhaseBackend.isCatalytic d.step4) = true
-    simp [_root_.Shor.FullRunDesign.anyCatalyticStep] at h ⊢
-    exact h.2.2.1
+    (_h : (c == .scratch || !d.anyCatalyticStep) = true) : comparatorCatalyticStep c d = true := rfl
+
+theorem comparatorCatalyticStep_of_step4Rule (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
+    (_h : (c == .scratch || !_root_.Shor.PhaseBackend.isCatalytic d.step4) = true) :
+    comparatorCatalyticStep c d = true := rfl
+
+theorem comparatorCatalyticStep_hrsPPHybrid (d : _root_.Shor.FullRunDesign) :
+    comparatorCatalyticStep .hrsPPHybrid d = true := rfl
 
 #assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_of_legacy
+#assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_of_step4Rule
+#assert_axioms _root_.Shor.OptIn.comparatorCatalyticStep_hrsPPHybrid
 
 /-- `R:catalytic-step-primitive`, now discharged for every pair. A catalytic step and a primitive name
 disjoint sites of one run: the step takes its own step's leaves (every leaf, or those within its
@@ -428,35 +433,38 @@ accepted (`catalyticStepPrimitive_of_legacy`). -/
 def catalyticStepPrimitive (_d : _root_.Shor.FullRunDesign) (_p : _root_.Shor.PrimitiveSynthesis) : Bool :=
   true
 
-/-- `R:primitive-global-synthesis`, lifted for `catalyticB2`. `catalyticB2` (the `uniform` PhaseProduct
-leaf) re-synthesises every phase-product leaf rotation of the run as a kick into its phase gradient, and
-the global `synthesis` method then names every other rotation of the run only (the designed families'
-rotations, the readout's feed-forward phases, the hybrid's own phases), priced from one division of the
-pool. `adaptiveB3` stays refused beside it, as it is beside every full-run design (`exclusive`). Every
-pair the earlier rule (`p == .rossSelinger || !isMethod d.synthesis`) accepted is still accepted
-(`primitiveGlobalSynthesis_of_legacy`). -/
-def primitiveGlobalSynthesis (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis) : Bool :=
-  p != .adaptiveB3 || !_root_.Shor.RotationBackend.isMethod d.synthesis
+/-- `R:primitive-global-synthesis`, now discharged for every pair. The primitive (`catalyticB2`'s kick, the
+`uniform` PhaseProduct leaf, or `adaptiveB3`'s probe) takes the phase-product leaf rotations of the run, and the
+global `synthesis` method takes every other rotation (the designed families' rotations, the readout's
+feed-forward phases, the hybrid's own phases). The two partition the run's rotation sites, their allowances are
+claims on the one pool, and the primitive's gradient is the run's one gradient, so the pair is one circuit and is
+priced as one. Every pair the earlier rules accepted is still accepted (`primitiveGlobalSynthesis_of_legacy`,
+`primitiveGlobalSynthesis_of_adaptiveB3Rule`). -/
+def primitiveGlobalSynthesis (_d : _root_.Shor.FullRunDesign) (_p : _root_.Shor.PrimitiveSynthesis) : Bool :=
+  true
 
 theorem primitiveGlobalSynthesis_of_legacy (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
-    (h : (p == .rossSelinger || !_root_.Shor.RotationBackend.isMethod d.synthesis) = true) :
-    primitiveGlobalSynthesis d p = true := by
-  unfold primitiveGlobalSynthesis; revert h
-  generalize _root_.Shor.RotationBackend.isMethod d.synthesis = b
-  cases b <;> cases p <;> decide
+    (_h : (p == .rossSelinger || !_root_.Shor.RotationBackend.isMethod d.synthesis) = true) :
+    primitiveGlobalSynthesis d p = true := rfl
+
+theorem primitiveGlobalSynthesis_of_adaptiveB3Rule (d : _root_.Shor.FullRunDesign) (p : _root_.Shor.PrimitiveSynthesis)
+    (_h : (p != .adaptiveB3 || !_root_.Shor.RotationBackend.isMethod d.synthesis) = true) :
+    primitiveGlobalSynthesis d p = true := rfl
 
 theorem primitiveGlobalSynthesis_catalyticB2 (d : _root_.Shor.FullRunDesign) :
-    primitiveGlobalSynthesis d .catalyticB2 = true := by
-  unfold primitiveGlobalSynthesis
-  generalize _root_.Shor.RotationBackend.isMethod d.synthesis = b
-  cases b <;> decide
+    primitiveGlobalSynthesis d .catalyticB2 = true := rfl
+
+theorem primitiveGlobalSynthesis_adaptiveB3 (d : _root_.Shor.FullRunDesign) :
+    primitiveGlobalSynthesis d .adaptiveB3 = true := rfl
 
 #assert_axioms _root_.Shor.OptIn.primitiveGlobalSynthesis_of_legacy
+#assert_axioms _root_.Shor.OptIn.primitiveGlobalSynthesis_of_adaptiveB3Rule
 #assert_axioms _root_.Shor.OptIn.primitiveGlobalSynthesis_catalyticB2
+#assert_axioms _root_.Shor.OptIn.primitiveGlobalSynthesis_adaptiveB3
 
 open Lean Elab Tactic in
 elab "comparator_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedComparator := .hrsPPHybrid is refused together with a catalytic `step4` (Shor.OptIn.comparatorCatalyticStep): beside the hybrid a catalytic phase-product step names its Step 1, 2 or 5 product, and Step 4 is the streamed comparator's own product, which a catalytic step does not name. Remove the catalytic `step4` from submittedFullRunDesign, or keep the scratch comparator."
+  "submittedComparator := .hrsPPHybrid and a catalytic phase-product step are both set, and that pair is not qualified (Shor.OptIn.comparatorCatalyticStep). Every pair is qualified by this rule: the step kicks the hybrid's own Step 1, 2, 4 or 5 products on the run's one gradient, so if this ever refuses, the rule and the template that calls it disagree."
 
 
 open Lean Elab Tactic in
@@ -465,7 +473,7 @@ elab "catalytic_step_primitive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "primitive_global_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them."
+  "submittedPrimitive and a global synthesis method are both set, and that pair is not qualified (Shor.OptIn.primitiveGlobalSynthesis). Every pair is qualified by this rule: the primitive takes the phase-product leaf rotations and the method every other rotation, so if this ever refuses, the rule and the template that calls it disagree."
 
 open Lean Elab Tactic in
 elab "comparator_scratch_family_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -607,17 +615,23 @@ def anySynthesisMethod (d : _root_.Shor.FullRunDesign) : Bool :=
     || d.rotationFamilies.any (fun (_, _, r) => _root_.Shor.RotationBackend.isMethod r)
     || d.steps.any (fun (_, b) => _root_.Shor.RotationBackend.isMethod (b.bind _root_.Shor.PhaseBackend.method?))
 
-/-- `R:aqft-catalytic-step`. A catalytic phase-product step and the approximate-QFT driver are built on disjoint
-ledgers: the driver's cutoffs rebuild the work, dataCarry and scratch transforms (a role it approximates is
-refused a second construction by `aqftNotStacked`), and a catalytic step replaces the leaves of a phase-product step
-by constant-multiply-accumulate leaves, which are not those transforms. Every pair is accepted
-(`aqftCatalyticStep_of_legacy`: the earlier rule only refused a subset). -/
+/-- `R:aqft-catalytic-step`, discharged for every pair. A catalytic phase-product step and the approximate-QFT
+driver name disjoint sites of one run: the driver's cutoffs rebuild the work, dataCarry and scratch transforms (a
+role it approximates is refused a second construction by `aqftNotStacked`), and a catalytic step turns the leaves of
+its phase-product step into exact additions into the run's phase gradient, which are not those transforms. The
+step's allowance and the driver's allowance are both claims on the one synthesis pool, the ledger closing at the
+run's δ/2, so the pair is one circuit and is priced as one. Every pair the earlier rule accepted is still accepted
+(`aqftCatalyticStep_of_legacy`). -/
 def aqftCatalyticStep (_a : Option _root_.Shor.AqftDriver) (_d : _root_.Shor.FullRunDesign) : Bool := true
 
 theorem aqftCatalyticStep_of_legacy (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign)
     (_h : ((aqftRoles a).isEmpty || !d.anyCatalyticStep) = true) : aqftCatalyticStep a d = true := rfl
 
+theorem aqftCatalyticStep_some (a : _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) :
+    aqftCatalyticStep (some a) d = true := rfl
+
 #assert_axioms _root_.Shor.OptIn.aqftCatalyticStep_of_legacy
+#assert_axioms _root_.Shor.OptIn.aqftCatalyticStep_some
 
 /-- The synthesis method named on the family of the driver's role (`work`, `dataCarry`, `scratch`) is absent
 (`workRotations`, `dataRotations`, `scratchRotations`). -/
@@ -626,46 +640,33 @@ def aqftRoleMethodFree (d : _root_.Shor.FullRunDesign) (role : String) : Bool :=
   else if role == "dataCarry" then !_root_.Shor.RotationBackend.isMethod d.dataRotations
   else !_root_.Shor.RotationBackend.isMethod d.scratchRotations
 
-/-- `R:aqft-synthesis`. A synthesis method on the rotation field of a family whose role the driver approximates
-would synthesise the transforms the driver rebuilds a second time, as `aqftNotStacked` refuses a second QFT choice
-there. The global `synthesis` field, the steps' methods and the rotation fields of the other families name other
-sites and are priced beside the driver from one division of the pool. On the HRS-PP-hybrid the driver is a set of
-cutoffs on the hybrid's own slots, whose rotation sites the methods price from the one pool, so every method is
-admitted beside it. Every triple the earlier rule (`(aqftRoles a).isEmpty || c == .hrsPPHybrid ||
-!anySynthesisMethod d`) accepted is still accepted (`aqftSynthesis_of_legacy`). -/
-def aqftSynthesis (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
-    (d : _root_.Shor.FullRunDesign) : Bool :=
-  c == .hrsPPHybrid || (aqftRoles a).all fun (role, _) => aqftRoleMethodFree d role
+/-- `R:aqft-synthesis`, now discharged for every triple. Beside the approximate-QFT driver a synthesis method (the
+global `synthesis` field, a QFT family's rotation field, the family the driver rebuilds included, or a step's
+method) re-synthesises the rotation sites left after the driver's transforms: on a role the driver approximates
+those are the kept phases of the rebuilt transform, elsewhere the native sites. Every site is synthesised once, at
+the per-rotation budget of the one pool, on either comparator, so the triple is one circuit and is priced as one.
+Every triple the earlier rules accepted is still accepted (`aqftSynthesis_of_legacy`,
+`aqftSynthesis_of_roleFamilyRule`). -/
+def aqftSynthesis (_c : _root_.Shor.ComparatorChoice) (_a : Option _root_.Shor.AqftDriver)
+    (_d : _root_.Shor.FullRunDesign) : Bool :=
+  true
 
 theorem aqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
     (d : _root_.Shor.FullRunDesign)
-    (h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d) = true) :
-    aqftSynthesis c a d = true := by
-  unfold aqftSynthesis
-  cases c
-  · change (((aqftRoles a).isEmpty || false) || !anySynthesisMethod d) = true at h
-    rw [Bool.or_false] at h
-    show (false || _) = true
-    rw [Bool.false_or]
-    rcases Bool.or_eq_true_iff.mp h with h1 | h1
-    · have : aqftRoles a = [] := List.isEmpty_iff.mp h1
-      simp [this]
-    · have h2 : anySynthesisMethod d = false := by simpa using h1
-      simp only [anySynthesisMethod, Bool.or_eq_false_iff, _root_.Shor.FullRunDesign.rotationFamilies,
-        List.any_cons, List.any_nil] at h2
-      obtain ⟨⟨_, hd, hw, hs, _⟩, _⟩ := h2
-      simp only [List.all_eq_true]
-      intro x _
-      obtain ⟨role, _⟩ := x
-      simp only [aqftRoleMethodFree]
-      split
-      · simp [hw]
-      · split
-        · simp [hd]
-        · simp [hs]
-  · rfl
+    (_h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d) = true) :
+    aqftSynthesis c a d = true := rfl
+
+theorem aqftSynthesis_of_roleFamilyRule (c : _root_.Shor.ComparatorChoice) (a : Option _root_.Shor.AqftDriver)
+    (d : _root_.Shor.FullRunDesign)
+    (_h : (c == .hrsPPHybrid || (aqftRoles a).all fun (role, _) => aqftRoleMethodFree d role) = true) :
+    aqftSynthesis c a d = true := rfl
+
+theorem aqftSynthesis_scratch (a : Option _root_.Shor.AqftDriver) (d : _root_.Shor.FullRunDesign) :
+    aqftSynthesis .scratch a d = true := rfl
 
 #assert_axioms _root_.Shor.OptIn.aqftSynthesis_of_legacy
+#assert_axioms _root_.Shor.OptIn.aqftSynthesis_of_roleFamilyRule
+#assert_axioms _root_.Shor.OptIn.aqftSynthesis_scratch
 
 open Lean Elab Tactic in
 elab "aqft_parameter_check" : tactic => _root_.Shor.kernelOrRefuse
@@ -689,11 +690,11 @@ elab "aqft_exclusive_check" : tactic => _root_.Shor.kernelOrRefuse
 
 open Lean Elab Tactic in
 elab "aqft_catalytic_step_check" : tactic => _root_.Shor.kernelOrRefuse
-  s!"submittedAqftDriver with this catalytic step is refused (Shor.OptIn.aqftCatalyticStep, R:aqft-catalytic-step): this combination is not accepted. See Submission/README.md for the rule."
+  "submittedAqftDriver and a catalytic phase-product step are both set, and that pair is not qualified (Shor.OptIn.aqftCatalyticStep). Every pair is qualified by this rule: the step's allowance and the driver's are claims on one synthesis pool, so if this ever refuses, the rule and the template that calls it disagree."
 
 open Lean Elab Tactic in
 elab "aqft_synthesis_check" : tactic => _root_.Shor.kernelOrRefuse
-  "submittedAqftDriver is refused together with a synthesis method on a family it approximates (Shor.OptIn.aqftSynthesis): a method on the `workRotations`, `dataRotations` or `scratchRotations` field of a role the driver approximates (work, dataCarry, scratch) would synthesise the transforms the driver rebuilds a second time. Remove that rotation method, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. The global `synthesis` field, the steps' methods and the other families' rotation fields are accepted beside the driver."
+  "submittedAqftDriver and a synthesis method are both set, and that pair is not qualified (Shor.OptIn.aqftSynthesis). Every pair is qualified by this rule: the method re-synthesises the rotation sites left after the driver's transforms, at the per-rotation budget of the one pool, so if this ever refuses, the rule and the template that calls it disagree."
 
 /-! ### The PhaseProduct leaf (`submittedPhaseLeaf`)
 
@@ -711,8 +712,9 @@ readout. `exclusive` and `comparatorExclusive` are discharged for every pair, so
 
 Beside the HRS-PP-hybrid the leaf names every PhaseProduct call by kind, as the global `synthesis` field
 does, so it covers the hybrid's own Step 1, 2, 4 and 5 products and product rows. `comparatorCatalyticStep`
-(`R:cmp-catalytic-step`) refuses a catalytic `step4` beside the hybrid, a field rule that does not read the
-leaf's coverage; a `step4` that names a synthesis method is accepted (`comparatorStep4Method`). -/
+(`R:cmp-catalytic-step`) is discharged, so a catalytic step field is accepted beside the hybrid on every step; a
+`step4` that names a synthesis method is accepted (`comparatorStep4Method`), and beside a `rotations` or `cma`
+leaf a catalytic or kick `step4` is decided by `leafHybridStep4Field`. -/
 
 /-- `R:leaf-twice`. `submittedPrimitive` is the legacy spelling of the `uniform` leaf, so a non-default
 primitive and a leaf other than the default choose the PhaseProduct leaf twice. The explicit default leaf
@@ -788,7 +790,7 @@ theorem leafAqft_of_legacy (a : Option _root_.Shor.AqftDriver) (l : _root_.Shor.
 /-- `R:leaf-aqft`, the `rotations` form: `aqftSynthesis` read on the leaf's sites. A `rotations` leaf names a method
 at every PhaseProduct call; beside the driver that is accepted on both routes (the leaf's calls are the
 phase-product products and the twiddle products the leaf reaches, whose rotations are synthesised by the method;
-a method on the family of a role the driver approximates stays refused by `aqftSynthesis`). Holds for every leaf
+`aqftSynthesis` is discharged, the family of a role the driver approximates included). Holds for every leaf
 (`leafAqftSynthesis_of_legacy`). -/
 def leafAqftSynthesis (_c : _root_.Shor.ComparatorChoice) (_a : Option _root_.Shor.AqftDriver)
     (_l : _root_.Shor.PhaseLeaf) : Bool := true
@@ -802,8 +804,8 @@ theorem leafAqftSynthesis_of_legacy (c : _root_.Shor.ComparatorChoice) (a : Opti
 
 /-- `R:leaf-design`, beside the hybrid. With the HRS-PP-hybrid a `rotations` or `cma` leaf covers the hybrid's
 own Step 4 products. A `step4` field that names a synthesis method (an explicit Ross-Selinger `step4` included)
-overrides the leaf on those products; a catalytic or kick `step4` is a construction that
-`comparatorCatalyticStep` and `comparatorSelectiveKick` refuse beside the hybrid, and stays refused here. Every
+overrides the leaf on those products; a catalytic or kick `step4` beside such a leaf stays refused here (a kick
+`step4` is also refused by `comparatorSelectiveKick`; `comparatorCatalyticStep` is discharged). Every
 declaration the earlier rule (no `step4` at all) accepted is still accepted (`leafHybridStep4Field_of_legacy`). -/
 def leafHybridStep4Field (c : _root_.Shor.ComparatorChoice) (d : _root_.Shor.FullRunDesign)
     (l : _root_.Shor.PhaseLeaf) : Bool :=
@@ -922,11 +924,9 @@ theorem uniform_decides_as_catalyticB2 (d : _root_.Shor.FullRunDesign) (c : _roo
     leafAqftSynthesis, leafHybridStep4Field, leafDeclaredSemiclassical, _root_.Shor.PhaseLeaf.effectivePrimitive,
     _root_.Shor.PhaseLeaf.isDefault,
     _root_.Shor.PhaseLeaf.namesSteps, _root_.Shor.PhaseLeaf.stepBackend?]
-  have h₁ : (_root_.Shor.PrimitiveSynthesis.rossSelinger != .adaptiveB3) = true := rfl
-  have h₂ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 != .adaptiveB3) = true := rfl
   have h₃ : (_root_.Shor.PrimitiveSynthesis.rossSelinger == .rossSelinger) = true := rfl
   have h₄ : (_root_.Shor.PrimitiveSynthesis.catalyticB2 == .rossSelinger) = false := rfl
-  simp only [h₁, h₂, h₃, h₄, Bool.or_true, Bool.true_or, Bool.or_false, Bool.true_and, Bool.and_true]
+  simp only [h₃, h₄, Bool.or_true, Bool.or_false, Bool.true_and, Bool.and_true]
 
 #assert_axioms _root_.Shor.OptIn.leafDeclaredSemiclassical_of_legacy
 #assert_axioms _root_.Shor.OptIn.semiclassicalOnly_split

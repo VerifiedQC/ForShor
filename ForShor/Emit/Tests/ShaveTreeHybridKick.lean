@@ -12,8 +12,8 @@ cells keep its definition honest as the record of what build 18 refused, and che
   declarations whose kick scopes (`AF.KickLower.KScopes.ofDecl`) kick a scope of the hybrid board
   (`KickDoc.fullBoardScopes`, coherent: its scopes include the semiclassical readout's). The grid covers 3 primitives,
   5 leaves and 10 designs, over the (primitive, leaf) pairs `R:leaf-twice` admits (`OptIn.leafTwice`: a non-default
-  primitive with a non-default leaf is refused at `.grow` and `.shave` alike, e.g. `adaptiveB3` with a `cma` leaf). The step-4 and scratch-family designs are not hybrid scopes and are refused at `.grow`
-  beside the hybrid (`R:cmp-catalytic-step`, `R:cmp-scratch-family`); the rule refuses them too, for safety.
+  primitive with a non-default leaf is refused at `.grow` and `.shave` alike, e.g. `adaptiveB3` with a `cma` leaf). The step-4 and scratch-family designs are not hybrid scopes; the scratch-family ones are refused at `.grow`
+  beside the hybrid (`R:cmp-scratch-family`; `R:cmp-catalytic-step` is discharged), and the rule refuses both, for safety.
 * **What stays open.** The plain tree hybrid, the tree's kick forms without the hybrid, `adaptiveB3`, and `.grow`.
 * **The text** is subs's, word for word (`FROM_SUBS_27k.md`).
 -/

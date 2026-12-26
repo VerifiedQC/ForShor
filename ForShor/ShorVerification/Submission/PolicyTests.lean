@@ -1641,9 +1641,9 @@ example : aqftExclusive (some { work := .arithmeticCT 40, scratch := .directCT 9
   aqft_exclusive_check
 #guard offeredAqftMenu.all fun (_, a, _, _) => aqftExclusive (some a) .catalyticB2 && aqftExclusive (some a) .adaptiveB3
 
-/-! The driver beside a catalytic phase-product step and beside a synthesis method: each pair is refused
-by its own rule; the defaults, every offered driver design and a driver beside a QFT design on another
-family still pass. -/
+/-! The driver beside a catalytic phase-product step and beside a synthesis method: both rules are discharged
+(the step's and the driver's allowances are claims on one pool; a method re-synthesises the sites left after the
+driver's transforms, the family the driver rebuilds included), so every pair passes, on either comparator. -/
 
 private def ceil1e3 : ErrorCeiling := ⟨1, 3, by decide, by decide, by decide⟩
 #guard offeredAqftMenu.all fun (c, a, d, _) => aqftCatalyticStep (some a) d && aqftSynthesis c (some a) d
@@ -1653,13 +1653,17 @@ example : aqftCatalyticStep (some workClassic) { step2 := some (.catalytic ceil1
 -- accepted beside the driver on the reference route: the global method, the steps' methods, the other families' rotations
 example : aqftSynthesis .scratch (some workClassic) { synthesis := some .mixedFallback } = true := by decide +kernel
 example : aqftSynthesis .scratch (some workClassic) { dataRotations := some .direct, comparatorRotations := some .fallback } = true := by decide +kernel
--- refused: a method on the family of a role the driver approximates
-example : aqftSynthesis .scratch (some workClassic) { workRotations := some .direct } = false := by decide +kernel
-example : aqftSynthesis .scratch (some { dataCarry := .directCT 9 }) { dataRotations := some .fallback } = false := by decide +kernel
-example : aqftSynthesis .scratch (some { scratch := .classic 7 }) { scratchRotations := some .mixedFallback } = false := by decide +kernel
+-- accepted too: a method on the family of a role the driver approximates re-synthesises the rebuilt transform's sites
+example : aqftSynthesis .scratch (some workClassic) { workRotations := some .direct } = true := by decide +kernel
+example : aqftSynthesis .scratch (some { dataCarry := .directCT 9 }) { dataRotations := some .fallback } = true := by decide +kernel
+example : aqftSynthesis .scratch (some { scratch := .classic 7 }) { scratchRotations := some .mixedFallback } = true := by decide +kernel
 example : aqftSynthesis .scratch (some { work := .classic 5 }) { scratchRotations := some .mixedFallback } = true := by decide +kernel
 example (c : ComparatorChoice) (a : Option AqftDriver) (d : FullRunDesign)
     (h : ((aqftRoles a).isEmpty || c == .hrsPPHybrid || !anySynthesisMethod d) = true) := aqftSynthesis_of_legacy c a d h
+example (c : ComparatorChoice) (a : Option AqftDriver) (d : FullRunDesign)
+    (h : (c == .hrsPPHybrid || (aqftRoles a).all fun (role, _) => aqftRoleMethodFree d role) = true) :=
+  aqftSynthesis_of_roleFamilyRule c a d h
+example (a : Option AqftDriver) (d : FullRunDesign) : aqftSynthesis .scratch a d = true := aqftSynthesis_scratch a d
 example : aqftSynthesis .scratch (some workClassic) { step5 := some .fallback } = true := by decide +kernel
 example : aqftSynthesis .scratch (some {}) { synthesis := some .fallback } = true := by decide +kernel
 example : aqftSynthesis .hrsPPHybrid (some workClassic) { synthesis := some .mixedFallback } = true := by decide +kernel
@@ -1669,17 +1673,25 @@ example : aqftSynthesis .hrsPPHybrid (some workClassic) { step5 := some .fallbac
 #guard allAqftRules .scratch (some workClassic) .semiclassical { step2 := some (.catalytic ceil1e3) } none .rossSelinger
 #guard allAqftRules .scratch (some workClassic) .semiclassical { step1 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3 (some 24)) } none .rossSelinger
 #guard allAqftRules .scratch (some workClassic) .semiclassical { step2 := some .fallback } none .rossSelinger
-#guard !allAqftRules .scratch (some workClassic) .semiclassical { workRotations := some .fallback } none .rossSelinger
+#guard allAqftRules .scratch (some workClassic) .semiclassical { workRotations := some .fallback } none .rossSelinger
 #guard allAqftRules .hrsPPHybrid (some workClassic) .semiclassical { step2 := some .fallback } none .rossSelinger
 #guard allAqftRules .hrsPPHybrid (some workClassic) .semiclassical { step2 := some (.catalytic ceil1e3) } none .rossSelinger
 
 example : aqftCatalyticStep (some workClassic) { step4 := some (.catalytic ceil1e3) } = true := by aqft_catalytic_step_check
 example (a : Option AqftDriver) (d : FullRunDesign) (h : ((aqftRoles a).isEmpty || !d.anyCatalyticStep) = true) :=
   aqftCatalyticStep_of_legacy a d h
+example (a : AqftDriver) (d : FullRunDesign) : aqftCatalyticStep (some a) d = true := aqftCatalyticStep_some a d
+-- the driver's arithmeticCT work role beside a catalytic Step 2: one pool, one circuit
+example : aqftCatalyticStep (some { work := .arithmeticCT 40 }) { step2 := some (.catalytic ceil1e3) } = true := by
+  aqft_catalytic_step_check
+#guard allAqftRules .scratch (some { work := .arithmeticCT 40 }) .semiclassical { step2 := some (.catalytic ceil1e3) } none .rossSelinger
 
-/-- error: submittedAqftDriver is refused together with a synthesis method on a family it approximates (Shor.OptIn.aqftSynthesis): a method on the `workRotations`, `dataRotations` or `scratchRotations` field of a role the driver approximates (work, dataCarry, scratch) would synthesise the transforms the driver rebuilds a second time. Remove that rotation method, or the driver, or select submittedComparator := .hrsPPHybrid, which takes the driver beside methods. The global `synthesis` field, the steps' methods and the other families' rotation fields are accepted beside the driver. -/
-#guard_msgs in
+-- a method on the family the driver rebuilds, and the global, family and step methods beside it, are admitted
 example : aqftSynthesis .scratch (some workClassic) { workRotations := some .direct } = true := by aqft_synthesis_check
+example : aqftSynthesis .scratch (some { dataCarry := .directCT 9 }) { dataRotations := some .fallback } = true := by
+  aqft_synthesis_check
+example : aqftSynthesis .scratch (some { work := .arithmeticCT 40 }) { step2 := some .fallback } = true := by
+  aqft_synthesis_check
 example : aqftSynthesis .scratch (some workClassic) { synthesis := some .direct } = true := by aqft_synthesis_check
 
 end Shor.AqftTests
@@ -1710,8 +1722,8 @@ end Shor.IntegrationSeamTests
 /-! ## Integration seam: catalytic phase-product steps beside the comparator, the primitive and the readout
 
 A catalytic step is priced on the reference multiplier's Step 1/2/4/5 products with the semiclassical readout. Beside
-the HRS-PP-hybrid only a catalytic Step 4 is refused (`R:cmp-catalytic-step`: Step 4 is the streamed comparator's own
-product; Steps 1, 2 and 5 are priced on the reference multiplier's products the hybrid runs as its own); beside either
+the HRS-PP-hybrid it is accepted on every step (`R:cmp-catalytic-step` is discharged: the step kicks the hybrid's own
+Step 1, 2, 4 or 5 products on the run's one gradient); beside either
 priced primitive it is accepted (`R:catalytic-step-primitive` is discharged: the step takes its own leaves, the
 primitive every leaf left); beside a rotation backend the combined body carries the step; on the coherent readout
 `semiclassicalOnly` refuses it. The defaults and every qualified profile pass both rules. -/
@@ -1734,21 +1746,26 @@ def step4Cat : FullRunDesign := { step4 := some (.catalytic ceil1e3) }
 #guard comparatorCatalyticStep .scratch step2Cat && catalyticStepPrimitive step2Cat .rossSelinger
 -- accepted with the defaults: the scratch comparator, the Ross-Selinger primitive, the semiclassical readout
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
--- accepted beside the hybrid on Steps 1, 2 and 5 (the hybrid runs the reference multiplier's own products there);
--- a catalytic Step 4 is the streamed comparator's product and stays refused
+-- accepted beside the hybrid on every step, Step 4 (the streamed comparator's own products) included
 #guard comparatorCatalyticStep .hrsPPHybrid step1Cat && comparatorCatalyticStep .hrsPPHybrid step2Cat
-  && comparatorCatalyticStep .hrsPPHybrid step5Cat && !comparatorCatalyticStep .hrsPPHybrid step4Cat
+  && comparatorCatalyticStep .hrsPPHybrid step5Cat && comparatorCatalyticStep .hrsPPHybrid step4Cat
 #guard comparatorCatalyticStep .hrsPPHybrid ({ step1 := some (.catalytic ceil1e3), step2 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3 (some 24)) } : FullRunDesign)
-#guard !comparatorCatalyticStep .hrsPPHybrid { step2 := some (.catalytic ceil1e3), step4 := some (.catalytic ceil1e3) }
+#guard comparatorCatalyticStep .hrsPPHybrid { step2 := some (.catalytic ceil1e3), step4 := some (.catalytic ceil1e3) }
 #guard comparatorCatalyticStep .hrsPPHybrid { step2 := some (.catalytic ceil1e3), step4 := some .rossSelinger }
 #guard comparatorCatalyticStep .scratch step4Cat
 #guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step2Cat
 #guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step1Cat
 #guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step5Cat
-#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step4Cat
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger step4Cat
+-- the hybrid beside a catalytic step and either priced primitive: one gradient, one pool
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step1Cat
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 step2Cat
 -- the earlier rule's accepted pairs stay accepted
 example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !d.anyCatalyticStep) = true) :=
   comparatorCatalyticStep_of_legacy c d h
+example (c : ComparatorChoice) (d : FullRunDesign) (h : (c == .scratch || !PhaseBackend.isCatalytic d.step4) = true) :=
+  comparatorCatalyticStep_of_step4Rule c d h
+example (d : FullRunDesign) : comparatorCatalyticStep .hrsPPHybrid d = true := comparatorCatalyticStep_hrsPPHybrid d
 -- the coherent readout refuses a catalytic step (below); beside either primitive it is accepted: the step
 -- takes its own leaves, the primitive every leaf left
 #guard catalyticStepPrimitive step2Cat .catalyticB2 && catalyticStepPrimitive step2Cat .adaptiveB3
@@ -1771,39 +1788,44 @@ example (d : FullRunDesign) : catalyticStepPrimitive d .adaptiveB3 = true := cat
 -- a catalytic step with a method is accepted by every rule beside the scratch comparator and beside the hybrid
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step2Cat with synthesis := some .fallback }
 #guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step2Cat with synthesis := some .fallback, step5 := some .direct }
-#guard !allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step4Cat with synthesis := some .fallback }
+#guard allRules .hrsPPHybrid none .inPlaceMultiply .semiclassical .oneQubit .rossSelinger { step4Cat with synthesis := some .fallback }
 
-/-- error: submittedComparator := .hrsPPHybrid is refused together with a catalytic `step4` (Shor.OptIn.comparatorCatalyticStep): beside the hybrid a catalytic phase-product step names its Step 1, 2 or 5 product, and Step 4 is the streamed comparator's own product, which a catalytic step does not name. Remove the catalytic `step4` from submittedFullRunDesign, or keep the scratch comparator. -/
-#guard_msgs in
 example : comparatorCatalyticStep .hrsPPHybrid step4Cat = true := by comparator_catalytic_step_check
+example : comparatorCatalyticStep .hrsPPHybrid step2Cat = true := by comparator_catalytic_step_check
 
 example : catalyticStepPrimitive step2Cat .catalyticB2 = true := by catalytic_step_primitive_check
 example : catalyticStepPrimitive step2Cat .adaptiveB3 = true := by catalytic_step_primitive_check
 example : catalyticStepPrimitive { step1 := some (.catalytic ceil1e3), step5 := some (.catalytic ceil1e3) } .adaptiveB3
     = true := by catalytic_step_primitive_check
 
--- catalyticB2 beside the global synthesis method is admitted (the lift: the method then names the rotations
--- outside the phase-product leaves); adaptiveB3 stays refused, by this rule and by `exclusive`
+-- either primitive beside the global synthesis method is admitted: the primitive takes the phase-product leaf
+-- rotations and the method every other rotation
 #guard FullRunDesign.qualified.all fun p => primitiveGlobalSynthesis p.1 .catalyticB2
 #guard primitiveGlobalSynthesis { synthesis := some .fallback } .rossSelinger
 #guard primitiveGlobalSynthesis { synthesis := some .rossSelinger } .catalyticB2
 #guard primitiveGlobalSynthesis { dataRotations := some .fallback, step2 := some .mixedFallback } .catalyticB2
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { synthesis := some .fallback }
 #guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .catalyticB2 { dataRotations := some .fallback }
-#guard !allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 { synthesis := some .fallback }
+#guard allRules .scratch none .inPlaceMultiply .semiclassical .oneQubit .adaptiveB3 { synthesis := some .fallback }
+#guard FullRunDesign.qualified.all fun p => primitiveGlobalSynthesis p.1 .adaptiveB3
+example (d : FullRunDesign) (p : PrimitiveSynthesis)
+    (h : (p == .rossSelinger || !RotationBackend.isMethod d.synthesis) = true) := primitiveGlobalSynthesis_of_legacy d p h
+example (d : FullRunDesign) (p : PrimitiveSynthesis)
+    (h : (p != .adaptiveB3 || !RotationBackend.isMethod d.synthesis) = true) :=
+  primitiveGlobalSynthesis_of_adaptiveB3Rule d p h
+example (d : FullRunDesign) : primitiveGlobalSynthesis d .adaptiveB3 = true := primitiveGlobalSynthesis_adaptiveB3 d
 example : primitiveGlobalSynthesis { synthesis := some .fallback } .catalyticB2 = true := by
   primitive_global_synthesis_check
 example : primitiveGlobalSynthesis { synthesis := some .mixedFallback } .catalyticB2 = true := by
   primitive_global_synthesis_check
 example : primitiveGlobalSynthesis { synthesis := some .direct } .catalyticB2 = true := by
   primitive_global_synthesis_check
-example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = false := by decide +kernel
+example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = true := by decide +kernel
 example : primitiveGlobalSynthesis { synthesis := some .rossSelinger } .adaptiveB3 = true := by decide +kernel
-
-/-- error: submittedPrimitive := .adaptiveB3 is refused together with a global synthesis method (Shor.OptIn.primitiveGlobalSynthesis): adaptiveB3 is a standalone-board primitive, and the full order-finding board does not take it. Use .catalyticB2, which the global method is priced beside (it then names the rotations outside the phase-product leaves), or remove one of them. -/
-#guard_msgs in
 example : primitiveGlobalSynthesis { synthesis := some .fallback } .adaptiveB3 = true := by
   primitive_global_synthesis_check
+example : primitiveGlobalSynthesis { synthesis := some .mixedFallback, step2 := some (.catalytic ceil1e3) } .adaptiveB3
+    = true := by primitive_global_synthesis_check
 
 end Shor.CatalyticStepSeamTests
 
@@ -1813,7 +1835,7 @@ The declaration is read by `resolveOptional` (absent is the default leaf, and de
 omission). Pinned here: the printed shapes (the default prints nothing; `uniform` prints exactly the
 `submitted_primitive` object `catalyticB2` prints; the other forms print `submitted_phase_leaf`), the
 effective design (`FullRunDesign.withLeaf`), every leaf rule accepting and refusing with its own message,
-the lift of `primitiveGlobalSynthesis`, and the verdicts of the offered leaf menu. -/
+`primitiveGlobalSynthesis` beside a leaf, and the verdicts of the offered leaf menu. -/
 
 namespace Shor.PhaseLeafTests
 
@@ -2012,7 +2034,7 @@ example : leafAttestable FullRunDesign.quotientCatalytic cma25 = true := by leaf
 -- keep applying to the fields
 #guard comparatorStep4Method .hrsPPHybrid .reference && comparatorCatalyticStep .hrsPPHybrid .reference
 #guard comparatorStep4Method .hrsPPHybrid { step4 := some .fallback }
-#guard comparatorCatalyticStep .hrsPPHybrid step2Cat && !comparatorCatalyticStep .hrsPPHybrid { step4 := some (.catalytic c25e5) }
+#guard comparatorCatalyticStep .hrsPPHybrid step2Cat && comparatorCatalyticStep .hrsPPHybrid { step4 := some (.catalytic c25e5) }
 
 -- leaf_hybrid_step4_field_check: beside the hybrid and a leaf that names the steps, a `step4` field names a method or is refused
 #guard leafHybridStep4Field .scratch { step4 := some .fallback } cma25
@@ -2156,7 +2178,7 @@ def leafMenu : List (PrimitiveSynthesis × Option PhaseLeaf × ComparatorChoice 
     (.rossSelinger, some .uniform, .scratch, .semiclassical, { synthesis := some .fallback }, true),
     (.catalyticB2, none, .scratch, .semiclassical, { synthesis := some .fallback }, true),
     (.rossSelinger, some cma25, .scratch, .semiclassical, { synthesis := some .fallback }, true),
-    (.adaptiveB3, none, .scratch, .semiclassical, { synthesis := some .fallback }, false),
+    (.adaptiveB3, none, .scratch, .semiclassical, { synthesis := some .fallback }, true),
     (.rossSelinger, some (.rotations .fallback), .scratch, .semiclassical, { synthesis := some .direct, step2 := some .mixedFallback }, true),
     (.rossSelinger, some cma25, .scratch, .semiclassical, { step2 := some (.catalytic c250e6 (some 12)) }, true),
     (.rossSelinger, some .uniform, .scratch, .semiclassical, { step2 := some (.catalytic c25e5) }, true),

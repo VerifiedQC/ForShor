@@ -190,9 +190,9 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `approxCTNotStacked` | a cutoff on a family together with an approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); an exact choice, Ross-Selinger or catalytic, and a choice on another family combine with the cutoff |
 | `scaledRouteOn` | with the scratch comparator, a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family; with `.hrsPPHybrid` every route is named |
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
-| `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic Step 4: Step 4 is the hybrid's streamed comparator, whose products are a different inventory; a catalytic Step 1, 2 or 5 is priced on the reference multiplier's products the hybrid runs as its own |
+| `comparatorCatalyticStep` | nothing: discharged for every pair. Beside `.hrsPPHybrid` a catalytic step kicks the hybrid's own Step 1, 2, 4 or 5 products on the run's one gradient, so the two are priced as one run |
 | `catalyticStepPrimitive` | nothing: discharged for every pair. A catalytic step takes its own step's leaves and a primitive (`catalyticB2` or `adaptiveB3`) every leaf rotation left, so the two are priced as one run |
-| `primitiveGlobalSynthesis` | `.adaptiveB3` with a global `synthesis` method. Lifted for `.catalyticB2` (and the `uniform` and `cma` leaves): the global method then names the rotations outside the phase-product leaves only |
+| `primitiveGlobalSynthesis` | nothing: discharged for every pair. A primitive (`catalyticB2`, the `uniform` and `cma` leaves, or `adaptiveB3`) takes the phase-product leaf rotations and the global `synthesis` method every other rotation, so the two partition the run's rotation sites and are priced as one run |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
 `--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
@@ -236,8 +236,8 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftNotStacked` | a driver role together with a catalytic or approximate `QftChoice` on its family, or a hybrid cutoff on its slots |
 | `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
 | `aqftExclusive` | nothing: discharged for every pair. The driver rebuilds its roles' transforms and a primitive (`catalyticB2` or `adaptiveB3`) takes every other phase site, so the two are priced as one run |
-| `aqftCatalyticStep` | nothing: a driver and a catalytic phase-product step are built on disjoint ledgers |
-| `aqftSynthesis` | with the scratch comparator, a synthesis method on the family of a role the driver approximates (the global method, the steps' methods and the other families' rotation backends are priced beside the driver from one pool; with `.hrsPPHybrid` every method is) |
+| `aqftCatalyticStep` | nothing: discharged for every pair. A driver and a catalytic phase-product step are built on disjoint ledgers, and the step's allowance and the driver's are claims on one synthesis pool, the ledger closing at δ/2 |
+| `aqftSynthesis` | nothing: discharged for every pair. A synthesis method (global, on a QFT family, the family the driver rebuilds included, or on a step) re-synthesises the rotation sites left after the driver's transforms, at the per-rotation budget of the one pool, with either comparator |
 
 ### The PhaseProduct leaf (`submittedPhaseLeaf`)
 
@@ -267,7 +267,7 @@ not evaluate it. Every rule above keeps deciding the *declared* declarations, ov
 without a leaf, and the leaf adds its own rules below on its own sites. So the declared design is still held to
 `fullRun_attestable` and the readout rule, and the leaf alone takes either readout. Beside the HRS-PP-hybrid the
 leaf covers the hybrid's own products, Step 4 included, as the global `synthesis` method does;
-`comparatorStep4Method` and `comparatorCatalyticStep` keep applying to the `step4` and `stepN` fields. The document carries `submitted_phase_leaf` for a `rotations` leaf other than the default and
+`leafHybridStep4Field` keeps applying to the `step4` field. The document carries `submitted_phase_leaf` for a `rotations` leaf other than the default and
 for a `cma` leaf:
 
 ```json
