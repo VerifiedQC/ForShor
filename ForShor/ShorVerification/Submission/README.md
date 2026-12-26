@@ -88,10 +88,14 @@ def submittedFullRunDesign : Shor.FullRunDesign := Shor.FullRunDesign.quotientCa
 What `lake build PolicySubmission` refuses, as kernel-checked theorems in `PolicyCheck.lean`:
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
 design body on the reference topology (the QFT backend axis, catalytic phase-product steps
-`stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design (or the HRS-PP-hybrid comparator)
-together with `.adaptiveB3`, a standalone-board primitive that the full order-finding board does not take (`.catalyticB2`, a
-deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
-gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
+`stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design with a coherent saved readout,
+each with a message naming the rule. Either primitive is accepted beside a full-run design and beside the
+HRS-PP-hybrid comparator (`exclusive` and `comparatorExclusive` are discharged for every pair) and priced on the
+full board sharing the run's one phase gradient: `.catalyticB2` at its deterministic worst case, `.adaptiveB3` at
+its expected T, which the row labels as an expectation; what can still refuse `.adaptiveB3` there is its atlas's
+certified loss over the run's probe sites, not opt-in. On an ancilla-free (`.shave`) full run `.adaptiveB3` is a
+PhaseProduct-board primitive and kicks no scope of the full run (`AF.KickLower.KScopes.ofDecl false`): that run
+is the plain ancilla-free lowering, with the design's own step and family forms. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
 run on the semiclassical readout has no exponent register. On the coherent readout the exponent register's inverse QFT is a
 site of the run, and the design may set the exponent family or its rotation backend beside the other QFT families, catalytic
 phase-product steps and synthesis methods (`FullRunDesign.coherentWideOnly`, `FullRunDesign.coherentSynthesisOnly`). With
@@ -178,7 +182,7 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `comparatorFamilyExactOn` | an approximate target on the `comparator` family with `.hrsPPHybrid` and a route other than the default A (B-Y, B-ext and B-pp build the a = -M member from the family, which is exact only); with the scratch comparator the family itself is refused by `comparatorFamilyNeedsHybrid` |
 | `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
 | `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
-| `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
+| `comparatorExclusive` | nothing: discharged for every pair. Either primitive (`catalyticB2` or `adaptiveB3`) is priced on the hybrid's phase-product sites |
 | `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick` (a synthesis method is taken there) |
 | `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
 | `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
