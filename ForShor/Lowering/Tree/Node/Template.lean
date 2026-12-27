@@ -84,6 +84,7 @@ theorem honours_idContract (E : CostEnv) (ctx : Ctx) :
   coherent_spec := fun _ => rfl
   adjointable_spec := fun _ => ⟨rfl, rfl⟩
   clean_spec := fun _ => rfl
+  wf_den := trivial
 
 theorem honours_idContract_ctrl (E : CostEnv) (ctx : Ctx) :
     ∀ c ∈ (idContract E ctx).ctrl?, Honours E c ∧ c.controlled = true := by
@@ -101,7 +102,8 @@ theorem honours_idContract_ctrl (E : CostEnv) (ctx : Ctx) :
       live_out := rfl
       coherent_spec := fun _ => rfl
       adjointable_spec := fun _ => ⟨rfl, rfl⟩
-      clean_spec := fun _ => rfl }
+      clean_spec := fun _ => rfl
+      wf_den := trivial }
 
 /-- The worked provider: `provider "id"`. -/
 def exampleProvider (E : CostEnv) : NodeProvider E where

@@ -149,6 +149,27 @@ def coherentM : MLowGate → Bool
   | .measureReset _ => false
   | .ffPhase _ _ => false
 
+/-- **Well-formedness of the forward qubit walk** from the live set `L`: every
+unitary part is `QubitCount.WellFormed` in the forward direction
+(`Implementation/QubitCount/Proofs/Walk.lean:26`) — each extension activates
+qubits that are not live, each deallocation releases qubits that are, and each
+primitive acts on live qubits only. A measured part (`measureReset`, `ffPhase`)
+is walked by `insert`, which can never be ill formed, so it carries no condition.
+
+This is the hypothesis of the library's reversal theorem `QubitCount.reverse`
+(`Walk.lean:138`). Without it the peak walk is not a qubit count: deallocating a
+qubit that is not live and then re-allocating it (the adjoint) makes the
+adjoint's peak exceed the body's (`Connector/Refuted.lean`). Every lowering the
+library builds is well formed (`TreePeak.lean:43`, `QFT.lean:277`,
+`Unsigned.lean:75`, `Lowering.lean:124`), so this is an obligation every real
+provider already meets; a dirty-borrowed qubit is live, so it must be in the
+entry live set, never re-allocated. -/
+def wfM : MLowGate → Finset ℕ → Prop
+  | .unitary g, L => QubitCount.WellFormed g true L
+  | .seq a b, L => wfM a L ∧ wfM b (MLowGate.after a L)
+  | .measureReset _, _ => True
+  | .ffPhase _ _, _ => True
+
 /-- `k`-fold repetition of a construction. -/
 def repM : ℕ → MLowGate → MLowGate
   | 0, _ => .unitary .id
@@ -259,7 +280,8 @@ end CoreContract
 /-- **The validator obligation of one subroutine.** `Honours E c` says the
 contract `c` is true of its own construction: the cost is exactly the cost of
 `c.den` (`Sat`), the interface facts (live sets, cleanliness, coherence,
-adjointability) hold of `c.den`, and the peak function is the library's walk.
+adjointability) hold of `c.den`, the peak function is the library's walk, and
+that walk is well formed (`wfM`).
 This is what `node_sound_<kind>` proves for every provider. -/
 structure Honours (E : CostEnv) (c : CoreContract) : Prop where
   /-- exact cost of the exact construction -/
@@ -274,5 +296,9 @@ structure Honours (E : CostEnv) (c : CoreContract) : Prop where
   adjointable_spec : c.adjointable = true → c.coherent = true ∧ (adjM c.den).isSome = true
   /-- a clean node returns the live set it was entered with -/
   clean_spec : c.clean = true → c.outLive = c.inLive
+  /-- the construction's qubit walk is well formed from the entry live set, so
+  its peak is a qubit count and its adjoint walks back through the same peak
+  (`wfM`; added 2026-12-27 after the AP-1 refutations) -/
+  wf_den : wfM c.den c.inLive
 
 end ForShor.Lowering.Tree

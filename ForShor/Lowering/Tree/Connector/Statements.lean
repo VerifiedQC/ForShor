@@ -1,4 +1,5 @@
-import ForShor.Lowering.Tree.Registry
+import ForShor.Lowering.Tree.Connector.SeqAdjRepeat
+import ForShor.Lowering.Tree.Connector.Refuted
 
 /-!
 # Connector statements
@@ -8,18 +9,20 @@ The nine connectors of Shared Interfaces v2, as statements over `Sat` and
 the parts' constructions, the composed cost is exactly the cost of the composed
 construction.
 
-**What is proved here, by hand:** the structural walks (`peak_seq`,
-`toffoliCount_seq`, `rotationAnglesM_seq`), cost additivity of `Seq`
-(`conn_seq_texact_add`, `conn_seq`), the count laws of `Repeat`, the
-count-and-price laws of `Adj` (`toffoliCount_adj`, `rotationPrice_adj`) and the
-two refusals that fall out of the grammar (`adjM_eq_none_of_not_coherent`,
-`coherentM_seq`).
+**Proved, in `Connector/SeqAdjRepeat.lean`:** the structural walks, `Seq`
+(`conn_seq`, `conn_seq_list`, `conn_seq_list_nonempty`), `Adj` (`conn_adj`,
+`conn_adj_full`, `peak_adj`, `after_adj`, `wfM_adj`), `Repeat` (`conn_repeat`,
+`peak_repeat_clean`, `wfM_repM`) and `peak_ge_card`. The forms AP-1 refuted are
+in `Connector/Refuted.lean`.
 
-**What is left as a `sorry`, and for which paid run:** the statements marked
-`adjoint` (`conn_adj`, `conn_repeat` peak), `control` (`conn_ctrl`), `composite`
+**Left as a `sorry`, and for which paid run:** `control` (`conn_ctrl`,
+`conn_ctrl_refuses_measured`, `conn_ctrl_seq`, `conn_ctrl_lib`, `ctrlSem_id`;
+re-run AP-2b against the corrected statements below), `composite`
 (`conn_tree_node`, `conn_module`, `conn_overlay`, `conn_par`,
-`conn_window_step`). The channel layer that instantiates `CostEnv.errSound`
-for measured and sampled parts is a separate, later step, and is NOT stated here.
+`conn_par_windows`, `conn_window_step_peak`, `conn_window_step`; AP-3), and
+`subst_sound`, `iface_lookup`. The channel layer that instantiates
+`CostEnv.errSound` for measured and sampled parts is a separate step (AP-4) and
+is NOT stated here.
 
 Every `sorry` below is a statement only: none of them is used to prove anything
 else in this namespace.
@@ -29,192 +32,122 @@ namespace ForShor.Lowering.Tree
 
 open Shor
 
-/-! ## Structural walks (proved) -/
+/-! ## `Ctrl` (open; corrected 2026-12-27 after AP-2, whose proofs are NOT imported)
 
-@[simp] theorem peak_seq (m : NegationMethod) (a b : MLowGate) (L : Finset ℕ) :
-    MLowGate.peakQubitsFor m (.seq a b) L
-      = max (MLowGate.peakQubitsFor m a L)
-            (MLowGate.peakQubitsFor m b (MLowGate.after a L)) := rfl
+AP-2 (audit failed, so evidence only) showed the first statements false:
 
-@[simp] theorem toffoliCount_seq (m : NegationMethod) (a b : MLowGate) :
-    toffoliCount m (.seq a b) = toffoliCount m a + toffoliCount m b := rfl
+* **C1** `conn_ctrl` derived `Honours E cc` from the body's `Honours`. False:
+  `ctrl?` is free data, so nothing links `cc` to the body. A contract error, not a
+  degenerate object: the controlled form's exact cost is NOT a function of the
+  body's, so it must be the provider's own obligation. It is now `CtrlSpec`, which
+  carries `Honours E cc` and the EXACT CONSTRUCTION `CtrlSem q c.den cc.den`.
+* **C2** `conn_ctrl_refuses_measured` from `Honours` alone. False for the same
+  reason; it now follows from `CtrlSpec` (a controlled form has a unitary body).
+* **C3** control is cost-monotone. False, and NOT restored: a non-minimal body
+  (e.g. `Toffoli ;; Toffoli`) has a cheaper exact controlled form. Each form is
+  priced by its own exact contract, so no monotonicity law is needed.
 
-@[simp] theorem rotationAnglesM_seq (a b : MLowGate) :
-    rotationAnglesM (.seq a b) = rotationAnglesM a + rotationAnglesM b := rfl
+AP-2's repair (`CtrlForm`/`CtrlLaws`) was rejected here: its laws were cost
+inequalities only, so it did not pin the controlled CONSTRUCTION, and its extra
+`CostEnv` law (a body's ledger is sound for its controlled form) is false for a
+sampled-synthesis environment, where the controlled form has other rotations. -/
 
-@[simp] theorem coherentM_seq (a b : MLowGate) :
-    coherentM (.seq a b) = (coherentM a && coherentM b) := rfl
+/-- The single `LowGate` of a measurement-free construction. -/
+def unitaryOf : MLowGate → Option LowGate
+  | .unitary g => some g
+  | .seq a b =>
+      match unitaryOf a, unitaryOf b with
+      | some u, some v => some (.seq u v)
+      | _, _ => none
+  | .measureReset _ => none
+  | .ffPhase _ _ => none
 
-/-! ## `Seq` (proved) -/
+/-- **Exact construction of a controlled form.** `g'` is `g` controlled on qubit
+`q`, in every low-gate semantics: on the control-`0` subspace `g'` is the
+identity; on the control-`1` subspace it acts as `g`, and `g` keeps that
+subspace. This is the library's `Readout.ControlledOn`
+(`Implementation/Readout/Proofs/Deferred.lean:170`) for the pair `(g, g')`,
+stated through `LowerGateClass.evalL`. -/
+def CtrlSem (q : ℕ) (g g' : MLowGate) : Prop :=
+  ∃ u u' : LowGate, unitaryOf g = some u ∧ unitaryOf g' = some u' ∧
+    ∀ (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs] [MeasureClass qs]
+      (ψ : qs.State),
+      LowerGateClass.evalL u' (MeasureClass.measProj (qubitReg q) 0 ψ)
+          = MeasureClass.measProj (qubitReg q) 0 ψ ∧
+      LowerGateClass.evalL u' (MeasureClass.measProj (qubitReg q) 1 ψ)
+          = LowerGateClass.evalL u (MeasureClass.measProj (qubitReg q) 1 ψ) ∧
+      MeasureClass.measProj (qubitReg q) 1
+          (LowerGateClass.evalL u (MeasureClass.measProj (qubitReg q) 1 ψ))
+        = LowerGateClass.evalL u (MeasureClass.measProj (qubitReg q) 1 ψ)
 
-/-- Expected T adds along `Seq`, as an exact rational: it is **not** rounded
-here, only once at the root. -/
-theorem conn_seq_texact_add (c₁ c₂ : Cost) :
-    (Cost.seq c₁ c₂).tExact = c₁.tExact + c₂.tExact := rfl
+/-- **The validator obligation of a controlled form.** `cc` is the `q`-controlled
+form of the node `c`: its own exact cost of its own exact construction
+(`Honours E cc`), flagged controlled, entered and left with the control qubit
+added to the body's live sets, the control fresh for the body, and its
+construction semantically the controlled body (`CtrlSem`). -/
+structure CtrlSpec (E : CostEnv) (q : ℕ) (c cc : CoreContract) : Prop where
+  honours : Honours E cc
+  controlled : cc.controlled = true
+  fresh : q ∉ MLowGate.reach c.den ∧ q ∉ c.inLive
+  in_live : cc.inLive = insert q c.inLive
+  out_live : cc.outLive = insert q c.outLive
+  sem : CtrlSem q c.den cc.den
 
-/-- Toffolis add along `Seq`. -/
-theorem conn_seq_toffoli_add (c₁ c₂ : Cost) :
-    (Cost.seq c₁ c₂).toffoli = c₁.toffoli + c₂.toffoli := rfl
+/-- **The compatibility half every provider proves** (the corrected
+`NodeCtrlSoundStatement`): every controlled form it offers meets `CtrlSpec` at
+some control qubit. `design_sound` takes this in place of `csound`. -/
+def NodeCtrlSpecStatement (E : CostEnv) (wf : Params → Ctx → Prop)
+    (lower : Params → Ctx → NodeContract) : Prop :=
+  ∀ (p : Params) (ctx : Ctx), wf p ctx →
+    ∀ cc ∈ (lower p ctx).ctrl?, ∃ q, CtrlSpec E q (lower p ctx).toCoreContract cc
 
-/-- **`conn_seq`**: staging preserves exact costing. The peak is the max of the
-two walks, with the second started from the live set the first leaves. -/
-theorem conn_seq {E : CostEnv} {L : Finset ℕ} {c₁ c₂ : Cost} {a b : MLowGate}
-    (h₁ : Sat E L c₁ a) (h₂ : Sat E (MLowGate.after a L) c₂ b) :
-    Sat E L (Cost.seq c₁ c₂) (.seq a b) where
-  peak_eq := by rw [Cost.seq_peak, h₁.peak_eq, h₂.peak_eq, peak_seq]
-  toffoli_eq := by rw [Cost.seq_toffoli, h₁.toffoli_eq, h₂.toffoli_eq, toffoliCount_seq]
-  texact_eq := by
-    rw [Cost.seq_tExact, h₁.texact_eq, h₂.texact_eq, Cost.seq_toffoli,
-      rotationAnglesM_seq, Multiset.map_add, Multiset.sum_add]
-    push_cast
-    ring
-  err_sound := E.errSound_seq h₁.err_sound h₂.err_sound
-
-/-! ## `Adj` (counts and price proved; the peak walk is open) -/
-
-/-- A measured part has no adjoint: the `E:adjoint-of-measurement` refusal. -/
-theorem adjM_eq_none_of_not_coherent : ∀ g : MLowGate, coherentM g = false → adjM g = none := by
-  intro g
-  induction g with
-  | unitary g => intro h; exact absurd h (by simp [coherentM])
-  | seq a b iha ihb =>
-      intro h
-      simp only [coherentM, Bool.and_eq_false_iff] at h
-      rcases h with h | h
-      · simp [adjM, iha h]
-      · cases ha : adjM a with
-        | none => simp [adjM, ha]
-        | some a' => simp [adjM, ha, ihb h]
-  | measureReset q => intro _; rfl
-  | ffPhase q j => intro _; rfl
-
-/-- The adjoint of a construction has the same Toffoli count. -/
-theorem toffoliCount_adj (m : NegationMethod) (g : MLowGate) :
-    ∀ h, adjM g = some h → toffoliCount m h = toffoliCount m g := by
-  induction g with
-  | unitary g =>
-      intro h hh
-      simp only [adjM, Option.some.injEq] at hh
-      subst hh
-      rfl
-  | seq a b iha ihb =>
-      intro h hh
-      cases ha : adjM a with
-      | none => simp [adjM, ha] at hh
-      | some a' =>
-        cases hb : adjM b with
-        | none => simp [adjM, ha, hb] at hh
-        | some b' =>
-          simp only [adjM, ha, hb, Option.some.injEq] at hh
-          subst hh
-          rw [toffoliCount_seq, toffoliCount_seq, iha a' ha, ihb b' hb, Nat.add_comm]
-  | measureReset q => intro h hh; simp [adjM] at hh
-  | ffPhase q j => intro h hh; simp [adjM] at hh
-
-/-- The adjoint's rotation angles are the body's, negated. -/
-theorem rotationAnglesM_adj (g : MLowGate) :
-    ∀ h, adjM g = some h → rotationAnglesM h = (rotationAnglesM g).map (fun a => -a) := by
-  induction g with
-  | unitary g =>
-      intro h hh
-      simp only [adjM, Option.some.injEq] at hh
-      subst hh
-      rfl
-  | seq a b iha ihb =>
-      intro h hh
-      cases ha : adjM a with
-      | none => simp [adjM, ha] at hh
-      | some a' =>
-        cases hb : adjM b with
-        | none => simp [adjM, ha, hb] at hh
-        | some b' =>
-          simp only [adjM, ha, hb, Option.some.injEq] at hh
-          subst hh
-          rw [rotationAnglesM_seq, rotationAnglesM_seq, iha a' ha, ihb b' hb,
-            Multiset.map_add, add_comm]
-  | measureReset q => intro h hh; simp [adjM] at hh
-  | ffPhase q j => intro h hh; simp [adjM] at hh
-
-/-- An adjoint is priced exactly as its body: a rotation and its inverse cost
-the same (`CostEnv.tOfAngle_neg`). -/
-theorem rotationPrice_adj (E : CostEnv) (g h : MLowGate) (hh : adjM g = some h) :
-    ((rotationAnglesM h).map E.tOfAngle).sum
-      = ((rotationAnglesM g).map E.tOfAngle).sum := by
-  rw [rotationAnglesM_adj g h hh, Multiset.map_map]
-  refine congrArg Multiset.sum (Multiset.map_congr rfl ?_)
-  intro a _
-  simpa using E.tOfAngle_neg a
-
-/-- **`conn_adj`, cost half (proved).** The adjoint of a coherent, adjointable
-part charges exactly what the part charges. The qubit half is the reverse-walk
-statement `peak_adj` below (open). -/
-theorem conn_adj {E : CostEnv} {L : Finset ℕ} {c : Cost} {a h : MLowGate}
-    (hsat : Sat E L c a) (hadj : adjM a = some h) :
-    c.toffoli = toffoliCount E.negation h ∧
-      c.tExact = E.tOfToffoli * (c.toffoli : ℚ) + ((rotationAnglesM h).map E.tOfAngle).sum ∧
-      E.errSound c.errorItems h := by
-  refine ⟨?_, ?_, E.errSound_adj hsat.err_sound hadj⟩
-  · rw [hsat.toffoli_eq, toffoliCount_adj E.negation a h hadj]
-  · rw [hsat.texact_eq, rotationPrice_adj E a h hadj]
-
-/-- **`peak_adj` (open).** The reverse walk: for a part that returns its live
-set (`clean`), the adjoint's peak is the part's peak. Anchor:
-`QubitCount.peak` walks `adj` backwards by construction
-(`Implementation/QubitCount/Statement.lean`, the `.adj U, d, L` case). -/
-theorem peak_adj (m : NegationMethod) (a h : MLowGate) (L : Finset ℕ)
-    (hadj : adjM a = some h) (hclean : MLowGate.after a L = L) :
-    MLowGate.peakQubitsFor m h L = MLowGate.peakQubitsFor m a L := by
+/-- **`ctrlSem_id` (open).** The identity's controlled form is the identity
+(non-vacuity of `CtrlSem`). -/
+theorem ctrlSem_id (q : ℕ) : CtrlSem q (.unitary .id) (.unitary .id) := by
   sorry
 
-/-! ## `Repeat` (counts proved; the peak law is open) -/
-
-@[simp] theorem repM_zero (g : MLowGate) : repM 0 g = .unitary .id := rfl
-@[simp] theorem repM_succ (k : ℕ) (g : MLowGate) : repM (k + 1) g = .seq g (repM k g) := rfl
-
-/-- Toffolis scale with the repetition count. -/
-theorem toffoliCount_rep (m : NegationMethod) (k : ℕ) (g : MLowGate) :
-    toffoliCount m (repM k g) = k * toffoliCount m g := by
-  induction k with
-  | zero =>
-      have h0 : toffoliCount m (repM 0 g) = 0 := rfl
-      rw [h0, Nat.zero_mul]
-  | succ k ih => rw [repM_succ, toffoliCount_seq, ih, Nat.succ_mul, Nat.add_comm]
-
-/-- Rotation angles scale with the repetition count. -/
-theorem rotationAnglesM_rep (k : ℕ) (g : MLowGate) :
-    rotationAnglesM (repM k g) = k • rotationAnglesM g := by
-  induction k with
-  | zero =>
-      have h0 : rotationAnglesM (repM 0 g) = 0 := rfl
-      rw [h0, zero_nsmul]
-  | succ k ih => rw [repM_succ, rotationAnglesM_seq, ih, succ_nsmul, add_comm]
-
-/-- **`conn_repeat` (open).** `k` clean repetitions cost `k` times the counts,
-peak unchanged, and carry `k` copies of each error item. The peak half needs
-`L.card ≤ peak g L` from the library's walk. -/
-theorem conn_repeat {E : CostEnv} {L : Finset ℕ} {c : Cost} {g : MLowGate} (k : ℕ)
-    (hsat : Sat E L c g) (hclean : MLowGate.after g L = L) (hk : 1 ≤ k) :
-    Sat E L (Cost.rep k c) (repM k g) := by
-  sorry
-
-/-! ## `Ctrl` (open) -/
-
-/-- **`conn_ctrl` (open).** A node that is coherent and applies an exact phase
-offers a controlled form, and the tree charges exactly that form's contract.
-Anchors: `Policy.cSignedPlan` readiness through
-`Shor.PhaseProductLowerer.cready` (`Implementation/Lowerer/Statement.lean:71`). -/
-theorem conn_ctrl {E : CostEnv} (c : NodeContract) (cc : CoreContract)
+/-- **`conn_ctrl` (open, corrected).** Under `Ctrl`, the tree charges exactly the
+controlled form's contract: `cc` is exactly costed on its own construction,
+entered with the control added, and the body is measurement-free. -/
+theorem conn_ctrl {E : CostEnv} (q : ℕ) (c : NodeContract) (cc : CoreContract)
     (hctrl : c.ctrl? = some cc)
     (hc : Honours E c.toCoreContract)
-    (hcoh : c.coherent = true) (hphase : c.phaseExact = true) :
-    Honours E cc ∧ cc.controlled = true ∧ cc.inLive ⊆ c.inLive ∪ cc.inLive := by
+    (hspec : CtrlSpec E q c.toCoreContract cc) :
+    Honours E cc ∧ cc.controlled = true ∧ cc.inLive = insert q c.inLive ∧
+      coherentM c.den = true ∧ coherentM cc.den = true ∧
+      Sat E cc.inLive cc.cost cc.den := by
   sorry
 
-/-- **`conn_ctrl` refusal (open).** A measured body has no controlled form:
-`E:measure-under-control`. -/
+/-- **`conn_ctrl_refuses_measured` (open, corrected).** A measured body has no
+controlled form: `E:measure-under-control`. -/
 theorem conn_ctrl_refuses_measured {E : CostEnv} (c : NodeContract)
-    (hc : Honours E c.toCoreContract) (hm : coherentM c.den = false) :
+    (hspec : ∀ cc ∈ c.ctrl?, ∃ q, CtrlSpec E q c.toCoreContract cc)
+    (hm : coherentM c.den = false) :
     c.ctrl? = none := by
+  sorry
+
+/-- **`conn_ctrl_seq` (open).** Control composes with `Seq`: the controlled forms
+of the parts, staged, are the controlled form of the stage, exactly costed by
+`Cost.seq`. -/
+theorem conn_ctrl_seq {E : CostEnv} {q : ℕ} {L : Finset ℕ} {a b a' b' : MLowGate}
+    {ca cb : Cost}
+    (ha : CtrlSem q a a') (hb : CtrlSem q b b')
+    (hsa : Sat E (insert q L) ca a')
+    (hsb : Sat E (MLowGate.after a' (insert q L)) cb b') :
+    CtrlSem q (.seq a b) (.seq a' b') ∧
+      Sat E (insert q L) (Cost.seq ca cb) (.seq a' b') := by
+  sorry
+
+/-- **`conn_ctrl_lib` (open).** Compatibility with the library lowerer: a
+`PhaseProductLowerer`'s controlled plan is ready and lowers to the controlled
+gate, so a controlled phase-product contract is the library's construction. -/
+theorem conn_ctrl_lib (P : PhaseProductLowerer) (qs : QSemantics) [RegEncoding qs.Basis]
+    [GateSemanticsFacts qs] [LowerGateClass qs] (hP : P.policy.Admissible)
+    (ctrl : ℕ) (phi : Angle) (x z : ExtReg) (ψ : qs.State)
+    (hws : CWorkspaceOKOf P.need ctrl x z) (hclean : RecursiveWorkspaceCleanState qs x z ψ) :
+    PhaseLoweringOffersReady qs (P.cplan ctrl phi x z) ψ ∧
+    LowerGateClass.evalL (qs := qs) (P.lowerCSignedPhaseProd ctrl phi x z) ψ
+      = qs.eval (Gate.CSignedPhaseProd ctrl phi x z) ψ := by
   sorry
 
 /-! ## `Par` (open) -/
@@ -380,13 +313,6 @@ theorem approx_seq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     exact mul_le_of_le_one_left (norm_nonneg _) hU
   · refine le_trans (ContinuousLinearMap.opNorm_comp_le _ _) ?_
     exact mul_le_of_le_one_right (norm_nonneg _) hV
-
-/-- **`peak_repeat_clean` (open).** A clean part repeated `k ≥ 1` times peaks
-exactly where one copy peaks. -/
-theorem peak_repeat_clean (m : NegationMethod) (g : MLowGate) (L : Finset ℕ) (k : ℕ)
-    (hclean : MLowGate.after g L = L) (hk : 1 ≤ k) :
-    MLowGate.peakQubitsFor m (repM k g) L = MLowGate.peakQubitsFor m g L := by
-  sorry
 
 /-- **`subst_sound` (open).** Tree substitution: replacing a part by a part with
 a compatible contract and an exactly costed construction leaves the whole exactly
