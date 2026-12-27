@@ -297,3 +297,9 @@ lean_lib «PolicyIntegration» where
     `ProviderStep3Flag, `AqftDriver, `AqftReferencePeak, `AqftCoherent, `AqftScratchPeak, `AqftTableWalk,
     `AqftArithPeak, `AqftArithScratch]
   moreLeanArgs := #["-s", "131072", "-DmaxHeartbeats=3000000"]
+
+-- WS8 run-once design-tree lowering proof (`ForShor.Lowering.Tree`): grammar, node
+-- contracts, provider registry and connector lemmas. A target of its own so it never
+-- rebuilds `Submission`.
+lean_lib «LoweringTree» where
+  roots := #[`ForShor.Lowering.Tree]

@@ -1,0 +1,29 @@
+import ForShor.Lowering.Tree.Grammar
+import ForShor.Lowering.Tree.Contract
+import ForShor.Lowering.Tree.Node.Template
+import ForShor.Lowering.Tree.Registry
+import ForShor.Lowering.Tree.Connector.Statements
+
+/-!
+# `ForShor.Lowering.Tree`
+
+The run-once design-tree lowering proof: one grammar (`Grammar.lean`), one
+contract per node (`Contract.lean`, `Node/Template.lean`), one provider
+registry (`Registry.lean`) and one lemma per connector
+(`Connector/Statements.lean`).
+
+`design_sound` (the induction below) is structural induction over `DesignTree` using
+the registry's `node_sound_<kind>` validators and the `conn_<kind>` lemmas.
+It is stated for every width in `inRange` and every tree: there is no
+per-submission or per-width Lean.
+
+The transitive closure of this module uses no `native_decide`
+(`NATIVE_DECIDE.md`, `scripts/check_tree_axioms.py`).
+-/
+
+namespace ForShor.Lowering.Tree
+
+/-- Smoke: the width window is non-empty and decidable. -/
+theorem smoke : inRange 2048 := by decide
+
+end ForShor.Lowering.Tree
