@@ -65,6 +65,7 @@ def trivEnv : CostEnv where
   tOfAngle_neg := fun _ => rfl
   errSound := fun _ _ => True
   errSound_id := trivial
+  errSound_exact := fun _ => trivial
   errSound_seq := fun _ _ => trivial
   errSound_adj := fun _ _ => trivial
 

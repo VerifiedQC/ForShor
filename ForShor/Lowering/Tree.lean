@@ -2,19 +2,24 @@ import ForShor.Lowering.Tree.Grammar
 import ForShor.Lowering.Tree.Contract
 import ForShor.Lowering.Tree.Node.Template
 import ForShor.Lowering.Tree.Registry
+import ForShor.Lowering.Tree.Node.Arith
 import ForShor.Lowering.Tree.Connector.Statements
 import ForShor.Lowering.Tree.Connector.Ctrl
 import ForShor.Lowering.Tree.Connector.Structural
 import ForShor.Lowering.Tree.Transfer
 import ForShor.Lowering.Tree.Dispatch
 import ForShor.Lowering.Tree.Channel
+import ForShor.Lowering.Tree.ChannelPhase
+import ForShor.Lowering.Tree.Node.Fourier
+import ForShor.Lowering.Tree.Node.PhaseProduct
 
 /-!
 # `ForShor.Lowering.Tree`
 
 The run-once design-tree lowering proof: one grammar (`Grammar.lean`), one
 contract per node (`Contract.lean`, `Node/Template.lean`), one provider
-registry (`Registry.lean`) and one lemma per connector
+registry (`Registry.lean`), the node lemmas of the arithmetic and structural
+primitives (`Node/Arith.lean`) and one lemma per connector
 (stated over `Connector/Statements.lean`, proved in `Connector/SeqAdjRepeat.lean`,
 `Connector/Ctrl.lean` and `Connector/Structural.lean`), and the factor-one
 transfer from state error to success probability (`Transfer.lean`), and the

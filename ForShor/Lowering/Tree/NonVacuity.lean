@@ -1,6 +1,8 @@
 import ForShor.Lowering.Tree
 import ForShor.ShorVerification.Model.Standard.LowGates
 import ForShor.Lowering.Tree.TransferSharp
+import ForShor.Lowering.Tree.ChannelPhase
+import ForShor.ShorVerification.Implementation.Readout.Proofs.LowLocality
 
 /-!
 # Concrete non-vacuity witnesses for the tree connectors
@@ -156,6 +158,7 @@ def E0 : CostEnv where
   tOfAngle_neg := fun _ => rfl
   errSound := fun _ _ => True
   errSound_id := trivial
+  errSound_exact := fun _ => trivial
   errSound_seq := fun _ _ => trivial
   errSound_adj := fun _ _ => trivial
 
@@ -1258,6 +1261,7 @@ theorem nv_review_case :
 /-- The channel cost environment with the identity leaf/instrument maps. -/
 noncomputable def EC : CostEnv :=
   channelCostEnv ForShor.Lowering.Tree.NonVacuity.NV.E0 nv_lowUnitary (fun l => l) (fun m => m)
+    (fun _ _ => rfl)
 
 theorem idealLow_id (g : LowGate) : idealLow (fun l => l) g = g := by
   induction g <;> simp_all [idealLow]
@@ -1299,12 +1303,12 @@ def cB : Cost :=
 theorem EC_sat_A : Sat EC LL cA gA :=
   ⟨rfl, rfl, rfl,
     errSound_of_opNorm ForShor.Lowering.Tree.NonVacuity.NV.E0 nv_lowUnitary (fun l => l)
-      (fun m => m) "eps" (by norm_num) (sf_opNormErr_two nv_lowUnitary _ _)⟩
+      (fun m => m) (fun _ _ => rfl) "eps" (by norm_num) (sf_opNormErr_two nv_lowUnitary _ _)⟩
 
 theorem EC_sat_B : Sat EC (MLowGate.after gA LL) cB gB :=
   ⟨rfl, rfl, rfl,
     errSound_of_halfDiamond ForShor.Lowering.Tree.NonVacuity.NV.E0 nv_lowUnitary (fun l => l)
-      (fun m => m) "kappa" (sf_close_one nv_lowUnitary _ _)⟩
+      (fun m => m) (fun _ _ => rfl) "kappa" (sf_close_one nv_lowUnitary _ _)⟩
 
 /-- `conn_seq` applies unchanged under `channelCostEnv`; the composite ledger is the two items
 and its TV budget is `2 * 2 + 1 * 1 = 5`. -/
@@ -1377,4 +1381,438 @@ theorem nv_EC_window_step :
   conn_window_step NV.Wsch 4 (fun _ _ => EC_sat_costOf _ _) NV.nv_win_hclean NV.nv_win_hlive
 
 end NonVacuityChannel
+
+/-! ## Concrete witnesses for the arithmetic and structural nodes
+
+Ground instances of `node_sound_adder`, `node_sound_negate`, `node_sound_cuccaro` and the
+structural nodes: the semantics is the standard model `Shor.Model.qs`, and the cost environment
+is either `NV.E0` or the CHANNEL environment `EC = channelCostEnv …` (so the restricted
+`CostEnv.errSound_exact` field is shown satisfiable where `errSound` is real half-diamond
+closeness, not `True`). The adders and negations carry their Toffoli counts as literals and the
+3-bit Cuccaro adder's action is checked on an explicit classical input and at the ket level. -/
+namespace NonVacuityArith
+open Shor ForShor.Lowering.Tree ForShor.Lowering.Tree.NonVacuity
+  ForShor.Lowering.Tree.NonVacuityChannel
+
+def ctxN (n : ℕ) (hn : inRange n) (L : Finset ℕ) : Ctx := { n := n, hn := hn, live := L }
+
+/-! ## Op-level 3-bit Cuccaro adder -/
+
+/-- A 3-bit op-level Cuccaro adder on wires 1,2,3 and 4,5,6 with carry-in 0. -/
+def W0 : CuccaroWires := ⟨fun _ => [1,2,3], fun _ => [4,5,6], fun _ => 0⟩
+def ctxC : Ctx := ctxN 128 inRange_min (Finset.range 7)
+
+theorem W0_wf : cuccaroWf W0 {} ctxC := by
+  refine ⟨rfl, by decide, by decide, ?_⟩
+  decide
+
+/-- `node_sound_cuccaro` applied at the concrete env and lowerer. -/
+theorem W0_honours :
+    Honours NV.E0 (cuccaroContract NV.E0 ModuleNV.PL0 W0 {} ctxC).toCoreContract :=
+  node_sound_cuccaro NV.E0 ModuleNV.PL0 W0 {} ctxC W0_wf
+
+theorem W0_honoursEC :
+    Honours EC (cuccaroContract EC ModuleNV.PL0 W0 {} ctxC).toCoreContract :=
+  node_sound_cuccaro EC ModuleNV.PL0 W0 {} ctxC W0_wf
+
+theorem W0_toffoli : (cuccaroContract NV.E0 ModuleNV.PL0 W0 {} ctxC).toffoli = 4 :=
+  node_cuccaro_toffoli _ _ _ _ _
+
+theorem W0_count : (AF.addNoCarry [1,2,3] [4,5,6] 0).countP isTof = 4 :=
+  cuccaro_three_bit_count
+
+/-- A = 3 (wires 1,2), B = 2 (wire 5), cin = 0: the run leaves B = 5. -/
+def s0 : ℕ → Bool := fun q => decide (q = 1 ∨ q = 2 ∨ q = 5)
+
+theorem W0_action :
+    AF.uvalAux (AF.run (AF.opsGate (AF.addNoCarry [1,2,3] [4,5,6] 0)) s0).1 0 [4,5,6] = 5 := by
+  decide
+
+theorem W0_frame : ∀ q, q ∉ [4,5,6] →
+    (AF.run (AF.opsGate (AF.addNoCarry [1,2,3] [4,5,6] 0)) s0).1 q = s0 q := by
+  intro q hq
+  have := (AF.majUma_run [1,2,3] [4,5,6] 0 rfl (by decide) (by decide) s0).2.1 q hq
+  rw [AF.addNoCarry_run [1,2,3] [4,5,6] 0 rfl (by decide) (by decide)]; exact this
+
+/-- The ket-level construction at the standard model `Shor.Model.qs`. -/
+theorem W0_ket (b : Shor.Model.qs.Basis) :
+    ∃ b' : Shor.Model.qs.Basis,
+      LowerGateClass.evalL (qs := Shor.Model.qs)
+        (AF.lowerOps ModuleNV.PL0 (AF.addNoCarry [1,2,3] [4,5,6] 0)) (Shor.Model.qs.ket b) =
+        Shor.Model.qs.ket b' ∧
+      AF.uvalAux (fun q => RegEncoding.bit q b') 0 [4,5,6] =
+        (AF.uvalAux (fun q => RegEncoding.bit q b) 0 [1,2,3] +
+          AF.uvalAux (fun q => RegEncoding.bit q b) 0 [4,5,6] +
+          (if RegEncoding.bit 0 b then 1 else 0)) % 2 ^ 3 := by
+  obtain ⟨b', h1, _, h3⟩ := node_cuccaro_construction (qs := Shor.Model.qs) ModuleNV.PL0
+    [1,2,3] [4,5,6] 0 rfl (by decide) (by decide) b
+  exact ⟨b', h1, h3⟩
+
+/-! ## Gate-level adder with DISJOINT registers -/
+
+def dstReg (n : ℕ) : Shor.Reg := ⟨List.range n, List.nodup_range⟩
+def srcReg (n : ℕ) : Shor.Reg :=
+  ⟨(List.range n).map (· + n), (List.nodup_range).map (by intro a b h; simpa using h)⟩
+
+def R0 (sh : ℕ) : AddRegs where
+  dst := fun n => ExtReg.ofReg (dstReg n)
+  src := fun n => ExtReg.ofReg (srcReg n)
+  negSrc := false
+  shift := fun _ => sh
+
+theorem dst_src_disjoint (n : ℕ) : Shor.Disjoint (dstReg n) (srcReg n) := by
+  unfold Shor.Disjoint
+  intro q h1 h2
+  simp [dstReg, srcReg] at h1 h2
+  omega
+
+theorem R0_wf (sh n : ℕ) (L : Finset ℕ) (h : Finset.range (2 * n) ⊆ L) (p : Params) (ctx : Ctx)
+    (hc : ctx.n = n) (hL : ctx.live = L) : addWf (R0 sh) p ctx := by
+  obtain ⟨cn, hn, cl⟩ := ctx
+  simp only at hc hL
+  subst hc; subst hL
+  constructor <;> intro q hq <;> apply h <;>
+    simp [regQubitSet, R0, ExtReg.ofReg, dstReg, srcReg, Shor.Reg.empty] at hq ⊢ <;> omega
+
+theorem dst_width (sh n : ℕ) : ((R0 sh).dst n).width = n := by
+  simp [R0, ExtReg.ofReg, dstReg, Shor.Reg.width, ExtReg.width, Shor.Reg.empty, regSize]
+
+theorem adder_toffoli_gen (E : CostEnv) (sh n : ℕ) (hn : inRange n) (L : Finset ℕ) (p : Params) :
+    (addContract E (R0 sh) p (ctxN n hn L)).toffoli = 2 * (n - sh) - 3 := by
+  rw [node_adder_toffoli]
+  show 2 * shiftedAddWidth ((R0 sh).dst n).width sh - 3 = _
+  rw [dst_width]; simp [shiftedAddWidth]
+
+def ctxA : Ctx := ctxN 128 inRange_min (Finset.range 256)
+def ctxA2 : Ctx := ctxN 16384 (by decide) (Finset.range 32768)
+
+theorem adder128_wf : addWf (R0 0) {} ctxA := R0_wf 0 128 _ (by simp [ctxA, ctxN]) {} ctxA rfl rfl
+theorem adder128s_wf : addWf (R0 5) {} ctxA := R0_wf 5 128 _ (by simp [ctxA, ctxN]) {} ctxA rfl rfl
+theorem adder16384_wf : addWf (R0 0) {} ctxA2 :=
+  R0_wf 0 16384 _ (by simp [ctxA2, ctxN]) {} ctxA2 rfl rfl
+
+theorem adder128 : (addContract NV.E0 (R0 0) {} ctxA).toffoli = 253 :=
+  adder_toffoli_gen _ 0 128 inRange_min _ _
+theorem adder128_shifted : (addContract NV.E0 (R0 5) {} ctxA).toffoli = 243 :=
+  adder_toffoli_gen _ 5 128 inRange_min _ _
+theorem adder16384 : (addContract EC (R0 0) {} ctxA2).toffoli = 32765 :=
+  adder_toffoli_gen _ 0 16384 (by decide) _ _
+
+theorem adder128_honours : Honours NV.E0 (addContract NV.E0 (R0 0) {} ctxA).toCoreContract :=
+  node_sound_adder NV.E0 (R0 0) {} ctxA adder128_wf
+theorem adder128_shifted_honours :
+    Honours NV.E0 (addContract NV.E0 (R0 5) {} ctxA).toCoreContract :=
+  node_sound_adder NV.E0 (R0 5) {} ctxA adder128s_wf
+theorem adder128_honoursEC : Honours EC (addContract EC (R0 5) {} ctxA).toCoreContract :=
+  node_sound_adder EC (R0 5) {} ctxA adder128s_wf
+theorem adder16384_honours : Honours EC (addContract EC (R0 0) {} ctxA2).toCoreContract :=
+  node_sound_adder EC (R0 0) {} ctxA2 adder16384_wf
+
+/-! ## Negation, both methods, at `n = 128` and `n = 2048` -/
+
+def regW (w : ℕ) : ExtReg := ExtReg.ofReg ⟨List.range w, List.nodup_range⟩
+def NR (w : ℕ) : NegRegs := ⟨fun _ => regW w⟩
+
+theorem regW_width (w : ℕ) : (regW w).width = w := by
+  simp [regW, ExtReg.ofReg, Shor.Reg.width, ExtReg.width, Shor.Reg.empty, regSize]
+
+theorem NR_wf (w : ℕ) (p : Params) (ctx : Ctx) (h : Finset.range w ⊆ ctx.live) :
+    negWf (NR w) p ctx := by
+  intro q hq; apply h
+  simp [NR, regW, regQubitSet, ExtReg.ofReg, Shor.Reg.empty] at hq ⊢
+  exact hq
+
+/-- The channel cost environment at each negation method. -/
+noncomputable def EN (m : NegationMethod) : CostEnv := { EC with negation := m }
+
+theorem neg_honours (m : NegationMethod) (w : ℕ) (hn : inRange w) :
+    Honours (EN m) (negContract (EN m) (NR w) {} (ctxN w hn (Finset.range w))).toCoreContract :=
+  node_sound_negate (EN m) (NR w) {} _ (NR_wf w {} _ (by simp [ctxN]))
+
+theorem neg_oneQubit (w : ℕ) (hn : inRange w) (he : w % 2 = 0) :
+    (negContract (EN .oneQubit) (NR w) {} (ctxN w hn (Finset.range w))).toffoli = 12 * w - 28 := by
+  have := (node_negate_oneQubit (EN .oneQubit) (NR w) {} (ctxN w hn (Finset.range w)) rfl).1
+  rw [this]
+  show (if (regW w).width % 2 = 0 then 12 * (regW w).width - 28 else 10 * (regW w).width - 18) = _
+  rw [regW_width]; simp [he]
+
+theorem neg_scratch (w : ℕ) (hn : inRange w) :
+    (negContract (EN .scratch) (NR w) {} (ctxN w hn (Finset.range w))).toffoli = 2 * w - 3 := by
+  have := (node_negate_scratch (EN .scratch) (NR w) {} (ctxN w hn (Finset.range w)) rfl).1
+  rw [this]
+  show 2 * (regW w).width - 3 = _
+  rw [regW_width]
+
+theorem neg128_oneQubit :
+    (negContract (EN .oneQubit) (NR 128) {} (ctxN 128 inRange_min (Finset.range 128))).toffoli = 1508 :=
+  neg_oneQubit 128 inRange_min (by decide)
+theorem neg128_scratch :
+    (negContract (EN .scratch) (NR 128) {} (ctxN 128 inRange_min (Finset.range 128))).toffoli = 253 :=
+  neg_scratch 128 inRange_min
+theorem neg2048_oneQubit :
+    (negContract (EN .oneQubit) (NR 2048) {} (ctxN 2048 (by decide) (Finset.range 2048))).toffoli = 24548 :=
+  neg_oneQubit 2048 (by decide) (by decide)
+theorem neg2048_scratch :
+    (negContract (EN .scratch) (NR 2048) {} (ctxN 2048 (by decide) (Finset.range 2048))).toffoli = 4093 :=
+  neg_scratch 2048 (by decide)
+
+theorem neg128_honours_oneQubit :
+    Honours (EN .oneQubit) (negContract (EN .oneQubit) (NR 128) {} (ctxN 128 inRange_min (Finset.range 128))).toCoreContract :=
+  neg_honours .oneQubit 128 inRange_min
+theorem neg128_honours_scratch :
+    Honours (EN .scratch) (negContract (EN .scratch) (NR 128) {} (ctxN 128 inRange_min (Finset.range 128))).toCoreContract :=
+  neg_honours .scratch 128 inRange_min
+theorem neg2048_honours_oneQubit :
+    Honours (EN .oneQubit) (negContract (EN .oneQubit) (NR 2048) {} (ctxN 2048 (by decide) (Finset.range 2048))).toCoreContract :=
+  neg_honours .oneQubit 2048 (by decide)
+theorem neg2048_honours_scratch :
+    Honours (EN .scratch) (negContract (EN .scratch) (NR 2048) {} (ctxN 2048 (by decide) (Finset.range 2048))).toCoreContract :=
+  neg_honours .scratch 2048 (by decide)
+
+/-! ## One structural primitive per family -/
+
+def rx : ExtReg := ⟨⟨[0], by simp⟩, ⟨[1], by simp⟩, by simp [Shor.Disjoint]⟩
+def rR : Shor.Reg := ⟨List.range 8, List.nodup_range⟩
+def ctxS (L : Finset ℕ) : Ctx := ctxN 128 inRange_min L
+
+theorem fixed_honours (g : LowGate) (hg : FixedStruct g) (L : Finset ℕ)
+    (hwf : wfM (.unitary g) L) :
+    Honours EC (structContract EC ⟨fun _ => g⟩ {} (ctxS L)).toCoreContract :=
+  node_sound_struct_fixed EC ⟨fun _ => g⟩ (fun _ => hg) {} (ctxS L) hwf
+
+theorem move_honours (g : LowGate) (hg : MovingStruct g) (L : Finset ℕ)
+    (hwf : wfM (.unitary g) L) :
+    Honours EC (structContractMove EC ⟨fun _ => g⟩ {} (ctxS L)).toCoreContract :=
+  node_sound_struct_move EC ⟨fun _ => g⟩ (fun _ => hg) {} (ctxS L) hwf
+
+theorem wf_shiftL : wfM (.unitary (.ShiftL (regW 8) 3)) (Finset.range 8) := by
+  simp [wfM, QubitCount.WellFormed, LowGate.usedQubits, extRegActiveQubits, regW, ExtReg.ofReg,
+    regQubitSet, Shor.Reg.empty]
+  intro q hq; simpa using hq
+theorem wf_shiftR : wfM (.unitary (.ShiftR (regW 8) 3)) (Finset.range 8) := by
+  simp [wfM, QubitCount.WellFormed, LowGate.usedQubits, extRegActiveQubits, regW, ExtReg.ofReg,
+    regQubitSet, Shor.Reg.empty]
+  intro q hq; simpa using hq
+theorem wf_radix : wfM (.unitary (.RadixReverse rR 8)) (Finset.range 8) := by
+  simp [wfM, QubitCount.WellFormed, LowGate.usedQubits, regQubitSet, rR]
+  intro q hq; simpa using hq
+theorem wf_zext : wfM (.unitary (.zeroExtend rx 1)) {0} := by
+  simp [wfM, QubitCount.WellFormed, QubitCount.MoveOK, QubitCount.allocBits, ExtReg.newBits,
+    regQubitSet, rx, Shor.Reg.take]
+theorem wf_sext : wfM (.unitary (.signExtend rx 1)) {0} := by
+  simp [wfM, QubitCount.WellFormed, QubitCount.MoveOK, QubitCount.allocBits, ExtReg.newBits,
+    regQubitSet, rx, Shor.Reg.take]
+theorem wf_zdealloc : wfM (.unitary (.zeroDealloc rx 1)) {0, 1} := by
+  simp [wfM, QubitCount.WellFormed, QubitCount.MoveOK, QubitCount.allocBits, ExtReg.newBits,
+    regQubitSet, rx, Shor.Reg.take]
+theorem wf_sdealloc : wfM (.unitary (.signDealloc rx 1)) {0, 1} := by
+  simp [wfM, QubitCount.WellFormed, QubitCount.MoveOK, QubitCount.allocBits, ExtReg.newBits,
+    regQubitSet, rx, Shor.Reg.take]
+
+theorem struct_shiftL :
+    Honours EC (structContract EC ⟨fun _ => (.ShiftL (regW 8) 3)⟩ {} (ctxS (Finset.range 8))).toCoreContract :=
+  fixed_honours _ (Or.inl ⟨_, _, rfl⟩) _ wf_shiftL
+theorem struct_shiftR :
+    Honours EC (structContract EC ⟨fun _ => (.ShiftR (regW 8) 3)⟩ {} (ctxS (Finset.range 8))).toCoreContract :=
+  fixed_honours _ (Or.inr (Or.inl ⟨_, _, rfl⟩)) _ wf_shiftR
+theorem struct_radix :
+    Honours EC (structContract EC ⟨fun _ => (.RadixReverse rR 8)⟩ {} (ctxS (Finset.range 8))).toCoreContract :=
+  fixed_honours _ (Or.inr (Or.inr ⟨_, _, rfl⟩)) _ wf_radix
+theorem struct_zext :
+    Honours EC (structContractMove EC ⟨fun _ => (.zeroExtend rx 1)⟩ {} (ctxS {0})).toCoreContract :=
+  move_honours _ (Or.inl ⟨_, _, rfl⟩) _ wf_zext
+theorem struct_sext :
+    Honours EC (structContractMove EC ⟨fun _ => (.signExtend rx 1)⟩ {} (ctxS {0})).toCoreContract :=
+  move_honours _ (Or.inr (Or.inl ⟨_, _, rfl⟩)) _ wf_sext
+theorem struct_zdealloc :
+    Honours EC (structContractMove EC ⟨fun _ => (.zeroDealloc rx 1)⟩ {} (ctxS {0, 1})).toCoreContract :=
+  move_honours _ (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))) _ wf_zdealloc
+theorem struct_sdealloc :
+    Honours EC (structContractMove EC ⟨fun _ => (.signDealloc rx 1)⟩ {} (ctxS {0, 1})).toCoreContract :=
+  move_honours _ (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))) _ wf_sdealloc
+
+
+/-! ### An exact Clifford+T phase at the channel environment
+
+`CostEnv.errSound_exact` is not confined to rotation-free circuits: a `T` gate (`Phase q (1/4)`,
+the angle being a multiple of `π`) is an exact leaf, so a node whose construction is a `T` —
+or a `T` next to a CNOT — is honoured at `EC = channelCostEnv …` with an EMPTY error ledger.
+An approximated rotation is not an exact leaf and keeps its item (`EC_sat_A`). -/
+
+/-- The `T` gate on wire 0. -/
+def tGate : LowGate := .Phase 0 (1/4)
+
+theorem tGate_exact : ExactLow tGate := exactLow_phase_quarter 0
+
+/-- A `T` next to a CNOT: still exact. -/
+def tAndCnot : LowGate := .seq tGate (.CNOT 0 1)
+
+theorem tAndCnot_exact : ExactLow tAndCnot := ⟨tGate_exact, trivial⟩
+
+/-- A rotation that is NOT a multiple of `π/4` is outside the exact class. -/
+theorem third_turn_not_exact : ¬ ExactLow (.Phase 0 (1/3)) := exactLow_phase_third_false 0
+
+theorem tGate_honours :
+    Honours EC (unitaryNodeContract EC (.unitary tGate) ({0} : Finset ℕ)) :=
+  honours_unitary_exact EC tGate_exact _
+    (by show LowGate.usedQubits tGate ⊆ ({0} : Finset ℕ); decide)
+    (by
+      show QubitCount.after tGate true ({0} : Finset ℕ) = {0}
+      decide)
+
+theorem tGate_err_nil_and_rotates :
+    EC.errSound [] (.unitary tGate) ∧ rotationAnglesM (.unitary tGate) = {1/4} :=
+  ⟨EC.errSound_exact tGate_exact, rfl⟩
+
+/-- The seven-family wrapper at the channel environment, on the radix reversal. -/
+theorem struct_all_families :
+    (∀ (p : Params) (ctx : Ctx),
+      (structContract EC ⟨fun _ => (.RadixReverse rR 8)⟩ p ctx).toffoli = 0 ∧
+      (structContract EC ⟨fun _ => (.RadixReverse rR 8)⟩ p ctx).rotations = 0 ∧
+      (structContract EC ⟨fun _ => (.RadixReverse rR 8)⟩ p ctx).err = [] ∧
+      (structContract EC ⟨fun _ => (.RadixReverse rR 8)⟩ p ctx).ctrl? = none) :=
+  (node_sound_struct EC ⟨fun _ => (.RadixReverse rR 8)⟩
+    (fun _ => Or.inl (Or.inr (Or.inr ⟨_, _, rfl⟩)))).2.2
+
+end NonVacuityArith
+
+
+/-! ## A real non-quarter rotation word, exact only up to a global phase
+
+`phaseWord q a = X q ;; Phase q a ;; X q ;; Phase q a` applies `diag(e^{iπa}, 1)` then
+`diag(1, e^{iπa})`, i.e. the GLOBAL phase `e^{iπa}`. At `a = 1/8` it is a word over a rotation
+that is not a multiple of `π/4`, it is within `0` of the identity UP TO PHASE, and it is NOT
+within `0` with a fixed phase. Its rotation item is therefore sound at the channel environment
+with `ε = 0` only through `errSound_of_opNorm_phase`. -/
+
+namespace NonVacuityPhase
+open Shor Shor.Readout ForShor.Lowering.Tree NonVacuityChannel
+
+def phaseWord (q : ℕ) (a : Angle) : LowGate :=
+  LowGate.X q ;; LowGate.Phase q a ;; LowGate.X q ;; LowGate.Phase q a
+
+noncomputable def phaseOf (a : Angle) : ℂ := Complex.exp (((Angle.toReal a : ℝ) : ℂ) * Complex.I)
+
+theorem norm_phaseOf (a : Angle) : ‖phaseOf a‖ = 1 := by
+  unfold phaseOf; exact Complex.norm_exp_ofReal_mul_I _
+
+theorem phaseWord_ket {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
+    (q : ℕ) (a : Angle) (b : qs.Basis) :
+    LowerGateClass.evalL (qs := qs) (phaseWord q a) (qs.ket b) = phaseOf a • qs.ket b := by
+  cases hb : RegEncoding.bit q b <;>
+    simp [phaseWord, phaseOf, LowerGateClass.evalL_seq, evalL_X_ket_flipBit,
+      LowerGateClass.evalL_Phase_ket, bit_flipBit_self, flipBit_flipBit,
+      LowerGateClass.evalL_smul, hb]
+
+/-- The word acts as the global phase `e^{iπa}` on EVERY state (by `state_induction`). -/
+theorem phaseWord_eval {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
+    (q : ℕ) (a : Angle) (ψ : qs.State) :
+    LowerGateClass.evalL (qs := qs) (phaseWord q a) ψ = phaseOf a • ψ := by
+  refine qs.state_induction
+    (fun φ => LowerGateClass.evalL (qs := qs) (phaseWord q a) φ = phaseOf a • φ) ?_ ?_ ?_ ?_ ψ
+  · simp [MGate.lowGate_evalL_zero_state]
+  · intro ψ φ hψ hφ
+    rw [LowerGateClass.evalL_add, hψ, hφ, smul_add]
+  · intro c ψ hψ
+    rw [LowerGateClass.evalL_smul, hψ, smul_comm]
+  · intro b; exact phaseWord_ket q a b
+
+/-- `1/8` is not a multiple of `π/4`'s coefficient `1/4`. -/
+theorem eighth_not_exact : ¬ ExactAngle (1 / 8) := by
+  rintro ⟨k, h⟩
+  have h2 : (1 : ℚ) = 2 * (k : ℚ) := by field_simp at h; linarith
+  have : (1 : ℤ) = 2 * k := by exact_mod_cast h2
+  omega
+
+theorem eighth_not_exact' : ¬ ExactAngle 8⁻¹ := by simpa using eighth_not_exact
+
+theorem phaseWord_not_exact : ¬ ExactLow (phaseWord 0 (1 / 8)) := by
+  intro h
+  exact eighth_not_exact h.2.1
+
+/-- **Up to phase, the word is exact**: within `0` of the identity. -/
+theorem phaseWord_upToPhase :
+    OpNormErrUpToPhase Model.qs 0 (phaseWord 0 (1 / 8)) LowGate.id :=
+  opNormErrUpToPhase_of_eq_smul (norm_phaseOf _) (fun ψ => by
+    rw [phaseWord_eval, LowerGateClass.evalL_id])
+
+/-- **With a fixed phase it is not**: at the vacuum ket the fixed-phase error is
+`‖(e^{iπ/8} - 1)‖ > 0`, so `OpNormErr 0` fails. -/
+theorem phaseWord_not_fixedPhase :
+    ¬ OpNormErr Model.qs 0 (phaseWord 0 (1 / 8)) LowGate.id := by
+  intro h
+  have h0 := h (Model.qs.ket RegEncoding.zero)
+  rw [phaseWord_eval, LowerGateClass.evalL_id] at h0
+  have hk : (Model.qs.ket RegEncoding.zero) ≠ 0 := by
+    intro e; have := ket_norm_one Model.qs (RegEncoding.zero : Model.qs.Basis); rw [e] at this; simp at this
+  have hz : phaseOf (1 / 8) ≠ 1 := by
+    unfold phaseOf
+    rw [Ne, Complex.exp_eq_one_iff]
+    rintro ⟨n, hn⟩
+    have hre : (Angle.toReal (1 / 8) : ℝ) = n * (2 * Real.pi) := by
+      have := congrArg Complex.im hn
+      simpa [Complex.mul_im, Complex.ofReal_im, Complex.I_im, mul_comm, mul_left_comm, mul_assoc]
+        using this
+    unfold Angle.toReal at hre
+    have hpi := Real.pi_pos
+    have : ((1 / 8 : ℚ) : ℝ) = 2 * n := by
+      have := hre; field_simp at this ⊢; nlinarith [this]
+    have hq : ((1 / 8 : ℚ) : ℝ) = (1 / 8 : ℝ) := by norm_num
+    rw [hq] at this
+    have hn' : (n : ℝ) = 1 / 16 := by linarith
+    have : (16 : ℝ) * n = 1 := by rw [hn']; norm_num
+    have : (16 : ℤ) * n = 1 := by exact_mod_cast this
+    omega
+  have : ‖phaseOf (1 / 8) • Model.qs.ket RegEncoding.zero - Model.qs.ket RegEncoding.zero‖ = 0 := by
+    have := norm_nonneg (phaseOf (1 / 8) • Model.qs.ket RegEncoding.zero - Model.qs.ket RegEncoding.zero)
+    push_cast at h0; linarith
+  rw [norm_eq_zero] at this
+  have h2 : (phaseOf (1 / 8) - 1) • Model.qs.ket RegEncoding.zero = 0 := by
+    rw [sub_smul, one_smul]; exact this
+  rw [smul_eq_zero] at h2
+  rcases h2 with h1 | h1
+  · exact hz (sub_eq_zero.mp h1)
+  · exact hk h1
+
+/-- The ideal substitution that keeps every exact leaf and drops every non-exact rotation. -/
+noncomputable def dropRot (l : LowGate) : LowGate := by
+  classical
+  exact match l with
+  | .Phase q a => if ExactAngle a then .Phase q a else .id
+  | l => l
+
+theorem dropRot_fix : ∀ l, ExactLow l → dropRot l = l := by
+  intro l hl
+  cases l <;> simp_all [dropRot, ExactLow]
+
+theorem ideal_phaseWord : idealLow dropRot (phaseWord 0 (1 / 8))
+    = LowGate.X 0 ;; LowGate.id ;; LowGate.X 0 ;; LowGate.id := by
+  simp [phaseWord, idealLow, dropRot, eighth_not_exact, eighth_not_exact']
+
+theorem phaseWord_upToPhase_ideal :
+    OpNormErrUpToPhase Model.qs 0 (phaseWord 0 (1 / 8)) (idealLow dropRot (phaseWord 0 (1 / 8))) := by
+  rw [ideal_phaseWord]
+  refine opNormErrUpToPhase_of_eq_smul (norm_phaseOf (1 / 8)) (fun ψ => ?_)
+  rw [phaseWord_eval]
+  congr 1
+  refine Model.qs.state_induction
+    (fun φ => φ = LowerGateClass.evalL (qs := Model.qs)
+      (LowGate.X 0 ;; LowGate.id ;; LowGate.X 0 ;; LowGate.id) φ) ?_ ?_ ?_ ?_ ψ
+  · simp [MGate.lowGate_evalL_zero_state]
+  · intro ψ φ hψ hφ; rw [LowerGateClass.evalL_add, ← hψ, ← hφ]
+  · intro c ψ hψ; rw [LowerGateClass.evalL_smul, ← hψ]
+  · intro b
+    simp only [LowerGateClass.evalL_seq, LowerGateClass.evalL_id]
+    rw [evalL_X_ket_flipBit, evalL_X_ket_flipBit, flipBit_flipBit]
+
+/-- **The rotation item of the word at the channel environment**: `ε = 0`, sound only up to
+phase, with an ideal that drops the non-quarter rotation. -/
+theorem phaseWord_errSound :
+    (channelCostEnv NonVacuity.NV.E0 nv_lowUnitary dropRot (fun m => m) dropRot_fix).errSound
+      [⟨"phase word", ErrUnit.OperatorNorm, 0⟩] (.unitary (phaseWord 0 (1 / 8))) :=
+  errSound_of_opNorm_phase _ nv_lowUnitary dropRot (fun m => m) dropRot_fix "phase word" le_rfl
+    phaseWord_upToPhase_ideal
+
+end NonVacuityPhase
+
 end ForShor.Lowering.Tree

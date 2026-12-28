@@ -121,6 +121,80 @@ def rotationAngles : LowGate → Multiset ℚ
   | .adj u => (rotationAngles u).map (fun a => -a)
   | _ => 0
 
+/-- **An angle that the target gate set realises exactly**: a multiple of `π/4`
+(`Angle` is the coefficient of `π`), i.e. `Z`, `S`, `T` and their adjoints. These are the
+phases a Clifford+T target applies with no synthesis error; every other angle is approximated,
+and owes an error item. -/
+def ExactAngle (a : Angle) : Prop := ∃ k : ℤ, a = (k : ℚ) / 4
+
+theorem exactAngle_iff {a : Angle} : ExactAngle a ↔ ∃ k : ℤ, a = (k : ℚ) / 4 := Iff.rfl
+
+theorem exactAngle_zero : ExactAngle 0 := ⟨0, by norm_num⟩
+
+theorem exactAngle_quarter : ExactAngle (1 / 4) := ⟨1, by norm_num⟩
+
+theorem exactAngle_neg {a : Angle} (h : ExactAngle a) : ExactAngle (-a) := by
+  obtain ⟨k, rfl⟩ := h
+  exact ⟨-k, by push_cast; ring⟩
+
+/-- A third of a turn is NOT an exact angle: it is not a multiple of `π/4`, so a target gate set
+of `Clifford+T` only approximates it, and it owes an error item. -/
+theorem exactAngle_third_false : ¬ ExactAngle (1 / 3) := by
+  rintro ⟨k, h⟩
+  have h4 : (4 : ℚ) = 3 * (k : ℚ) := by
+    field_simp at h
+    linarith
+  have : (4 : ℤ) = 3 * k := by exact_mod_cast h4
+  omega
+
+/-- **An exact low gate**: every leaf it applies is realised exactly by the target gate set.
+`H`, `X`, `CNOT`, `Toffoli`, the arithmetic primitives `AddScaled`/`Negate`, the shifts,
+extensions, deallocations and `RadixReverse` are all exact — they are costed by the
+`GateResources` walk and never synthesised — and a `Phase` is exact exactly when its angle is a
+multiple of `π/4` (`ExactAngle`: `Z`, `S`, `T` and their adjoints). An approximated rotation is
+NOT in the class: it keeps its error item. These are the unitaries `CostEnv.errSound_exact`
+declares exact. -/
+def ExactLow : LowGate → Prop
+  | .id => True
+  | .seq u v => ExactLow u ∧ ExactLow v
+  | .adj u => ExactLow u
+  | .Phase _ a => ExactAngle a
+  | _ => True
+
+theorem exactLow_id : ExactLow .id := trivial
+
+/-- A `T` gate is exact (`π/4`). -/
+theorem exactLow_phase_quarter (q : ℕ) : ExactLow (.Phase q (1 / 4)) := exactAngle_quarter
+
+/-- A third-of-a-turn rotation is not. -/
+theorem exactLow_phase_third_false (q : ℕ) : ¬ ExactLow (.Phase q (1 / 3)) := exactAngle_third_false
+
+theorem exactLow_seq {u v : LowGate} : ExactLow (.seq u v) ↔ ExactLow u ∧ ExactLow v := Iff.rfl
+
+theorem exactLow_adj {u : LowGate} : ExactLow (.adj u) ↔ ExactLow u := Iff.rfl
+
+/-- A rotation-free gate is exact: it has no `Phase` leaf at all. -/
+theorem exactLow_of_rotationAngles_zero : ∀ {u : LowGate}, rotationAngles u = 0 → ExactLow u := by
+  intro u
+  induction u with
+  | seq a b ia ib =>
+    intro h
+    simp only [rotationAngles] at h
+    have h' : rotationAngles a = 0 ∧ rotationAngles b = 0 := by
+      constructor <;>
+        [exact Multiset.eq_zero_of_subset_zero (h ▸ Multiset.subset_of_le (Multiset.le_add_right _ _));
+         exact Multiset.eq_zero_of_subset_zero (h ▸ Multiset.subset_of_le (Multiset.le_add_left _ _))]
+    exact ⟨ia h'.1, ib h'.2⟩
+  | adj a ia =>
+    intro h
+    simp only [rotationAngles, Multiset.map_eq_zero] at h
+    exact ia h
+  | Phase q a =>
+    intro h
+    simp only [rotationAngles] at h
+    exact absurd h (by simp)
+  | _ => intro _; trivial
+
 /-- `rotationAngles` for a measured circuit. A record-controlled phase is a
 rotation whose angle is only fixed by the record, so it is listed as `0` and
 priced by the channel layer, not here. -/
@@ -198,6 +272,12 @@ structure CostEnv where
   errSound : List ErrorItem → MLowGate → Prop
   /-- An exact circuit carries no item. -/
   errSound_id : errSound [] (.unitary .id)
+  /-- An EXACT unitary (`ExactLow`: no leaf is synthesised — every `Phase` it applies is a
+  multiple of `π/4`) carries no item: only an approximated rotation can owe an error item.
+  This is restricted to `ExactLow`; it does NOT say that every unitary is exact. The channel
+  instance (`channelCostEnv`) discharges it from an ideal substitution that fixes every exact
+  leaf. -/
+  errSound_exact : ∀ {u : LowGate}, ExactLow u → errSound [] (.unitary u)
   /-- Staging concatenates ledgers. -/
   errSound_seq : ∀ {e f : List ErrorItem} {a b : MLowGate},
     errSound e a → errSound f b → errSound (e ++ f) (.seq a b)
