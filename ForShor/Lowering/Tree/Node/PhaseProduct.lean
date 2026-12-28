@@ -1232,25 +1232,61 @@ theorem rr_peak :
       (Finset.range 24) ≠ (Finset.range 24).card + 0 := by
   decide +kernel
 
-/-- **The negative control: `ppContract` with its workspace term removed is NOT satisfied.**
-At an admissible node (`ppWf` holds: planned reserves present and outside the live set), the
-contract that keeps `ppContract`'s construction and fields but charges the workspace at zero
-fails `Sat` for every `E` whose negation is the policy's, so it is not `Honours` either: the
-workspace term of `ppContract`'s peak is load-bearing. -/
+/-- The CLOSED-FORM phase-product contract: `ppContract` with the peak read off the policy's
+reserve recurrence, `live.card + need x.width z.width`, in place of the walk. Under `ppWf` the two
+agree (part (i) below); without the workspace they do not (part (ii)). -/
+def ppContractClosedForm (E : CostEnv) (Lw : PhaseProductLowerer) (F : PhaseProductLowerer.Facts Lw)
+    (R : PPRegs) (e : List ErrorItem) (p : Params) (ctx : Ctx) : NodeContract :=
+  { ppContract E Lw R e p ctx with
+    peak := fun L => L.card + F.peak.need (R.x ctx.n).width (R.z ctx.n).width }
+
+/-- The standard policy's facts (`need` is `QubitCount.Rec.peakReserve P2`). -/
+def F2 : PhaseProductLowerer.Facts Lw := PhaseProductLowerer.ofPolicyFacts P2
+
+/-- **The negative control: the workspace is what makes the closed-form peak true.** Three parts,
+for every `E` whose negation is the policy's:
+
+* (i) under `ppWf`, `ppContract`'s walked peak IS the closed form `live.card + need`;
+* (ii) at explicit registers (width 12, NO reserves) where `WorkspaceOK` FAILS, the closed-form
+  contract is NOT satisfied: the walk's peak differs from `live.card + need`;
+* (iii) at an admissible node (`ppWf` holds), `ppContract` with its workspace term removed (peak
+  `live.card + 0`) fails `Sat` and so is not `Honours`.
+
+`ppContract` itself carries the walk as its peak, so its own cost is satisfied by definition;
+what `ppWf` buys is (i), and (ii)/(iii) show neither side of it can be dropped. -/
 theorem node_pp_not_sound_without_workspace (E : CostEnv) (e : List ErrorItem)
     (hneg : E.negation = Lw.policy.negation) :
-    ppWf Lw RR {} ctx24 ∧
+    (∀ (R : PPRegs) (p : Params) (ctx : Ctx), ppWf Lw R p ctx →
+        (ppContract E Lw R e p ctx).peak ctx.live
+          = ctx.live.card + F2.peak.need (R.x ctx.n).width (R.z ctx.n).width) ∧
+    (∃ (R : PPRegs) (ctx : Ctx), ¬ Lw.WorkspaceOK (R.x ctx.n) (R.z ctx.n) ∧
+        ¬ Sat E ctx.live (ppContractClosedForm E Lw F2 R e {} ctx).cost
+          (ppContractClosedForm E Lw F2 R e {} ctx).den) ∧
+    (ppWf Lw RR {} ctx24 ∧
       ¬ Sat E ctx24.live (ppContractNoWorkspace E Lw RR e {} ctx24).cost
         (ppContractNoWorkspace E Lw RR e {} ctx24).den ∧
-      ¬ Honours E (ppContractNoWorkspace E Lw RR e {} ctx24).toCoreContract := by
-  have hns : ¬ Sat E ctx24.live (ppContractNoWorkspace E Lw RR e {} ctx24).cost
-      (ppContractNoWorkspace E Lw RR e {} ctx24).den := by
+      ¬ Honours E (ppContractNoWorkspace E Lw RR e {} ctx24).toCoreContract) := by
+  refine ⟨fun R p ctx h => ppContract_peak_value Lw F2 R E e hneg p ctx h, ?_, ?_⟩
+  · refine ⟨{ x := fun _ => x12, z := fun _ => z12, ctrl := fun _ => 0, phi := 1/4 },
+      { live := Finset.range 24, n := 128, hn := ⟨by norm_num, by norm_num⟩ },
+      empty_not_workspaceOK, ?_⟩
     intro hs
     have hp := hs.peak_eq
-    change (Finset.range 24).card + 0 = MLowGate.peakQubitsFor E.negation
-      (.unitary (Lw.lowerSignedPhaseProd (1/4) xR zR)) (Finset.range 24) at hp
-    rw [hneg] at hp
-    exact rr_peak hp.symm
-  exact ⟨rr_wf, hns, fun h => hns h.cost_exact⟩
+    have hx : x12.width = 12 := by decide
+    have hz : z12.width = 12 := by decide
+    change (Finset.range 24).card + QubitCount.Rec.peakReserve P2 x12.width z12.width
+      = MLowGate.peakQubitsFor E.negation
+          (.unitary (Lw.lowerSignedPhaseProd (1/4) x12 z12)) (Finset.range 24) at hp
+    rw [hx, hz, hneg] at hp
+    exact empty_peak_ne hp.symm
+  · have hns : ¬ Sat E ctx24.live (ppContractNoWorkspace E Lw RR e {} ctx24).cost
+        (ppContractNoWorkspace E Lw RR e {} ctx24).den := by
+      intro hs
+      have hp := hs.peak_eq
+      change (Finset.range 24).card + 0 = MLowGate.peakQubitsFor E.negation
+        (.unitary (Lw.lowerSignedPhaseProd (1/4) xR zR)) (Finset.range 24) at hp
+      rw [hneg] at hp
+      exact rr_peak hp.symm
+    exact ⟨rr_wf, hns, fun h => hns h.cost_exact⟩
 
 end ForShor.Lowering.Tree.Neg
