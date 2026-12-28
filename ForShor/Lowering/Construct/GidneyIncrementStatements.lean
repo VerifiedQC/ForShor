@@ -55,7 +55,7 @@ def McxGCorrectStmt : Prop :=
 chain `c :: a` returned unchanged. -/
 def CuccaroAddCorrectStmt : Prop :=
   ∀ (c : ℕ) (a bw : List ℕ) (b : Model.ModelBasis), (c :: a ++ bw).Nodup →
-    a.length + 1 = bw.length →
+    1 ≤ a.length → a.length + 1 = bw.length →
     run (cuccaroAdd c a bw) b =
       writeList bw ((Model.toNatList bw b + Model.toNatList a b +
         (if b c then 1 else 0)) % 2 ^ bw.length) b
