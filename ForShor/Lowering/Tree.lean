@@ -6,6 +6,8 @@ import ForShor.Lowering.Tree.Connector.Statements
 import ForShor.Lowering.Tree.Connector.Ctrl
 import ForShor.Lowering.Tree.Connector.Structural
 import ForShor.Lowering.Tree.Transfer
+import ForShor.Lowering.Tree.Dispatch
+import ForShor.Lowering.Tree.Channel
 
 /-!
 # `ForShor.Lowering.Tree`
@@ -15,7 +17,10 @@ contract per node (`Contract.lean`, `Node/Template.lean`), one provider
 registry (`Registry.lean`) and one lemma per connector
 (stated over `Connector/Statements.lean`, proved in `Connector/SeqAdjRepeat.lean`,
 `Connector/Ctrl.lean` and `Connector/Structural.lean`), and the factor-one
-transfer from state error to success probability (`Transfer.lean`).
+transfer from state error to success probability (`Transfer.lean`), and the
+dispatch layer: policy and tree to lowerer, coherence and unitarity, ordered
+two-control gates and the δ budget (`Dispatch.lean`), and the channel layer for
+measured lowerings and sampled synthesis (`Channel.lean`).
 
 `design_sound` (the induction below) is structural induction over `DesignTree` using
 the registry's `node_sound_<kind>` validators and the `conn_<kind>` lemmas.

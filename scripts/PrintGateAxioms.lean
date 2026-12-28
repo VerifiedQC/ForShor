@@ -82,6 +82,39 @@ open ForShor.Lowering.Tree
 #print axioms Shor.Shor_correct_approx_uniform_of_modExp_bound_one
 #print axioms Shor.probMeas_weighted_dist_one_sharp
 
+-- Dispatch (Dispatch.lean)
+#print axioms ForShor.Lowering.Tree.Dispatch.policy_and_tree_to_lowerer
+#print axioms ForShor.Lowering.Tree.Dispatch.coherent_has_unitary
+#print axioms ForShor.Lowering.Tree.Dispatch.coherent_iff_unitaryOf
+#print axioms ForShor.Lowering.Tree.Dispatch.unitaryOf_norm
+#print axioms ForShor.Lowering.Tree.Dispatch.ordered_two_ctrl_ket
+#print axioms ForShor.Lowering.Tree.Dispatch.ordered_two_ctrl_swap
+#print axioms ForShor.Lowering.Tree.Dispatch.delta_budget_sound_one
+#print axioms ForShor.Lowering.Tree.Dispatch.delta_budget_overdraw
+
+-- Channel layer (Channel.lean)
+#print axioms ForShor.Lowering.Tree.evalCh_single
+#print axioms ForShor.Lowering.Tree.evalCh_mass
+#print axioms ForShor.Lowering.Tree.channel_seq_tv_add
+#print axioms ForShor.Lowering.Tree.channel_seq_tv_add_sharp
+#print axioms ForShor.Lowering.Tree.channel_seq_L1
+#print axioms ForShor.Lowering.Tree.channel_expected_t_linear
+#print axioms ForShor.Lowering.Tree.channel_expected_t_review_case
+#print axioms ForShor.Lowering.Tree.channel_mixture_fresh
+#print axioms ForShor.Lowering.Tree.SamplingSite.card_pick
+#print axioms ForShor.Lowering.Tree.sampling_law_exact
+#print axioms ForShor.Lowering.Tree.not_indepPerSite_shared
+#print axioms ForShor.Lowering.Tree.mixClose_of_opNorm
+#print axioms ForShor.Lowering.Tree.mixClose_of_opNorm_sharp
+#print axioms ForShor.Lowering.Tree.measured_not_coherent
+#print axioms ForShor.Lowering.Tree.contract_measured_not_coherent
+#print axioms ForShor.Lowering.Tree.channelCostEnv
+#print axioms ForShor.Lowering.Tree.channel_errSound_id
+#print axioms ForShor.Lowering.Tree.channel_errSound_seq
+#print axioms ForShor.Lowering.Tree.channel_errSound_adj
+#print axioms ForShor.Lowering.Tree.errSound_of_opNorm
+#print axioms ForShor.Lowering.Tree.errSound_of_halfDiamond
+
 -- Concrete non-vacuity witnesses (NonVacuity.lean)
 #print axioms ForShor.Lowering.Tree.NonVacuity.honours_idC
 #print axioms ForShor.Lowering.Tree.NonVacuity.honours_idCC
@@ -123,3 +156,23 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.NonVacuity.ModuleNV.nv_module_compat
 #print axioms ForShor.Lowering.Tree.NonVacuity.TransferNV.nv_probMeas_weighted_dist_one
 #print axioms ForShor.Lowering.Tree.NonVacuity.TransferNV.nv_eval_dist_one_pool_delta
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C1
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C2_has_unitary
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C2_iff
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C2_model
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C3_differ
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C3_swap
+#print axioms ForShor.Lowering.Tree.NonVacuity.DispatchNV.nv_C4_model
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_lowUnitary
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_kappa_attained
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_weights
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_c7_differs
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_mixClose
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_D_indep
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_shared_not_indep
+#print axioms ForShor.Lowering.Tree.nv_mixed_fallback_two_sites
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_review_case
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_conn_seq
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_conn_ctrl
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_tree_node
+#print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_window_step

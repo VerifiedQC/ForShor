@@ -37,6 +37,24 @@ and `probability_of_success_pool_delta` with `Gapprox = id`, `Gideal = X 0` on
 `|0⟩` (`nv_eval_dist_one_pool_delta`). Not witnessed:
 `Shor_correct_approx_uniform_of_modExp_bound_one` (its hypotheses are those of
 the library headline `Shor_correct_approx_uniform_of_modExp_bound`).
+
+The dispatch layer (`Dispatch.lean`) is witnessed in `DispatchNV`: C1
+`policy_and_tree_to_lowerer` on a one-band standard policy and a one-node tree
+(`nv_C1`); C2 `coherent_has_unitary`, `coherent_iff_unitaryOf`, `unitaryOf_norm` on
+`H 0 ; X 0` at `Shor.Model.qs` (`nv_C2_has_unitary`, `nv_C2_iff`, `nv_C2_model`);
+C3 `ordered_two_ctrl_ket`, `ordered_two_ctrl_swap` at `Shor.Model.qs` on qubits
+`0, 1, 2` (`nv_C3_differ`, `nv_C3_swap`); C4 `delta_budget_sound_one` at
+`Shor.Model.qs` with `m = 1` (`nv_C4_model`). `delta_budget_overdraw` is itself an
+existence statement with explicit values.
+
+The channel layer (`Channel.lean`) is witnessed in
+`ForShor.Lowering.Tree.NonVacuityChannel` at the end of this file: `LowUnitary Shor.Model.qs`
+(`nv_lowUnitary`); the TV-additivity constant attained on a measure/flip gadget
+(`nv_kappa_attained`); sampled synthesis with two sites (`nv_weights`, `nv_c7_differs`,
+`nv_mixClose`, `nv_D_indep`, `nv_shared_not_indep`, and their conjunction
+`ForShor.Lowering.Tree.nv_mixed_fallback_two_sites`); the
+expected-T review case (`nv_review_case`); and `channelCostEnv` at `Shor.Model.qs` as `EC`
+through `conn_seq`, `conn_ctrl`, `conn_tree_node`, `conn_window_step` (`nv_EC_*`).
 -/
 
 namespace ForShor.Lowering.Tree.NonVacuity
@@ -599,4 +617,764 @@ theorem nv_eval_dist_one_pool_delta :
 
 end TransferNV
 
+
+/-! ## Dispatch at the standard model
+
+C1 is model-free: a one-band policy built from the library's standard `k = 2` table and a
+one-node tree satisfy every hypothesis of `policy_and_tree_to_lowerer`. C2, C3 and C4 are
+witnessed at `Shor.Model.qs`, where `LowerGateClass`, `RegEncoding`, `MeasureClass` and
+`GateSemanticsCore` are all resolved (`Model/Standard/LowGates.lean`). -/
+
+namespace DispatchNV
+
+open Shor ForShor.Lowering.Tree.Dispatch
+
+/-! ### C1: one band from the standard `k = 2` table, one node -/
+
+/-- One band, the library's standard table of arity `k = 2` (admissible by
+`Shor.standardPolicy_admissible`). -/
+noncomputable abbrev P1 : Shor.ShorLoweringPolicy := Shor.standardPolicy 2 (by decide)
+
+/-- The tree `node 0 (q 2) (fun _ => leaf)`: one node on band 0, `q 2 = 3` leaf children. -/
+def t1 : Shor.ShorLoweringTree := .node 0 (Shor.q 2) (fun _ => .leaf)
+
+theorem P1_bands_length : 0 < P1.bands.length := by
+  simp [P1, Shor.standardPolicy]
+
+theorem t1_wellFormed : t1.wellFormed P1 = true := by
+  have h : P1.tableAt 0 = some (Shor.standardLoweringSetup 2 (by decide)).table := by
+    simp [P1, Shor.standardPolicy, Shor.ShorLoweringPolicy.tableAt]
+  have hk : (Shor.standardLoweringSetup 2 (by decide)).table.k = 2 := rfl
+  have hk' : (Shor.standardLoweringSetup 2 (by decide)).k = 2 := rfl
+  simp [t1, Shor.ShorLoweringTree.wellFormed, h, hk, hk', Shor.q]
+
+theorem nv_C1 :
+    P1.Admissible ∧ (Shor.PhaseProductLowerer.ofTree P1 t1).policy.Admissible ∧
+    (Shor.PhaseProductLowerer.ofTree P1 t1).need = _root_.Shor.Tree.reserveNeed P1 t1 ∧
+    ∀ w, P1.choose w = (P1.bands.find? fun b => decide (b.threshold ≤ w)).map Shor.PolicyBand.table ∧
+      ∀ T, P1.choose w = some T → T.Admissible :=
+  policy_and_tree_to_lowerer P1 t1 P1_bands_length t1_wellFormed
+    (fun b hb => Shor.standardPolicy_admissible 2 (by decide) b hb)
+
+/-! ### C2 at `Shor.Model.qs`: `H 0 ; X 0` -/
+
+abbrev gHX : Shor.MLowGate := .seq (.unitary (.H 0)) (.unitary (.X 0))
+
+theorem nv_C2_coherent : ForShor.Lowering.Tree.coherentM gHX = true := by
+  simp [gHX, ForShor.Lowering.Tree.coherentM]
+
+theorem nv_C2_unitary :
+    ForShor.Lowering.Tree.unitaryOf gHX = some (.seq (.H 0) (.X 0)) := by
+  simp [gHX, ForShor.Lowering.Tree.unitaryOf]
+
+theorem nv_C2_has_unitary : ∃ u, ForShor.Lowering.Tree.unitaryOf gHX = some u :=
+  coherent_has_unitary gHX nv_C2_coherent
+
+theorem nv_C2_iff : (ForShor.Lowering.Tree.unitaryOf gHX).isSome = true :=
+  (coherent_iff_unitaryOf gHX).mp nv_C2_coherent
+
+/-- The unitary body of `gHX` preserves every norm at the standard model. -/
+theorem nv_C2_model (ψ : Shor.Model.qs.State) :
+    ‖LowerGateClass.evalL (qs := Shor.Model.qs) (.seq (.H 0) (.X 0)) ψ‖ = ‖ψ‖ :=
+  unitaryOf_norm (qs := Shor.Model.qs) _ ψ
+
+/-! ### C3 at `Shor.Model.qs`: bits `(c0, c1, t) = (1, 0, 0)` on qubits `0, 1, 2` -/
+
+/-- The basis state with bit 0 set and every other bit clear. -/
+def b100 : Shor.Model.ModelBasis := fun n => decide (n = 0)
+
+theorem nv_C3_bits :
+    RegEncoding.bit 0 b100 = true ∧ RegEncoding.bit 1 b100 = false ∧
+      RegEncoding.bit 2 b100 = false := by
+  refine ⟨?_, ?_, ?_⟩ <;> rfl
+
+theorem nv_C3_differ :
+    LowerGateClass.evalL (qs := Shor.Model.qs)
+        (LowGate.seq (LowGate.X 0) (LowGate.seq (LowGate.Toffoli 1 0 2) (LowGate.X 0)))
+        (Shor.Model.qs.ket b100)
+      ≠ LowerGateClass.evalL (qs := Shor.Model.qs)
+        (LowGate.seq (LowGate.X 1) (LowGate.seq (LowGate.Toffoli 0 1 2) (LowGate.X 1)))
+        (Shor.Model.qs.ket b100) := by
+  obtain ⟨h0, h1, h2⟩ := nv_C3_bits
+  have e0 := ordered_two_ctrl_ket (qs := Shor.Model.qs) 0 1 2 0 (by decide) (by decide) (by decide) b100
+  have e1 := ordered_two_ctrl_ket (qs := Shor.Model.qs) 0 1 2 1 (by decide) (by decide) (by decide) b100
+  simp only [zero_ne_one, one_ne_zero, ↓reduceIte] at e0 e1
+  rw [e0, e1]
+  simp only [h0, h1, true_and, Bool.false_eq_true, and_false, and_true, ↓reduceIte]
+  intro h
+  exact sf_flip_ne 2 b100 (Shor.Model.qs.ket_inj h).symm
+
+/-- `ordered_two_ctrl_swap` at the standard model, qubits `0, 1, 2`. -/
+theorem nv_C3_swap :
+    ∃ b : Shor.Model.qs.Basis,
+      LowerGateClass.evalL (qs := Shor.Model.qs)
+        (LowGate.seq (LowGate.X 0) (LowGate.seq (LowGate.Toffoli 1 0 2) (LowGate.X 0)))
+        (Shor.Model.qs.ket b)
+      ≠ LowerGateClass.evalL (qs := Shor.Model.qs)
+        (LowGate.seq (LowGate.X 1) (LowGate.seq (LowGate.Toffoli 0 1 2) (LowGate.X 1)))
+        (Shor.Model.qs.ket b) :=
+  ordered_two_ctrl_swap (qs := Shor.Model.qs) 0 1 2 (by decide) (by decide) (by decide)
+
+/-! ### C4 at `Shor.Model.qs`: `m = 1`
+
+`η = 1/3200` (so `stepErr 1600 η = 1`), `ρ 0 = 1/2`, `δ = 2`; the pool is `3/2 < 2`;
+`Gapprox = id`, `Gideal = X 0` on `|0⟩`, at distance `√2 ≤ 3/2`. -/
+
+theorem nv_C4_model (T : ℕ → ℕ) (verify : ℕ → Bool) (r : ℕ) :
+    probability_of_success (qs := Shor.Model.qs) (T := T) (verify := verify)
+        (x := Shor.Model.TwoLevel.r1) (r := r) (Q := 2) (evalC := Shor.Model.qs.eval)
+        (C := Gate.id) (ψ := Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+      >
+    probability_of_success (qs := Shor.Model.qs) (T := T) (verify := verify)
+        (x := Shor.Model.TwoLevel.r1) (r := r) (Q := 2) (evalC := Shor.Model.qs.eval)
+        (C := Gate.X 0) (ψ := Shor.Model.qs.ket Shor.Model.TwoLevel.b0) - 2 := by
+  have hs : Shor.stepErr 1600 ((3200 : ℝ)⁻¹) = 1 := by unfold Shor.stepErr; norm_num
+  have hd := TransferNV.nv_eval_dist_one_pool_delta.2.1
+  have hQ : 2 ^ regSize Shor.Model.TwoLevel.r1 ≤ 2 := by
+    rw [Shor.Model.TwoLevel.regSize_r1]; norm_num
+  have hsq : Real.sqrt 2 ≤ 3 / 2 := by
+    rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  exact delta_budget_sound_one (qs := Shor.Model.qs) T verify Shor.Model.TwoLevel.r1 r 2
+    Gate.id (Gate.X 0) (Shor.Model.qs.ket Shor.Model.TwoLevel.b0) 1 ((3200 : ℝ)⁻¹) 2
+    (fun _ => 1 / 2) (by norm_num) (by norm_num) (fun _ _ => by norm_num) (ket_norm_one _ _) hQ
+    (by simp only [Finset.sum_range_one, Nat.cast_one, hs]; norm_num)
+    (by rw [hd]; simp only [Finset.sum_range_one, hs]; linarith)
+
+end DispatchNV
+
 end ForShor.Lowering.Tree.NonVacuity
+
+/-! # Channel layer at the standard model -/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+set_option linter.deprecated false
+
+namespace ForShor.Lowering.Tree
+open Shor Shor.Model
+namespace NonVacuityChannel
+
+/-- The standard model's low gates are unitary. -/
+theorem nv_lowUnitary : LowUnitary Shor.Model.qs :=
+  ⟨fun g ψ => (Shor.Model.evalLG g).norm_map ψ, fun g φ => (Shor.Model.evalLG g).apply_symm_apply φ⟩
+
+theorem sf_opNormErr_two {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
+    [MeasureClass qs] (U : LowUnitary qs) (u û : LowGate) : OpNormErr qs 2 u û := by
+  intro ψ
+  have h := norm_sub_le (LowerGateClass.evalL (qs := qs) u ψ) (LowerGateClass.evalL (qs := qs) û ψ)
+  rw [U.norm_eval, U.norm_eval] at h
+  push_cast; linarith
+
+theorem sf_opNormErr_self {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
+    [MeasureClass qs] (u : LowGate) : OpNormErr qs 0 u u := by
+  intro ψ; simp
+
+theorem sf_close_one {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
+    [MeasureClass qs] (U : LowUnitary qs) (g i : MLowGate) : Close qs 1 g i := by
+  intro b c hb
+  have h := sf_tvB_le_half_mass (sf_Nn_evalCh (g := c) (sf_Nn_evalCh (g := g) hb))
+    (sf_Nn_evalCh (g := c) (sf_Nn_evalCh (g := i) hb))
+  rw [evalCh_mass U, evalCh_mass U, evalCh_mass U, evalCh_mass U] at h
+  push_cast; linarith
+
+/-! ## the kappa gadget -/
+noncomputable abbrev z0 : Model.qs.Basis := RegEncoding.zero
+noncomputable def k0 : Model.qs.State := Model.qs.ket z0
+noncomputable def b₀ : Branch Model.qs := [⟨1, [], k0⟩]
+def actG : MLowGate := .measureReset 0
+def idlG : MLowGate := .seq (.unitary (LowGate.X 0)) (.measureReset 0)
+
+theorem k0_norm : ‖k0‖ = 1 := ket_norm_one Model.qs z0
+
+theorem b₀_mass : b₀.mass = 1 := by
+  simp only [b₀, Branch.mass, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, k0_norm]; norm_num
+theorem b₀_Nn : b₀.Nn := by intro l hl; simp [b₀] at hl; subst hl; norm_num
+
+theorem toNat_z0 : RegEncoding.toNat (qubitReg 0) z0 = 0 := by
+  have hlt := RegEncoding.toNat_lt_ASize (qubitReg 0) z0
+  have hbit := RegEncoding.bit_eq_testBit_toNat (qubitReg 0) z0 ⟨0, Nat.zero_lt_one⟩
+  change RegEncoding.bit 0 _ = _ at hbit
+  rw [RegEncoding.bit_zero] at hbit
+  generalize RegEncoding.toNat (qubitReg 0) z0 = n at hlt hbit ⊢
+  change n < 2 ^ 1 at hlt
+  interval_cases n
+  · rfl
+  · simp at hbit
+
+
+noncomputable def z1 : Model.qs.Basis := RegEncoding.writeNat (qubitReg 0) 1 z0
+
+theorem toNat_z1 : RegEncoding.toNat (qubitReg 0) z1 = 1 :=
+  RegEncoding.toNat_writeNat_of_lt _ _ _ (by simp [ASize, regSize_qubitReg])
+
+theorem evalX_k0 : LowerGateClass.evalL (qs := Model.qs) (LowGate.X 0) k0 = Model.qs.ket z1 := by
+  have := LowerGateClass.evalL_X_ket (qs := Model.qs) 0 z0
+  simpa [k0, z1, RegEncoding.bit_zero] using this
+
+theorem proj0_k0 : MeasureClass.measProj (qs := Model.qs) (qubitReg 0) 0 k0 = k0 := by
+  rw [k0, MeasureClass.measProj_ket, toNat_z0]; simp
+theorem proj1_k0 : MeasureClass.measProj (qs := Model.qs) (qubitReg 0) 1 k0 = 0 := by
+  rw [k0, MeasureClass.measProj_ket, toNat_z0]; simp
+
+theorem pr_act_false : (evalCh actG b₀).pr [false] = 1 := by
+  simp [actG, b₀, evalCh, Branch.pr, measureResetBranchL]
+  rw [proj0_k0, k0_norm]; simp
+
+
+theorem evalL_zero (g : LowGate) : LowerGateClass.evalL (qs := Model.qs) g 0 = 0 := by
+  have := nv_lowUnitary.norm_eval g 0
+  simpa using this
+
+theorem pr_act_true : (evalCh actG b₀).pr [true] = 0 := by
+  simp [actG, b₀, evalCh, Branch.pr, measureResetBranchL]
+  rw [proj1_k0, evalL_zero]
+
+theorem proj0_k1 : MeasureClass.measProj (qs := Model.qs) (qubitReg 0) 0 (Model.qs.ket z1) = 0 := by
+  rw [MeasureClass.measProj_ket, toNat_z1]; simp
+theorem proj1_k1 : MeasureClass.measProj (qs := Model.qs) (qubitReg 0) 1 (Model.qs.ket z1)
+    = Model.qs.ket z1 := by
+  rw [MeasureClass.measProj_ket, toNat_z1]; simp
+
+theorem norm_k1 : ‖Model.qs.ket z1‖ = 1 := ket_norm_one Model.qs z1
+theorem norm_k1' : ‖Shor.Model.ket z1‖ = 1 := ket_norm_one Model.qs z1
+
+theorem pr_idl_false : (evalCh idlG b₀).pr [false] = 0 := by
+  simp only [idlG, b₀, evalCh, evalX_k0, List.map_cons, List.map_nil, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, Branch.pr, measureResetBranchL, Bool.false_eq_true,
+    ite_false, proj0_k1]
+  simp
+
+theorem pr_idl_true : (evalCh idlG b₀).pr [true] = 1 := by
+  simp only [idlG, b₀, evalCh, evalX_k0, List.map_cons, List.map_nil, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, Branch.pr, measureResetBranchL, ite_true, proj1_k1]
+  simp [nv_lowUnitary.norm_eval, norm_k1']
+
+theorem tv_gadget : tvB (evalCh actG b₀) (evalCh idlG b₀) = 1 := by
+  rw [sf_tvB_eq _ _ {[false], [true]}]
+  · rw [Finset.sum_pair (by decide), pr_act_false, pr_act_true, pr_idl_false, pr_idl_true]
+    norm_num
+  · intro l hl
+    simp [actG, b₀, evalCh] at hl
+    rcases hl with h | h <;> simp [h]
+  · intro l hl
+    simp [idlG, b₀, evalCh] at hl
+    rcases hl with h | h <;> simp [h]
+
+theorem close_gadget : Close Model.qs 1 actG idlG := sf_close_one nv_lowUnitary _ _
+
+/-- The kappa term of the channel bound is attained: `tvB = 1 = κ * mass` with `κ = 1`. Honesty
+note: the epsilon term of the bound is tight only in the limit (phase `e^{iθ}`: tv `= sin θ`
+versus `ε = 2 sin(θ/2)`), never attained exactly for `ε > 0`. -/
+theorem nv_kappa_attained :
+    tvB (evalCh actG b₀) (evalCh idlG b₀) = ((1 : ℚ) : ℝ) * b₀.mass ∧ Close Model.qs 1 actG idlG := by
+  refine ⟨?_, close_gadget⟩
+  rw [tv_gadget, b₀_mass]; norm_num
+
+def stG : List (ChStage Model.qs) := [ChStage.ins actG idlG 1 close_gadget]
+
+end NonVacuityChannel
+
+theorem channel_seq_L1_literal_false :
+    ¬ (2 * tvB (runCh (NonVacuityChannel.stG.map ChStage.act) NonVacuityChannel.b₀)
+        (runCh (NonVacuityChannel.stG.map ChStage.ideal) NonVacuityChannel.b₀)
+      ≤ ((2 * sumEps NonVacuityChannel.stG + sumKap NonVacuityChannel.stG : ℚ) : ℝ)
+          * NonVacuityChannel.b₀.mass) := by
+  intro h
+  have e : tvB (runCh (NonVacuityChannel.stG.map ChStage.act) NonVacuityChannel.b₀)
+        (runCh (NonVacuityChannel.stG.map ChStage.ideal) NonVacuityChannel.b₀) = 1 :=
+    NonVacuityChannel.tv_gadget
+  rw [e, NonVacuityChannel.b₀_mass] at h
+  simp [NonVacuityChannel.stG, sumEps, sumKap, ChStage.eps, ChStage.kap] at h
+
+
+namespace NonVacuityChannel
+
+theorem diagLift_apply' (φ : ModelBasis → ℂ) (hφ : ∀ b, ‖φ b‖ = 1) (ψ : Model.State) (b : ModelBasis) :
+    diagLift φ hφ ψ b = φ b * ψ b := by
+  induction ψ using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp [map_add, hf, hg, mul_add]
+  | single a c =>
+    have : (Finsupp.single a c : State) = c • ket a := by rw [ket, Finsupp.smul_single]; simp
+    rw [this, map_smul, diagLift_ket]
+    by_cases h : a = b
+    · subst h; simp [ket]; ring
+    · simp [ket, Finsupp.single_apply, h]
+
+theorem phase_diff_apply (q : ℕ) (θ θ' : Angle) (ψ : Model.State) (b : ModelBasis) :
+    (diagLift (lowPhaseDiag q θ') (lowPhaseDiag_norm q θ') ψ
+      - diagLift (lowPhaseDiag q θ) (lowPhaseDiag_norm q θ) ψ) b
+      = (lowPhaseDiag q θ' b - lowPhaseDiag q θ b) * ψ b := by
+  rw [Finsupp.sub_apply, diagLift_apply', diagLift_apply']; ring
+
+theorem phase_pt (q : ℕ) (θ θ' : Angle) (ε : ℝ) (h : |Angle.toReal θ' - Angle.toReal θ| ≤ ε)
+    (b : ModelBasis) : ‖lowPhaseDiag q θ' b - lowPhaseDiag q θ b‖ ≤ ε := by
+  unfold lowPhaseDiag
+  split_ifs
+  · have e : Complex.exp (((Angle.toReal θ' : ℝ) : ℂ) * Complex.I)
+        - Complex.exp (((Angle.toReal θ : ℝ) : ℂ) * Complex.I)
+        = Complex.exp (((Angle.toReal θ : ℝ) : ℂ) * Complex.I)
+          * (Complex.exp (Complex.I * ((Angle.toReal θ' - Angle.toReal θ : ℝ) : ℂ)) - 1) := by
+      rw [mul_sub, ← Complex.exp_add, mul_one]
+      congr 2; push_cast; ring
+    rw [e, norm_mul, norm_exp_real_mul_I, one_mul]
+    exact (Real.norm_exp_I_mul_ofReal_sub_one_le).trans (by simpa using h)
+  · simp
+    exact le_trans (abs_nonneg _) h
+
+theorem phase_opNorm_state (q : ℕ) (θ θ' : Angle) (ε : ℝ)
+    (h : |Angle.toReal θ' - Angle.toReal θ| ≤ ε) (ψ : Model.State) :
+    ‖diagLift (lowPhaseDiag q θ') (lowPhaseDiag_norm q θ') ψ
+      - diagLift (lowPhaseDiag q θ) (lowPhaseDiag_norm q θ) ψ‖ ≤ ε * ‖ψ‖ := by
+  have hε : 0 ≤ ε := le_trans (abs_nonneg _) h
+  set f := diagLift (lowPhaseDiag q θ') (lowPhaseDiag_norm q θ') ψ
+      - diagLift (lowPhaseDiag q θ) (lowPhaseDiag_norm q θ) ψ with hf
+  have hfb : ∀ b, f b = (lowPhaseDiag q θ' b - lowPhaseDiag q θ b) * ψ b :=
+    fun b => phase_diff_apply q θ θ' ψ b
+  have hsq : ‖f‖ ^ 2 ≤ (ε * ‖ψ‖) ^ 2 := by
+    rw [norm_sq_eq_sum, mul_pow, norm_sq_eq_sum ψ, Finset.mul_sum]
+    have hsub : f.support ⊆ ψ.support := by
+      intro b hb
+      rw [Finsupp.mem_support_iff] at hb ⊢
+      intro h0; apply hb; rw [hfb, h0, mul_zero]
+    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Complex.normSq_nonneg _)) ?_
+    refine Finset.sum_le_sum (fun b _ => ?_)
+    rw [hfb, map_mul, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq (ψ b)]
+    have := phase_pt q θ θ' ε h b
+    have h0 := norm_nonneg (lowPhaseDiag q θ' b - lowPhaseDiag q θ b)
+    have h1 : ‖lowPhaseDiag q θ' b - lowPhaseDiag q θ b‖ ^ 2 ≤ ε ^ 2 := by nlinarith
+    nlinarith [sq_nonneg ‖ψ b‖]
+  exact le_of_sq_le_sq hsq (by positivity) 
+
+theorem phase_opNorm (q : ℕ) (θ θ' : Angle) (ε : ℚ)
+    (h : |Angle.toReal θ' - Angle.toReal θ| ≤ (ε : ℝ)) :
+    OpNormErr Model.qs ε (LowGate.Phase q θ') (LowGate.Phase q θ) := by
+  intro ψ
+  exact phase_opNorm_state q θ θ' ε h ψ
+
+theorem phase_65_64 (q : ℕ) :
+    OpNormErr Model.qs (1/20) (LowGate.Phase q (65/64)) (LowGate.Phase q 1) := by
+  apply phase_opNorm
+  have hp := Real.pi_lt_d2
+  have e : Angle.toReal (65/64 : ℚ) - Angle.toReal (1 : ℚ) = Real.pi / 64 := by
+    simp only [Angle.toReal]; push_cast; ring
+  rw [e, abs_of_pos (by positivity)]
+  push_cast
+  norm_num at hp ⊢
+  linarith
+
+def site0 : SamplingSite where
+  n := 2
+  hn := by norm_num
+  B := 2
+  hB := by norm_num
+  cnt := ![1, 3]
+  hsum := by simp [Fin.sum_univ_two]
+  circ := ![.unitary (.Phase 0 1), .unitary (.Phase 0 (65/64))]
+  ideal := .unitary (.Phase 0 1)
+
+def site1 : SamplingSite where
+  n := 2
+  hn := by norm_num
+  B := 1
+  hB := by norm_num
+  cnt := ![1, 1]
+  hsum := by simp [Fin.sum_univ_two]
+  circ := ![.unitary (.Phase 1 1), .unitary (.Phase 1 (65/64))]
+  ideal := .unitary (.Phase 1 1)
+
+def S : Fin 2 → SamplingSite := ![site0, site1]
+
+theorem site0_w0 : site0.weight (0 : Fin 2) = 1/4 := by simp [SamplingSite.weight, site0]; norm_num
+theorem site0_w1 : site0.weight (1 : Fin 2) = 3/4 := by simp [SamplingSite.weight, site0]; norm_num
+theorem site1_w0 : site1.weight (0 : Fin 2) = 1/2 := by simp [SamplingSite.weight, site1]
+theorem site1_w1 : site1.weight (1 : Fin 2) = 1/2 := by simp [SamplingSite.weight, site1]
+
+theorem nv_weights :
+    (S 0).B = 2 ∧ (S 1).B = 1 ∧ (S 0).n = 2 ∧ (S 1).n = 2 ∧ (S 0).B ≤ 168 ∧ (S 1).B ≤ 168 ∧
+    site0.weight (0 : Fin 2) = 1/4 ∧ site0.weight (1 : Fin 2) = 3/4 ∧ site1.weight (0 : Fin 2) = 1/2 ∧ site1.weight (1 : Fin 2) = 1/2 :=
+  ⟨rfl, rfl, rfl, rfl, by decide, by decide, site0_w0, site0_w1, site1_w0, site1_w1⟩
+
+def onesB : Model.ModelBasis := fun _ => true
+
+theorem nv_c7_differs : ∃ ψ : Model.qs.State,
+    LowerGateClass.evalL (qs := Model.qs) (LowGate.Phase 0 (65/64)) ψ
+      ≠ LowerGateClass.evalL (qs := Model.qs) (LowGate.Phase 0 1) ψ := by
+  refine ⟨Model.qs.ket onesB, ?_⟩
+  have hb : RegEncoding.bit 0 (onesB : Model.qs.Basis) = true := rfl
+  rw [LowerGateClass.evalL_Phase_ket, LowerGateClass.evalL_Phase_ket, if_pos hb]
+  intro h
+  have hk : Model.qs.ket onesB ≠ 0 := by
+    intro h0; have := ket_norm_one Model.qs onesB; rw [h0] at this; simp at this
+  have h2 := smul_left_injective ℂ hk h
+  have h3 := congrArg Complex.im h2
+  rw [Complex.exp_ofReal_mul_I_im, Complex.exp_ofReal_mul_I_im] at h3
+  have e1 : Angle.toReal (65/64 : ℚ) = Real.pi / 64 + Real.pi := by
+    simp only [Angle.toReal]; push_cast; ring
+  have e2 : Angle.toReal (1 : ℚ) = Real.pi := by simp only [Angle.toReal]; push_cast; ring
+  rw [e1, e2, Real.sin_add_pi, Real.sin_pi] at h3
+  have := Real.sin_pos_of_pos_of_lt_pi (x := Real.pi / 64) (by positivity)
+    (by linarith [Real.pi_pos])
+  linarith
+
+theorem eps_nn : ∀ j : Fin 2, (0:ℚ) ≤ (![0, 1/20] : Fin 2 → ℚ) j := by
+  intro j; fin_cases j
+  · change (0:ℚ) ≤ 0; norm_num
+  · change (0:ℚ) ≤ 1/20; norm_num
+
+def κv : Fin 2 → ℚ := ![3/40, 1/20]
+
+theorem mix0 : MixClose Model.qs (3/40) site0 := by
+  have h := mixClose_of_opNorm (qs := Model.qs) nv_lowUnitary site0 (LowGate.Phase 0 1)
+    (![LowGate.Phase 0 1, LowGate.Phase 0 (65/64)]) rfl
+    (fun j => by fin_cases j <;> rfl) (![0, 1/20])
+    (fun j => by
+      fin_cases j
+      · exact sf_opNormErr_self _
+      · exact phase_65_64 _)
+    eps_nn
+  have e : (2 : ℚ) * ∑ j : Fin site0.n, site0.weight j * (![0, 1/20] : Fin 2 → ℚ) j = 3/40 := by
+    show (2 : ℚ) * ∑ j : Fin 2, site0.weight j * (![0, 1/20] : Fin 2 → ℚ) j = 3/40
+    rw [Fin.sum_univ_two, site0_w0, site0_w1]; norm_num
+  rwa [e] at h
+
+theorem mix1 : MixClose Model.qs (1/20) site1 := by
+  have h := mixClose_of_opNorm (qs := Model.qs) nv_lowUnitary site1 (LowGate.Phase 1 1)
+    (![LowGate.Phase 1 1, LowGate.Phase 1 (65/64)]) rfl
+    (fun j => by fin_cases j <;> rfl) (![0, 1/20])
+    (fun j => by
+      fin_cases j
+      · exact sf_opNormErr_self _
+      · exact phase_65_64 _)
+    eps_nn
+  have e : (2 : ℚ) * ∑ j : Fin site1.n, site1.weight j * (![0, 1/20] : Fin 2 → ℚ) j = 1/20 := by
+    show (2 : ℚ) * ∑ j : Fin 2, site1.weight j * (![0, 1/20] : Fin 2 → ℚ) j = 1/20
+    rw [Fin.sum_univ_two, site1_w0, site1_w1]; norm_num
+  rwa [e] at h
+
+theorem nv_mixClose : ∀ k, MixClose Model.qs (κv k) (S k) := by
+  intro k; fin_cases k
+  · exact mix0
+  · exact mix1
+
+theorem κv_pos : ∀ k, 0 < κv k := by
+  intro k; fin_cases k <;> simp [κv]
+
+def D : DrawModel 2 where
+  Ω := Fin 4 × Fin 2
+  μ := fun _ => 1 / 8
+  μ_nn := fun _ => by norm_num
+  μ_sum := by simp [Finset.sum_const]
+  d := ![fun ω => (ω.1 : ℕ), fun ω => (ω.2 : ℕ)]
+
+theorem D_marg0 (x : ℕ) : D.marg 0 x = if x < 4 then 1/4 else 0 := by
+  by_cases hx : x < 4
+  · rw [if_pos hx]
+    show ∑ ω : Fin 4 × Fin 2, (if (ω.1 : ℕ) = x then (1:ℚ)/8 else 0) = 1/4
+    rw [Fintype.sum_prod_type]
+    interval_cases x <;> simp [Fin.sum_univ_four, Fin.sum_univ_two] <;> norm_num
+  · rw [if_neg hx]
+    show ∑ ω : Fin 4 × Fin 2, (if (ω.1 : ℕ) = x then (1:ℚ)/8 else 0) = 0
+    apply Finset.sum_eq_zero
+    intro ω _
+    have := ω.1.isLt
+    rw [if_neg (by omega)]
+
+theorem D_marg1 (x : ℕ) : D.marg 1 x = if x < 2 then 1/2 else 0 := by
+  by_cases hx : x < 2
+  · rw [if_pos hx]
+    show ∑ ω : Fin 4 × Fin 2, (if (ω.2 : ℕ) = x then (1:ℚ)/8 else 0) = 1/2
+    rw [Fintype.sum_prod_type]
+    interval_cases x <;> simp [Fin.sum_univ_four, Fin.sum_univ_two] <;> norm_num
+  · rw [if_neg hx]
+    show ∑ ω : Fin 4 × Fin 2, (if (ω.2 : ℕ) = x then (1:ℚ)/8 else 0) = 0
+    apply Finset.sum_eq_zero
+    intro ω _
+    have := ω.2.isLt
+    rw [if_neg (by omega)]
+
+theorem D_law (x : Fin 2 → ℕ) : D.law x = D.marg 0 (x 0) * D.marg 1 (x 1) := by
+  rw [D_marg0, D_marg1]
+  show ∑ ω : Fin 4 × Fin 2, (if (∀ k : Fin 2, (![fun ω : Fin 4 × Fin 2 => (ω.1 : ℕ),
+      fun ω : Fin 4 × Fin 2 => (ω.2 : ℕ)] : Fin 2 → Fin 4 × Fin 2 → ℕ) k ω = x k)
+      then (1:ℚ)/8 else 0) = _
+  simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+  by_cases h : x 0 < 4 ∧ x 1 < 2
+  · obtain ⟨h0, h1⟩ := h
+    rw [if_pos h0, if_pos h1, Fintype.sum_prod_type]
+    obtain ⟨a, ha⟩ : ∃ a, x 0 = a := ⟨_, rfl⟩
+    obtain ⟨b, hb⟩ : ∃ b, x 1 = b := ⟨_, rfl⟩
+    rw [ha] at h0 ⊢; rw [hb] at h1 ⊢
+    interval_cases a <;> interval_cases b <;> simp [Fin.sum_univ_four, Fin.sum_univ_two] <;> norm_num
+  · have hz : (∑ ω : Fin 4 × Fin 2, (if ((ω.1 : ℕ) = x 0 ∧ (ω.2 : ℕ) = x 1)
+        then (1:ℚ)/8 else 0)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro ω _
+      have a1 := ω.1.isLt
+      have a2 := ω.2.isLt
+      rw [if_neg]
+      rintro ⟨e1, e2⟩
+      exact h ⟨by omega, by omega⟩
+    rw [hz]
+    by_cases h0 : x 0 < 4
+    · have h1 : ¬ x 1 < 2 := fun h1 => h ⟨h0, h1⟩
+      simp [h1]
+    · simp [h0]
+
+theorem nv_D_indep : IndepPerSite D S := by
+  refine ⟨?_, ?_⟩
+  · intro k x
+    fin_cases k
+    · rw [show (⟨0, by norm_num⟩ : Fin 2) = 0 from rfl, D_marg0]
+      simp [S, site0]; norm_num
+    · rw [show (⟨1, by norm_num⟩ : Fin 2) = 1 from rfl, D_marg1]
+      simp [S, site1]
+  · intro x
+    rw [D_law, Fin.prod_univ_two]
+
+theorem nv_shared_not_indep : ¬ IndepPerSite sharedD S := by
+  rintro ⟨h1, -⟩
+  have h := h1 1 2
+  have e : sharedD.marg 1 2 = 1 / 4 := by
+    show ∑ ω : Fin 4, (if (ω : ℕ) = 2 then (1:ℚ)/4 else 0) = 1 / 4
+    simp [Fin.sum_univ_four]
+  rw [e] at h
+  simp [S, site1] at h
+
+/-- Shared-draw model with the correct marginals: `Ω = Fin 4` uniform, `d 0 = ω` (so `B = 2`),
+`d 1 = ω % 2` (so `B = 1`), but the two draws are functions of the same `ω`. -/
+def sharedD' : DrawModel 2 where
+  Ω := Fin 4
+  μ := fun _ => 1 / 4
+  μ_nn := fun _ => by norm_num
+  μ_sum := by simp
+  d := ![fun ω => (ω : ℕ), fun ω => (ω : ℕ) % 2]
+
+theorem sharedD'_marg0 (x : ℕ) : sharedD'.marg 0 x = if x < 4 then 1/4 else 0 := by
+  show ∑ ω : Fin 4, (if (ω : ℕ) = x then (1:ℚ)/4 else 0) = _
+  by_cases hx : x < 4
+  · rw [if_pos hx]
+    interval_cases x <;> simp [Fin.sum_univ_four]
+  · rw [if_neg hx]
+    apply Finset.sum_eq_zero
+    intro ω _
+    have := ω.isLt
+    rw [if_neg (by omega)]
+
+theorem sharedD'_marg1 (x : ℕ) : sharedD'.marg 1 x = if x < 2 then 1/2 else 0 := by
+  show ∑ ω : Fin 4, (if (ω : ℕ) % 2 = x then (1:ℚ)/4 else 0) = _
+  by_cases hx : x < 2
+  · rw [if_pos hx]
+    interval_cases x <;> simp [Fin.sum_univ_four] <;> norm_num
+  · rw [if_neg hx]
+    apply Finset.sum_eq_zero
+    intro ω _
+    rw [if_neg (by omega)]
+
+/-- The first conjunct of `IndepPerSite` holds for `sharedD'` at the sites `S`. -/
+theorem sharedD'_marg_ok :
+    ∀ k x, sharedD'.marg k x = if x < 2 ^ (S k).B then 1 / 2 ^ (S k).B else 0 := by
+  intro k x
+  fin_cases k
+  · rw [show (⟨0, by norm_num⟩ : Fin 2) = 0 from rfl, sharedD'_marg0]
+    simp [S, site0]; norm_num
+  · rw [show (⟨1, by norm_num⟩ : Fin 2) = 1 from rfl, sharedD'_marg1]
+    simp [S, site1]
+
+/-- Fails only because the draws are shared: the marginals are right, the joint law is not the
+product (`law (0,1) = 0` but `marg 0 0 * marg 1 1 = 1/8`). -/
+theorem sharedD'_not_indep : ¬ IndepPerSite sharedD' S := by
+  rintro ⟨-, h2⟩
+  have h := h2 ![0, 1]
+  have hl : sharedD'.law ![0, 1] = 0 := by
+    apply Finset.sum_eq_zero
+    intro ω _
+    rw [if_neg]
+    intro hall
+    have a := hall 0
+    have b := hall 1
+    simp [sharedD'] at a b
+    omega
+  rw [hl, Fin.prod_univ_two, sharedD'_marg0, sharedD'_marg1] at h
+  simp at h
+
+end NonVacuityChannel
+
+theorem nv_mixed_fallback_two_sites :
+    LowUnitary Shor.Model.qs ∧
+    -- the two sites: B, n, weights
+    ((NonVacuityChannel.S 0).B = 2 ∧ (NonVacuityChannel.S 1).B = 1 ∧
+      (NonVacuityChannel.S 0).n = 2 ∧ (NonVacuityChannel.S 1).n = 2 ∧
+      (NonVacuityChannel.S 0).B ≤ 168 ∧ (NonVacuityChannel.S 1).B ≤ 168 ∧
+      NonVacuityChannel.site0.weight (0 : Fin 2) = 1/4 ∧
+      NonVacuityChannel.site0.weight (1 : Fin 2) = 3/4 ∧
+      NonVacuityChannel.site1.weight (0 : Fin 2) = 1/2 ∧
+      NonVacuityChannel.site1.weight (1 : Fin 2) = 1/2) ∧
+    -- candidate 1 (fallback) differs from candidate 0 = ideal as a map on the states
+    (∃ ψ : Shor.Model.qs.State,
+      LowerGateClass.evalL (qs := Shor.Model.qs) (LowGate.Phase 0 (65/64)) ψ
+        ≠ LowerGateClass.evalL (qs := Shor.Model.qs) (LowGate.Phase 0 1) ψ) ∧
+    -- fresh draws
+    IndepPerSite NonVacuityChannel.D NonVacuityChannel.S ∧
+    (∀ k, 0 < NonVacuityChannel.κv k) ∧
+    (∀ k, MixClose Shor.Model.qs (NonVacuityChannel.κv k) (NonVacuityChannel.S k)) ∧
+    NonVacuityChannel.b₀.mass = 1 ∧
+    tvB (evalCh (.unitary .id) (sampledRun NonVacuityChannel.D NonVacuityChannel.S NonVacuityChannel.b₀))
+        (evalCh (.unitary .id) (idealRun NonVacuityChannel.S NonVacuityChannel.b₀))
+      ≤ ((NonVacuityChannel.κv 0 + NonVacuityChannel.κv 1 : ℚ) : ℝ) * NonVacuityChannel.b₀.mass ∧
+    NonVacuityChannel.κv 0 + NonVacuityChannel.κv 1 < 1 / 4 ∧
+    (∀ k x, NonVacuityChannel.sharedD'.marg k x
+        = if x < 2 ^ (NonVacuityChannel.S k).B then 1 / 2 ^ (NonVacuityChannel.S k).B else 0) ∧
+    ¬ IndepPerSite NonVacuityChannel.sharedD' NonVacuityChannel.S := by
+  refine ⟨NonVacuityChannel.nv_lowUnitary, NonVacuityChannel.nv_weights,
+    NonVacuityChannel.nv_c7_differs, NonVacuityChannel.nv_D_indep, NonVacuityChannel.κv_pos,
+    NonVacuityChannel.nv_mixClose, NonVacuityChannel.b₀_mass, ?_, ?_,
+    NonVacuityChannel.sharedD'_marg_ok, NonVacuityChannel.sharedD'_not_indep⟩
+  swap
+  · simp [NonVacuityChannel.κv]; norm_num
+  have h := channel_mixture_fresh NonVacuityChannel.nv_lowUnitary NonVacuityChannel.D
+    NonVacuityChannel.S NonVacuityChannel.nv_D_indep NonVacuityChannel.κv
+    NonVacuityChannel.nv_mixClose NonVacuityChannel.b₀ NonVacuityChannel.b₀_Nn (.unitary .id)
+  rw [Fin.sum_univ_two] at h
+  simpa using h
+
+
+/-! ## C3r witness: tExact 5/2 and 7/2 -/
+
+namespace NonVacuityChannel
+
+def cT1 : Cost := { tExact := 5 / 2 }
+def cT2 : Cost := { tExact := 7 / 2 }
+
+/-- `⌈6⌉ = 6` at the root, per-node rounding would give `3 + 4 = 7`. -/
+theorem nv_review_case :
+    (Cost.seq cT1 cT2).tExact = 6 ∧ ⌈(Cost.seq cT1 cT2).tExact⌉ = 6 ∧
+      ⌈cT1.tExact⌉ + ⌈cT2.tExact⌉ = 7 :=
+  channel_expected_t_review_case cT1 cT2 rfl rfl
+
+/-! ## `channelCostEnv` at the standard model -/
+
+/-- The channel cost environment with the identity leaf/instrument maps. -/
+noncomputable def EC : CostEnv :=
+  channelCostEnv ForShor.Lowering.Tree.NonVacuity.NV.E0 nv_lowUnitary (fun l => l) (fun m => m)
+
+theorem idealLow_id (g : LowGate) : idealLow (fun l => l) g = g := by
+  induction g <;> simp_all [idealLow]
+
+theorem idealM_id (m : MLowGate) : idealM (fun l => l) (fun m => m) m = m := by
+  induction m <;> simp_all [idealM, idealLow_id]
+
+theorem close_self (m : MLowGate) : Close Model.qs 0 m m := by
+  intro b c hb
+  rw [sf_tvB_self]; simp
+
+theorem EC_errNil (m : MLowGate) : EC.errSound [] m := by
+  show Close Model.qs (ledgerTV []) m (idealM (fun l => l) (fun m => m) m)
+  rw [idealM_id]
+  simpa [ledgerTV] using close_self m
+
+theorem EC_negation : EC.negation = ForShor.Lowering.Tree.NonVacuity.NV.E0.negation := rfl
+
+/-- `Sat` under `EC` of the library cost with an empty ledger. -/
+theorem EC_sat_costOf (L : Finset ℕ) (g : MLowGate) :
+    Sat EC L (ForShor.Lowering.Tree.NonVacuity.NV.costOf L g) g :=
+  ⟨rfl, rfl, rfl, EC_errNil g⟩
+
+/-! ### `conn_seq` with a two-item ledger (one `OperatorNorm`, one `HalfDiamond`) -/
+
+def gA : MLowGate := .unitary (.Phase 0 1)
+def gB : MLowGate := .measureReset 0
+def LL : Finset ℕ := {0}
+
+/-- Cost of `gA` carrying the `OperatorNorm` item. -/
+def cA : Cost :=
+  { ForShor.Lowering.Tree.NonVacuity.NV.costOf LL gA with
+    errorItems := [⟨"eps", ErrUnit.OperatorNorm, 2⟩] }
+/-- Cost of `gB` (after `gA`) carrying the `HalfDiamond` item. -/
+def cB : Cost :=
+  { ForShor.Lowering.Tree.NonVacuity.NV.costOf (MLowGate.after gA LL) gB with
+    errorItems := [⟨"kappa", ErrUnit.HalfDiamond, 1⟩] }
+
+theorem EC_sat_A : Sat EC LL cA gA :=
+  ⟨rfl, rfl, rfl,
+    errSound_of_opNorm ForShor.Lowering.Tree.NonVacuity.NV.E0 nv_lowUnitary (fun l => l)
+      (fun m => m) "eps" (by norm_num) (sf_opNormErr_two nv_lowUnitary _ _)⟩
+
+theorem EC_sat_B : Sat EC (MLowGate.after gA LL) cB gB :=
+  ⟨rfl, rfl, rfl,
+    errSound_of_halfDiamond ForShor.Lowering.Tree.NonVacuity.NV.E0 nv_lowUnitary (fun l => l)
+      (fun m => m) "kappa" (sf_close_one nv_lowUnitary _ _)⟩
+
+/-- `conn_seq` applies unchanged under `channelCostEnv`; the composite ledger is the two items
+and its TV budget is `2 * 2 + 1 * 1 = 5`. -/
+theorem nv_EC_conn_seq :
+    Sat EC LL (Cost.seq cA cB) (.seq gA gB) ∧
+      (Cost.seq cA cB).errorItems =
+        [⟨"eps", ErrUnit.OperatorNorm, 2⟩, ⟨"kappa", ErrUnit.HalfDiamond, 1⟩] ∧
+      ledgerTV (Cost.seq cA cB).errorItems = 5 := by
+  refine ⟨conn_seq EC_sat_A EC_sat_B, rfl, ?_⟩
+  simp [Cost.seq, cA, cB, ledgerTV]
+  norm_num
+
+/-! ### `conn_ctrl` at the identity node -/
+
+theorem nv_EC_conn_ctrl (q : ℕ) (L : Finset ℕ) (hq : q ∉ L) :
+    Honours EC (ForShor.Lowering.Tree.NonVacuity.idCC q L) ∧
+      (ForShor.Lowering.Tree.NonVacuity.idCC q L).controlled = true ∧
+      (ForShor.Lowering.Tree.NonVacuity.idCC q L).inLive
+        = insert q (ForShor.Lowering.Tree.NonVacuity.idNode q L).inLive ∧
+      coherentM (ForShor.Lowering.Tree.NonVacuity.idNode q L).den = true ∧
+      coherentM (ForShor.Lowering.Tree.NonVacuity.idCC q L).den = true ∧
+      Sat EC (ForShor.Lowering.Tree.NonVacuity.idCC q L).inLive
+        (ForShor.Lowering.Tree.NonVacuity.idCC q L).cost
+        (ForShor.Lowering.Tree.NonVacuity.idCC q L).den :=
+  conn_ctrl q (ForShor.Lowering.Tree.NonVacuity.idNode q L)
+    (ForShor.Lowering.Tree.NonVacuity.idCC q L) rfl
+    (ForShor.Lowering.Tree.NonVacuity.honours_idC EC L)
+    (ForShor.Lowering.Tree.NonVacuity.ctrlSpec_id EC q L hq)
+
+
+/-! ### `conn_tree_node` and `conn_window_step` under `EC` -/
+
+open ForShor.Lowering.Tree.NonVacuity in
+theorem EC_honours_base : Honours EC NV.cBase where
+  cost_exact := EC_sat_costOf _ _
+  peak_def := fun _ => rfl
+  live_out := by decide
+  coherent_spec := fun _ => by decide
+  adjointable_spec := fun _ => ⟨rfl, by decide⟩
+  clean_spec := fun _ => rfl
+  wf_den := by show LowGate.usedQubits (.X 0) ⊆ ({0} : Finset ℕ); decide
+
+open ForShor.Lowering.Tree.NonVacuity in
+theorem nv_EC_tree_node :
+    Sat EC (nodeEntry NV.csT NV.cBase ∪ NV.Bt)
+      { tExact := NV.cBase.tExact + (NV.csT.map (·.tExact)).sum
+        toffoli := NV.cBase.toffoli + (NV.csT.map (·.toffoli)).sum
+        peakQubits :=
+          max ((NV.csT.map fun c => c.peak c.inLive).foldr max 0) (NV.cBase.peak NV.cBase.inLive)
+            + (1 + 1)
+        errorItems := (NV.csT.map (·.err)).flatten ++ NV.cBase.err }
+      (.seq (denOfChildren NV.csT) NV.cBase.den) := by
+  obtain ⟨h1, h2, h3, -, -⟩ := NV.nv_tree_hyps
+  exact conn_tree_node NV.cBase NV.csT NV.Bt 1 1 h1 _ rfl h2 h3 EC_honours_base
+    (by
+      intro c hc
+      simp only [NV.csT, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl | rfl <;> exact EC_honours_base)
+
+open ForShor.Lowering.Tree.NonVacuity in
+theorem nv_EC_window_step :
+    Sat EC (NV.Wsch.live 0)
+      { tExact := ((List.range 4).map fun i => NV.Wsch.windowT i).sum
+        toffoli := ((List.range 4).map fun i => NV.Wsch.windowToffoli i).sum
+        peakQubits := max (NV.Wsch.live 0).card
+          ((Finset.range 4).sup fun i =>
+            MLowGate.peakQubitsFor EC.negation (NV.Wsch.step i) (NV.Wsch.live i))
+        errorItems := ((List.range 4).map fun i => NV.Wsch.windowErr i).flatten }
+      (NV.Wsch.schedule 4) :=
+  conn_window_step NV.Wsch 4 (fun _ _ => EC_sat_costOf _ _) NV.nv_win_hclean NV.nv_win_hlive
+
+end NonVacuityChannel
+end ForShor.Lowering.Tree
