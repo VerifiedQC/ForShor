@@ -39,16 +39,38 @@ open Shor Shor.VE2 ForShor.Lowering.Tree
 def condOnLast (g : LowGate) : MLowGateX :=
   .ffLow (fun r => if r.getLastD false then g else .id)
 
-/-- Every `ffLow` of the construction is a last-outcome-controlled correction. -/
+/-- A Clifford circuit with no allocation: `H`, `X`, `CNOT`, and `Phase` at a multiple of `1/2`
+(`S`, `Z`, `S†`), under sequencing and adjoint. It has no Toffoli and no T. -/
+def CliffordLow : LowGate → Prop
+  | .id => True
+  | .seq a b => CliffordLow a ∧ CliffordLow b
+  | .adj a => CliffordLow a
+  | .H _ => True
+  | .X _ => True
+  | .CNOT _ _ => True
+  | .Phase _ a => ∃ k : ℤ, a = (k : ℚ) / 2
+  | _ => False
+
+/-- The `ffLow` reads only the last outcome: `f [true]` on `1`, the identity otherwise. -/
+def LastShaped (f : Record → LowGate) : Prop :=
+  ∀ r, f r = if r.getLastD false then f [true] else .id
+
+/-- The `ffLow` is a Clifford correction on every record, acting on wires that the charged branch
+`f [true]` already names. -/
+def RecordClifford (f : Record → LowGate) : Prop :=
+  ∀ r, CliffordLow (f r) ∧ LowGate.usedQubits (f r) ⊆ LowGate.usedQubits (f [true])
+
+/-- Every `ffLow` of the construction is a last-outcome-controlled correction (`condOnLast`) or a
+record-conditioned Clifford correction (`condOnRecord`). -/
 def ShapedX : MLowGateX → Prop
   | .unitary _ => True
   | .seq a b => ShapedX a ∧ ShapedX b
   | .measureReset _ => True
   | .ffPhase _ _ => True
-  | .ffLow f => ∀ r, f r = if r.getLastD false then f [true] else .id
+  | .ffLow f => LastShaped f ∨ RecordClifford f
 
 theorem shapedX_condOnLast (g : LowGate) : ShapedX (condOnLast g) := by
-  intro r; simp
+  left; intro r; simp
 
 theorem shapedX_toX (g : MLowGate) : ShapedX g.toX := by
   induction g with
@@ -189,6 +211,124 @@ theorem coherentX_toX (g : MLowGate) : coherentX g.toX = coherentM g := by
     peakX m (condOnLast g) L = LowGate.peakQubitsFor m g L := by
   simp [peakX, condOnLast]
 
+/-! ## Record-conditioned Clifford corrections
+
+`condOnRecord k g` applies `g t`, where `t` holds the last `k` outcomes (`t 0` is the most recent).
+The coherent form of a correction table read off several outcomes, e.g. the phase fixup of a
+measured unlookup, is this shape. Its walks charge the branch `g (all ones)`, written `f [true]` in
+the general clause. When every branch is Clifford and acts on the charged branch's wires
+(`RecordClifford`), that charge is the MAXIMUM over records: every branch has 0 Toffolis and no T, and
+it touches no qubit the charged branch does not (`condOnRecord_branch_le`). -/
+
+/-- The last `k` outcomes of a record, most recent first; a missing slot reads `false`. -/
+def lastK (k : ℕ) (r : Record) : Fin k → Bool := fun i => r.reverse.getD i.1 false
+
+/-- Apply `g t`, with `t` the last `k` outcomes. -/
+def condOnRecord (k : ℕ) (g : (Fin k → Bool) → LowGate) : MLowGateX :=
+  .ffLow (fun r => g (lastK k r))
+
+theorem toffoli_of_cliffordLow (M : LowGateResourceModel) {g : LowGate} (h : CliffordLow g) :
+    (LowGate.resources M g).toffoli = 0 := by
+  induction g with
+  | id => rfl
+  | seq a b iha ihb =>
+    simp [LowGate.resources, GateResources.seq, iha h.1, ihb h.2]
+  | adj a ih => exact ih h
+  | H => rfl
+  | X => rfl
+  | CNOT => rfl
+  | Phase => rfl
+  | _ => exact absurd h id
+
+theorem rotationAngles_of_cliffordLow {g : LowGate} (h : CliffordLow g) :
+    ∀ a ∈ rotationAngles g, ∃ k : ℤ, a = (k : ℚ) / 2 := by
+  induction g with
+  | id => simp [rotationAngles]
+  | seq a b iha ihb =>
+    intro x hx
+    simp only [rotationAngles, Multiset.mem_add] at hx
+    rcases hx with hx | hx
+    · exact iha h.1 x hx
+    · exact ihb h.2 x hx
+  | adj a ih =>
+    intro x hx
+    simp only [rotationAngles, Multiset.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    obtain ⟨k, rfl⟩ := ih h y hy
+    exact ⟨-k, by push_cast; ring⟩
+  | H => simp [rotationAngles]
+  | X => simp [rotationAngles]
+  | CNOT => simp [rotationAngles]
+  | Phase q a =>
+    intro x hx
+    simp only [rotationAngles, Multiset.mem_singleton] at hx
+    subst hx; exact h
+  | _ => exact absurd h id
+
+/-- A Clifford circuit allocates nothing: its walk adds its wires to the live set. -/
+theorem after_of_cliffordLow {g : LowGate} (h : CliffordLow g) (d : Bool) (L : Finset ℕ) :
+    QubitCount.after g d L = L ∪ LowGate.usedQubits g := by
+  induction g generalizing d L with
+  | id => simp [QubitCount.after, LowGate.usedQubits]
+  | seq a b iha ihb =>
+    cases d
+    · simp only [QubitCount.after, LowGate.usedQubits]
+      rw [ihb h.2, iha h.1]
+      ext x; simp [Finset.mem_union]; tauto
+    · simp only [QubitCount.after, LowGate.usedQubits]
+      rw [iha h.1, ihb h.2, Finset.union_assoc]
+  | adj a ih => simp only [QubitCount.after, LowGate.usedQubits]; exact ih h _ _
+  | H => rfl
+  | X => rfl
+  | CNOT => rfl
+  | Phase => rfl
+  | _ => exact absurd h id
+
+/-- A Clifford circuit charges no scratch, so its peak is the live set with its wires added. -/
+theorem peak_of_cliffordLow (m : NegationMethod) {g : LowGate} (h : CliffordLow g) (d : Bool)
+    (L : Finset ℕ) :
+    QubitCount.peak (QubitCount.scratchFor m) g d L = (L ∪ LowGate.usedQubits g).card := by
+  induction g generalizing d L with
+  | id => simp [QubitCount.peak, LowGate.usedQubits]
+  | seq a b iha ihb =>
+    cases d
+    · simp only [QubitCount.peak, LowGate.usedQubits]
+      rw [ihb h.2, iha h.1, after_of_cliffordLow h.2,
+        max_eq_right (Finset.card_le_card Finset.subset_union_left)]
+      congr 1
+      ext x; simp [Finset.mem_union]; tauto
+    · simp only [QubitCount.peak, LowGate.usedQubits]
+      rw [iha h.1, ihb h.2, after_of_cliffordLow h.1, Finset.union_assoc]
+      exact max_eq_right (Finset.card_le_card (Finset.union_subset_union_right
+        Finset.subset_union_left))
+  | adj a ih => simp only [QubitCount.peak, LowGate.usedQubits]; exact ih h _ _
+  | H => simp [QubitCount.peak]
+  | X => simp [QubitCount.peak]
+  | CNOT => simp [QubitCount.peak]
+  | Phase => simp [QubitCount.peak]
+  | _ => exact absurd h id
+
+/-- **The charge of a record-conditioned Clifford correction is the maximum over records.** On
+every record: 0 Toffolis (as charged), every angle a multiple of `1/2` (no T), and a peak no larger
+than the charged branch's peak. -/
+theorem condOnRecord_branch_le (m : NegationMethod) {f : Record → LowGate} (hf : RecordClifford f)
+    (r : Record) (L : Finset ℕ) :
+    (LowGate.resources (shorGateResourceModelFor m) (f r)).toffoli = 0 ∧
+    (∀ a ∈ rotationAngles (f r), ∃ k : ℤ, a = (k : ℚ) / 2) ∧
+    LowGate.peakQubitsFor m (f r) L ≤ LowGate.peakQubitsFor m (f [true]) L := by
+  obtain ⟨hc, hw⟩ := hf r
+  obtain ⟨hc1, -⟩ := hf [true]
+  refine ⟨toffoli_of_cliffordLow _ hc, rotationAngles_of_cliffordLow hc, ?_⟩
+  unfold LowGate.peakQubitsFor
+  rw [peak_of_cliffordLow m hc, peak_of_cliffordLow m hc1]
+  exact Finset.card_le_card (Finset.union_subset_union_right hw)
+
+/-- A record-conditioned Clifford correction has the `ShapedX` shape. -/
+theorem shapedX_condOnRecord (k : ℕ) (g : (Fin k → Bool) → LowGate)
+    (hg : ∀ t, CliffordLow (g t) ∧
+      LowGate.usedQubits (g t) ⊆ LowGate.usedQubits (g (lastK k [true]))) :
+    ShapedX (condOnRecord k g) := Or.inr (fun r => hg (lastK k r))
+
 /-! ## Channel semantics -/
 
 section Channel
@@ -226,6 +366,11 @@ theorem evalChX_condOnLast (g : LowGate) (b : Branch qs) :
   funext l
   congr 1
   split_ifs <;> simp [LowerGateClass.evalL_id]
+
+/-- `condOnRecord k g` applies, on each leaf, the correction its last `k` outcomes select. -/
+theorem evalChX_condOnRecord (k : ℕ) (g : (Fin k → Bool) → LowGate) (b : Branch qs) :
+    evalChX (condOnRecord k g) b =
+      b.map fun l => { l with st := LowerGateClass.evalL (g (lastK k l.rcd)) l.st } := rfl
 
 end Channel
 

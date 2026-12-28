@@ -1,4 +1,5 @@
 import ForShor.Lowering.Construct.MeasuredX
+import ForShor.ShorVerification.Implementation.Readout.LocalitySpectator
 
 /-!
 # Constructions: the two dirty-target Toffoli variants
@@ -1390,5 +1391,182 @@ theorem tExact_contractMeasured (E : CostEnvX) (hq : E.tOfAngle (1/4) = 1)
   norm_num
 
 end Measured
+
+
+/-! ## The measured form is the Toffoli (channel semantics)
+
+The exact construction of the measured four-T form on every record branch, and the negative
+control that the `condOnLast` correction is necessary. -/
+
+section MeasuredChannel
+
+open Shor Shor.VE2 ForShor.Lowering.Tree ForShor.Lowering.Construct.X
+
+/-- **The exact construction of the measured four-T dirty-target Toffoli.** On a helper known to
+be `|0⟩`, the measured form's channel sends the one-leaf branch at `|b⟩` to exactly two leaves,
+with records `[false]` and `[true]`, each of weight `1` and state `2^{-1/2} · |Toffoli(b)⟩`: the
+measurement outcome is unbiased, the `condOnLast` correction removes the outcome-dependent sign,
+and the helper is returned to `|0⟩`. -/
+def measuredConstructionStmt : Prop :=
+  ∀ (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs] [MeasureClass qs]
+    (r : ExtReg) (c₁ c₂ t h : ℕ),
+    c₁ ≠ c₂ → c₁ ≠ t → c₂ ≠ t → c₁ ≠ h → c₂ ≠ h → h ≠ t →
+    ∀ b : qs.Basis, RegEncoding.bit h b = false →
+      evalChX (measured r c₁ c₂ t h) [⟨1, [], qs.ket b⟩]
+        = [⟨1, [false], ((1 / Real.sqrt (2 : ℝ) : ℂ)) • qs.ket (toffoliBasis c₁ c₂ t b)⟩,
+           ⟨1, [true], ((1 / Real.sqrt (2 : ℝ) : ℂ)) • qs.ket (toffoliBasis c₁ c₂ t b)⟩]
+
+/-- The measured form with the `condOnLast` correction DROPPED: AND compute, copy, measure-reset. -/
+def measuredNoFix (r : ExtReg) (c₁ c₂ t h : ℕ) : MLowGateX :=
+  .seq (.unitary (LowGate.zeroExtend r 1))
+    (.seq (.unitary (andCompute c₁ c₂ h))
+      (.seq (.unitary (gseq (copyGates t h)))
+        (.seq (.measureReset h) (.unitary (LowGate.zeroDealloc r 1)))))
+
+/-- **The correction is necessary** (the negative control): for distinct wires, a helper at `|0⟩`
+and both controls set, dropping the `condOnLast` correction leaves the `[true]` branch with the
+wrong sign, so the form without it is not the Toffoli. -/
+def measuredNeedsCorrectionStmt : Prop :=
+  ∀ (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs] [MeasureClass qs]
+    (r : ExtReg) (c₁ c₂ t h : ℕ),
+    c₁ ≠ c₂ → c₁ ≠ t → c₂ ≠ t → c₁ ≠ h → c₂ ≠ h → h ≠ t →
+    ∀ b : qs.Basis, RegEncoding.bit c₁ b = true → RegEncoding.bit c₂ b = true →
+      RegEncoding.bit h b = false →
+      evalChX (measuredNoFix r c₁ c₂ t h) [⟨1, [], qs.ket b⟩]
+        ≠ [⟨1, [false], ((1 / Real.sqrt (2 : ℝ) : ℂ)) • qs.ket (toffoliBasis c₁ c₂ t b)⟩,
+           ⟨1, [true], ((1 / Real.sqrt (2 : ℝ) : ℂ)) • qs.ket (toffoliBasis c₁ c₂ t b)⟩]
+
+variable {qs : QSemantics} [RegEncoding qs.Basis] [LowerGateClass qs]
+
+/-- The state before the measurement: the helper is in the `|±⟩` basis, with sign given by the AND. -/
+theorem sf_pre_measurement (r : ExtReg) {c₁ c₂ t h : ℕ}
+    (h12 : c₁ ≠ c₂) (h1t : c₁ ≠ t) (h2t : c₂ ≠ t) (h1h : c₁ ≠ h) (h2h : c₂ ≠ h) (hth : t ≠ h)
+    {b : qs.Basis} (hh : RegEncoding.bit h b = false) :
+    LowerGateClass.evalL (gseq (copyGates t h))
+        (LowerGateClass.evalL (andCompute c₁ c₂ h)
+          (LowerGateClass.evalL (LowGate.zeroExtend r 1) (qs.ket b)))
+      = ((1 / Real.sqrt (2 : ℝ) : ℂ)) •
+          (qs.ket (wset h false (toffoliBasis c₁ c₂ t b))
+            + (if (RegEncoding.bit c₁ b && RegEncoding.bit c₂ b) then (-1 : ℂ) else 1)
+                • qs.ket (wset h true (toffoliBasis c₁ c₂ t b))) := by
+  rw [LowerGateClass.evalL_zeroExtend_id, evalL_andCompute_ket h12 h1h h2h hh]
+  simp only [copyGates, evalL_gseq_cons, evalL_gseq_nil, LowerGateClass.evalL_CNOT_ket]
+  have hbh : RegEncoding.bit h (wset h (RegEncoding.bit c₁ b && RegEncoding.bit c₂ b) b)
+      = (RegEncoding.bit c₁ b && RegEncoding.bit c₂ b) := bit_wset_self _ _ _
+  have hbt : RegEncoding.bit t (wset h (RegEncoding.bit c₁ b && RegEncoding.bit c₂ b) b)
+      = RegEncoding.bit t b := bit_wset_ne hth _ _
+  rw [cnotBasis_eq_wset hth.symm, hbh, hbt, wset_comm hth, evalL_H_wset,
+    bit_wset_self, wset_wset, wset_wset, toffoliBasis_eq_wset h12 h1t h2t]
+
+/-- Leaf algebra of the measure-and-reset step on a helper superposition. -/
+theorem sf_measure_reset_leaves [MeasureClass qs] (h : ℕ) (c : qs.Basis) (u₀ u₁ : ℂ) :
+    measureResetBranchL h false
+        (((1 / Real.sqrt (2 : ℝ) : ℂ)) •
+          (u₀ • qs.ket (wset h false c) + u₁ • qs.ket (wset h true c)))
+      = ((1 / Real.sqrt (2 : ℝ) : ℂ)) • u₀ • qs.ket (wset h false c) ∧
+    measureResetBranchL h true
+        (((1 / Real.sqrt (2 : ℝ) : ℂ)) •
+          (u₀ • qs.ket (wset h false c) + u₁ • qs.ket (wset h true c)))
+      = ((1 / Real.sqrt (2 : ℝ) : ℂ)) • u₁ • qs.ket (wset h false c) := by
+  have hX : LowerGateClass.evalL (LowGate.X h) (qs.ket (wset h true c)) = qs.ket (wset h false c) := by
+    rw [LowerGateClass.evalL_X_ket, bit_wset_self]
+    have := wset_wset (qs := qs) h false true c
+    simp only [wset] at this ⊢
+    simp only [if_true, Bool.false_eq_true, if_false] at this ⊢
+    rw [this]
+  constructor
+  · simp only [Shor.Readout.measureResetBranchL_smul, Shor.Readout.measureResetBranchL_add]
+    simp [Shor.measureResetBranchL, Shor.Readout.measProj_qubitReg_ket, bit_wset_self]
+  · simp only [Shor.Readout.measureResetBranchL_smul, Shor.Readout.measureResetBranchL_add]
+    simp [Shor.measureResetBranchL, Shor.Readout.measProj_qubitReg_ket, bit_wset_self, hX]
+
+/-- The controlled-Z gate acts on a basis ket by the sign of the two control bits. -/
+theorem sf_czGate_ket {c₁ c₂ : ℕ} (h12 : c₁ ≠ c₂) (y : qs.Basis) :
+    LowerGateClass.evalL (czGate c₁ c₂) (qs.ket y)
+      = (if (RegEncoding.bit c₁ y && RegEncoding.bit c₂ y) then (-1 : ℂ) else 1) • qs.ket y := by
+  have hA : ∀ v : Bool, RegEncoding.bit c₁ (wset c₂ v y) = RegEncoding.bit c₁ y :=
+    fun v => bit_wset_ne h12 v y
+  have key : ∀ (z₀ z₁ : ℂ),
+      LowerGateClass.evalL (LowGate.CNOT c₁ c₂)
+          (((1 / Real.sqrt (2 : ℝ) : ℂ)) • (z₀ • qs.ket (wset c₂ false y)
+            + z₁ • qs.ket (wset c₂ true y))) = 
+        ((1 / Real.sqrt (2 : ℝ) : ℂ)) • (if RegEncoding.bit c₁ y then
+          (z₁ • qs.ket (wset c₂ false y) + z₀ • qs.ket (wset c₂ true y))
+          else (z₀ • qs.ket (wset c₂ false y) + z₁ • qs.ket (wset c₂ true y))) := by
+    intro z₀ z₁
+    simp only [LowerGateClass.evalL_smul, LowerGateClass.evalL_add, LowerGateClass.evalL_CNOT_ket,
+      cnotBasis_eq_wset h12, hA, bit_wset_self, wset_wset]
+    cases RegEncoding.bit c₁ y <;> simp [add_comm]
+  unfold czGate
+  simp only [evalL_gseq_cons, evalL_gseq_nil]
+  rw [evalL_H_wset]
+  rw [← one_smul ℂ (qs.ket (wset c₂ false y)), key]
+  cases hA' : RegEncoding.bit c₁ y <;> cases hB : RegEncoding.bit c₂ y <;>
+    simp only [ite_true, ite_false, Bool.false_and, Bool.true_and, Bool.false_eq_true,
+      Bool.and_false] <;>
+    rw [evalL_H_two] <;>
+    simp [wset_eq_self hB] <;> norm_num
+
+theorem measured_construction : measuredConstructionStmt := by
+  intro qs _ _ _ r c₁ c₂ t h h12 h1t h2t h1h h2h hht b hb
+  have hc : toffoliBasis c₁ c₂ t b = wset t (xor (RegEncoding.bit c₁ b && RegEncoding.bit c₂ b) (RegEncoding.bit t b)) b :=
+    toffoliBasis_eq_wset h12 h1t h2t b
+  have hbh : RegEncoding.bit h (toffoliBasis c₁ c₂ t b) = false := by
+    rw [hc, bit_wset_ne hht, hb]
+  have hb1 : RegEncoding.bit c₁ (toffoliBasis c₁ c₂ t b) = RegEncoding.bit c₁ b := by
+    rw [hc, bit_wset_ne h1t]
+  have hb2 : RegEncoding.bit c₂ (toffoliBasis c₁ c₂ t b) = RegEncoding.bit c₂ b := by
+    rw [hc, bit_wset_ne h2t]
+  have hpre := sf_pre_measurement (qs := qs) r h12 h1t h2t h1h h2h hht.symm hb
+  have hw := wset_eq_self hbh
+  have hcz := sf_czGate_ket (qs := qs) h12 (toffoliBasis c₁ c₂ t b)
+  rw [hb1, hb2] at hcz
+  have hz : ∀ n ψ, LowerGateClass.evalL (LowGate.zeroDealloc r n) ψ = ψ :=
+    fun n ψ => LowerGateClass.evalL_zeroDealloc_id r n ψ
+  have hm := sf_measure_reset_leaves (qs := qs) h (toffoliBasis c₁ c₂ t b) 1
+    (if (RegEncoding.bit c₁ b && RegEncoding.bit c₂ b) then (-1 : ℂ) else 1)
+  simp only [one_smul] at hm
+  simp only [measured, evalChX, evalChX_condOnLast, List.map_cons, List.map_nil,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.nil_append, hpre, hz, hm.1, hm.2,
+    List.getLastD_cons, List.getLastD_nil]
+  have hm1 := hm.1
+  have hm2 := hm.2
+  rw [hw] at hm1 hm2
+  simp only [hm1, hm2, LowerGateClass.evalL_smul, hcz, smul_smul]
+  rw [hw, hcz]
+  cases RegEncoding.bit c₁ b && RegEncoding.bit c₂ b <;> simp [smul_smul]
+
+theorem measured_needs_correction : measuredNeedsCorrectionStmt := by
+  intro qs _ _ _ r c₁ c₂ t h h12 h1t h2t h1h h2h hht b hb1 hb2 hb
+  intro heq
+  have hpre := sf_pre_measurement (qs := qs) r h12 h1t h2t h1h h2h hht.symm hb
+  rw [hb1, hb2] at hpre
+  simp only [Bool.and_self, ite_true] at hpre
+  have hL := sf_measure_reset_leaves (qs := qs) h (toffoliBasis c₁ c₂ t b) 1 (-1)
+  rw [← one_smul ℂ (qs.ket (wset h false (toffoliBasis c₁ c₂ t b)))] at hpre
+  simp only [measuredNoFix, evalChX] at heq
+  simp only [List.map, List.flatMap, List.append_nil, List.nil_append, hpre, hL.1, hL.2,
+    LowerGateClass.evalL_zeroDealloc_id] at heq
+  obtain ⟨h1, h2⟩ := List.cons.inj heq
+  obtain ⟨h3, -⟩ := List.cons.inj (List.cons.inj heq).2
+  have e1 := congrArg Leaf.st h1
+  have e2 := congrArg Leaf.st h3
+  simp only at e1 e2
+  rw [← e1] at e2
+  have hk := Shor.QSemantics.ket_ne_zero qs (wset h false (toffoliBasis c₁ c₂ t b))
+  have hs : ((1 / Real.sqrt (2 : ℝ) : ℂ)) ≠ 0 := by
+    have : Real.sqrt (2:ℝ) ≠ 0 := (Real.sqrt_pos.2 (by norm_num)).ne'
+    simp
+  have h4 : ((2 : ℂ) * (1 / Real.sqrt (2 : ℝ) : ℂ)) •
+      qs.ket (wset h false (toffoliBasis c₁ c₂ t b)) = 0 := by
+    simp only [one_smul, neg_smul] at e2
+    rw [smul_neg, neg_eq_iff_add_eq_zero] at e2
+    rw [mul_comm, mul_smul, two_smul, smul_add]
+    exact e2
+  rcases smul_eq_zero.1 h4 with h | h
+  · exact mul_ne_zero two_ne_zero hs h
+  · exact hk h
+
+end MeasuredChannel
 
 end ForShor.Lowering.Construct.DirtyToffoli

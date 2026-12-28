@@ -479,8 +479,9 @@ theorem run_kicks (l : List (ℕ × ℚ)) (s : ℕ → Bool) :
 /-! ### The `cma` row law
 
 `Kick.andsStar W G` is the library's worst-case AND count of one register kick. The pricing
-kernel's `cma_rows(w, g)` is the same law; they agree at every width `w ≥ 4` (at `w = 3` the
-kernel's `w - 4` is out of range). -/
+kernel's `cma_rows(w, g)` is the same law; they agree at every width `w ≥ 3` (the theorem below
+is stated from `w = 4`) and differ at `w ≤ 2` with odd `g`, e.g. `cmaRows 2 1 = 1` while
+`Kick.andsStar 2 1 = 0`. -/
 
 /-- The pricing kernel's `cma_rows(w, g)`. -/
 def cmaRows (w g : ℕ) : ℕ :=
@@ -488,8 +489,7 @@ def cmaRows (w g : ℕ) : ℕ :=
     + ((w - 4 + g % 2 + 1) / 2) * (w - 4 + g % 2 + 1 - (w - 4 + g % 2 + 1) / 2)
 
 /-- **One pricer per concept**: the kernel's `cma_rows` is the library's `Kick.andsStar`, for
-every operand width `w ≥ 4` and every guard `g`. (At `w = 3` the kernel's `w - 4` is out of
-range, so the equality is stated from `w = 4`.) -/
+every operand width `w ≥ 4` and every guard `g`. -/
 theorem cmaRows_eq_andsStar (w g : ℕ) (hw : 4 ≤ w) : cmaRows w g = Kick.andsStar w g := by
   simp only [cmaRows, Kick.andsStar]
   rw [if_neg (show ¬ w < 3 by omega)]
