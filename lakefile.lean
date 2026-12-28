@@ -304,4 +304,7 @@ lean_lib «PolicyIntegration» where
 lean_lib «LoweringTree» where
   -- `NonVacuity` imports the standard model: a root of its own, outside the
   -- closure of `ForShor.Lowering.Tree`.
-  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity]
+  -- The per-subroutine validators (`Nodes`) and their concrete witnesses are two
+  -- further roots: the witnesses import the standard model, as `NonVacuity` does.
+  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity,
+    `ForShor.Lowering.Tree.Nodes, `ForShor.Lowering.Tree.NonVacuity.Nodes]

@@ -1,0 +1,20 @@
+import ForShor.Lowering.Tree.ShaveGidney
+import ForShor.Lowering.Tree.PTPCtrl
+import ForShor.Lowering.Tree.PTPLeafUniform
+import ForShor.Lowering.Tree.PPShaveTree
+import ForShor.Lowering.Tree.PTPTree
+import ForShor.Lowering.Tree.PTPSignedLeaf
+import ForShor.Lowering.Tree.PTPCmaLeaf
+import ForShor.Lowering.Tree.SlicedScratchPeak
+
+/-!
+# The per-subroutine validators
+
+One module per subroutine, each stating its `node_sound_*` lemma in three
+parts: the exact construction it lowers to, its exact cost against the cost row
+the binary prints for it, and its compatibility with the connector lemmas it
+plugs into. No subroutine is ranked without one.
+
+The main theorems are stated here and proved elsewhere; the concrete witnesses
+that keep them from being vacuous are under `NonVacuity/`.
+-/
