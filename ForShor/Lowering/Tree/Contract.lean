@@ -298,7 +298,7 @@ structure Honours (E : CostEnv) (c : CoreContract) : Prop where
   clean_spec : c.clean = true → c.outLive = c.inLive
   /-- the construction's qubit walk is well formed from the entry live set, so
   its peak is a qubit count and its adjoint walks back through the same peak
-  (`wfM`; added 2026-12-27 after the AP-1 refutations) -/
+  (`wfM`; see `Connector/Refuted.lean` for the forms that fail without it) -/
   wf_den : wfM c.den c.inLive
 
 end ForShor.Lowering.Tree

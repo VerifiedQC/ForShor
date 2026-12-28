@@ -4,9 +4,7 @@ import ForShor.Lowering.Tree.Connector.Statements
 # `Ctrl` connector proofs
 
 The control connector statements of `Connector/Statements.lean`, proved. The
-proofs are the accepted AP-2b run03 proofs (strict sketch-first, hardened check
-PASS, audit PASS, 6/6 faithful), moved here with the statements unchanged
-(`runs/AP-2b/run03/lean/Final.lean`, against library `cc9bba1`).
+statements are unchanged.
 
 `ctrlSem_X_CNOT` is new: a `CNOT` is the exact controlled form of an
 `X` on another qubit, in every low-gate semantics. Its concrete instance at the
@@ -106,7 +104,7 @@ theorem conn_ctrl_lib (P : PhaseProductLowerer) (qs : QSemantics) [RegEncoding q
 
 
 /-- A construction with a single `LowGate` is measurement-free. -/
-private theorem sf_unitaryOf_coherent (g : MLowGate) (u : LowGate) (h : unitaryOf g = some u) :
+private theorem aux_unitaryOf_coherent (g : MLowGate) (u : LowGate) (h : unitaryOf g = some u) :
     coherentM g = true := by
   induction g generalizing u with
   | unitary g => simp [coherentM]
@@ -121,14 +119,14 @@ private theorem sf_unitaryOf_coherent (g : MLowGate) (u : LowGate) (h : unitaryO
 theorem CtrlSem.coherent {q : ℕ} {g g' : MLowGate} (h : CtrlSem q g g') :
     coherentM g = true ∧ coherentM g' = true := by
   obtain ⟨u, u', hu, hu', _⟩ := h
-  exact ⟨sf_unitaryOf_coherent g u hu, sf_unitaryOf_coherent g' u' hu'⟩
+  exact ⟨aux_unitaryOf_coherent g u hu, aux_unitaryOf_coherent g' u' hu'⟩
 
 
 /-- `CtrlSem.coherent`, local copy used below. -/
-private theorem sf_ctrlSem_coherent {q : ℕ} {g g' : MLowGate} (h : CtrlSem q g g') :
+private theorem aux_ctrlSem_coherent {q : ℕ} {g g' : MLowGate} (h : CtrlSem q g g') :
     coherentM g = true ∧ coherentM g' = true := by
   obtain ⟨u, u', hu, hu', _⟩ := h
-  exact ⟨sf_unitaryOf_coherent g u hu, sf_unitaryOf_coherent g' u' hu'⟩
+  exact ⟨aux_unitaryOf_coherent g u hu, aux_unitaryOf_coherent g' u' hu'⟩
 
 /-- **`conn_ctrl_refuses_measured`.** A measured body has no controlled form. -/
 theorem conn_ctrl_refuses_measured {E : CostEnv} (c : NodeContract)
@@ -139,7 +137,7 @@ theorem conn_ctrl_refuses_measured {E : CostEnv} (c : NodeContract)
   · rfl
   · rw [h] at hspec
     obtain ⟨q, hsp⟩ := hspec cc (by simp)
-    have := (sf_ctrlSem_coherent hsp.sem).1
+    have := (aux_ctrlSem_coherent hsp.sem).1
     change coherentM c.den = true at this
     simp [hm] at this
 
@@ -152,7 +150,7 @@ theorem conn_ctrl {E : CostEnv} (q : ℕ) (c : NodeContract) (cc : CoreContract)
     Honours E cc ∧ cc.controlled = true ∧ cc.inLive = insert q c.inLive ∧
       coherentM c.den = true ∧ coherentM cc.den = true ∧
       Sat E cc.inLive cc.cost cc.den := by
-  have hs := sf_ctrlSem_coherent hspec.sem
+  have hs := aux_ctrlSem_coherent hspec.sem
   exact ⟨hspec.honours, hspec.controlled, hspec.in_live, hs.1, hs.2, hspec.honours.cost_exact⟩
 
 end ForShor.Lowering.Tree

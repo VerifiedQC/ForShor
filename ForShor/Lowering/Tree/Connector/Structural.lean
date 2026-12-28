@@ -4,11 +4,9 @@ import ForShor.Lowering.Tree.Connector.Statements
 # Composite, substitution and lookup connector proofs
 
 The `Par`, `TreeNode`, `WindowStep`, `Module` and `Overlay` connectors and
-`subst_sound`, `iface_lookup` of `Connector/Statements.lean`, proved. The proofs
-are the accepted AP-3b run02 proofs (strict sketch-first, hardened check PASS,
-audit PASS, 14/14 faithful), moved here with the statements unchanged
-(`runs/AP-3b/run02/lean/Final.lean`, against library `cc9bba1`). The `sf_*`
-lemmas are the run's frame and fold lemmas, kept private to this file.
+`subst_sound`, `iface_lookup` of `Connector/Statements.lean`, proved. The
+statements are unchanged. The `aux_*` lemmas are frame and fold lemmas, kept
+private to this file.
 -/
 
 namespace ForShor.Lowering.Tree
@@ -17,14 +15,14 @@ open Shor
 
 /-! ### Live-set growth -/
 
-private theorem sf_qc_after_sub (g : LowGate) (d : Bool) (L : Finset ℕ) :
+private theorem aux_qc_after_sub (g : LowGate) (d : Bool) (L : Finset ℕ) :
     QubitCount.after g d L ⊆ L ∪ QubitCount.reach g :=
   (QubitCount.after_subset_and_peak_le g d L).1
 
-private theorem sf_mlow_after_sub (g : MLowGate) (L : Finset ℕ) :
+private theorem aux_mlow_after_sub (g : MLowGate) (L : Finset ℕ) :
     MLowGate.after g L ⊆ L ∪ MLowGate.reach g := by
   induction g generalizing L with
-  | unitary g => exact sf_qc_after_sub g true L
+  | unitary g => exact aux_qc_after_sub g true L
   | seq a b iha ihb =>
       intro x hx
       have h1 := ihb (MLowGate.after a L) hx
@@ -47,14 +45,14 @@ private theorem sf_mlow_after_sub (g : MLowGate) (L : Finset ℕ) :
 
 /-! ### Frame lemmas: a live set the construction never touches only adds its size -/
 
-private theorem sf_prim_frame (L F u : Finset ℕ) (h : Disjoint F (L ∪ u)) :
+private theorem aux_prim_frame (L F u : Finset ℕ) (h : Disjoint F (L ∪ u)) :
     L ∪ F ∪ u = L ∪ u ∪ F ∧ (L ∪ F ∪ u).card = (L ∪ u).card + F.card := by
   have e : L ∪ F ∪ u = L ∪ u ∪ F := Finset.union_right_comm _ _ _
   refine ⟨e, ?_⟩
   rw [e]
   exact Finset.card_union_of_disjoint h.symm
 
-private theorem sf_ext_frame (e : Bool) (B L F : Finset ℕ) (h : Disjoint F (L ∪ B)) :
+private theorem aux_ext_frame (e : Bool) (B L F : Finset ℕ) (h : Disjoint F (L ∪ B)) :
     QubitCount.move e B (L ∪ F) = QubitCount.move e B L ∪ F ∧
       max (L ∪ F).card (QubitCount.move e B (L ∪ F)).card
         = max L.card (QubitCount.move e B L).card + F.card := by
@@ -74,7 +72,7 @@ private theorem sf_ext_frame (e : Bool) (B L F : Finset ℕ) (h : Disjoint F (L 
   have c2 := Finset.card_union_of_disjoint hd.symm
   omega
 
-private theorem sf_qc_frame (anc : LowGate → ℕ) (g : LowGate) (d : Bool) (L F : Finset ℕ)
+private theorem aux_qc_frame (anc : LowGate → ℕ) (g : LowGate) (d : Bool) (L F : Finset ℕ)
     (hF : Disjoint F (L ∪ QubitCount.reach g)) :
     QubitCount.after g d (L ∪ F) = QubitCount.after g d L ∪ F ∧
       QubitCount.peak anc g d (L ∪ F) = QubitCount.peak anc g d L + F.card := by
@@ -85,7 +83,7 @@ private theorem sf_qc_frame (anc : LowGate → ℕ) (g : LowGate) (d : Bool) (L 
     exact ⟨trivial, Finset.card_union_of_disjoint hF.symm⟩
   | seq U V ihU ihV =>
     cases d
-    · have hA := sf_qc_after_sub V false L
+    · have hA := aux_qc_after_sub V false L
       have hFV : Disjoint F (L ∪ QubitCount.reach V) :=
         Finset.disjoint_of_subset_right
           (Finset.union_subset_union (le_refl L) Finset.subset_union_right) hF
@@ -103,7 +101,7 @@ private theorem sf_qc_frame (anc : LowGate → ℕ) (g : LowGate) (d : Bool) (L 
       simp only [QubitCount.after, QubitCount.peak]
       rw [a1, a2, b1, b2]
       exact ⟨rfl, by omega⟩
-    · have hA := sf_qc_after_sub U true L
+    · have hA := aux_qc_after_sub U true L
       have hFU : Disjoint F (L ∪ QubitCount.reach U) :=
         Finset.disjoint_of_subset_right
           (Finset.union_subset_union (le_refl L) Finset.subset_union_left) hF
@@ -126,32 +124,32 @@ private theorem sf_qc_frame (anc : LowGate → ℕ) (g : LowGate) (d : Bool) (L 
     exact ih (!d) L F hF
   | zeroExtend r n =>
     simp only [QubitCount.after, QubitCount.peak, QubitCount.reach] at hF ⊢
-    exact sf_ext_frame _ _ L F hF
+    exact aux_ext_frame _ _ L F hF
   | signExtend r n =>
     simp only [QubitCount.after, QubitCount.peak, QubitCount.reach] at hF ⊢
-    exact sf_ext_frame _ _ L F hF
+    exact aux_ext_frame _ _ L F hF
   | zeroDealloc r n =>
     simp only [QubitCount.after, QubitCount.peak, QubitCount.reach] at hF ⊢
-    exact sf_ext_frame _ _ L F hF
+    exact aux_ext_frame _ _ L F hF
   | signDealloc r n =>
     simp only [QubitCount.after, QubitCount.peak, QubitCount.reach] at hF ⊢
-    exact sf_ext_frame _ _ L F hF
+    exact aux_ext_frame _ _ L F hF
   | H _ | X _ | Phase _ _ | CNOT _ _ | Toffoli _ _ _ | ShiftL _ _ | ShiftR _ _ | Negate _
   | AddScaled _ _ _ _ | RadixReverse _ _ =>
     simp only [QubitCount.after, QubitCount.peak, QubitCount.reach] at hF ⊢
-    obtain ⟨h1, h2⟩ := sf_prim_frame L F _ hF
+    obtain ⟨h1, h2⟩ := aux_prim_frame L F _ hF
     exact ⟨h1, by omega⟩
 
-private theorem sf_mframe (anc : LowGate → ℕ) (g : MLowGate) (L F : Finset ℕ)
+private theorem aux_mframe (anc : LowGate → ℕ) (g : MLowGate) (L F : Finset ℕ)
     (hF : Disjoint F (L ∪ MLowGate.reach g)) :
     MLowGate.after g (L ∪ F) = MLowGate.after g L ∪ F ∧
       MLowGate.peak anc g (L ∪ F) = MLowGate.peak anc g L + F.card := by
   induction g generalizing L F with
   | unitary g =>
     simp only [MLowGate.after, MLowGate.peak, MLowGate.reach] at hF ⊢
-    exact sf_qc_frame anc g true L F hF
+    exact aux_qc_frame anc g true L F hF
   | seq a b iha ihb =>
-    have hA := sf_mlow_after_sub a L
+    have hA := aux_mlow_after_sub a L
     have hFU : Disjoint F (L ∪ MLowGate.reach a) :=
       Finset.disjoint_of_subset_right
         (Finset.union_subset_union (le_refl L) Finset.subset_union_left) hF
@@ -193,7 +191,7 @@ private theorem sf_mframe (anc : LowGate → ℕ) (g : MLowGate) (L F : Finset �
       exact Finset.disjoint_left.mp hF hq (by simp)
     have hF' : Disjoint F (L ∪ QubitCount.reach (LowGate.Phase q 0)) := by
       simpa [QubitCount.reach, LowGate.usedQubits] using hF
-    have := (sf_qc_frame anc (LowGate.Phase q 0) true L F hF').2
+    have := (aux_qc_frame anc (LowGate.Phase q 0) true L F hF').2
     refine ⟨?_, ?_⟩
     · simp only [MLowGate.after]
       rw [Finset.insert_union]
@@ -201,7 +199,7 @@ private theorem sf_mframe (anc : LowGate → ℕ) (g : MLowGate) (L F : Finset �
 
 /-! ### Peak transport -/
 
-private theorem sf_sat_peak_congr {E : CostEnv} {L : Finset ℕ} {c : Cost} {g : MLowGate} {p : ℕ}
+private theorem aux_sat_peak_congr {E : CostEnv} {L : Finset ℕ} {c : Cost} {g : MLowGate} {p : ℕ}
     (h : Sat E L c g) (hp : p = MLowGate.peakQubitsFor E.negation g L) :
     Sat E L { c with peakQubits := p } g :=
   ⟨hp, h.toffoli_eq, h.texact_eq, h.err_sound⟩
@@ -221,12 +219,12 @@ theorem conn_par {E : CostEnv} {L₁ L₂ : Finset ℕ} {c₁ c₂ : Cost} {a b 
   have F1' : Disjoint L₂ (L₁ ∪ MLowGate.reach a) := by
     rw [Finset.union_comm]; exact F1
   have F2 : MLowGate.after a L₁ ⊆ MLowGate.reach a ∪ L₁ := by
-    rw [Finset.union_comm]; exact sf_mlow_after_sub a L₁
+    rw [Finset.union_comm]; exact aux_mlow_after_sub a L₁
   have F3 : Disjoint (MLowGate.after a L₁) (L₂ ∪ MLowGate.reach b) := by
     rw [Finset.union_comm L₂]
     exact Finset.disjoint_of_subset_left F2 hdis
-  obtain ⟨F4a, F4b⟩ := sf_mframe (QubitCount.scratchFor E.negation) a L₁ L₂ F1'
-  have F5 := (sf_mframe (QubitCount.scratchFor E.negation) b L₂ (MLowGate.after a L₁)
+  obtain ⟨F4a, F4b⟩ := aux_mframe (QubitCount.scratchFor E.negation) a L₁ L₂ F1'
+  have F5 := (aux_mframe (QubitCount.scratchFor E.negation) b L₂ (MLowGate.after a L₁)
     F3).2
   have h₁' : Sat E (L₁ ∪ L₂)
       { c₁ with peakQubits := MLowGate.peakQubitsFor E.negation a (L₁ ∪ L₂) } a :=
@@ -269,7 +267,7 @@ theorem conn_par_sum {E : CostEnv} {L₁ L₂ : Finset ℕ} {c₁ c₂ : Cost} {
 
 /-! ### Fold helpers -/
 
-private theorem sf_sub_foldr (Q : List (MLowGate × Finset ℕ)) {u : MLowGate × Finset ℕ} (hu : u ∈ Q) :
+private theorem aux_sub_foldr (Q : List (MLowGate × Finset ℕ)) {u : MLowGate × Finset ℕ} (hu : u ∈ Q) :
     u.2 ⊆ Q.foldr (fun u acc => u.2 ∪ acc) ∅ := by
   induction Q with
   | nil => simp at hu
@@ -279,12 +277,12 @@ private theorem sf_sub_foldr (Q : List (MLowGate × Finset ℕ)) {u : MLowGate �
       · exact Finset.subset_union_left
       · exact (ih h).trans Finset.subset_union_right
 
-private theorem sf_foldr_max_start (c : ℕ) (l : List ℕ) : l.foldr max c = max c (l.foldr max 0) := by
+private theorem aux_foldr_max_start (c : ℕ) (l : List ℕ) : l.foldr max c = max c (l.foldr max 0) := by
   induction l with
   | nil => simp
   | cons x l ih => simp only [List.foldr_cons, ih]; omega
 
-private theorem sf_le_foldr_max {l : List ℕ} {x : ℕ} (h : x ∈ l) : x ≤ l.foldr max 0 := by
+private theorem aux_le_foldr_max {l : List ℕ} {x : ℕ} (h : x ∈ l) : x ≤ l.foldr max 0 := by
   induction l with
   | nil => simp at h
   | cons y l ih =>
@@ -295,7 +293,7 @@ private theorem sf_le_foldr_max {l : List ℕ} {x : ℕ} (h : x ∈ l) : x ≤ l
 
 /-! ### The staged fold of parts -/
 
-private theorem sf_par_fold (m : NegationMethod) (parts : List (MLowGate × Finset ℕ))
+private theorem aux_par_fold (m : NegationMethod) (parts : List (MLowGate × Finset ℕ))
     (g : MLowGate) (L : Finset ℕ)
     (hg : g = parts.foldr (fun u acc => MLowGate.seq u.1 acc) (.unitary .id))
     (hL : L = parts.foldr (fun u acc => u.2 ∪ acc) ∅)
@@ -308,14 +306,14 @@ private theorem sf_par_fold (m : NegationMethod) (parts : List (MLowGate × Fins
       = max L.card
           ((parts.map fun u => MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card).foldr max 0) := by
   have hsub : ∀ u ∈ parts, u.2 ⊆ L := by
-    intro u hu; rw [hL]; exact sf_sub_foldr parts hu
+    intro u hu; rw [hL]; exact aux_sub_foldr parts hu
   have key : ∀ u ∈ parts, MLowGate.after u.1 L = L ∧
       MLowGate.peakQubitsFor m u.1 L = MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card := by
     intro u hu
     have hF : Disjoint (L \ u.2) (u.2 ∪ MLowGate.reach u.1) :=
       Finset.disjoint_union_right.mpr ⟨Finset.sdiff_disjoint, hframe u hu⟩
     have hLe : L = u.2 ∪ (L \ u.2) := (Finset.union_sdiff_of_subset (hsub u hu)).symm
-    have h := sf_mframe (QubitCount.scratchFor m) u.1 u.2 (L \ u.2) hF
+    have h := aux_mframe (QubitCount.scratchFor m) u.1 u.2 (L \ u.2) hF
     rw [← hLe] at h
     exact ⟨by rw [h.1, hclean u hu]; exact hLe.symm, h.2⟩
   refine ⟨fun u hu => (key u hu).1, fun u hu => (key u hu).2, ?_⟩
@@ -332,7 +330,7 @@ private theorem sf_par_fold (m : NegationMethod) (parts : List (MLowGate × Fins
         rw [List.foldr_cons, peak_seq, (key u (hQ u (List.mem_cons_self))).1,
           (key u (hQ u (List.mem_cons_self))).2,
           ih (fun v hv => hQ v (List.mem_cons_of_mem _ hv)), List.map_cons, List.foldr_cons]
-  rw [hg, hc parts (fun u hu => hu), sf_foldr_max_start]
+  rw [hg, hc parts (fun u hu => hu), aux_foldr_max_start]
   
 
 /-! ### `conn_par_windows` -/
@@ -346,26 +344,26 @@ theorem conn_par_windows (m : NegationMethod) (parts : List (MLowGate × Finset 
     (hframe : ∀ u ∈ parts, Disjoint (L \ u.2) (MLowGate.reach u.1)) :
     MLowGate.peakQubitsFor m g L
       = (parts.map fun u => MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card).foldr max 0 := by
-  rw [(sf_par_fold m parts g L hg hL hclean hframe).2.2, sf_foldr_max_start]
+  rw [(aux_par_fold m parts g L hg hL hclean hframe).2.2, aux_foldr_max_start]
   obtain ⟨u0, hu0⟩ := List.exists_mem_of_ne_nil parts hne
-  have hsub : u0.2 ⊆ L := by rw [hL]; exact sf_sub_foldr parts hu0
+  have hsub : u0.2 ⊆ L := by rw [hL]; exact aux_sub_foldr parts hu0
   have h1 := Finset.card_sdiff_add_card_eq_card hsub
   have h2 := peak_ge_card m u0.1 u0.2
-  have h3 := sf_le_foldr_max (l := parts.map fun u => MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card)
+  have h3 := aux_le_foldr_max (l := parts.map fun u => MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card)
     (List.mem_map_of_mem (f := fun u => MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card) hu0)
   apply max_eq_right
   omega
 
 /-! ### Window helpers -/
 
-private theorem sf_uni_append (Q₁ Q₂ : List (MLowGate × Finset ℕ)) :
+private theorem aux_uni_append (Q₁ Q₂ : List (MLowGate × Finset ℕ)) :
     (Q₁ ++ Q₂).foldr (fun u acc => u.2 ∪ acc) ∅
       = Q₁.foldr (fun u acc => u.2 ∪ acc) ∅ ∪ Q₂.foldr (fun u acc => u.2 ∪ acc) ∅ := by
   induction Q₁ with
   | nil => simp
   | cons u Q ih => simp only [List.cons_append, List.foldr_cons, ih, Finset.union_assoc]
 
-private theorem sf_uni_serial (S : Finset ℕ) (Q : List (MLowGate × Finset ℕ)) (hne : Q ≠ [])
+private theorem aux_uni_serial (S : Finset ℕ) (Q : List (MLowGate × Finset ℕ)) (hne : Q ≠ [])
     (h : ∀ u ∈ Q, u.2 = S) : Q.foldr (fun u acc => u.2 ∪ acc) ∅ = S := by
   induction Q with
   | nil => exact absurd rfl hne
@@ -375,7 +373,7 @@ private theorem sf_uni_serial (S : Finset ℕ) (Q : List (MLowGate × Finset ℕ
       · subst ht; simp
       · rw [ih ht (fun v hv => h v (List.mem_cons_of_mem _ hv))]; simp
 
-private theorem sf_disj_uni (a : Finset ℕ) (Q : List (MLowGate × Finset ℕ))
+private theorem aux_disj_uni (a : Finset ℕ) (Q : List (MLowGate × Finset ℕ))
     (h : ∀ u ∈ Q, Disjoint a u.2) : Disjoint a (Q.foldr (fun u acc => u.2 ∪ acc) ∅) := by
   induction Q with
   | nil => simp
@@ -384,7 +382,7 @@ private theorem sf_disj_uni (a : Finset ℕ) (Q : List (MLowGate × Finset ℕ))
       exact Finset.disjoint_union_right.mpr
         ⟨h u List.mem_cons_self, ih (fun v hv => h v (List.mem_cons_of_mem _ hv))⟩
 
-private theorem sf_card_uni (Q : List (MLowGate × Finset ℕ))
+private theorem aux_card_uni (Q : List (MLowGate × Finset ℕ))
     (h : Q.Pairwise fun u v => _root_.Disjoint u.2 v.2) :
     (Q.foldr (fun (u : MLowGate × Finset ℕ) acc => u.2 ∪ acc) ∅).card = (Q.map fun u : MLowGate × Finset ℕ => u.2.card).sum := by
   induction Q with
@@ -392,13 +390,13 @@ private theorem sf_card_uni (Q : List (MLowGate × Finset ℕ))
   | cons u t ih =>
       rw [List.pairwise_cons] at h
       rw [List.foldr_cons, List.map_cons, List.sum_cons,
-        Finset.card_union_of_disjoint (sf_disj_uni u.2 t h.1), ih h.2]
+        Finset.card_union_of_disjoint (aux_disj_uni u.2 t h.1), ih h.2]
 
-private theorem sf_foldr_max_append (l₁ l₂ : List ℕ) :
+private theorem aux_foldr_max_append (l₁ l₂ : List ℕ) :
     (l₁ ++ l₂).foldr max 0 = max (l₁.foldr max 0) (l₂.foldr max 0) := by
-  rw [List.foldr_append, sf_foldr_max_start, max_comm]
+  rw [List.foldr_append, aux_foldr_max_start, max_comm]
 
-private theorem sf_foldr_max_const (c : ℕ) (l : List ℕ) (hne : l ≠ []) (h : ∀ x ∈ l, x = c) :
+private theorem aux_foldr_max_const (c : ℕ) (l : List ℕ) (hne : l ≠ []) (h : ∀ x ∈ l, x = c) :
     l.foldr max 0 = c := by
   induction l with
   | nil => exact absurd rfl hne
@@ -408,7 +406,7 @@ private theorem sf_foldr_max_const (c : ℕ) (l : List ℕ) (hne : l ≠ []) (h 
       · subst ht; simp
       · rw [ih ht (fun v hv => h v (List.mem_cons_of_mem _ hv))]; simp
 
-private theorem sf_foldr_max_add (c : ℕ) (l : List ℕ) (hne : l ≠ []) :
+private theorem aux_foldr_max_add (c : ℕ) (l : List ℕ) (hne : l ≠ []) :
     (l.map (· + c)).foldr max 0 = l.foldr max 0 + c := by
   induction l with
   | nil => exact absurd rfl hne
@@ -435,14 +433,14 @@ theorem conn_par_windows_sum (m : NegationMethod) (windows serial : List (MLowGa
         + (serial.map fun u => MLowGate.peakQubitsFor m u.1 u.2).foldr max 0 := by
   set P := fun u : MLowGate × Finset ℕ => MLowGate.peakQubitsFor m u.1 u.2 with hP
   have hLu : L = windows.foldr (fun u acc => u.2 ∪ acc) ∅ ∪ serial.foldr (fun u acc => u.2 ∪ acc) ∅ := by
-    rw [hL, sf_uni_append]
+    rw [hL, aux_uni_append]
   set Uw := windows.foldr (fun u acc => u.2 ∪ acc) ∅ with hUw
-  have hW : Uw.card = (windows.map fun u => u.2.card).sum := sf_card_uni windows hwin
+  have hW : Uw.card = (windows.map fun u => u.2.card).sum := aux_card_uni windows hwin
   have hwsum : (windows.map P).sum = (windows.map fun u => u.2.card).sum := by
     congr 1; exact List.map_congr_left htight
   have hUwS : Disjoint Uw S := by
     apply Disjoint.symm
-    exact sf_disj_uni S windows (fun u hu => (hWS u hu).symm)
+    exact aux_disj_uni S windows (fun u hu => (hWS u hu).symm)
   by_cases hall : windows ++ serial = []
   · obtain ⟨hw, hs⟩ := List.append_eq_nil_iff.mp hall
     subst hw; subst hs
@@ -452,19 +450,19 @@ theorem conn_par_windows_sum (m : NegationMethod) (windows serial : List (MLowGa
     simp [MLowGate.peakQubitsFor, MLowGate.peak, QubitCount.peak]
   have hne' := hall
   have key := conn_par_windows m (windows ++ serial) g L hg hL hne' hclean hframe
-  rw [key, List.map_append, sf_foldr_max_append]
+  rw [key, List.map_append, aux_foldr_max_append]
   -- window terms
   have hwterm : ∀ w ∈ windows, P w + (L \ w.2).card = L.card := by
     intro w hw
     have hsub : w.2 ⊆ L := by
-      rw [hL]; exact sf_sub_foldr _ (List.mem_append_left _ hw)
+      rw [hL]; exact aux_sub_foldr _ (List.mem_append_left _ hw)
     have := Finset.card_sdiff_add_card_eq_card hsub
     have := htight w hw
     simp only [hP]; omega
   have hWpart : windows ≠ [] →
       (windows.map fun u => P u + (L \ u.2).card).foldr max 0 = L.card := by
     intro hw
-    apply sf_foldr_max_const _ _ (by simpa using hw)
+    apply aux_foldr_max_const _ _ (by simpa using hw)
     intro x hx
     obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hx
     exact hwterm w hw'
@@ -476,14 +474,14 @@ theorem conn_par_windows_sum (m : NegationMethod) (windows serial : List (MLowGa
     · rw [hWpart hw]
       simp only [List.map_nil, List.foldr_nil, max_zero, add_zero]
       rw [hLc, hW, hwsum]
-  · have hSU : serial.foldr (fun u acc => u.2 ∪ acc) ∅ = S := sf_uni_serial S serial hs hS
+  · have hSU : serial.foldr (fun u acc => u.2 ∪ acc) ∅ = S := aux_uni_serial S serial hs hS
     rw [hSU] at hLu
     have hLS : L \ S = Uw := by rw [hLu]; exact Finset.union_sdiff_cancel_right hUwS
     have hLc : L.card = Uw.card + S.card := by
       rw [hLu]; exact Finset.card_union_of_disjoint hUwS
     have hSpart : (serial.map fun u => P u + (L \ u.2).card).foldr max 0
         = (serial.map P).foldr max 0 + Uw.card := by
-      rw [← sf_foldr_max_add Uw.card (serial.map P) (by simpa using hs), List.map_map]
+      rw [← aux_foldr_max_add Uw.card (serial.map P) (by simpa using hs), List.map_map]
       congr 1
       apply List.map_congr_left
       intro s hs'
@@ -491,7 +489,7 @@ theorem conn_par_windows_sum (m : NegationMethod) (windows serial : List (MLowGa
     obtain ⟨s0, hs0⟩ := List.exists_mem_of_ne_nil serial hs
     have hMge : S.card ≤ (serial.map P).foldr max 0 := by
       have h1 : s0.2.card ≤ P s0 := peak_ge_card m s0.1 s0.2
-      have h2 : P s0 ≤ (serial.map P).foldr max 0 := sf_le_foldr_max (List.mem_map_of_mem (f := P) hs0)
+      have h2 : P s0 ≤ (serial.map P).foldr max 0 := aux_le_foldr_max (List.mem_map_of_mem (f := P) hs0)
       have h3 : s0.2.card = S.card := by rw [hS s0 hs0]
       omega
     rw [hSpart, hwsum, ← hW]
@@ -505,11 +503,11 @@ theorem conn_par_windows_sum (m : NegationMethod) (windows serial : List (MLowGa
 
 /-! ### Tree-node helpers -/
 
-private def sf_childCost (own : CoreContract) : List CoreContract → Cost
+private def aux_childCost (own : CoreContract) : List CoreContract → Cost
   | [] => { peakQubits := own.inLive.card }
-  | c :: cs => Cost.seq c.cost (sf_childCost own cs)
+  | c :: cs => Cost.seq c.cost (aux_childCost own cs)
 
-private theorem sf_chain_head {c : CoreContract} {cs' : List CoreContract} {own : CoreContract}
+private theorem aux_chain_head {c : CoreContract} {cs' : List CoreContract} {own : CoreContract}
     (h : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (c :: (cs' ++ [own]))) :
     c.outLive = nodeEntry cs' own ∧
       List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs' ++ [own]) := by
@@ -521,27 +519,27 @@ private theorem sf_chain_head {c : CoreContract} {cs' : List CoreContract} {own 
       simp only [List.cons_append] at h ⊢
       exact ⟨(List.isChain_cons_cons.mp h).1, h.tail⟩
 
-private theorem sf_after_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
+private theorem aux_after_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hcs : ∀ c ∈ cs, Honours E c) :
     MLowGate.after (denOfChildren cs) (nodeEntry cs own) = own.inLive := by
   induction cs with
   | nil => simp [denOfChildren, nodeEntry, MLowGate.after, QubitCount.after]
   | cons c cs' ih =>
-      have hh := sf_chain_head (List.cons_append .. ▸ hchain)
+      have hh := aux_chain_head (List.cons_append .. ▸ hchain)
       have h1 : MLowGate.after (denOfChildren (c :: cs')) (nodeEntry (c :: cs') own)
           = MLowGate.after (denOfChildren cs') (MLowGate.after c.den c.inLive) := rfl
       rw [h1, (hcs c List.mem_cons_self).live_out, hh.1]
       exact ih hh.2 (fun d hd => hcs d (List.mem_cons_of_mem _ hd))
 
-private theorem sf_sat_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
+private theorem aux_sat_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hcs : ∀ c ∈ cs, Honours E c) :
-    Sat E (nodeEntry cs own) (sf_childCost own cs) (denOfChildren cs) := by
+    Sat E (nodeEntry cs own) (aux_childCost own cs) (denOfChildren cs) := by
   induction cs with
   | nil => exact sat_id E own.inLive
   | cons c cs' ih =>
-      have hh := sf_chain_head (List.cons_append .. ▸ hchain)
+      have hh := aux_chain_head (List.cons_append .. ▸ hchain)
       have h2 := ih hh.2 (fun d hd => hcs d (List.mem_cons_of_mem _ hd))
       have hc := (hcs c List.mem_cons_self)
       refine conn_seq (L := nodeEntry (c :: cs') own) hc.cost_exact ?_
@@ -549,17 +547,17 @@ private theorem sf_sat_children {E : CostEnv} (own : CoreContract) (cs : List Co
       rw [hc.live_out, hh.1]
       exact h2
 
-private theorem sf_childCost_fields (own : CoreContract) (cs : List CoreContract) :
-    (sf_childCost own cs).toffoli = (cs.map (·.toffoli)).sum ∧
-    (sf_childCost own cs).tExact = (cs.map (·.tExact)).sum ∧
-    (sf_childCost own cs).errorItems = (cs.map (·.err)).flatten := by
+private theorem aux_childCost_fields (own : CoreContract) (cs : List CoreContract) :
+    (aux_childCost own cs).toffoli = (cs.map (·.toffoli)).sum ∧
+    (aux_childCost own cs).tExact = (cs.map (·.tExact)).sum ∧
+    (aux_childCost own cs).errorItems = (cs.map (·.err)).flatten := by
   induction cs with
-  | nil => simp [sf_childCost]
+  | nil => simp [aux_childCost]
   | cons c cs ih =>
       obtain ⟨h1, h2, h3⟩ := ih
-      simp [sf_childCost, Cost.seq, CoreContract.cost, h1, h2, h3]
+      simp [aux_childCost, Cost.seq, CoreContract.cost, h1, h2, h3]
 
-private theorem sf_peak_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
+private theorem aux_peak_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hcs : ∀ c ∈ cs, Honours E c) :
     MLowGate.peakQubitsFor E.negation (denOfChildren cs) (nodeEntry cs own)
@@ -567,7 +565,7 @@ private theorem sf_peak_children {E : CostEnv} (own : CoreContract) (cs : List C
   induction cs with
   | nil => simp [denOfChildren, nodeEntry, MLowGate.peakQubitsFor, MLowGate.peak, QubitCount.peak]
   | cons c cs' ih =>
-      have hh := sf_chain_head (List.cons_append .. ▸ hchain)
+      have hh := aux_chain_head (List.cons_append .. ▸ hchain)
       have ih' := ih hh.2 (fun d hd => hcs d (List.mem_cons_of_mem _ hd))
       have hc := (hcs c List.mem_cons_self)
       have h1 : MLowGate.peakQubitsFor E.negation (denOfChildren (c :: cs')) (nodeEntry (c :: cs') own)
@@ -582,12 +580,12 @@ private theorem sf_peak_children {E : CostEnv} (own : CoreContract) (cs : List C
       simp only [nodeEntry, List.map_cons, List.foldr_cons] at *
       omega
 
-private theorem sf_peak_seq_node {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
+private theorem aux_peak_seq_node {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hown : Honours E own) (hcs : ∀ c ∈ cs, Honours E c) :
     MLowGate.peakQubitsFor E.negation (.seq (denOfChildren cs) own.den) (nodeEntry cs own)
       = max ((cs.map fun c => c.peak c.inLive).foldr max 0) (own.peak own.inLive) := by
-  rw [peak_seq, sf_after_children own cs hchain hcs, sf_peak_children own cs hchain hcs,
+  rw [peak_seq, aux_after_children own cs hchain hcs, aux_peak_children own cs hchain hcs,
     ← hown.peak_def own.inLive]
   have habs : (nodeEntry cs own).card ≤
       max ((cs.map fun c => c.peak c.inLive).foldr max 0) (own.peak own.inLive) := by
@@ -604,7 +602,7 @@ private theorem sf_peak_seq_node {E : CostEnv} (own : CoreContract) (cs : List C
         exact le_trans h2 (le_trans (le_max_left _ _) (le_max_left _ _))
   omega
 
-private theorem sf_children_sat {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
+private theorem aux_children_sat {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hown : Honours E own) (hcs : ∀ c ∈ cs, Honours E c) :
     MLowGate.after (denOfChildren cs) (nodeEntry cs own) = own.inLive ∧
@@ -616,9 +614,9 @@ private theorem sf_children_sat {E : CostEnv} (own : CoreContract) (cs : List Co
         peakQubits := MLowGate.peakQubitsFor E.negation (denOfChildren cs) (nodeEntry cs own)
         errorItems := (cs.map (·.err)).flatten }
       (denOfChildren cs) := by
-  refine ⟨sf_after_children own cs hchain hcs, sf_peak_seq_node own cs hchain hown hcs, ?_⟩
-  have hs := sf_sat_children own cs hchain hcs
-  obtain ⟨h1, h2, h3⟩ := sf_childCost_fields own cs
+  refine ⟨aux_after_children own cs hchain hcs, aux_peak_seq_node own cs hchain hown hcs, ?_⟩
+  have hs := aux_sat_children own cs hchain hcs
+  obtain ⟨h1, h2, h3⟩ := aux_childCost_fields own cs
   exact ⟨rfl, by rw [← h1]; exact hs.toffoli_eq, by rw [← h1, ← h2]; exact hs.texact_eq,
     by rw [← h3]; exact hs.err_sound⟩
 
@@ -638,11 +636,11 @@ theorem conn_tree_node {E : CostEnv} (own : CoreContract) (cs : List CoreContrac
         errorItems := (cs.map (·.err)).flatten ++ own.err }
       (.seq (denOfChildren cs) own.den) := by
   subst hL
-  obtain ⟨hafter, hpeak, hsat⟩ := sf_children_sat own cs hchain hown hcs
+  obtain ⟨hafter, hpeak, hsat⟩ := aux_children_sat own cs hchain hown hcs
   have hown' : Sat E (MLowGate.after (denOfChildren cs) (nodeEntry cs own)) own.cost own.den := by
     rw [hafter]; exact hown.cost_exact
   have hS := conn_seq (L := nodeEntry cs own) hsat hown'
-  have hm := sf_mframe (QubitCount.scratchFor E.negation) (.seq (denOfChildren cs) own.den)
+  have hm := aux_mframe (QubitCount.scratchFor E.negation) (.seq (denOfChildren cs) own.den)
     (nodeEntry cs own) B hdis
   refine ⟨?_, ?_, ?_, ?_⟩
   · show _ = MLowGate.peak (QubitCount.scratchFor E.negation) _ _
@@ -660,14 +658,14 @@ theorem conn_tree_node {E : CostEnv} (own : CoreContract) (cs : List CoreContrac
 
 /-! ### `conn_tree_node_wf` -/
 
-private theorem sf_wf_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
+private theorem aux_wf_children {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hcs : ∀ c ∈ cs, Honours E c) :
     wfM (denOfChildren cs) (nodeEntry cs own) := by
   induction cs with
   | nil => simp [denOfChildren, nodeEntry, wfM, QubitCount.WellFormed]
   | cons c cs' ih =>
-      have hh := sf_chain_head (List.cons_append .. ▸ hchain)
+      have hh := aux_chain_head (List.cons_append .. ▸ hchain)
       have hc := (hcs c List.mem_cons_self)
       refine (wfM_seq _ _ _).2 ⟨hc.wf_den, ?_⟩
       show wfM _ (MLowGate.after c.den c.inLive)
@@ -678,15 +676,15 @@ theorem conn_tree_node_wf {E : CostEnv} (own : CoreContract) (cs : List CoreCont
     (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
     (hown : Honours E own) (hcs : ∀ c ∈ cs, Honours E c) :
     wfM (.seq (denOfChildren cs) own.den) (nodeEntry cs own) := by
-  refine (wfM_seq _ _ _).2 ⟨sf_wf_children own cs hchain hcs, ?_⟩
-  rw [sf_after_children own cs hchain hcs]
+  refine (wfM_seq _ _ _).2 ⟨aux_wf_children own cs hchain hcs, ?_⟩
+  rw [aux_after_children own cs hchain hcs]
   exact hown.wf_den
 
 
 
 /-! ### `conn_window_step_peak`, `conn_window_step_after` -/
 
-private theorem sf_after_from (W : WindowedLowerer)
+private theorem aux_after_from (W : WindowedLowerer)
     (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1)) :
     ∀ k i, MLowGate.after (W.scheduleFrom i k) (W.live i) = W.live (i + k) := by
   intro k
@@ -699,7 +697,7 @@ private theorem sf_after_from (W : WindowedLowerer)
     rw [h, hclean i, ih (i+1)]
     congr 1; omega
 
-private theorem sf_sup_range_succ (Q : ℕ → ℕ) (i k : ℕ) :
+private theorem aux_sup_range_succ (Q : ℕ → ℕ) (i k : ℕ) :
     (Finset.range (k+1)).sup (fun j => Q (i+j))
       = max (Q i) ((Finset.range k).sup fun j => Q (i+1+j)) := by
   apply le_antisymm
@@ -725,7 +723,7 @@ private theorem sf_sup_range_succ (Q : ℕ → ℕ) (i k : ℕ) :
       rw [e] at this
       exact this
 
-private theorem sf_peak_from (m : NegationMethod) (W : WindowedLowerer)
+private theorem aux_peak_from (m : NegationMethod) (W : WindowedLowerer)
     (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1)) :
     ∀ k i, MLowGate.peakQubitsFor m (W.scheduleFrom i k) (W.live i)
       = max (W.live i).card
@@ -735,7 +733,7 @@ private theorem sf_peak_from (m : NegationMethod) (W : WindowedLowerer)
   | zero => intro i; simp [WindowedLowerer.scheduleFrom, MLowGate.peakQubitsFor, MLowGate.peak, QubitCount.peak]
   | succ k ih =>
     intro i
-    rw [sf_sup_range_succ (fun j => MLowGate.peakQubitsFor m (W.step j) (W.live j)) i k]
+    rw [aux_sup_range_succ (fun j => MLowGate.peakQubitsFor m (W.step j) (W.live j)) i k]
     have h : MLowGate.peakQubitsFor m (W.scheduleFrom i (k+1)) (W.live i)
         = max (MLowGate.peakQubitsFor m (W.step i) (W.live i))
             (MLowGate.peakQubitsFor m (W.scheduleFrom (i+1) k) (MLowGate.after (W.step i) (W.live i))) := rfl
@@ -751,7 +749,7 @@ theorem conn_window_step_peak (m : NegationMethod) (W : WindowedLowerer) (k : �
     MLowGate.peakQubitsFor m (W.schedule k) (W.live 0)
       = max (W.live 0).card
           ((Finset.range k).sup fun i => MLowGate.peakQubitsFor m (W.step i) (W.live i)) := by
-  have := sf_peak_from m W hclean k 0
+  have := aux_peak_from m W hclean k 0
   have e : W.schedule k = W.scheduleFrom 0 k := rfl
   rw [e]
   simpa only [Nat.zero_add] using this
@@ -760,31 +758,31 @@ theorem conn_window_step_after (W : WindowedLowerer) (k : ℕ)
     (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1))
     (hlive : ∀ i, W.live i = W.live 0) :
     MLowGate.after (W.schedule k) (W.live 0) = W.live 0 := by
-  have := sf_after_from W hclean k 0
+  have := aux_after_from W hclean k 0
   have e : W.schedule k = W.scheduleFrom 0 k := rfl
   rw [e, this]; exact hlive _
 
 /-! ### `conn_window_step` -/
 
-private def sf_c (W : WindowedLowerer) (E : CostEnv) (i : ℕ) : Cost :=
+private def aux_c (W : WindowedLowerer) (E : CostEnv) (i : ℕ) : Cost :=
   { tExact := W.windowT i, toffoli := W.windowToffoli i
     peakQubits := MLowGate.peakQubitsFor E.negation (W.step i) (W.live i)
     errorItems := W.windowErr i }
 
-private def sf_R (W : WindowedLowerer) (E : CostEnv) (i k : ℕ) : Cost :=
+private def aux_R (W : WindowedLowerer) (E : CostEnv) (i k : ℕ) : Cost :=
   { tExact := ((List.range k).map fun j => W.windowT (i+j)).sum
     toffoli := ((List.range k).map fun j => W.windowToffoli (i+j)).sum
     peakQubits := MLowGate.peakQubitsFor E.negation (W.scheduleFrom i k) (W.live i)
     errorItems := ((List.range k).map fun j => W.windowErr (i+j)).flatten }
 
-private theorem sf_R_succ (W : WindowedLowerer) (E : CostEnv)
+private theorem aux_R_succ (W : WindowedLowerer) (E : CostEnv)
     (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1)) (i k : ℕ) :
-    sf_R W E i (k+1) = Cost.seq (sf_c W E i) (sf_R W E (i+1) k) := by
+    aux_R W E i (k+1) = Cost.seq (aux_c W E i) (aux_R W E (i+1) k) := by
   have hp : MLowGate.peakQubitsFor E.negation (W.scheduleFrom i (k+1)) (W.live i)
         = max (MLowGate.peakQubitsFor E.negation (W.step i) (W.live i))
             (MLowGate.peakQubitsFor E.negation (W.scheduleFrom (i+1) k) (MLowGate.after (W.step i) (W.live i))) := rfl
   rw [hclean i] at hp
-  unfold sf_R sf_c Cost.seq
+  unfold aux_R aux_c Cost.seq
   have e : ∀ j : ℕ, i + j.succ = i + 1 + j := fun j => by omega
   rw [hp]
   simp only [List.range_succ_eq_map, List.map_cons, List.sum_cons, List.flatten_cons, List.map_map,
@@ -813,35 +811,35 @@ theorem conn_window_step {E : CostEnv} (W : WindowedLowerer) (k : ℕ)
             MLowGate.peakQubitsFor E.negation (W.step i) (W.live i))
         errorItems := ((List.range k).map fun i => W.windowErr i).flatten }
       (W.schedule k) := by
-  have key : ∀ k' i, i + k' ≤ k → Sat E (W.live i) (sf_R W E i k') (W.scheduleFrom i k') := by
+  have key : ∀ k' i, i + k' ≤ k → Sat E (W.live i) (aux_R W E i k') (W.scheduleFrom i k') := by
     intro k'
     induction k' with
     | zero =>
       intro i _
-      have e : sf_R W E i 0 = { peakQubits := (W.live i).card } := by
+      have e : aux_R W E i 0 = { peakQubits := (W.live i).card } := by
         have hp : MLowGate.peakQubitsFor E.negation (W.scheduleFrom i 0) (W.live i) = (W.live i).card := by
           simp [WindowedLowerer.scheduleFrom, MLowGate.peakQubitsFor, MLowGate.peak, QubitCount.peak]
-        unfold sf_R
+        unfold aux_R
         simp only [List.range_zero, List.map_nil, List.sum_nil, List.flatten_nil, hp]
       rw [e]
       exact sat_id E (W.live i)
     | succ k ih =>
       intro i hi
-      have h1 : Sat E (W.live i) (sf_c W E i) (W.step i) := hstep i (by omega)
-      have h2 : Sat E (MLowGate.after (W.step i) (W.live i)) (sf_R W E (i+1) k)
+      have h1 : Sat E (W.live i) (aux_c W E i) (W.step i) := hstep i (by omega)
+      have h2 : Sat E (MLowGate.after (W.step i) (W.live i)) (aux_R W E (i+1) k)
           (W.scheduleFrom (i+1) k) := by
         rw [hclean i]; exact ih (i+1) (by omega)
-      rw [sf_R_succ W E hclean i k]
+      rw [aux_R_succ W E hclean i k]
       exact conn_seq h1 h2
   have hpk := conn_window_step_peak E.negation W k hclean hlive
-  have e : sf_R W E 0 k =
+  have e : aux_R W E 0 k =
       { tExact := ((List.range k).map fun i => W.windowT i).sum
         toffoli := ((List.range k).map fun i => W.windowToffoli i).sum
         peakQubits := max (W.live 0).card
           ((Finset.range k).sup fun i =>
             MLowGate.peakQubitsFor E.negation (W.step i) (W.live i))
         errorItems := ((List.range k).map fun i => W.windowErr i).flatten } := by
-    unfold sf_R
+    unfold aux_R
     simp only [Nat.zero_add]
     rw [← hpk]; rfl
   rw [← e]
@@ -885,7 +883,7 @@ theorem conn_overlay {E : CostEnv} (σ : KScope) (f : Form) (c c' : CoreContract
 
 /-! ### `subst_sound` -/
 
-private theorem sf_after_fill (K : CCtx) (L : Finset ℕ) {g g' : MLowGate}
+private theorem aux_after_fill (K : CCtx) (L : Finset ℕ) {g g' : MLowGate}
     (hiface : MLowGate.after g (K.holeLive L) = MLowGate.after g' (K.holeLive L)) :
     MLowGate.after (K.fill g) L = MLowGate.after (K.fill g') L := by
   induction K generalizing L with
@@ -903,7 +901,7 @@ theorem subst_sound {E : CostEnv} (K : CCtx) (L : Finset ℕ) {c' : Cost} {g g' 
   | seqL k b cb ih =>
     obtain ⟨hs1, hs2⟩ := hsides
     have ih' := ih L hs1 hnew hiface
-    have e := sf_after_fill k L hiface
+    have e := aux_after_fill k L hiface
     exact conn_seq ih' (e ▸ hs2)
   | seqR a ca k ih =>
     obtain ⟨hs1, hs2⟩ := hsides

@@ -75,6 +75,13 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.subst_sound
 #print axioms ForShor.Lowering.Tree.iface_lookup
 
+-- Factor-one transfer (Transfer.lean, TransferSharp.lean)
+#print axioms Shor.probMeas_weighted_dist_one
+#print axioms Shor.probability_of_success_eval_dist_one
+#print axioms Shor.probability_of_success_pool_delta
+#print axioms Shor.Shor_correct_approx_uniform_of_modExp_bound_one
+#print axioms Shor.probMeas_weighted_dist_one_sharp
+
 -- Concrete non-vacuity witnesses (NonVacuity.lean)
 #print axioms ForShor.Lowering.Tree.NonVacuity.honours_idC
 #print axioms ForShor.Lowering.Tree.NonVacuity.honours_idCC
@@ -114,3 +121,5 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.NonVacuity.ModuleNV.M0_ws
 #print axioms ForShor.Lowering.Tree.NonVacuity.ModuleNV.M0_clean
 #print axioms ForShor.Lowering.Tree.NonVacuity.ModuleNV.nv_module_compat
+#print axioms ForShor.Lowering.Tree.NonVacuity.TransferNV.nv_probMeas_weighted_dist_one
+#print axioms ForShor.Lowering.Tree.NonVacuity.TransferNV.nv_eval_dist_one_pool_delta

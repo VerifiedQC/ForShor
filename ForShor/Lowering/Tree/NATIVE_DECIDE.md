@@ -1,4 +1,4 @@
-# `native_decide` audit for `ForShor.Lowering.Tree` (WS8 Task 2)
+# `native_decide` audit for `ForShor.Lowering.Tree` 
 
 Commit: branch `feat/lowering-tree` over ForShor `1c34d96`.
 

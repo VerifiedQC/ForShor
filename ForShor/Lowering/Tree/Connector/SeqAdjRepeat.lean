@@ -4,9 +4,7 @@ import ForShor.Lowering.Tree.Registry
 # `Seq`, `Adj`, `Repeat`: the proved connectors
 
 Everything here is proved (no `sorry`). The peak and live-set laws of `Adj` and
-the `Seq` fold over a list come from the AP-1 sketch-first run
-(`campaigns/2026-12_nextweek-lean/runs/AP-1/run01`, hardened check and audit
-passed); the statements it refuted as first stated are kept, with their
+the `Seq` fold over a list are kernel-checked; the statements refuted as first stated are kept, with their
 kernel-checked negations, in `Connector/Refuted.lean`.
 
 * `Seq`: `conn_seq` (two parts) and `conn_seq_list` / `conn_seq_list_nonempty`
@@ -216,7 +214,7 @@ theorem card_le_peak_pair (m : NegationMethod) (g : MLowGate) (L : Finset ℕ) :
       simp at hx ⊢
       tauto
 
-/-- **`peak_ge_card` (AP-1 C4).** A walk's peak is at least its entry live width. -/
+/-- **`peak_ge_card` ** A walk's peak is at least its entry live width. -/
 theorem peak_ge_card (m : NegationMethod) (g : MLowGate) (L : Finset ℕ) :
     L.card ≤ MLowGate.peakQubitsFor m g L := (card_le_peak_pair m g L).1
 
@@ -263,7 +261,7 @@ theorem wfM_reverse (m : NegationMethod) (a h : MLowGate) (L : Finset ℕ)
   | measureReset q => simp [adjM] at hadj
   | ffPhase q j => simp [adjM] at hadj
 
-/-- **`peak_adj` (AP-1 C1, corrected).** For a well-formed part that returns its
+/-- **`peak_adj` (corrected).** For a well-formed part that returns its
 live set, the adjoint's peak is the part's peak. The unconditional form is false
 (`Refuted.peak_adj_unconditional`). -/
 theorem peak_adj (m : NegationMethod) (a h : MLowGate) (L : Finset ℕ)
@@ -272,7 +270,7 @@ theorem peak_adj (m : NegationMethod) (a h : MLowGate) (L : Finset ℕ)
   have := (wfM_reverse m a h L hwf hadj).2.2
   rwa [hclean] at this
 
-/-- **`after_adj` (AP-1 C2, corrected).** The adjoint of a well-formed clean part
+/-- **`after_adj` (corrected).** The adjoint of a well-formed clean part
 is clean. The unconditional form is false (`Refuted.after_adj_unconditional`). -/
 theorem after_adj (a h : MLowGate) (L : Finset ℕ)
     (hwf : wfM a L) (hadj : adjM a = some h) (hclean : MLowGate.after a L = L) :
@@ -288,7 +286,7 @@ theorem wfM_adj (a h : MLowGate) (L : Finset ℕ)
   have := (wfM_reverse .oneQubit a h L hwf hadj).1
   rwa [hclean] at this
 
-/-- **`conn_adj_full` (AP-1 C6, corrected).** The adjoint of a well-formed clean
+/-- **`conn_adj_full` (corrected).** The adjoint of a well-formed clean
 part is exactly costed by the part's own cost: same peak, same Toffolis, same
 `tExact`, same ledger. The form without `wfM` is false
 (`Refuted.conn_adj_full_unconditional`). -/
@@ -346,7 +344,7 @@ theorem peak_repeat_clean (m : NegationMethod) (g : MLowGate) (L : Finset ℕ) (
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   exact peak_repM m g L hclean j
 
-/-- **`conn_repeat` (AP-1 C3).** `k ≥ 1` clean repetitions cost `k` times the
+/-- **`conn_repeat` ** `k ≥ 1` clean repetitions cost `k` times the
 counts, peak unchanged, and carry `k` copies of each error item. The ledger
 comes from `CostEnv.errSound_seq` and `errSound_id` alone. -/
 theorem conn_repeat {E : CostEnv} {L : Finset ℕ} {c : Cost} {g : MLowGate} (k : ℕ)
@@ -383,7 +381,7 @@ theorem wfM_repM (g : MLowGate) (L : Finset ℕ) (hwf : wfM g L)
       rw [repM_succ, wfM_seq, hclean]
       exact ⟨hwf, ih⟩
 
-/-! ## `Seq` over a chain (AP-1 C5, corrected) -/
+/-! ## `Seq` over a chain (corrected) -/
 
 /-- A chain of exactly costed parts: part `i` is costed from the live set the
 parts before it leave. -/

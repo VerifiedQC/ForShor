@@ -1,5 +1,6 @@
 import ForShor.Lowering.Tree
 import ForShor.ShorVerification.Model.Standard.LowGates
+import ForShor.Lowering.Tree.TransferSharp
 
 /-!
 # Concrete non-vacuity witnesses for the tree connectors
@@ -23,18 +24,26 @@ None of these witnesses is a main theorem; nothing outside this file uses them.
 Status: `ctrlSem_X_CNOT` and `module_compat` are witnessed at `Shor.Model.qs`
 (`nv_ctrlSem_X_CNOT_model`, `nv_module_compat`); `conn_ctrl` at the identity
 node (`idNode_conn`); `conn_par`, `conn_par_sum`, `subst_sound`, `iface_lookup`,
-`conn_overlay`, `conn_window_step*` at `NV.E0` (from the AP-3b run02 witnesses).
+`conn_overlay`, `conn_window_step*` at `NV.E0`.
 `conn_tree_node` has its hypotheses and its conclusion checked on one instance
 separately (`nv_tree_hyps`, `nv_tree_concl`). Not witnessed: `conn_module` (needs
 `Honours` of a lowered phase product), `conn_par_windows(_sum)`,
 `conn_ctrl_seq`, `conn_ctrl_lib`.
+
+The factor-one transfer (`Transfer.lean`) is witnessed at `Shor.Model.qs`:
+`probMeas_weighted_dist_one` on the one-qubit pair `|0⟩`, `|1⟩`
+(`nv_probMeas_weighted_dist_one`), and `probability_of_success_eval_dist_one`
+and `probability_of_success_pool_delta` with `Gapprox = id`, `Gideal = X 0` on
+`|0⟩` (`nv_eval_dist_one_pool_delta`). Not witnessed:
+`Shor_correct_approx_uniform_of_modExp_bound_one` (its hypotheses are those of
+the library headline `Shor_correct_approx_uniform_of_modExp_bound`).
 -/
 
 namespace ForShor.Lowering.Tree.NonVacuity
 
 open Shor ForShor.Lowering.Tree
 
-/-! ## `Ctrl`: the identity node and its controlled form (AP-2b run03 witnesses) -/
+/-! ## `Ctrl`: the identity node and its controlled form -/
 
 def idC (L : Finset ℕ) : CoreContract :=
   { den := .unitary .id, inLive := L, outLive := L, peak := fun L => L.card }
@@ -118,7 +127,7 @@ theorem nv_ctrlSem_X_CNOT_model :
       = LowerGateClass.evalL (qs := Shor.Model.qs) (.X 1) (Shor.Model.qs.ket ones) :=
   ctrlSem_X_CNOT_ket Shor.Model.qs ones rfl
 
-/-! ## `NV.E0` witnesses (AP-3b run02, re-pointed at the library theorems) -/
+/-! ## `NV.E0` witnesses (at the library theorems) -/
 namespace NV
 
 
@@ -460,5 +469,134 @@ theorem nv_module_compat :
   module_compat M0 Shor.Model.qs P0_admissible ψ0 M0_ws M0_clean
 
 end ModuleNV
+
+
+/-! ## Factor-one transfer at the standard model
+
+Every class (`RegEncoding`, `MeasureClass`, `GateSemanticsCore`) is resolved at
+`Shor.Model.qs`; the states are the one-qubit `TwoLevel.psi` states of
+`TransferSharp.lean`. -/
+
+namespace TransferNV
+
+open Shor
+
+/-- `probMeas_weighted_dist_one` at `|0⟩`, `|1⟩` on qubit `0`, weight the
+indicator of outcome `1`: every hypothesis holds, the states differ, the
+left side is `1`, the distance is `√2`, and the conclusion is the theorem's. -/
+theorem nv_probMeas_weighted_dist_one :
+    ∃ (r : Reg) (Q : ℕ) (w : Fin Q → ℝ) (ψ φ : Shor.Model.qs.State),
+      (∀ o, 0 ≤ w o ∧ w o ≤ 1) ∧ ‖ψ‖ = 1 ∧ ‖φ‖ = 1 ∧ 2 ^ regSize r ≤ Q ∧ ψ ≠ φ ∧
+      (|(∑ o : Fin Q, w o * MeasureClass.probMeas (qs := Shor.Model.qs) r o.1 ψ)
+          - (∑ o : Fin Q, w o * MeasureClass.probMeas (qs := Shor.Model.qs) r o.1 φ)| = 1) ∧
+      ‖ψ - φ‖ = Real.sqrt 2 ∧
+      |(∑ o : Fin Q, w o * MeasureClass.probMeas (qs := Shor.Model.qs) r o.1 ψ)
+          - (∑ o : Fin Q, w o * MeasureClass.probMeas (qs := Shor.Model.qs) r o.1 φ)|
+        ≤ ‖ψ - φ‖ := by
+  have hn1 : ‖Shor.Model.TwoLevel.psi 1 0‖ = 1 := by
+    have h := Shor.Model.TwoLevel.nsq 1 0
+    nlinarith [norm_nonneg (Shor.Model.TwoLevel.psi 1 0)]
+  have hn2 : ‖Shor.Model.TwoLevel.psi 0 1‖ = 1 := by
+    have h := Shor.Model.TwoLevel.nsq 0 1
+    nlinarith [norm_nonneg (Shor.Model.TwoLevel.psi 0 1)]
+  have hne : Shor.Model.TwoLevel.psi 1 0 ≠ Shor.Model.TwoLevel.psi 0 1 := fun h => by
+    have := Shor.Model.TwoLevel.apply0 1 0
+    rw [h, Shor.Model.TwoLevel.apply0] at this
+    norm_num at this
+  have hdist : ‖Shor.Model.TwoLevel.psi 1 0 - Shor.Model.TwoLevel.psi 0 1‖ = Real.sqrt 2 := by
+    rw [Shor.Model.TwoLevel.psi_sub]
+    have h := Shor.Model.TwoLevel.nsq (1 - 0) (0 - 1)
+    have h2 : ‖Shor.Model.TwoLevel.psi (1 - 0) (0 - 1)‖ ^ 2 = (Real.sqrt 2) ^ 2 := by
+      rw [h, Real.sq_sqrt (by norm_num)]; norm_num
+    exact (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp h2
+  have hsum : |(∑ o : Fin 2, (fun o : Fin 2 => (o.1 : ℝ)) o *
+        MeasureClass.probMeas (qs := Shor.Model.qs) Shor.Model.TwoLevel.r1 o.1
+          (Shor.Model.TwoLevel.psi 1 0))
+      - (∑ o : Fin 2, (fun o : Fin 2 => (o.1 : ℝ)) o *
+        MeasureClass.probMeas (qs := Shor.Model.qs) Shor.Model.TwoLevel.r1 o.1
+          (Shor.Model.TwoLevel.psi 0 1))| = 1 := by
+    simp only [Fin.sum_univ_two, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
+      zero_mul, one_mul, zero_add]
+    rw [Shor.Model.TwoLevel.probMeas1, Shor.Model.TwoLevel.probMeas1]
+    norm_num
+  have hw : ∀ o : Fin 2, 0 ≤ (fun o : Fin 2 => (o.1 : ℝ)) o ∧ (fun o : Fin 2 => (o.1 : ℝ)) o ≤ 1 := by
+    intro o
+    refine ⟨Nat.cast_nonneg _, ?_⟩
+    have : o.1 ≤ 1 := Nat.lt_succ_iff.mp o.2
+    show (o.1 : ℝ) ≤ 1
+    exact_mod_cast this
+  have hQ : 2 ^ regSize Shor.Model.TwoLevel.r1 ≤ 2 := by
+    rw [Shor.Model.TwoLevel.regSize_r1]; norm_num
+  refine ⟨Shor.Model.TwoLevel.r1, 2, fun o => (o.1 : ℝ), Shor.Model.TwoLevel.psi 1 0,
+    Shor.Model.TwoLevel.psi 0 1, hw, hn1, hn2, hQ, hne, hsum, hdist, ?_⟩
+  exact probMeas_weighted_dist_one (qs := Shor.Model.qs) Shor.Model.TwoLevel.r1 2 _ _ _
+    hw hn1 hn2 hQ
+
+/-- `probability_of_success_eval_dist_one` and `probability_of_success_pool_delta`
+at the model: `Gapprox = id`, `Gideal = X 0` (distinct), input `|0⟩`, `ε` the
+actual distance `√2`; both conclusions hold for every `T`, `verify`, `r` on the
+one-qubit register with `Q = 2`. -/
+theorem nv_eval_dist_one_pool_delta :
+    (Gate.id ≠ Gate.X 0) ∧
+    ‖Shor.Model.qs.eval Gate.id (Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+        - Shor.Model.qs.eval (Gate.X 0) (Shor.Model.qs.ket Shor.Model.TwoLevel.b0)‖
+      = Real.sqrt 2 ∧
+    (∀ (T : ℕ → ℕ) (verify : ℕ → Bool) (r : ℕ),
+      probability_of_success (qs := Shor.Model.qs) (T := T) (verify := verify)
+        (x := Shor.Model.TwoLevel.r1) (r := r) (Q := 2) (evalC := Shor.Model.qs.eval)
+        (C := Gate.id) (ψ := Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+      ≥
+      probability_of_success (qs := Shor.Model.qs) (T := T) (verify := verify)
+        (x := Shor.Model.TwoLevel.r1) (r := r) (Q := 2) (evalC := Shor.Model.qs.eval)
+        (C := Gate.X 0) (ψ := Shor.Model.qs.ket Shor.Model.TwoLevel.b0) - Real.sqrt 2) ∧
+    (∀ (T : ℕ → ℕ) (verify : ℕ → Bool) (r : ℕ) (δ : ℝ), Real.sqrt 2 < δ →
+      probability_of_success (qs := Shor.Model.qs) (T := T) (verify := verify)
+        (x := Shor.Model.TwoLevel.r1) (r := r) (Q := 2) (evalC := Shor.Model.qs.eval)
+        (C := Gate.id) (ψ := Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+      >
+      probability_of_success (qs := Shor.Model.qs) (T := T) (verify := verify)
+        (x := Shor.Model.TwoLevel.r1) (r := r) (Q := 2) (evalC := Shor.Model.qs.eval)
+        (C := Gate.X 0) (ψ := Shor.Model.qs.ket Shor.Model.TwoLevel.b0) - δ) := by
+  have hket : Shor.Model.qs.ket Shor.Model.TwoLevel.b0 = Shor.Model.TwoLevel.psi 1 0 := by
+    simp [Shor.Model.TwoLevel.psi, Shor.Model.ket]
+  have hx : Shor.Model.xBasis 0 Shor.Model.TwoLevel.b0 = Shor.Model.TwoLevel.b1 := by
+    rw [Shor.Model.xBasis_eq]
+    funext q
+    by_cases h : q = 0
+    · subst h; simp [Shor.Model.TwoLevel.b0, Shor.Model.TwoLevel.b1]
+    · simp [Shor.Model.TwoLevel.b0, Shor.Model.TwoLevel.b1, h]
+  have hX : Shor.Model.qs.eval (Gate.X 0) (Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+      = Shor.Model.TwoLevel.psi 0 1 := by
+    have h := PauliXSemantics.eval_X_ket (qs := Shor.Model.qs) 0 Shor.Model.TwoLevel.b0
+    rw [h]
+    have h2 : (RegEncoding.writeNat (qubitReg 0)
+          (if RegEncoding.bit 0 Shor.Model.TwoLevel.b0 then 0 else 1) Shor.Model.TwoLevel.b0 :
+            Shor.Model.ModelBasis) = Shor.Model.xBasis 0 Shor.Model.TwoLevel.b0 := rfl
+    rw [h2, hx]
+    simp [Shor.Model.TwoLevel.psi, Shor.Model.ket]
+  have hid : Shor.Model.qs.eval Gate.id (Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+      = Shor.Model.TwoLevel.psi 1 0 := by
+    rw [Shor.Model.qs.eval_id, hket]
+  have hd : ‖Shor.Model.qs.eval Gate.id (Shor.Model.qs.ket Shor.Model.TwoLevel.b0)
+        - Shor.Model.qs.eval (Gate.X 0) (Shor.Model.qs.ket Shor.Model.TwoLevel.b0)‖
+      = Real.sqrt 2 := by
+    rw [hid, hX]
+    have h := Shor.Model.TwoLevel.nsq (1 - 0) (0 - 1)
+    have h2 : ‖Shor.Model.TwoLevel.psi (1 - 0) (0 - 1)‖ ^ 2 = (Real.sqrt 2) ^ 2 := by
+      rw [h, Real.sq_sqrt (by norm_num)]; norm_num
+    have h3 := (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp h2
+    rw [Shor.Model.TwoLevel.psi_sub]; exact h3
+  have hnorm : ‖Shor.Model.qs.ket Shor.Model.TwoLevel.b0‖ = 1 := ket_norm_one _ _
+  have hQ : 2 ^ regSize Shor.Model.TwoLevel.r1 ≤ 2 := by
+    rw [Shor.Model.TwoLevel.regSize_r1]; norm_num
+  refine ⟨fun h => Gate.noConfusion h, hd, ?_, ?_⟩
+  · intro T verify r
+    exact probability_of_success_eval_dist_one (qs := Shor.Model.qs) T verify
+      Shor.Model.TwoLevel.r1 r 2 Gate.id (Gate.X 0) _ _ hnorm hQ hd.le
+  · intro T verify r δ hδ
+    exact probability_of_success_pool_delta (qs := Shor.Model.qs) T verify
+      Shor.Model.TwoLevel.r1 r 2 Gate.id (Gate.X 0) _ _ δ hnorm hQ hd.le hδ
+
+end TransferNV
 
 end ForShor.Lowering.Tree.NonVacuity

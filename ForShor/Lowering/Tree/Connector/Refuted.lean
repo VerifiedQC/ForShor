@@ -1,9 +1,9 @@
 import ForShor.Lowering.Tree.Connector.SeqAdjRepeat
 
 /-!
-# Refuted connector statements (AP-1, 2026-12-27)
+# Refuted connector statements
 
-The AP-1 run refuted four statements as first posed. They are kept here, with
+Four connector statements were refuted as first posed. They are kept here, with
 their kernel-checked negations, so the false forms stay documented next to the
 corrected ones in `SeqAdjRepeat.lean`.
 

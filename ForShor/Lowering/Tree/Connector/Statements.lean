@@ -12,13 +12,12 @@ construction.
 **Proved, in `Connector/SeqAdjRepeat.lean`:** the structural walks, `Seq`
 (`conn_seq`, `conn_seq_list`, `conn_seq_list_nonempty`), `Adj` (`conn_adj`,
 `conn_adj_full`, `peak_adj`, `after_adj`, `wfM_adj`), `Repeat` (`conn_repeat`,
-`peak_repeat_clean`, `wfM_repM`) and `peak_ge_card`. The forms AP-1 refuted are
+`peak_repeat_clean`, `wfM_repM`) and `peak_ge_card`. The refuted first forms are
 in `Connector/Refuted.lean`.
 
-**Proved, in `Connector/Ctrl.lean`** (accepted AP-2b run03): `ctrlSem_id`,
+**Proved, in `Connector/Ctrl.lean`:** `ctrlSem_id`,
 `conn_ctrl`, `conn_ctrl_refuses_measured`, `conn_ctrl_seq`, `conn_ctrl_lib`, and
-`ctrlSem_X_CNOT`. **Proved, in `Connector/Structural.lean`** (accepted AP-3b
-run02): `conn_par`, `conn_par_sum`, `conn_par_windows`, `conn_par_windows_sum`,
+`ctrlSem_X_CNOT`. **Proved, in `Connector/Structural.lean`:** `conn_par`, `conn_par_sum`, `conn_par_windows`, `conn_par_windows_sum`,
 `conn_tree_node`, `conn_tree_node_wf`, `conn_window_step_peak`,
 `conn_window_step_after`, `conn_window_step`, `conn_module`, `module_compat`,
 `conn_overlay`, `subst_sound`, `iface_lookup`. Each statement there is the
@@ -28,16 +27,16 @@ the definitions they are stated over. Concrete non-vacuity instances are in
 is a separate root of `LoweringTree`, outside the `ForShor.Lowering.Tree` closure.
 
 The channel layer that instantiates `CostEnv.errSound` for measured and sampled
-parts is a separate step (AP-4) and is NOT stated here.
+parts is a separate layer and is NOT stated here.
 -/
 
 namespace ForShor.Lowering.Tree
 
 open Shor
 
-/-! ## `Ctrl` (corrected 2026-12-27 after AP-2; proved by AP-2b run03)
+/-! ## `Ctrl` (corrected statements)
 
-AP-2 (audit failed, so evidence only) showed the first statements false:
+The first statements were false:
 
 * **C1** `conn_ctrl` derived `Honours E cc` from the body's `Honours`. False:
   `ctrl?` is free data, so nothing links `cc` to the body. A contract error, not a
@@ -50,7 +49,7 @@ AP-2 (audit failed, so evidence only) showed the first statements false:
   (e.g. `Toffoli ;; Toffoli`) has a cheaper exact controlled form. Each form is
   priced by its own exact contract, so no monotonicity law is needed.
 
-AP-2's repair (`CtrlForm`/`CtrlLaws`) was rejected here: its laws were cost
+A repair through `CtrlForm`/`CtrlLaws` was rejected: its laws were cost
 inequalities only, so it did not pin the controlled CONSTRUCTION, and its extra
 `CostEnv` law (a body's ledger is sound for its controlled form) is false for a
 sampled-synthesis environment, where the controlled form has other rotations. -/
@@ -114,11 +113,10 @@ def NodeCtrlSpecStatement (E : CostEnv) (wf : Params → Ctx → Prop)
 
 /-! `conn_ctrl_lib`: proved in `Connector/Ctrl.lean` (statement unchanged). -/
 
-/-! ## Composite connectors (corrected 2026-12-27 after AP-3; proved by AP-3b run02)
+/-! ## Composite connectors (corrected statements)
 
-AP-3 (audit failed: one `/tmp` check and sorry-free checks before S1 ended, so
-evidence only) kernel-checked restated forms. The review against the AP-1 `wfM`
-finding: none of these laws walks an adjoint, so none needs `wfM`. They need
+The first statements were restated and kernel-checked. Against the `wfM`
+finding of `Connector/Refuted.lean`: none of these laws walks an adjoint, so none needs `wfM`. They need
 frame conditions instead (a live set the part never touches only adds its size).
 The corrections:
 
@@ -148,9 +146,9 @@ The corrections:
   `fits_spec` (fitting means the contract's peak is within the slot's capacity)
   and `den_eq` (the contract's construction is the library lowerer's own
   `lowerSignedPhaseProd`): the EXACT CONSTRUCTION and COMPATIBILITY obligations.
-* `module_compat` (AP-3 C7): restated so it speaks about the contract's `den`,
+* `module_compat`: restated so it speaks about the contract's `den`,
   not only the lowerer's plan.
-* `conn_overlay`: **false as stated** (`FormSound` was a free predicate). AP-3's
+* `conn_overlay`: **false as stated** (`FormSound` was a free predicate). A first
   repair assumed the conclusion. It is now `OverlaySpec`, the per-form
   obligation `node_sound_overlay_*` must prove. **Open gap:** the overlay's exact
   construction (`Form` realisation over `c.den`) is not yet a Lean definition.
@@ -241,7 +239,7 @@ structure ModuleProvider (E : CostEnv) where
 /-- **The per-form obligation of an overlay** `{scope σ, form f}` turning the
 contract `c` into `c'`: `c'` honours its own construction, keeps `c`'s
 interface, and adds exactly one ledger item. `node_sound_overlay_<form>`
-(WS8 Task 17) proves it per form. -/
+proves it per form. -/
 structure OverlaySpec (E : CostEnv) (σ : KScope) (f : Form) (c c' : CoreContract) : Prop where
   honours : Honours E c'
   in_live : c'.inLive = c.inLive
@@ -270,7 +268,7 @@ theorem approx_seq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     exact mul_le_of_le_one_right (norm_nonneg _) hV
 
 
-/-! ## Substitution and lookup (corrected 2026-12-27; proved by AP-3b run02)
+/-! ## Substitution and lookup (corrected statements)
 
 The first statements were too weak or false: `subst_sound` concluded only
 `∃ d, Sat E L d (ctx g')`, losing the exact cost, over an arbitrary function

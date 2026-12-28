@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Axioms gate for ForShor.Lowering.Tree (WS8 Task 2).
+"""Axioms gate for ForShor.Lowering.Tree.
 
 Fails (exit 1) when
   * any module in the transitive import closure of `ForShor.Lowering.Tree`
