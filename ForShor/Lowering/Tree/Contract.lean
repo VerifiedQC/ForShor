@@ -3,8 +3,7 @@ import ForShor.Lowering.Tree.Grammar
 /-!
 # `NodeContract`: exact construction, exact cost, interface
 
-One node of a `DesignTree` is validated by three things, as the owner ruling of
-2026-12-27 requires of every subroutine:
+One node of a `DesignTree` is validated by three things, as every subroutine must be:
 
 1. **exact construction** — the circuit it lowers to, in the library's own
    target language `Shor.MLowGate`
@@ -27,7 +26,7 @@ Costs are read off the library's own walks, never off a Rust formula:
   (`Shor.Angle = ℚ`, `AbstractMachine/Angle.lean:16`), priced by a `CostEnv`.
 
 `CostEnv.tOfAngle` is the **sampled-average** expected T of one rotation at a
-precision (owner ruling 2026-12-27); it is an argument, never a literal here,
+precision; it is an argument, never a literal here,
 and the future per-angle certification replaces the instance, not this file.
 -/
 
@@ -262,7 +261,7 @@ structure CostEnv where
   /-- The negation method the peak and resource walks are taken under. -/
   negation : NegationMethod
   /-- The expected T of one rotation at the given angle: the sampled average of
-  the pinned klmpp-fast panel (owner ruling 2026-12-27), as an exact rational. -/
+  the pinned synthesis panel, as an exact rational. -/
   tOfAngle : ℚ → ℚ
   /-- The T charged per Toffoli (or per AND, in the chosen convention). -/
   tOfToffoli : ℚ

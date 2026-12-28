@@ -5,7 +5,7 @@ import ForShor.Lowering.Tree.Node.Template
 
 `design_sound` is stated over a registry, never over a fixed list of kinds: a
 workstream adds a subroutine by registering a provider whose `sound` field is
-its Lean validator (owner ruling 2026-12-27 — no subroutine ranks without one).
+its Lean validator (no subroutine ranks without one).
 
 `Covers R t` is the only hypothesis `design_sound` needs about a tree: every
 kind it mentions has a registered, validated provider.

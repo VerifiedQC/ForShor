@@ -109,6 +109,7 @@ def envX : CostEnvX where
   tOfAngle_neg := fun _ => rfl
   errSound := fun e _ => e = []
   errSound_id := rfl
+  errSound_exact := fun _ => rfl
   errSound_seq := by
     intro e f a b ha hb; subst ha; subst hb; rfl
   errSound_adj := fun ha _ => ha

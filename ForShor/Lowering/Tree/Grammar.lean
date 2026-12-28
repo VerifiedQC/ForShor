@@ -70,7 +70,7 @@ structure Params where
 
 /-- One constructor per node kind, plus `provider` as the open slot for kinds
 added by other workstreams. Every kind needs its own `node_sound_<kind>`
-(owner ruling 2026-12-27: a Lean validator per subroutine). -/
+(a Lean validator per subroutine). -/
 inductive NodeKind
   | ppLeaf | ppLeafCtrl | bandStep | ptp | shave | adder | negate | qft
   | comparator | lookup | synthesis | overlay | multiplier | leafForm
