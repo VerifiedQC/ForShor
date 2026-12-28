@@ -991,7 +991,7 @@ theorem sf_comp_sum_sq (U : LowUnitary qs) (c : MLowGate) (ρ : Record) (φ : qs
     ∑ s ∈ T, ‖(evalCh c [⟨1, ρ, φ⟩]).comp s‖ ^ 2 = ‖φ‖ ^ 2 :=
   sf_comp_sum_sq_aux U c ρ φ T hT
 
-/-! ## N4: the unitary-stage estimate -/
+/-! ## The unitary-stage estimate -/
 theorem sf_pr_leaf (c : MLowGate) (w : ℚ) (ρ r : Record) (φ : qs.State) :
     (evalCh c [⟨w, ρ, φ⟩]).pr r = w * ‖sf_C c ρ r φ‖ ^ 2 := by
   have : ([⟨w, ρ, φ⟩] : Branch qs) = scaleW w [⟨1, ρ, φ⟩] := by simp [scaleW]
@@ -1056,7 +1056,7 @@ theorem sf_uni_step (U : LowUnitary qs) {ε : ℚ} {u û : LowGate} (h : OpNormE
     tvB (evalCh c (evalCh (.unitary u) b)) (evalCh c (evalCh (.unitary û) b)) ≤ ε * b.mass :=
   sf_uni_step_aux U h b hb c
 
-/-! ## N5: C2 family -/
+/-! ## Sequential composition of ledgers -/
 theorem sf_stage_step (U : LowUnitary qs) (s : ChStage qs) (b : Branch qs) (hb : b.Nn) (c : MLowGate) :
     tvB (evalCh c (evalCh s.act b)) (evalCh c (evalCh s.ideal b)) ≤ (s.eps + s.kap) * b.mass := by
   cases s with
@@ -1150,7 +1150,7 @@ theorem channel_seq_L1 (U : LowUnitary qs) (st : List (ChStage qs)) (b : Branch 
   push_cast at h ⊢
   nlinarith
 
-/-! ## N7: C3 -/
+/-! ## Expected T is linear under composition -/
 /-- **C3.** -/
 theorem channel_expected_t_linear (E : CostEnv) (L : Finset ℕ) {c₁ c₂ : Cost} {a b : MLowGate}
     (h₁ : Sat E L c₁ a) (h₂ : Sat E (MLowGate.after a L) c₂ b) :
@@ -1172,7 +1172,7 @@ theorem channel_expected_t_review_case (c₁ c₂ : Cost) (h₁ : c₁.tExact = 
   · rw [e]; norm_num
   · rw [h₁, h₂]; norm_num [Int.ceil_eq_iff]
 
-/-! ## N8: C5 -/
+/-! ## Measured circuits are not coherent -/
 /-- **C5.** -/
 theorem measured_not_coherent (g : MLowGate) (h : hasMeas g = true) : coherentM g = false := by
   induction g with
@@ -1202,7 +1202,7 @@ theorem contract_measured_not_coherent (E : CostEnv) (c : CoreContract) (H : Hon
     simp [hc] at this
   exact ⟨hc, ha, adjM_eq_none_of_not_coherent c.den hnc⟩
 
-/-! ## N9: exact sampling (C4a, C4c, C4neg) -/
+/-! ## Exact sampling -/
 /-- **C4a.** -/
 theorem sf_cum_split (s : SamplingSite) (j : Fin s.n) :
     (∑ i : Fin s.n, if i ≤ j then s.cnt i else 0) =
@@ -1404,7 +1404,7 @@ theorem not_indepPerSite_shared (S : Fin 2 → SamplingSite) (hS : ∀ k, (S k).
   rw [hl, Fin.prod_univ_two, h1, h1, hS 0, hS 1] at h
   simp at h
 
-/-! ## N10: mixture algebra, C4b -/
+/-! ## Mixture algebra -/
 theorem sf_mass_flatMap {ι : Type} (L : List ι) (F : ι → Branch qs) :
     Branch.mass (L.flatMap F) = (L.map fun i => (F i).mass).sum := by
   induction L with
@@ -1544,7 +1544,7 @@ theorem sf_mix_hybrid (U : LowUnitary qs) {K : ℕ} (S : Fin K → SamplingSite)
   rw [List.ofFn_eq_map, Fin.sum_univ_def]
   exact h
 
-/-! ## N11: sampled run equals mixture run (law level) -/
+/-! ## The sampled run equals the mixture run (law level) -/
 theorem sf_mixRun_zero (S : Fin 0 → SamplingSite) (b : Branch qs) : mixRun S b = b := by
   simp [mixRun]
 
@@ -1660,7 +1660,7 @@ theorem channel_mixture_fresh (U : LowUnitary qs) {K : ℕ} (D : DrawModel K)
   push_cast
   exact this
 
-/-! ## N13: the channel cost environment (C6) -/
+/-! ## The channel cost environment -/
 theorem sf_ledgerTV_nil : ledgerTV [] = 0 := by simp [ledgerTV]
 
 theorem sf_ledgerTV_append (e e' : List ErrorItem) :

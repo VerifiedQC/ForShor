@@ -233,3 +233,7 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.NonVacuityPhase.phaseWord_not_fixedPhase
 #print axioms ForShor.Lowering.Tree.NonVacuityPhase.phaseWord_not_exact
 #print axioms ForShor.Lowering.Tree.NonVacuityPhase.phaseWord_errSound
+#print axioms ForShor.Lowering.Tree.Neg.rr_wf
+#print axioms ForShor.Lowering.Tree.qftP2_gateCount_one
+#print axioms ForShor.Lowering.Tree.qftP2_gateCount_two
+#print axioms ForShor.Lowering.Tree.two_rpow_qftP2_gateExponent

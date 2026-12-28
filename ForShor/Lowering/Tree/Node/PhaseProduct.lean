@@ -1198,38 +1198,59 @@ theorem ov_not_honours (E : CostEnv) (e : List ErrorItem) :
     exact hc (by rw [he]; simp)
   exact h2 h1
 
-/-- The cost a provider publishes when it charges the policy's planned reserve but the operands
-carry no reserve at all: `live.card + peakReserve`. -/
-def noWorkspaceCost (E : CostEnv) (e : List ErrorItem) : Cost where
-  tExact := E.tOfToffoli
-      * (toffoliCount E.negation (.unitary (Lw.lowerSignedPhaseProd (1/4) x12 z12)) : ℚ)
-    + ((rotationAnglesM (.unitary (Lw.lowerSignedPhaseProd (1/4) x12 z12))).map E.tOfAngle).sum
-  toffoli := toffoliCount E.negation (.unitary (Lw.lowerSignedPhaseProd (1/4) x12 z12))
-  peakQubits := (Finset.range 24).card + QubitCount.Rec.peakReserve P2 12 12
-  errorItems := e
+/-- `ppContract` with its WORKSPACE TERM REMOVED: the same node, construction and every other
+field, but a peak of `live.card + 0`, i.e. the operands' reserve charged at nothing. -/
+def ppContractNoWorkspace (E : CostEnv) (Lw : PhaseProductLowerer) (R : PPRegs)
+    (e : List ErrorItem) (p : Params) (ctx : Ctx) : NodeContract :=
+  { ppContract E Lw R e p ctx with peak := fun L => L.card + 0 }
 
-/-- **The negative control: with no reserve on the operands, `Sat` FAILS.** At width 12 with
-empty reserves, `WorkspaceOK` fails, `ppWf` fails, and — the point of the control — the cost a
-provider would publish by trusting the policy's planned reserve is NOT satisfied by the
-construction: the qubit walk's peak differs from `live.card + peakReserve`, so
-`Sat E live cost den` is false for every `E` whose negation is the policy's. -/
+-- (d) an ADMISSIBLE pp node at width 12 with its planned reserves (10 + 10) outside the live set
+def xR : ExtReg := ExtReg.withReserve ⟨List.range 12, by decide⟩
+    ⟨(List.range 10).map (· + 24), by decide⟩
+    (by show List.Disjoint _ _; rw [List.disjoint_left]; intro a ha hb; simp at ha hb; omega)
+def zR : ExtReg := ExtReg.withReserve ⟨(List.range 12).map (· + 12), by decide⟩
+    ⟨(List.range 10).map (· + 34), by decide⟩
+    (by show List.Disjoint _ _; rw [List.disjoint_left]; intro a ha hb; simp at ha hb; omega)
+def RR : PPRegs := { x := fun _ => xR, z := fun _ => zR, ctrl := fun _ => 0, phi := 1/4 }
+def ctx24 : Ctx := { live := Finset.range 24, n := 128, hn := ⟨by norm_num, by norm_num⟩ }
+
+theorem rr_wf : ppWf Lw RR {} ctx24 := by
+  refine ⟨Shor.standardPolicy_admissible 2 (by decide), ?_, ?_, ?_, ?_, ?_⟩
+  · unfold PhaseProductLowerer.WorkspaceOK
+    refine ⟨?_, by decide +kernel, by decide +kernel⟩
+    show List.Disjoint (xR.active.qubits ++ xR.reserve.qubits) (zR.active.qubits ++ zR.reserve.qubits)
+    rw [List.disjoint_left]
+    decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · intro h; exact absurd h (by decide)
+
+/-- The construction's own walk peak at this node is `24 + 20`: the workspace is used. -/
+theorem rr_peak :
+    MLowGate.peakQubitsFor Lw.policy.negation (.unitary (Lw.lowerSignedPhaseProd (1/4) xR zR))
+      (Finset.range 24) ≠ (Finset.range 24).card + 0 := by
+  decide +kernel
+
+/-- **The negative control: `ppContract` with its workspace term removed is NOT satisfied.**
+At an admissible node (`ppWf` holds: planned reserves present and outside the live set), the
+contract that keeps `ppContract`'s construction and fields but charges the workspace at zero
+fails `Sat` for every `E` whose negation is the policy's, so it is not `Honours` either: the
+workspace term of `ppContract`'s peak is load-bearing. -/
 theorem node_pp_not_sound_without_workspace (E : CostEnv) (e : List ErrorItem)
     (hneg : E.negation = Lw.policy.negation) :
-    ∃ (R : PPRegs) (ctx : Ctx), ¬ Lw.WorkspaceOK (R.x ctx.n) (R.z ctx.n) ∧
-      ¬ ppWf Lw R {} ctx ∧
-      MLowGate.peakQubitsFor Lw.policy.negation
-          (.unitary (Lw.lowerSignedPhaseProd R.phi (R.x ctx.n) (R.z ctx.n))) ctx.live ≠
-        ctx.live.card + QubitCount.Rec.peakReserve P2 (R.x ctx.n).width (R.z ctx.n).width ∧
-      ¬ Sat E ctx.live (noWorkspaceCost E e)
-        (.unitary (Lw.lowerSignedPhaseProd R.phi (R.x ctx.n) (R.z ctx.n))) := by
-  refine ⟨{ x := fun _ => x12, z := fun _ => z12, ctrl := fun _ => 0, phi := 1/4 },
-    { live := Finset.range 24, n := 128, hn := ⟨by norm_num, by norm_num⟩ },
-    empty_not_workspaceOK, fun h => empty_not_workspaceOK h.2.1, empty_peak_ne, ?_⟩
-  intro hs
-  have hp := hs.peak_eq
-  rw [show (noWorkspaceCost E e).peakQubits
-    = (Finset.range 24).card + QubitCount.Rec.peakReserve P2 12 12 from rfl] at hp
-  rw [hneg] at hp
-  exact empty_peak_ne hp.symm
+    ppWf Lw RR {} ctx24 ∧
+      ¬ Sat E ctx24.live (ppContractNoWorkspace E Lw RR e {} ctx24).cost
+        (ppContractNoWorkspace E Lw RR e {} ctx24).den ∧
+      ¬ Honours E (ppContractNoWorkspace E Lw RR e {} ctx24).toCoreContract := by
+  have hns : ¬ Sat E ctx24.live (ppContractNoWorkspace E Lw RR e {} ctx24).cost
+      (ppContractNoWorkspace E Lw RR e {} ctx24).den := by
+    intro hs
+    have hp := hs.peak_eq
+    change (Finset.range 24).card + 0 = MLowGate.peakQubitsFor E.negation
+      (.unitary (Lw.lowerSignedPhaseProd (1/4) xR zR)) (Finset.range 24) at hp
+    rw [hneg] at hp
+    exact rr_peak hp.symm
+  exact ⟨rr_wf, hns, fun h => hns h.cost_exact⟩
 
 end ForShor.Lowering.Tree.Neg

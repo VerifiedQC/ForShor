@@ -296,29 +296,92 @@ theorem node_qft_construction (qs : QSemantics) [RegEncoding qs.Basis] [GateSema
 
 /-! ## The gate-count bound is not an exact count -/
 
+/-- The standard `k = 2` policy, the instance of the honesty control below. -/
+def qftP2 : ShorLoweringPolicy := standardPolicy 2 (by decide)
+
+theorem qftP2_admissible : qftP2.Admissible := standardPolicy_admissible 2 (by decide)
+
+/-- The policy's register for a QFT of width `w`, with the reserve its lowering needs. -/
+def qftP2Reg (w : ℕ) : ExtReg :=
+  qftReg w ((Policy.qftWorkspaceNeed qftP2 w).1 + (Policy.qftWorkspaceNeed qftP2 w).2)
+
+theorem qftP2Reg_ok (w : ℕ) : Policy.QFTReserveOK qftP2 (qftP2Reg w) := qftReg_ok _ w
+
+/-- The lowered QFT on one qubit costs `1` under the policy's own cost model. -/
+theorem qftP2_gateCount_one :
+    LowGate.gateCount qftP2.resourceModel.toCostModel
+      (Policy.lowerQFT qftP2 (qftP2Reg 1) (qftP2Reg_ok 1)) = 1 := by
+  decide +kernel
+
+/-- The lowered QFT on two qubits costs `22` under the policy's own cost model. -/
+theorem qftP2_gateCount_two :
+    LowGate.gateCount qftP2.resourceModel.toCostModel
+      (Policy.lowerQFT qftP2 (qftP2Reg 2) (qftP2Reg_ok 2)) = 22 := by
+  decide +kernel
+
+/-- The policy's gate exponent is `log 3 / log 2` (`k = 2`, `2k - 1 = 3`). -/
+theorem qftP2_gateExponent : qftP2.gateExponent = Real.log 3 / Real.log 2 := by
+  have h : qftP2.bands.head?.map (fun b => b.table.k) = some 2 := by rfl
+  unfold ShorLoweringPolicy.gateExponent
+  rcases hb : qftP2.bands.head? with _ | b
+  · rw [hb] at h; simp at h
+  · rw [hb] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    simp only [h]
+    norm_num
+
+/-- `2 ^ (log 3 / log 2) = 3`. -/
+theorem two_rpow_qftP2_gateExponent : Real.rpow (2 : ℝ) qftP2.gateExponent = 3 := by
+  rw [qftP2_gateExponent]
+  have h2 : Real.log 2 ≠ 0 := by positivity
+  show (2 : ℝ) ^ (Real.log 3 / Real.log 2) = 3
+  rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2), mul_div_cancel₀ _ h2,
+    Real.exp_log (by norm_num : (0 : ℝ) < 3)]
+
 /-- **Honesty control.** The library's `Policy.qftGateCountBound` is an ASYMPTOTIC BOUND, not a
-count: at a CONCRETE register (the one the policy's own workspace need builds at the bound's
-threshold width `n₀`) the bound's value STRICTLY EXCEEDS the lowering's gate count. So the node
-cannot take it as a cost, and `qftContract_tExact` shows the node's `tExact` is the walk's own
-Toffoli and rotation charge, with the bound nowhere in it. -/
-theorem node_qft_count_not_exact (P : ShorLoweringPolicy) (hP : P.Admissible) :
-    ∃ (C : ℝ) (n₀ : ℕ), 0 < C ∧ 1 ≤ n₀ ∧
-      (∀ (r : ExtReg) (hws : Policy.QFTReserveOK P r), n₀ ≤ r.width →
-        (LowGate.gateCount P.resourceModel.toCostModel (Policy.lowerQFT P r hws) : ℝ)
-          ≤ C * Real.rpow r.width P.gateExponent) ∧
-      ∃ (r : ExtReg) (hws : Policy.QFTReserveOK P r), n₀ ≤ r.width ∧
-        (LowGate.gateCount P.resourceModel.toCostModel (Policy.lowerQFT P r hws) : ℝ)
-          < (C + 1) * Real.rpow r.width P.gateExponent := by
-  obtain ⟨C, hC, n₀, hn₀, hb⟩ := Policy.qftGateCountBound P hP
-  refine ⟨C, n₀, hC, hn₀, hb, ?_⟩
-  refine ⟨qftReg n₀ ((Policy.qftWorkspaceNeed P n₀).1 + (Policy.qftWorkspaceNeed P n₀).2),
-    qftReg_ok _ n₀, by rw [qftReg_width], ?_⟩
-  have h1 := hb _ (qftReg_ok _ n₀) (by rw [qftReg_width])
-  have h2 : 0 < Real.rpow ((qftReg n₀ ((Policy.qftWorkspaceNeed P n₀).1
-      + (Policy.qftWorkspaceNeed P n₀).2)).width : ℝ) P.gateExponent := by
-    apply Real.rpow_pos_of_pos
-    rw [qftReg_width]; exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hn₀)
-  nlinarith
+count. At the standard `k = 2` policy:
+
+* the library supplies a constant `C > 0` with `gateCount ≤ C · w ^ gateExponent` at every width
+  `w ≥ 1` (the bound as `Policy.lowerQFT_gateCountFor_bound` proves it, threshold `1`);
+* for EVERY constant `C` with that property, the bound's value at width `1` STRICTLY EXCEEDS the
+  lowering's gate count there: width `2` forces `22 ≤ 3·C`, so `C·1 ≥ 22/3 > 1`.
+
+So the node cannot take the bound as a cost; `qftContract_tExact` shows the node's `tExact` is
+the walk's own Toffoli and rotation charge, with the bound nowhere in it. -/
+theorem node_qft_count_not_exact :
+    (∃ C : ℝ, 0 < C ∧ ∀ (r : ExtReg) (hws : Policy.QFTReserveOK qftP2 r), 1 ≤ r.width →
+        (LowGate.gateCount qftP2.resourceModel.toCostModel (Policy.lowerQFT qftP2 r hws) : ℝ)
+          ≤ C * Real.rpow r.width qftP2.gateExponent) ∧
+    ∀ C : ℝ, (∀ (r : ExtReg) (hws : Policy.QFTReserveOK qftP2 r), 1 ≤ r.width →
+        (LowGate.gateCount qftP2.resourceModel.toCostModel (Policy.lowerQFT qftP2 r hws) : ℝ)
+          ≤ C * Real.rpow r.width qftP2.gateExponent) →
+      (qftP2Reg 1).width = 1 ∧
+      (LowGate.gateCount qftP2.resourceModel.toCostModel
+          (Policy.lowerQFT qftP2 (qftP2Reg 1) (qftP2Reg_ok 1)) : ℝ)
+        < C * Real.rpow (qftP2Reg 1).width qftP2.gateExponent := by
+  refine ⟨?_, ?_⟩
+  · obtain ⟨C, hC, hbound⟩ := Policy.qftPlanGateCountFor_bound qftP2.negation qftP2
+      qftP2.gateExponent qftP2.one_lt_gateExponent
+      (Policy.signedPhaseProductGateCountFor_gateExponent_bound qftP2.negation qftP2
+        qftP2_admissible)
+    exact ⟨C, hC, fun r hws hn =>
+      hbound r.active (Policy.qftXWork qftP2 r) (Policy.qftZWork qftP2 r)
+        hws.explicitWorkspace hn⟩
+  · intro C hC
+    have hw1 : (qftP2Reg 1).width = 1 := qftReg_width _ _
+    have hw2 : (qftP2Reg 2).width = 2 := qftReg_width _ _
+    have h2 := hC (qftP2Reg 2) (qftP2Reg_ok 2) (by rw [hw2]; norm_num)
+    rw [qftP2_gateCount_two, hw2] at h2
+    have h2' : ((22 : ℕ) : ℝ) ≤ C * 3 := by
+      rw [← two_rpow_qftP2_gateExponent]; exact_mod_cast h2
+    refine ⟨hw1, ?_⟩
+    rw [qftP2_gateCount_one, hw1]
+    have h1 : Real.rpow ((1 : ℕ) : ℝ) qftP2.gateExponent = 1 := by
+      show ((1 : ℕ) : ℝ) ^ qftP2.gateExponent = 1
+      rw [Nat.cast_one, Real.one_rpow]
+    rw [h1]
+    push_cast at h2' ⊢
+    linarith
 
 /-- The qubits measured (and reset), in order. -/
 def measQubits : MLowGate → List ℕ
