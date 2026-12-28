@@ -304,4 +304,5 @@ lean_lib «PolicyIntegration» where
 lean_lib «LoweringTree» where
   -- `NonVacuity` imports the standard model: a root of its own, outside the
   -- closure of `ForShor.Lowering.Tree`.
-  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity]
+  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity,
+    `ForShor.Lowering.Tree.Width, `ForShor.Lowering.Tree.WidthNonVacuity]

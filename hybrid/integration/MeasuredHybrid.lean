@@ -6,6 +6,7 @@ import ForShor.ShorVerification.Implementation.Reference.Standard.Proofs.Readine
 import ForShor.ShorVerification.Implementation.Shor.Proofs.Correctness
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
+import ForShor.Lowering.Tree.Width
 
 /-!
 # The whole measured-readout (semiclassical) Shor circuit with the policy core
@@ -878,45 +879,16 @@ theorem measuredHybrid2048_success_at_shorPrecision (T : ℕ → ℕ)
   (measured2048 hN hR hctrl).measuredHybrid_success_at_shorPrecision T hT inst rfl _ L hP _ _ _ _
     (measured2048_leafCapacity hN hR hctrl) hb0 hη
 
--- `2 ^ 2047` and `2 ^ 2048` trip the default `exponentiation.threshold` of 256.
-set_option exponentiation.threshold 4200 in
+-- `Is2048Bit` unfolds to `2 ^ 2047 ≤ N`, past the default threshold of 256.
+set_option exponentiation.threshold 2100 in
 /-- **ForShor's precision condition holds at both 2048 levels**: for every 2048-bit modulus,
-`2⁻⁵³ ≤ shorPrecisionRounds N (log₂(2N²))` (`m ≤ 4096`, `log(log₂ N + 1) = 11 log 2`, `π < 3.15`). -/
+`2⁻⁵³ ≤ shorPrecisionRounds N (log₂(2N²))`: the `n = 2048` case of
+`ForShor.Lowering.Tree.precision_universal` (`precisionExp 2048 = 53`). -/
 theorem shorPrecisionRounds_2048 {N : ℕ} (hN : Is2048Bit N) :
     (1 : ℝ) / 2 ^ 53 ≤ shorPrecisionRounds N (Nat.log2 (2 * N ^ 2)) := by
-  obtain ⟨hm1, hm2⟩ := QubitCount.log2_two_mul_sq_bounds hN
-  have hL : Nat.log2 N = 2047 := by
-    rw [Nat.log2_eq_log_two]
-    exact Nat.log_eq_of_pow_le_of_lt_pow hN.1 hN.2
-  unfold shorPrecisionRounds
-  rw [hL]
-  have hlog : Real.log (((2047 : ℕ) : ℝ) + 1) = 11 * Real.log 2 := by
-    rw [show (((2047 : ℕ) : ℝ) + 1) = 2 ^ 11 by norm_num, Real.log_pow]
-    norm_num
-  rw [hlog]
-  have hm0 : (0 : ℝ) < ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) := by
-    exact_mod_cast (show 0 < Nat.log2 (2 * N ^ 2) by omega)
-  have hm : ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) ≤ 4096 := by exact_mod_cast hm2
-  have hl : 0 < 11 * Real.log 2 := by linarith [Real.log_pos (by norm_num : (1 : ℝ) < 2)]
-  have hl' : 11 * Real.log 2 ≤ 7.63 := by linarith [Real.log_two_lt_d9]
-  have hpi : Real.pi ≤ 3.15 := Real.pi_lt_d2.le
-  have hD : 0 < (Real.pi ^ 2) ^ 2 *
-      (51200 * ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) ^ 2 * (11 * Real.log 2) ^ 2) :=
-    mul_pos (pow_pos (pow_pos Real.pi_pos 2) 2)
-      (mul_pos (mul_pos (by norm_num) (pow_pos hm0 2)) (pow_pos hl 2))
-  have key : (Real.pi ^ 2) ^ 2 *
-      (51200 * ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) ^ 2 * (11 * Real.log 2) ^ 2) ≤ 2 ^ 53 := by
-    calc (Real.pi ^ 2) ^ 2 *
-          (51200 * ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) ^ 2 * (11 * Real.log 2) ^ 2)
-        ≤ ((3.15 : ℝ) ^ 2) ^ 2 * (51200 * (4096 : ℝ) ^ 2 * (7.63 : ℝ) ^ 2) := by gcongr
-      _ ≤ 2 ^ 53 := by norm_num
-  have e : κ ^ 2 / (51200 * ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) ^ 2 * (11 * Real.log 2) ^ 2) =
-      1 / ((Real.pi ^ 2) ^ 2 *
-        (51200 * ((Nat.log2 (2 * N ^ 2) : ℕ) : ℝ) ^ 2 * (11 * Real.log 2) ^ 2)) := by
-    unfold κ
-    rw [div_pow, one_pow, div_div]
-  rw [e]
-  exact one_div_le_one_div_of_le hD key
+  have h := ForShor.Lowering.Tree.precision_universal (n := 2048) (by decide) hN
+  rw [ForShor.Lowering.Tree.precisionExp_2048] at h
+  exact h
 
 theorem referencePrecision_le_shorPrecisionRounds {N ℓ : ℕ} (hN : Is2048Bit N)
     (hℓ : Level2048 ℓ) :

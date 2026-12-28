@@ -1,4 +1,5 @@
 import ForShor.ShorVerification.Implementation.QubitCount.Proofs.Formula
+import ForShor.Lowering.Tree.Width
 
 /-!
 # Qubit count: the 2048-bit numerals
@@ -74,64 +75,44 @@ theorem orderFindingPeak_2048_for (m : NegationMethod) {xW : ℕ} (hx : xW = 409
     · exact orderFindingPeak_2048_4095_scratch
     · exact orderFindingPeak_2048_4096_scratch
 
-/-! ## The 2048-bit widths -/
+/-! ## The 2048-bit widths
+
+The `n = 2048` case of the width lemmas of `ForShor.Lowering.Tree` (`Lowering/Tree/Width.lean`),
+which hold for every supported width. -/
 
 section Widths
 
 variable {N : ℕ} (hN : Is2048Bit N)
 include hN
 
--- The `2 ^ 4097` bounds trip the default `exponentiation.threshold` of 256.
-set_option exponentiation.threshold 4100 in
-lemma log2_two_mul_eq : Nat.log2 (2 * N) = 2048 := by
-  rw [Nat.log2_eq_log_two]
-  apply Nat.log_eq_of_pow_le_of_lt_pow
-  · calc 2 ^ 2048 = 2 * 2 ^ 2047 := by norm_num
-      _ ≤ 2 * N := by gcongr; exact hN.1
-  · calc 2 * N < 2 * 2 ^ 2048 := by gcongr; exact hN.2
-      _ = 2 ^ (2048 + 1) := by norm_num
+-- `Is2048Bit` unfolds to `2 ^ 2047 ≤ N`, past the default threshold of 256.
+set_option exponentiation.threshold 2100 in
+lemma log2_two_mul_eq : Nat.log2 (2 * N) = 2048 :=
+  ForShor.Lowering.Tree.IsNBit.log2_two_mul (n := 2048) (by norm_num) hN
 
-set_option exponentiation.threshold 4100 in
-lemma log2_two_mul_sq_bounds : 4095 ≤ Nat.log2 (2 * N ^ 2) ∧ Nat.log2 (2 * N ^ 2) ≤ 4096 := by
-  refine ⟨?_, hN.tbits_le⟩
-  rw [Nat.log2_eq_log_two]
-  apply Nat.le_log_of_pow_le (by norm_num)
-  calc 2 ^ 4095 = 2 * (2 ^ 2047) ^ 2 := by norm_num
-    _ ≤ 2 * N ^ 2 := by gcongr; exact hN.1
+-- `Is2048Bit` unfolds to `2 ^ 2047 ≤ N`, past the default threshold of 256.
+set_option exponentiation.threshold 2100 in
+lemma log2_two_mul_sq_bounds : 4095 ≤ Nat.log2 (2 * N ^ 2) ∧ Nat.log2 (2 * N ^ 2) ≤ 4096 :=
+  ForShor.Lowering.Tree.IsNBit.log2_two_mul_sq (n := 2048) (by norm_num) hN
 
-set_option exponentiation.threshold 4100 in
-lemma log2_succ_le : Nat.log2 (N + 1) ≤ 2048 := by
-  rw [Nat.log2_eq_log_two]
-  have : Nat.log 2 (N + 1) < 2049 := Nat.log_lt_of_lt_pow (by omega)
-    (by calc N + 1 ≤ 2 ^ 2048 := hN.2
-          _ < 2 ^ 2049 := by norm_num)
-  omega
+-- `Is2048Bit` unfolds to `2 ^ 2047 ≤ N`, past the default threshold of 256.
+set_option exponentiation.threshold 2100 in
+lemma log2_succ_le : Nat.log2 (N + 1) ≤ 2048 :=
+  ForShor.Lowering.Tree.IsNBit.log2_succ_le (n := 2048) hN
 
 end Widths
 
-set_option exponentiation.threshold 400 in
-lemma algorithm1ExtraBitsNat_m2048 : Reference.algorithm1ExtraBitsNat Reference.m2048 = 299 := by
-  have hc : Nat.clog 2 ((Reference.m2048 + 7) ^ 2) = 301 := by
-    apply le_antisymm
-    · rw [Nat.clog_le_iff_le_pow (by norm_num)]
-      norm_num [Reference.m2048]
-    · rw [Nat.succ_le_iff, Nat.lt_clog_iff_pow_lt (by norm_num)]
-      norm_num [Reference.m2048]
-  rw [Reference.algorithm1ExtraBitsNat, hc]
+lemma algorithm1ExtraBitsNat_m2048 : Reference.algorithm1ExtraBitsNat Reference.m2048 = 299 :=
+  ForShor.Lowering.Tree.algorithm1ExtraBitsNat_geometryLevel 2048
 
+-- `Is2048Bit` unfolds to `2 ^ 2047 ≤ N`, past the default threshold of 256.
+set_option exponentiation.threshold 2100 in
 lemma reference_widths_2048 {inst : ShorOrderFindingInstance} (hN : Is2048Bit inst.N) :
     Reference.referenceDataWidth inst = 2048 ∧
     Reference.referenceWorkWidth inst Reference.m2048 = 2347 ∧
     Reference.referenceScratchWidth inst Reference.m2048 = 4398 ∧
-    (Reference.referenceXWidth inst = 4095 ∨ Reference.referenceXWidth inst = 4096) := by
-  have hd : Reference.referenceDataWidth inst = 2048 := log2_two_mul_eq hN
-  have hw : Reference.referenceWorkWidth inst Reference.m2048 = 2347 := by
-    rw [Reference.referenceWorkWidth, hd, algorithm1ExtraBitsNat_m2048]
-  have hx := log2_two_mul_sq_bounds hN
-  refine ⟨hd, hw, ?_, by unfold Reference.referenceXWidth; omega⟩
-  rw [Reference.referenceScratchWidth, hd, hw]
-  have := log2_succ_le hN
-  omega
+    (Reference.referenceXWidth inst = 4095 ∨ Reference.referenceXWidth inst = 4096) :=
+  ForShor.Lowering.Tree.width_geometry_universal_299 (n := 2048) (by decide) hN
 
 /-! ## The 2048-bit numbers -/
 
