@@ -379,6 +379,9 @@ def fbIr (c : PolicyCell) : Option String :=
 -- AF-B3 kicks the PP board and the full run (`KScopes.ofDecl_b3_full`)
 #guard ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick").isOk &&
   ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick_full_board").isOk
+-- its scope map: the work family's printed form is AF-B3
+#guard (((docOf { sh with primitive := .adaptiveB3 }).getObjValD "shave_kick_full_board").getObjValD "forms"
+    |>.getObjValAs? String _root_.Shor.AF.KickLower.KScope.qftWork.label).toOption == some "b3"
 
 -- the ids are distinct
 #guard (cells.map (·.id)).eraseDups.length == cells.length
