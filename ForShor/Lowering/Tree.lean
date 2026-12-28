@@ -3,6 +3,8 @@ import ForShor.Lowering.Tree.Contract
 import ForShor.Lowering.Tree.Node.Template
 import ForShor.Lowering.Tree.Registry
 import ForShor.Lowering.Tree.Connector.Statements
+import ForShor.Lowering.Tree.Connector.Ctrl
+import ForShor.Lowering.Tree.Connector.Structural
 
 /-!
 # `ForShor.Lowering.Tree`
@@ -10,7 +12,8 @@ import ForShor.Lowering.Tree.Connector.Statements
 The run-once design-tree lowering proof: one grammar (`Grammar.lean`), one
 contract per node (`Contract.lean`, `Node/Template.lean`), one provider
 registry (`Registry.lean`) and one lemma per connector
-(`Connector/Statements.lean`).
+(stated over `Connector/Statements.lean`, proved in `Connector/SeqAdjRepeat.lean`,
+`Connector/Ctrl.lean` and `Connector/Structural.lean`).
 
 `design_sound` (the induction below) is structural induction over `DesignTree` using
 the registry's `node_sound_<kind>` validators and the `conn_<kind>` lemmas.

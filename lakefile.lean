@@ -302,4 +302,6 @@ lean_lib «PolicyIntegration» where
 -- contracts, provider registry and connector lemmas. A target of its own so it never
 -- rebuilds `Submission`.
 lean_lib «LoweringTree» where
-  roots := #[`ForShor.Lowering.Tree]
+  -- `NonVacuity` imports the standard model: a root of its own, outside the
+  -- closure of `ForShor.Lowering.Tree`.
+  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity]

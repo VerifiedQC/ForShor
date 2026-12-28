@@ -15,26 +15,27 @@ construction.
 `peak_repeat_clean`, `wfM_repM`) and `peak_ge_card`. The forms AP-1 refuted are
 in `Connector/Refuted.lean`.
 
-**Left as a `sorry`, and for which paid run:** `control` (`conn_ctrl`,
-`conn_ctrl_refuses_measured`, `conn_ctrl_seq`, `conn_ctrl_lib`, `ctrlSem_id`;
-re-run AP-2b against the corrected statements below), `composite`
-(`conn_par`, `conn_par_sum`, `conn_par_windows`, `conn_par_windows_sum`,
+**Proved, in `Connector/Ctrl.lean`** (accepted AP-2b run03): `ctrlSem_id`,
+`conn_ctrl`, `conn_ctrl_refuses_measured`, `conn_ctrl_seq`, `conn_ctrl_lib`, and
+`ctrlSem_X_CNOT`. **Proved, in `Connector/Structural.lean`** (accepted AP-3b
+run02): `conn_par`, `conn_par_sum`, `conn_par_windows`, `conn_par_windows_sum`,
 `conn_tree_node`, `conn_tree_node_wf`, `conn_window_step_peak`,
 `conn_window_step_after`, `conn_window_step`, `conn_module`, `module_compat`,
-`conn_overlay`) and `subst_sound`, `iface_lookup` (re-run AP-3b; corrected after
-AP-3, whose proofs are not imported). The channel layer that instantiates
-`CostEnv.errSound` for measured and sampled parts is a separate step (AP-4) and
-is NOT stated here.
+`conn_overlay`, `subst_sound`, `iface_lookup`. Each statement there is the
+statement that stood here as a `sorry`, character for character; this file holds
+the definitions they are stated over. Concrete non-vacuity instances are in
+`ForShor/Lowering/Tree/NonVacuity.lean`, which imports the standard model and so
+is a separate root of `LoweringTree`, outside the `ForShor.Lowering.Tree` closure.
 
-Every `sorry` below is a statement only: none of them is used to prove anything
-else in this namespace.
+The channel layer that instantiates `CostEnv.errSound` for measured and sampled
+parts is a separate step (AP-4) and is NOT stated here.
 -/
 
 namespace ForShor.Lowering.Tree
 
 open Shor
 
-/-! ## `Ctrl` (open; corrected 2026-12-27 after AP-2, whose proofs are NOT imported)
+/-! ## `Ctrl` (corrected 2026-12-27 after AP-2; proved by AP-2b run03)
 
 AP-2 (audit failed, so evidence only) showed the first statements false:
 
@@ -103,56 +104,17 @@ def NodeCtrlSpecStatement (E : CostEnv) (wf : Params → Ctx → Prop)
   ∀ (p : Params) (ctx : Ctx), wf p ctx →
     ∀ cc ∈ (lower p ctx).ctrl?, ∃ q, CtrlSpec E q (lower p ctx).toCoreContract cc
 
-/-- **`ctrlSem_id` (open).** The identity's controlled form is the identity
-(non-vacuity of `CtrlSem`). -/
-theorem ctrlSem_id (q : ℕ) : CtrlSem q (.unitary .id) (.unitary .id) := by
-  sorry
+/-! `ctrlSem_id`: proved in `Connector/Ctrl.lean` (statement unchanged). -/
 
-/-- **`conn_ctrl` (open, corrected).** Under `Ctrl`, the tree charges exactly the
-controlled form's contract: `cc` is exactly costed on its own construction,
-entered with the control added, and the body is measurement-free. -/
-theorem conn_ctrl {E : CostEnv} (q : ℕ) (c : NodeContract) (cc : CoreContract)
-    (hctrl : c.ctrl? = some cc)
-    (hc : Honours E c.toCoreContract)
-    (hspec : CtrlSpec E q c.toCoreContract cc) :
-    Honours E cc ∧ cc.controlled = true ∧ cc.inLive = insert q c.inLive ∧
-      coherentM c.den = true ∧ coherentM cc.den = true ∧
-      Sat E cc.inLive cc.cost cc.den := by
-  sorry
+/-! `conn_ctrl`: proved in `Connector/Ctrl.lean` (statement unchanged). -/
 
-/-- **`conn_ctrl_refuses_measured` (open, corrected).** A measured body has no
-controlled form: `E:measure-under-control`. -/
-theorem conn_ctrl_refuses_measured {E : CostEnv} (c : NodeContract)
-    (hspec : ∀ cc ∈ c.ctrl?, ∃ q, CtrlSpec E q c.toCoreContract cc)
-    (hm : coherentM c.den = false) :
-    c.ctrl? = none := by
-  sorry
+/-! `conn_ctrl_refuses_measured`: proved in `Connector/Ctrl.lean` (statement unchanged). -/
 
-/-- **`conn_ctrl_seq` (open).** Control composes with `Seq`: the controlled forms
-of the parts, staged, are the controlled form of the stage, exactly costed by
-`Cost.seq`. -/
-theorem conn_ctrl_seq {E : CostEnv} {q : ℕ} {L : Finset ℕ} {a b a' b' : MLowGate}
-    {ca cb : Cost}
-    (ha : CtrlSem q a a') (hb : CtrlSem q b b')
-    (hsa : Sat E (insert q L) ca a')
-    (hsb : Sat E (MLowGate.after a' (insert q L)) cb b') :
-    CtrlSem q (.seq a b) (.seq a' b') ∧
-      Sat E (insert q L) (Cost.seq ca cb) (.seq a' b') := by
-  sorry
+/-! `conn_ctrl_seq`: proved in `Connector/Ctrl.lean` (statement unchanged). -/
 
-/-- **`conn_ctrl_lib` (open).** Compatibility with the library lowerer: a
-`PhaseProductLowerer`'s controlled plan is ready and lowers to the controlled
-gate, so a controlled phase-product contract is the library's construction. -/
-theorem conn_ctrl_lib (P : PhaseProductLowerer) (qs : QSemantics) [RegEncoding qs.Basis]
-    [GateSemanticsFacts qs] [LowerGateClass qs] (hP : P.policy.Admissible)
-    (ctrl : ℕ) (phi : Angle) (x z : ExtReg) (ψ : qs.State)
-    (hws : CWorkspaceOKOf P.need ctrl x z) (hclean : RecursiveWorkspaceCleanState qs x z ψ) :
-    PhaseLoweringOffersReady qs (P.cplan ctrl phi x z) ψ ∧
-    LowerGateClass.evalL (qs := qs) (P.lowerCSignedPhaseProd ctrl phi x z) ψ
-      = qs.eval (Gate.CSignedPhaseProd ctrl phi x z) ψ := by
-  sorry
+/-! `conn_ctrl_lib`: proved in `Connector/Ctrl.lean` (statement unchanged). -/
 
-/-! ## Composite connectors (open; corrected 2026-12-27 after AP-3, whose proofs are NOT imported)
+/-! ## Composite connectors (corrected 2026-12-27 after AP-3; proved by AP-3b run02)
 
 AP-3 (audit failed: one `/tmp` check and sorry-free checks before S1 ended, so
 evidence only) kernel-checked restated forms. The review against the AP-1 `wfM`
@@ -197,60 +159,13 @@ The corrections:
 
 /-! ### `Par` -/
 
-/-- **`conn_par` (open, corrected).** Two parts on disjoint qubits, staged: the
-counts add, and the exact peak is the larger of the two moments. -/
-theorem conn_par {E : CostEnv} {L₁ L₂ : Finset ℕ} {c₁ c₂ : Cost} {a b : MLowGate}
-    (hdis : Disjoint (MLowGate.reach a ∪ L₁) (MLowGate.reach b ∪ L₂))
-    (h₁ : Sat E L₁ c₁ a) (h₂ : Sat E L₂ c₂ b) :
-    Sat E (L₁ ∪ L₂)
-      { Cost.par c₁ c₂ with
-        peakQubits := max (c₁.peakQubits + L₂.card)
-          (c₂.peakQubits + (MLowGate.after a L₁).card) }
-      (.seq a b) := by
-  sorry
+/-! `conn_par`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`conn_par_sum` (open).** The additive `Cost.par` peak is exact when one side
-peaks at its boundary (no scratch above the live set it leaves / enters with). -/
-theorem conn_par_sum {E : CostEnv} {L₁ L₂ : Finset ℕ} {c₁ c₂ : Cost} {a b : MLowGate}
-    (hdis : Disjoint (MLowGate.reach a ∪ L₁) (MLowGate.reach b ∪ L₂))
-    (h₁ : Sat E L₁ c₁ a) (h₂ : Sat E L₂ c₂ b)
-    (hside : MLowGate.peakQubitsFor E.negation a L₁ = (MLowGate.after a L₁).card ∨
-      MLowGate.peakQubitsFor E.negation b L₂ = L₂.card) :
-    Sat E (L₁ ∪ L₂) (Cost.par c₁ c₂) (.seq a b) := by
-  sorry
+/-! `conn_par_sum`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`conn_par_windows` (open, corrected): the exact law.** Clean parts staged on
-the union of their live sets, each never touching the others' live qubits: the
-peak is the max over parts of the part's peak plus the live qubits it does not
-own. -/
-theorem conn_par_windows (m : NegationMethod) (parts : List (MLowGate × Finset ℕ))
-    (g : MLowGate) (L : Finset ℕ)
-    (hg : g = parts.foldr (fun u acc => MLowGate.seq u.1 acc) (.unitary .id))
-    (hL : L = parts.foldr (fun u acc => u.2 ∪ acc) ∅)
-    (hne : parts ≠ [])
-    (hclean : ∀ u ∈ parts, MLowGate.after u.1 u.2 = u.2)
-    (hframe : ∀ u ∈ parts, Disjoint (L \ u.2) (MLowGate.reach u.1)) :
-    MLowGate.peakQubitsFor m g L
-      = (parts.map fun u => MLowGate.peakQubitsFor m u.1 u.2 + (L \ u.2).card).foldr max 0 := by
-  sorry
+/-! `conn_par_windows`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`conn_par_windows_sum` (open).** `Q = Σ windows + max serial` is exact when
-the windows are pairwise disjoint, scratch-free (`htight`) and disjoint from the
-serial parts' common live set `S`. -/
-theorem conn_par_windows_sum (m : NegationMethod) (windows serial : List (MLowGate × Finset ℕ))
-    (S : Finset ℕ) (g : MLowGate) (L : Finset ℕ)
-    (hg : g = (windows ++ serial).foldr (fun u acc => MLowGate.seq u.1 acc) (.unitary .id))
-    (hL : L = (windows ++ serial).foldr (fun u acc => u.2 ∪ acc) ∅)
-    (hclean : ∀ u ∈ windows ++ serial, MLowGate.after u.1 u.2 = u.2)
-    (hframe : ∀ u ∈ windows ++ serial, Disjoint (L \ u.2) (MLowGate.reach u.1))
-    (hwin : windows.Pairwise fun u v => _root_.Disjoint u.2 v.2)
-    (hS : ∀ u ∈ serial, u.2 = S)
-    (hWS : ∀ u ∈ windows, Disjoint u.2 S)
-    (htight : ∀ u ∈ windows, MLowGate.peakQubitsFor m u.1 u.2 = u.2.card) :
-    MLowGate.peakQubitsFor m g L
-      = (windows.map fun u => MLowGate.peakQubitsFor m u.1 u.2).sum
-        + (serial.map fun u => MLowGate.peakQubitsFor m u.1 u.2).foldr max 0 := by
-  sorry
+/-! `conn_par_windows_sum`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 /-! ### `TreeNode` -/
 
@@ -265,33 +180,9 @@ def nodeEntry (cs : List CoreContract) (own : CoreContract) : Finset ℕ :=
   | [] => own.inLive
   | c :: _ => c.inLive
 
-/-- **`conn_tree_node` (open, corrected).** Children then the node's block, chained
-on live sets, with a frame `B` of `dx + dz` borrowed qubits they never touch:
-exact peak `max (children's max) (own) + (dx + dz)`; counts add; the ledger is
-the children's items then the node's. This is the statement the Rust
-`Summary::include` must equal. -/
-theorem conn_tree_node {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
-    (B : Finset ℕ) (dx dz : ℕ) (hB : B.card = dx + dz) (L : Finset ℕ)
-    (hL : L = nodeEntry cs own ∪ B)
-    (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
-    (hdis : Disjoint B (nodeEntry cs own ∪ MLowGate.reach (.seq (denOfChildren cs) own.den)))
-    (hown : Honours E own) (hcs : ∀ c ∈ cs, Honours E c) :
-    Sat E L
-      { tExact := own.tExact + (cs.map (·.tExact)).sum
-        toffoli := own.toffoli + (cs.map (·.toffoli)).sum
-        peakQubits :=
-          max ((cs.map fun c => c.peak c.inLive).foldr max 0) (own.peak own.inLive) + (dx + dz)
-        errorItems := (cs.map (·.err)).flatten ++ own.err }
-      (.seq (denOfChildren cs) own.den) := by
-  sorry
+/-! `conn_tree_node`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`conn_tree_node_wf` (open).** The node's construction is well formed from
-its entry live set (so `Honours` is closed under `TreeNode`). -/
-theorem conn_tree_node_wf {E : CostEnv} (own : CoreContract) (cs : List CoreContract)
-    (hchain : List.IsChain (fun c d : CoreContract => c.outLive = d.inLive) (cs ++ [own]))
-    (hown : Honours E own) (hcs : ∀ c ∈ cs, Honours E c) :
-    wfM (.seq (denOfChildren cs) own.den) (nodeEntry cs own) := by
-  sorry
+/-! `conn_tree_node_wf`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 /-! ### `WindowStep` -/
 
@@ -317,48 +208,11 @@ def schedule (W : WindowedLowerer) (k : ℕ) : MLowGate := W.scheduleFrom 0 k
 
 end WindowedLowerer
 
-/-- **`conn_window_step_peak` (open).** Each window returns the qubits it
-borrowed before the next one starts (`hclean`) and the entry live set is
-restored (`hlive`), so the peaks do NOT accumulate: the schedule's peak is the
-largest single window's peak (and at least the entry live width). This is the
-law the windowed catalog sites need. Anchor: `query_correct`
-(`Extensions/VE2/Windowed/ChunkResult.lean:9`). -/
-theorem conn_window_step_peak (m : NegationMethod) (W : WindowedLowerer) (k : ℕ)
-    (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1))
-    (hlive : ∀ i, W.live i = W.live 0) :
-    MLowGate.peakQubitsFor m (W.schedule k) (W.live 0)
-      = max (W.live 0).card
-          ((Finset.range k).sup fun i => MLowGate.peakQubitsFor m (W.step i) (W.live i)) := by
-  sorry
+/-! `conn_window_step_peak`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`conn_window_step_after` (open).** The schedule's lifetime law: it leaves
-the entry live set. -/
-theorem conn_window_step_after (W : WindowedLowerer) (k : ℕ)
-    (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1))
-    (hlive : ∀ i, W.live i = W.live 0) :
-    MLowGate.after (W.schedule k) (W.live 0) = W.live 0 := by
-  sorry
+/-! `conn_window_step_after`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`conn_window_step` (open).** The schedule is billed per window, with the
-deterministic per-schedule total `Σ_w windowT w`: exact rationals, summed, and
-rounded only at the root. The peak is the closed form of `conn_window_step_peak`. -/
-theorem conn_window_step {E : CostEnv} (W : WindowedLowerer) (k : ℕ)
-    (hstep : ∀ i < k,
-      Sat E (W.live i)
-        { tExact := W.windowT i, toffoli := W.windowToffoli i
-          peakQubits := MLowGate.peakQubitsFor E.negation (W.step i) (W.live i)
-          errorItems := W.windowErr i } (W.step i))
-    (hclean : ∀ i, MLowGate.after (W.step i) (W.live i) = W.live (i + 1))
-    (hlive : ∀ i, W.live i = W.live 0) :
-    Sat E (W.live 0)
-      { tExact := ((List.range k).map fun i => W.windowT i).sum
-        toffoli := ((List.range k).map fun i => W.windowToffoli i).sum
-        peakQubits := max (W.live 0).card
-          ((Finset.range k).sup fun i =>
-            MLowGate.peakQubitsFor E.negation (W.step i) (W.live i))
-        errorItems := ((List.range k).map fun i => W.windowErr i).flatten }
-      (W.schedule k) := by
-  sorry
+/-! `conn_window_step`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 /-! ### `Module` -/
 
@@ -378,30 +232,9 @@ structure ModuleProvider (E : CostEnv) where
   fits_spec : ∀ ctx, fits ctx → contract.peak ctx.live ≤ ctx.capacity slot
   den_eq : contract.den = .unitary (lowerer.lowerSignedPhaseProd phi x z)
 
-/-- **`conn_module` (open, corrected).** A `Module` boundary is cost-transparent:
-the slot contributes exactly the provider's contract, and the provider's peak
-fits the slot's capacity. -/
-theorem conn_module {E : CostEnv} (M : ModuleProvider E) (ctx : Ctx)
-    (hfits : M.fits ctx) (hnode : Honours E M.contract)
-    (hlive : M.contract.inLive = ctx.live) :
-    Sat E ctx.live M.contract.cost M.contract.den ∧
-      M.contract.cost.peakQubits ≤ ctx.capacity M.slot := by
-  sorry
+/-! `conn_module`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
-/-- **`module_compat` (open, corrected; AP-3 C7).** The module's contract is the
-library's construction: its plan is ready, and its circuit acts as the signed
-phase product, on every state whose reserves are large enough and clean
-(`PhaseProductLowerer.ready`, `lowerSignedPhaseProd_correct`). -/
-theorem module_compat {E : CostEnv} (M : ModuleProvider E)
-    (qs : QSemantics) [RegEncoding qs.Basis] [GateSemanticsFacts qs] [LowerGateClass qs]
-    (hP : M.lowerer.policy.Admissible) (ψ : qs.State)
-    (hws : WorkspaceOKOf M.lowerer.need M.x M.z)
-    (hclean : RecursiveWorkspaceCleanState qs M.x M.z ψ) :
-    PhaseLoweringOffersReady qs (M.lowerer.plan M.phi M.x M.z) ψ ∧
-      unitaryOf M.contract.den = some (M.lowerer.lowerSignedPhaseProd M.phi M.x M.z) ∧
-      LowerGateClass.evalL (qs := qs) (M.lowerer.lowerSignedPhaseProd M.phi M.x M.z) ψ
-        = qs.eval (Gate.SignedPhaseProd M.phi M.x M.z) ψ := by
-  sorry
+/-! `module_compat`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 /-! ### `Overlay` -/
 
@@ -415,15 +248,7 @@ structure OverlaySpec (E : CostEnv) (σ : KScope) (f : Form) (c c' : CoreContrac
   out_live : c'.outLive = c.outLive
   one_item : ∃ item : ErrorItem, c'.err = c.err ++ [item]
 
-/-- **`conn_overlay` (open, corrected).** An overlay lowers inside its own ledger
-item: given the per-form obligation and the base node's `Honours`, the overlaid
-node honours its construction, keeps the interface, and carries the base ledger
-plus one item. -/
-theorem conn_overlay {E : CostEnv} (σ : KScope) (f : Form) (c c' : CoreContract)
-    (hform : OverlaySpec E σ f c c') (hc : Honours E c) :
-    Honours E c' ∧ c'.inLive = c.inLive ∧ c'.outLive = c.outLive ∧
-      ∃ item : ErrorItem, c'.err = c.err ++ [item] := by
-  sorry
+/-! `conn_overlay`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 /-! ## Named statements the plan's interface list requires -/
 
@@ -445,7 +270,7 @@ theorem approx_seq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     exact mul_le_of_le_one_right (norm_nonneg _) hV
 
 
-/-! ## Substitution and lookup (open; corrected 2026-12-27)
+/-! ## Substitution and lookup (corrected 2026-12-27; proved by AP-3b run02)
 
 The first statements were too weak or false: `subst_sound` concluded only
 `∃ d, Sat E L d (ctx g')`, losing the exact cost, over an arbitrary function
@@ -486,15 +311,7 @@ def SidesSat (E : CostEnv) : CCtx → Finset ℕ → MLowGate → Prop
 
 end CCtx
 
-/-- **`subst_sound` (open, corrected).** Replacing the part `g` in a context by an
-exactly costed `g'` that leaves the same live set leaves the whole exactly
-costed, at the context's cost with `c'` in the hole. -/
-theorem subst_sound {E : CostEnv} (K : CCtx) (L : Finset ℕ) {c' : Cost} {g g' : MLowGate}
-    (hsides : K.SidesSat E L g)
-    (hnew : Sat E (K.holeLive L) c' g')
-    (hiface : MLowGate.after g (K.holeLive L) = MLowGate.after g' (K.holeLive L)) :
-    Sat E L (K.cost c') (K.fill g') := by
-  sorry
+/-! `subst_sound`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 /-- A lookup provider's interface: the table circuit, its uncomputation, and the
 cost it bills for the pair. -/
@@ -506,24 +323,6 @@ structure LookupLowerer where
   toffoli : ℕ
   err : List ErrorItem
 
-/-- **`iface_lookup` (open, corrected).** A lookup lowers to load-site-unload. The
-pair is billed once: its billed counts are the load's plus the unload's, and the
-table's ancillas are returned, so the site's caller sees the live set it
-entered with. The whole is exactly costed by staging the three parts. The
-semantic cancellation (`eval_lookup_three_cancel_ket`,
-`Extensions/W1/Lookup.lean:776`) is per lookup provider. -/
-theorem iface_lookup {E : CostEnv} (Lk : LookupLowerer) (site : MLowGate)
-    {cl cs cu : Cost}
-    (hload : Sat E Lk.live cl Lk.load)
-    (hsite : Sat E (MLowGate.after Lk.load Lk.live) cs site)
-    (hunload : Sat E (MLowGate.after site (MLowGate.after Lk.load Lk.live)) cu Lk.unload)
-    (hbill : cl.toffoli + cu.toffoli = Lk.toffoli ∧ cl.tExact + cu.tExact = Lk.tExact ∧
-      cl.errorItems ++ cu.errorItems = Lk.err)
-    (hcancel : MLowGate.after (.seq Lk.load (.seq site Lk.unload)) Lk.live = Lk.live) :
-    Sat E Lk.live (Cost.seq cl (Cost.seq cs cu)) (.seq Lk.load (.seq site Lk.unload)) ∧
-      (Cost.seq cl (Cost.seq cs cu)).toffoli = Lk.toffoli + cs.toffoli ∧
-      (Cost.seq cl (Cost.seq cs cu)).tExact = Lk.tExact + cs.tExact ∧
-      MLowGate.after (.seq Lk.load (.seq site Lk.unload)) Lk.live = Lk.live := by
-  sorry
+/-! `iface_lookup`: proved in `Connector/Structural.lean` (statement unchanged). -/
 
 end ForShor.Lowering.Tree
