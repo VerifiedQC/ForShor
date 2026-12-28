@@ -28,9 +28,11 @@ Definitions (first part) and proofs (second part) of the channel semantics of `M
   not per-site independent.
 * C5 `measured_not_coherent`, `contract_measured_not_coherent`: a lowering with a measurement is
   not coherent.
-* C6 `channelCostEnv` and `channel_errSound_id/seq/adj`, `errSound_of_opNorm`,
+* C6 `channelCostEnv` and `channel_errSound_id/exact/seq/adj`, `errSound_of_opNorm`,
   `errSound_of_halfDiamond`: a `CostEnv` whose `errSound` is ledger-weighted half-diamond
-  closeness to the ideal skeleton.
+  closeness to the ideal skeleton. Its ideal substitution `f` must fix every exact leaf
+  (`idealLow_of_exact`), so exact unitaries — including Clifford+T phases — carry an empty
+  ledger (`CostEnv.errSound_exact`), while an approximated rotation keeps its item.
 
 `LowUnitary` is an explicit hypothesis, not a class. Concrete witnesses at the standard model
 `Shor.Model.qs` (including `nv_lowUnitary` and `channelCostEnv` instantiated as `EC`) are in
@@ -1729,6 +1731,30 @@ theorem channel_errSound_id (U : LowUnitary qs) (f : LowGate → LowGate) (fm : 
   intro b c _
   simp [idealM, idealLow, sf_tvB_self]
 
+/-- An ideal substitution that fixes every exact leaf fixes every exact gate: `idealLow` only
+rebuilds `id`/`seq`/`adj` and maps each leaf by `f`. -/
+theorem idealLow_of_exact {f : LowGate → LowGate} (hf : ∀ l, ExactLow l → f l = l) :
+    ∀ {u : LowGate}, ExactLow u → idealLow f u = u := by
+  intro u hu
+  induction u with
+  | id => rfl
+  | seq a b iha ihb =>
+    obtain ⟨ha, hb⟩ := exactLow_seq.mp hu
+    simp only [idealLow, iha ha, ihb hb]
+  | adj a ih => simp only [idealLow, ih (exactLow_adj.mp hu)]
+  | _ => exact hf _ hu
+
+/-- **C6a'.** `errSound [] (.unitary u)` at the channel `errSound`, for every exact `u`, when
+the ideal substitution `f` fixes the exact leaves (an exactly realised `T`, `S` or `Z` phase is
+its own ideal; an approximated rotation is not, and keeps its item). -/
+theorem channel_errSound_exact (U : LowUnitary qs) {f : LowGate → LowGate}
+    (fm : MLowGate → MLowGate) (hf : ∀ l, ExactLow l → f l = l) {u : LowGate}
+    (hu : ExactLow u) :
+    Close qs (ledgerTV []) (.unitary u) (idealM f fm (.unitary u)) := by
+  rw [sf_ledgerTV_nil]
+  intro b c _
+  simp [idealM, idealLow_of_exact hf hu, sf_tvB_self]
+
 /-- **C6b.** -/
 theorem channel_errSound_seq (U : LowUnitary qs) (f : LowGate → LowGate) (fm : MLowGate → MLowGate)
     {e e' : List ErrorItem} {a b : MLowGate}
@@ -1755,20 +1781,22 @@ theorem channel_errSound_adj (U : LowUnitary qs) (f : LowGate → LowGate) (fm :
   exact this
 
 /-- **C6.** The channel cost environment: `errSound` is ledger-weighted half-diamond closeness to
-the ideal skeleton. -/
+the ideal skeleton. `f` is the ideal substitution of the synthesised leaves; `hf` says it fixes
+every exact leaf (`ExactLow`), which is what makes `errSound_exact` hold. -/
 noncomputable def channelCostEnv (E₀ : CostEnv) (U : LowUnitary qs) (f : LowGate → LowGate)
-    (fm : MLowGate → MLowGate) : CostEnv :=
+    (fm : MLowGate → MLowGate) (hf : ∀ l, ExactLow l → f l = l) : CostEnv :=
   { E₀ with
     errSound := fun e g => Close qs (ledgerTV e) g (idealM f fm g)
     errSound_id := channel_errSound_id U f fm
+    errSound_exact := fun hu => channel_errSound_exact U fm hf hu
     errSound_seq := fun ha hb => channel_errSound_seq U f fm ha hb
     errSound_adj := fun ha hadj => channel_errSound_adj U f fm ha hadj }
 
 /-- **C6d.** -/
 theorem errSound_of_opNorm (E₀ : CostEnv) (U : LowUnitary qs) (f : LowGate → LowGate)
-    (fm : MLowGate → MLowGate) (name : String) {ε : ℚ} (hε : 0 ≤ ε) {u : LowGate}
-    (h : OpNormErr qs ε u (idealLow f u)) :
-    (channelCostEnv E₀ U f fm).errSound [⟨name, ErrUnit.OperatorNorm, ε⟩] (.unitary u) := by
+    (fm : MLowGate → MLowGate) (hf : ∀ l, ExactLow l → f l = l) (name : String) {ε : ℚ}
+    (hε : 0 ≤ ε) {u : LowGate} (h : OpNormErr qs ε u (idealLow f u)) :
+    (channelCostEnv E₀ U f fm hf).errSound [⟨name, ErrUnit.OperatorNorm, ε⟩] (.unitary u) := by
   show Close qs (ledgerTV [⟨name, ErrUnit.OperatorNorm, ε⟩]) (.unitary u) (idealM f fm (.unitary u))
   intro x c hx
   have h1 := sf_uni_step U h x hx c
@@ -1781,9 +1809,9 @@ theorem errSound_of_opNorm (E₀ : CostEnv) (U : LowUnitary qs) (f : LowGate →
 
 /-- **C6e.** -/
 theorem errSound_of_halfDiamond (E₀ : CostEnv) (U : LowUnitary qs) (f : LowGate → LowGate)
-    (fm : MLowGate → MLowGate) (name : String) {κ : ℚ} {g : MLowGate}
-    (h : Close qs κ g (idealM f fm g)) :
-    (channelCostEnv E₀ U f fm).errSound [⟨name, ErrUnit.HalfDiamond, κ⟩] g := by
+    (fm : MLowGate → MLowGate) (hf : ∀ l, ExactLow l → f l = l) (name : String) {κ : ℚ}
+    {g : MLowGate} (h : Close qs κ g (idealM f fm g)) :
+    (channelCostEnv E₀ U f fm hf).errSound [⟨name, ErrUnit.HalfDiamond, κ⟩] g := by
   show Close qs (ledgerTV [⟨name, ErrUnit.HalfDiamond, κ⟩]) g (idealM f fm g)
   have hl : ledgerTV [⟨name, ErrUnit.HalfDiamond, κ⟩] = κ := by simp [ledgerTV]
   rw [hl]; exact h
