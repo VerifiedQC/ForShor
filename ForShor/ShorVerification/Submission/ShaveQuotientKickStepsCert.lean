@@ -29,8 +29,9 @@ def quotientDesigns : List FullRunDesign :=
   [.quotientExact, .quotientCatalytic, .quotientBandedDataCatalyticWork, .quotientFallbackDataCatalyticWork,
     .quotientStep2Fallback]
 
-/-- The form a declaration's leaf or primitive puts on the full board's steps: `KickForm.formOf`, except that
-AF-B3 leaves a full board unkicked (`KScopes.ofDecl false`). -/
+/-- The form a declaration's leaf or primitive puts on the full board's steps, when this certificate covers it:
+`KickForm.formOf`, except AF-B3. An `adaptiveB3` primitive kicks the full run in AF-B3 (`KScopes.ofDecl_b3_full`),
+a form the quotient-stream step statements here do not cover, so `none` keeps it out of them. -/
 def stepsForm (prim : PrimitiveSynthesis) (l : PhaseLeaf) : Option KickForm.Form :=
   match KickForm.formOf (PhaseLeaf.effectivePrimitive prim l) l with
   | some .b3 => none

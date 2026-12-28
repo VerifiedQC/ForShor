@@ -6,8 +6,9 @@ import ForShor.ShorVerification.Implementation.AF.Proofs.KickBoardK2S
 # The semiclassical J5 kick board at 2048 for every scope map (partial and mixed scopes; lane K2)
 
 Lane K's round (`KickBoardRound`) takes one form on every scope (`J5Ctx`). Here the scope map `σ` is arbitrary: mixed
-AF-B2u / AF-B2r forms, partial kicks, any thresholds. The only condition is that no J5 scope is AF-B3, a form
-`KScopes.ofDecl false` never prints. The loose fit `k2LooseFits` (`KickBoardK2Loose`) always holds. The
+AF-B2u / AF-B2r forms, partial kicks, any thresholds. The only condition is that no J5 scope is AF-B3: an
+`adaptiveB3` primitive kicks the full run in AF-B3 (`KScopes.ofDecl_b3_full`), and these statements do not cover it.
+The loose fit `k2LooseFits` (`KickBoardK2Loose`) always holds. The
 layout is the run's own (`runLayout σ`), so off-board scopes (`product`, `hybridSite`, `qftComparator`, and
 `qftExponent` on this readout) count through the catalyst and carries they allocate.
 

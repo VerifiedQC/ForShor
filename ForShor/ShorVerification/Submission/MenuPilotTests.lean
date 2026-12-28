@@ -376,9 +376,9 @@ def fbIr (c : PolicyCell) : Option String :=
     (j.getObjVal? "kick_ir").toOption.bind fun k => (k.getObjValAs? String "representation").toOption
 #guard fbIr (shD { step1 := some (.catalytic ⟨25, 5, by decide, by decide, by decide⟩ (some 13)) }) == some "symbolic"
 #guard fbIr (shD { step1 := some (.catalytic ⟨25, 5, by decide, by decide, by decide⟩ none) }) == some "omitted"
--- AF-B3 kicks the PP board only (a standalone primitive)
+-- AF-B3 kicks the PP board and the full run (`KScopes.ofDecl_b3_full`)
 #guard ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick").isOk &&
-  ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick_full_board").isOk == false
+  ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick_full_board").isOk
 
 -- the ids are distinct
 #guard (cells.map (·.id)).eraseDups.length == cells.length

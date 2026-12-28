@@ -93,9 +93,10 @@ each with a message naming the rule. Either primitive is accepted beside a full-
 HRS-PP-hybrid comparator (`exclusive` and `comparatorExclusive` are discharged for every pair) and priced on the
 full board sharing the run's one phase gradient: `.catalyticB2` at its deterministic worst case, `.adaptiveB3` at
 its expected T, which the row labels as an expectation; what can still refuse `.adaptiveB3` there is its atlas's
-certified loss over the run's probe sites, not opt-in. On an ancilla-free (`.shave`) full run `.adaptiveB3` is a
-PhaseProduct-board primitive and kicks no scope of the full run (`AF.KickLower.KScopes.ofDecl false`): that run
-is the plain ancilla-free lowering, with the design's own step and family forms. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
+certified loss over the run's probe sites, not opt-in. On an ancilla-free (`.shave`) full run `.adaptiveB3` kicks
+every scope the design leaves unowned in AF-B3, as on the PhaseProduct board (`AF.KickLower.KScopes.ofDecl`,
+`KScopes.ofDecl_b3_full`): the product, the hybrid site, every unset step and every unset or Ross–Selinger QFT
+family; the design's catalytic steps and families keep their own forms, and a step set to another backend stays plain. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
 run on the semiclassical readout has no exponent register. On the coherent readout the exponent register's inverse QFT is a
 site of the run, and the design may set the exponent family or its rotation backend beside the other QFT families, catalytic
 phase-product steps and synthesis methods (`FullRunDesign.coherentWideOnly`, `FullRunDesign.coherentSynthesisOnly`). With
