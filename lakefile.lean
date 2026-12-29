@@ -310,6 +310,8 @@ lean_lib «LoweringTree» where
     `ForShor.Lowering.Tree.Nodes.CtrlPhaseFix,
     `ForShor.Lowering.Tree.Nodes.HwpMeasured,
     `ForShor.Lowering.Tree.Nodes.ToffoliVariant,
+    `ForShor.Lowering.Tree.Nodes.DirtyAdderCensus,
     `ForShor.Lowering.Tree.Nodes.NonVacuity.CtrlPhaseFix,
     `ForShor.Lowering.Tree.Nodes.NonVacuity.HwpMeasured,
-    `ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliVariant]
+    `ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliVariant,
+    `ForShor.Lowering.Tree.Nodes.NonVacuity.DirtyAdderCensus]
