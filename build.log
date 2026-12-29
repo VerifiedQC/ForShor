@@ -1,0 +1,590 @@
+ℹ [8488/8562] Replayed ForShor.ShorVerification.Submission.PTPLeafRule
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:46:15: 'Shor.OptIn.ptpLeafForm_default' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:47:15: 'Shor.OptIn.ptpLeafForm_rotations' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:48:15: 'Shor.OptIn.ptpLeafForm_uniform' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:49:15: 'Shor.OptIn.ptpLeafForm_cma' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:50:15: 'Shor.OptIn.ptpLeafForm_signedProduct' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:51:15: 'Shor.OptIn.ptpLeafTwice_default' is kernel-checked; axioms: [propext]
+⚠ [8500/8562] Replayed ForShor.Lowering.Tree.Registry
+warning: ForShor/Lowering/Tree/Registry.lean:63:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Registry.lean:66:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [8506/8562] Replayed ForShor.Lowering.Tree.Connector.Statements
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵u̵b̵_̵a̵p̵p̵l̵y̵s̲u̲b̲_̲a̲p̲p̲l̲y̲
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:6: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: This simp argument is unused:
+  ContinuousLinearMap.sub_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply, map_sub]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:6: This simp argument is unused:
+  ContinuousLinearMap.add_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, map_sub]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:37: This simp argument is unused:
+  map_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, ContinuousLinearMap.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8508/8562] Replayed ForShor.Lowering.Tree.Connector.Ctrl
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:43:18: This simp argument is unused:
+  hx
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h0]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:147:5: Variable name `hctrl` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hctrl
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:148:5: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8510/8562] Replayed ForShor.Lowering.Tree.Connector.Structural
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:37:33: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.after, Finset.mem_insert] at hx
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:42:33: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.after, Finset.mem_insert] at hx
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:163:37: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Finset.mem_union] at this
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:748:5: Variable name `hlive` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hlive
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:879:38: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8512/8562] Replayed ForShor.Lowering.Tree.Dispatch
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:46: Unused tactic linter: `norm_num` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:46: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:46: Unused tactic linter: `norm_num` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:46: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:149:10: This simp argument is unused:
+  sf_bit_qr_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:150:10: This simp argument is unused:
+  sf_bit_qr_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:359:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:361:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:361:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:372:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:372:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:385:19: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:387:19: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:405:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte] at e0 e1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:13: This simp argument is unused:
+  zero_ne_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:61: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:91: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8514/8562] Replayed ForShor.Lowering.Tree.Channel
+warning: ForShor/Lowering/Tree/Channel.lean:286:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:288:46: This simp argument is unused:
+  List.filter_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Branch.pr, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:290:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_nil`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:292:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:295:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_mass_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:299:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_mass_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:344:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:354:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:382:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_union`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:395:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_self`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:397:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_nonneg`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:444:56: Variable name `hX` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hX
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:444:81: Variable name `hY` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hY
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:50: Variable name `hx` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:62: Variable name `hx'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:76: Variable name `hy` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hy
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:88: Variable name `hy'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hy'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:658:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_nil`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:660:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:662:48: This simp argument is unused:
+  List.filter_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Branch.comp, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:664:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:736:27: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:737:8: This simp argument is unused:
+  List.append_eq_nil_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.cons_ne_nil, and_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:737:32: This simp argument is unused:
+  List.cons_ne_nil
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.append_eq_nil_iff, and_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:737:50: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.append_eq_nil_iff, List.cons_ne_nil]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:778:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_eval_adj_of_class`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:790:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_proj_pyth`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:808:36: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Tree/Channel.lean:811:34: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Tree/Channel.lean:842:17: This simp argument is unused:
+  sf_mass_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h3]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:851:24: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:863:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:876:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:876:20: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:878:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:878:20: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:906:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_delta_add`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1073:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+warning: ForShor/Lowering/Tree/Channel.lean:1107:17: Variable name `hε` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hε
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1111:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_opNormErr_nonneg`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1139:2: Unused tactic linter: `push_cast at h ⊢` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1144:17: Variable name `hε` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hε
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1148:2: Unused tactic linter: `push_cast at h ⊢` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1249:45: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Channel.lean:1317:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1330:18: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1347:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1347:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1348:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1348:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1370:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1370:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1374:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1374:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1396:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1412:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_Nn_scaleW`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1534:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1726:29: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8518/8562] Replayed ForShor.Lowering.Tree.NonVacuity
+warning: ForShor/Lowering/Tree/NonVacuity.lean:649:49: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [t1, Shor.ShorLoweringTree.wellFormed, h, hk', Shor.q]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:664:8: This simp argument is unused:
+  gHX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ForShor.Lowering.Tree.coherentM]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:668:8: This simp argument is unused:
+  gHX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ForShor.Lowering.Tree.unitaryOf]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:701:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte] at e0 e1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:703:21: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h0, h1, Bool.false_eq_true, and_false, and_true, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:703:51: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h0, h1, true_and, Bool.false_eq_true, and_true, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:827:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+Build completed successfully (8562 jobs).
