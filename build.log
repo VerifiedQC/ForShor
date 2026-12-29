@@ -1,0 +1,2842 @@
+⚠ [8469/8517] Replayed ForShor.Lowering.Tree.Registry
+warning: ForShor/Lowering/Tree/Registry.lean:63:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Registry.lean:66:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ℹ [8509/8517] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreePeak
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:483:0: 'Shor.QubitCount.bookkeeping_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:484:0: 'Shor.QubitCount.body_plan_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:485:0: 'Shor.QubitCount.stepPlanL_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:486:0: 'Shor.QubitCount.policyPlan_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:487:0: 'Shor.Tree.signedPlanOf_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:488:0: 'Shor.Tree.signedPhaseProductPeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8511/8517] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeCPeak
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:350:0: 'Shor.QubitCount.cbody_plan_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:351:0: 'Shor.QubitCount.cStepPlanL_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:352:0: 'Shor.Tree.cSignedPlanOf_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:353:0: 'Shor.Tree.cSignedPhaseProductPeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8513/8517] Replayed ForShor.ShorVerification.Implementation.Readout.Proofs.LowFootprintTree
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:497:0: 'Shor.Tree.signedPlanOf_viaOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:498:0: 'Shor.Tree.cSignedPlanOf_viaOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:499:0: 'Shor.Readout.lowerGateRec_lowFootprint_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:500:0: 'Shor.Readout.lowerGateRec_ownedFoot_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [8525/8675] Replayed ForShor.Lowering.Tree.Node.Arith
+warning: ForShor/Lowering/Tree/Node/Arith.lean:636:54: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [tofOps]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/Arith.lean:634:152: Unused tactic linter: `omega` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Node/Arith.lean:695:79: Variable name `hi` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hi
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Node/Arith.lean:732:39: Unused tactic linter: `skip` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Node/Arith.lean:938:44: Unused tactic linter: `skip` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1040:20: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1042:20: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1042:31: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1044:20: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1044:31: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1044:42: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1046:20: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1046:31: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1046:42: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1046:53: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1047:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1047:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1047:32: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/Arith.lean:1047:43: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [8531/8675] Replayed ForShor.Lowering.Tree.Connector.Statements
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵u̵b̵_̵a̵p̵p̵l̵y̵s̲u̲b̲_̲a̲p̲p̲l̲y̲
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:6: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: This simp argument is unused:
+  ContinuousLinearMap.sub_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply, map_sub]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:6: This simp argument is unused:
+  ContinuousLinearMap.add_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, map_sub]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:37: This simp argument is unused:
+  map_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, ContinuousLinearMap.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8533/8675] Replayed ForShor.Lowering.Tree.Connector.Ctrl
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:43:18: This simp argument is unused:
+  hx
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h0]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:147:5: Variable name `hctrl` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hctrl
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:148:5: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8535/8675] Replayed ForShor.Lowering.Tree.Connector.Structural
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:37:33: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.after, Finset.mem_insert] at hx
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:42:33: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.after, Finset.mem_insert] at hx
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:163:37: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Finset.mem_union] at this
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:748:5: Variable name `hlive` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hlive
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:879:38: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8539/8675] Replayed ForShor.Lowering.Tree.Dispatch
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:46: Unused tactic linter: `norm_num` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:46: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:46: Unused tactic linter: `norm_num` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:46: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:149:10: This simp argument is unused:
+  sf_bit_qr_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:150:10: This simp argument is unused:
+  sf_bit_qr_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:359:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:361:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:361:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:372:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:372:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:385:19: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:387:19: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:405:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte] at e0 e1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:13: This simp argument is unused:
+  zero_ne_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:61: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:91: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8541/8675] Replayed ForShor.Lowering.Tree.Channel
+warning: ForShor/Lowering/Tree/Channel.lean:288:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:290:46: This simp argument is unused:
+  List.filter_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Branch.pr, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:292:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_nil`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:294:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:297:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_mass_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:301:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_mass_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:346:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:356:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:384:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_union`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:397:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_self`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:399:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_nonneg`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:446:56: Variable name `hX` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hX
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:446:81: Variable name `hY` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hY
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:502:50: Variable name `hx` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:502:62: Variable name `hx'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:502:76: Variable name `hy` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hy
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:502:88: Variable name `hy'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hy'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:660:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_nil`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:662:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:664:48: This simp argument is unused:
+  List.filter_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Branch.comp, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:666:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:738:27: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:739:8: This simp argument is unused:
+  List.append_eq_nil_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.cons_ne_nil, and_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:739:32: This simp argument is unused:
+  List.cons_ne_nil
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.append_eq_nil_iff, and_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:739:50: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.append_eq_nil_iff, List.cons_ne_nil]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:780:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_eval_adj_of_class`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:792:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_proj_pyth`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:810:36: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Tree/Channel.lean:813:34: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Tree/Channel.lean:844:17: This simp argument is unused:
+  sf_mass_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h3]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:853:24: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:865:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:878:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:878:20: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:880:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:880:20: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:908:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_delta_add`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1075:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+warning: ForShor/Lowering/Tree/Channel.lean:1109:17: Variable name `hε` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hε
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1113:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_opNormErr_nonneg`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1141:2: Unused tactic linter: `push_cast at h ⊢` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1146:17: Variable name `hε` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hε
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1150:2: Unused tactic linter: `push_cast at h ⊢` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1251:45: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Channel.lean:1319:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1332:18: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1349:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1349:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1350:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1350:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1372:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1372:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1376:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1376:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1398:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1414:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_Nn_scaleW`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1536:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1728:29: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1750:32: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8543/8675] Replayed ForShor.Lowering.Tree.ChannelPhase
+warning: ForShor/Lowering/Tree/ChannelPhase.lean:31:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.OpNormErr.upToPhase`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/ChannelPhase.lean:37:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.opNormErrUpToPhase_of_eq_smul`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/ChannelPhase.lean:55:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.delta_smul_phase`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+ℹ [8587/8675] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.LowererQFT
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/LowererQFT.lean:284:0: 'Shor.QubitCount.qftPlan_walkL' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/LowererQFT.lean:285:0: 'Shor.QubitCount.qftPeak_claimL' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8589/8675] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.LowererWalk
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/LowererWalk.lean:196:0: 'Shor.QubitCount.lower_walkL' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8595/8675] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.OrderFindingL
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/OrderFindingL.lean:176:0: 'Shor.QubitCount.orderFindingPeakL' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/OrderFindingL.lean:177:0: 'Shor.QubitCount.referencePeakL' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/OrderFindingL.lean:178:0: 'Shor.QubitCount.treeReferencePeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8597/8675] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedL
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/BalancedL.lean:317:0: 'Shor.QubitCount.balance_walkL' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/BalancedL.lean:318:0: 'Shor.QubitCount.orderFindingPeakBalancedL' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8603/8675] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.BalancedUL
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/BalancedUL.lean:178:0: 'Shor.QubitCount.referencePeakBalancedL' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/BalancedUL.lean:179:0: 'Shor.QubitCount.treeReferencePeakBalanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [8607/8675] Replayed ForShor.Lowering.Tree.Node.Fourier
+warning: ForShor/Lowering/Tree/Node/Fourier.lean:958:4: Unused tactic linter: `refine exactLow_adj.mpr ?_` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Node/Fourier.lean:958:4: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Node/Fourier.lean:1045:4: Unused tactic linter: `refine exactLow_adj.mpr ?_` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Node/Fourier.lean:1045:4: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Node/Fourier.lean:1059:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Node/Fourier.lean:1060:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [8613/8675] Replayed ForShor.Lowering.Tree.Node.PhaseProduct
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:992:10: This simp argument is unused:
+  PTP.LeafDisjoint
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ExtReg.OwnedDisjoint, ExtReg.ownedQubits, ExtReg.ofReg, Reg.empty, List.disjoint_left]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:993:6: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [PTP.LeafDisjoint, ExtReg.OwnedDisjoint, ExtReg.ownedQubits, ExtReg.ofReg, Reg.empty]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1001:41: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1002:48: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1003:48: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1004:44: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1005:44: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1006:46: This simp argument is unused:
+  List.disjoint_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1034:29: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Node/PhaseProduct.lean:1038:29: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [8635/8675] Replayed ForShor.Lowering.Tree.NonVacuity
+warning: ForShor/Lowering/Tree/NonVacuity.lean:652:49: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [t1, Shor.ShorLoweringTree.wellFormed, h, hk', Shor.q]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:667:8: This simp argument is unused:
+  gHX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ForShor.Lowering.Tree.coherentM]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:671:8: This simp argument is unused:
+  gHX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ForShor.Lowering.Tree.unitaryOf]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:704:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte] at e0 e1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:706:21: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h0, h1, Bool.false_eq_true, and_false, and_true, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:706:51: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h0, h1, true_and, Bool.false_eq_true, and_true, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:830:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+ℹ [8676/8858] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.PrimOnly
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:176:0: 'Shor.QubitCount.after_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:177:0: 'Shor.QubitCount.peak_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:178:0: 'Shor.LowGate.cleanAnc_primOnly' depends on axioms: [propext]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:179:0: 'Shor.LowGate.peakQubits_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:180:0: 'Shor.LowGate.peakQubitsFor_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:181:0: 'Shor.LowGate.peakQubits_eq_of_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:182:0: 'Shor.LowGate.peakQubitsFor_eq_of_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8678/8858] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubits
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:114:0: 'Shor.Tree.peakNeedD_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:115:0: 'Shor.Tree.signedPhaseProductQubits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:116:0: 'Shor.Tree.signedPhaseProductQubitsD' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:117:0: 'Shor.Tree.policy_signedPhaseProductQubits' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8688/8858] Replayed ForShor.ShorVerification.Submission.Policies.RefPp2048
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:210:15: 'PolicySubmission.Policies.RefPp2048.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:211:15: 'PolicySubmission.Policies.RefPp2048.t1Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:212:15: 'PolicySubmission.Policies.RefPp2048.t2Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:213:15: 'PolicySubmission.Policies.RefPp2048.admissible' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:214:15: 'PolicySubmission.Policies.RefPp2048.chain_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:215:15: 'PolicySubmission.Policies.RefPp2048.chain_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:216:15: 'PolicySubmission.Policies.RefPp2048.accepted_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:217:15: 'PolicySubmission.Policies.RefPp2048.ladder_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:218:15: 'PolicySubmission.Policies.RefPp2048.ladder_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:219:15: 'PolicySubmission.Policies.RefPp2048.policy' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:220:15: 'PolicySubmission.Policies.RefPp2048.negation_default' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8690/8858] Replayed ForShor.ShorVerification.Submission.Policies.BoardPP.Row6f036362302e
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:78:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:79:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.admissible' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:80:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.negation_default' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:81:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.chain_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:82:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.accepted_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:83:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.ladder_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:84:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.chain_scan' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:85:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.ladder_full_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:86:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.policy' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8732/8858] Replayed ForShor.ShorVerification.Submission.Policies.AfPtp2048
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:109:15: 'PolicySubmission.Policies.AfPtp2048.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:110:15: 'PolicySubmission.Policies.AfPtp2048.t1Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:111:15: 'PolicySubmission.Policies.AfPtp2048.check' is kernel-checked; axioms: [propext, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:112:15: 'PolicySubmission.Policies.AfPtp2048.chain_exact' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:113:15: 'PolicySubmission.Policies.AfPtp2048.accepted' is kernel-checked; axioms: [propext, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:114:15: 'PolicySubmission.Policies.AfPtp2048.ladder_exact' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:115:15: 'PolicySubmission.Policies.AfPtp2048.policy' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:116:15: 'PolicySubmission.Policies.AfPtp2048.negation_default' is kernel-checked; axioms: [propext]
+ℹ [8736/8858] Replayed ForShor.ShorVerification.Submission.Policies.AfPp2048
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:196:15: 'PolicySubmission.Policies.AfPp2048.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:197:15: 'PolicySubmission.Policies.AfPp2048.t1Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:198:15: 'PolicySubmission.Policies.AfPp2048.t2Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:199:15: 'PolicySubmission.Policies.AfPp2048.admissible' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:200:15: 'PolicySubmission.Policies.AfPp2048.chain_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:201:15: 'PolicySubmission.Policies.AfPp2048.chain_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:202:15: 'PolicySubmission.Policies.AfPp2048.accepted_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:203:15: 'PolicySubmission.Policies.AfPp2048.ladder_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:204:15: 'PolicySubmission.Policies.AfPp2048.ladder_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:205:15: 'PolicySubmission.Policies.AfPp2048.ladder_full_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:206:15: 'PolicySubmission.Policies.AfPp2048.policy' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:207:15: 'PolicySubmission.Policies.AfPp2048.negation_default' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:208:15: 'PolicySubmission.Policies.AfPp2048.shaves_target' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:209:15: 'PolicySubmission.Policies.AfPp2048.shaves_full' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:210:15: 'PolicySubmission.Policies.AfPp2048.census_below_naive' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8756/8858] Replayed ForShor.Extensions.W1.CoherentMSB
+info: ForShor/Extensions/W1/CoherentMSB.lean:125:4: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+⚠ [8780/8858] Replayed ForShor.Lowering.Construct.DirtyToffoli
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:183:8: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.DirtyToffoli.bit_wset_self`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:187:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.DirtyToffoli.bit_wset_ne`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:216:30: This simp argument is unused:
+  ht
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cnotBasis, h, hc, wset_eq_self ht]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:227:46: This simp argument is unused:
+  hc.1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toffoliBasis, hbad, hc, ht, wset, hc.2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:227:52: This simp argument is unused:
+  hc.2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toffoliBasis, hbad, hc, ht, wset, hc.1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:232:36: This simp argument is unused:
+  ht
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [toffoliBasis, hbad, hc, hf, wset_eq_self ht]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:258:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:266:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:52: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:460:78: This simp argument is unused:
+  Bool.false_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [targetBlock, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2,
+    bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, if_false,
+    ccPhase, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:6: This simp argument is unused:
+  Bool.true_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [targetBlock, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2,
+    bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.not_false, Bool.not_true, if_true, if_false,
+    ccPhase, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:461:61: This simp argument is unused:
+  if_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [targetBlock, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2,
+    bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.true_xor, Bool.not_false, Bool.not_true, if_true,
+    ccPhase, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:68: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:77: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:68: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:77: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:68: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:77: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:68: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:77: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:6: This simp argument is unused:
+  Bool.false_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ctrlBlock, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k0, k1,
+    h1, hA, hB, hb, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.true_xor, Bool.not_false, Bool.not_true, if_true,
+    if_false, ctrlPhase, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:22: This simp argument is unused:
+  Bool.true_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ctrlBlock, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k0, k1,
+    h1, hA, hB, hb, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.not_false, Bool.not_true,
+    if_true, if_false, ctrlPhase, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:479:77: This simp argument is unused:
+  if_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ctrlBlock, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k0, k1,
+    h1, hA, hB, hb, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.true_xor, Bool.not_false,
+    Bool.not_true, if_true, ctrlPhase, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:6: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:680:36: Variable name `h12` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h12
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:714:21: This simp argument is unused:
+  Bool.false_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [andMid, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2, k3,
+    k4, k5, k6, r1, r2, p1, p2, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.true_xor, Bool.not_false,
+    Bool.not_true, if_true, if_false, ccPhase, Bool.and_self, Bool.and_false, Bool.and_true, Bool.false_and,
+    Bool.true_and, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:714:37: This simp argument is unused:
+  Bool.true_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [andMid, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2, k3,
+    k4, k5, k6, r1, r2, p1, p2, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.not_false,
+    Bool.not_true, if_true, if_false, ccPhase, Bool.and_self, Bool.and_false, Bool.and_true, Bool.false_and,
+    Bool.true_and, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:715:15: This simp argument is unused:
+  if_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [andMid, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2, k3,
+    k4, k5, k6, r1, r2, p1, p2, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.true_xor,
+    Bool.not_false, Bool.not_true, if_true, ccPhase, Bool.and_self, Bool.and_false, Bool.and_true, Bool.false_and,
+    Bool.true_and, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:716:6: This simp argument is unused:
+  Bool.false_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [andMid, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2, k3,
+    k4, k5, k6, r1, r2, p1, p2, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.true_xor,
+    Bool.not_false, Bool.not_true, if_true, if_false, ccPhase, Bool.and_self, Bool.and_false, Bool.and_true,
+    Bool.true_and, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:716:22: This simp argument is unused:
+  Bool.true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [andMid, tG, tAdjG, evalL_gseq_cons, evalL_gseq_nil, evalL_CNOT_smul, evalL_Phase_smul, k1, k2, k3,
+    k4, k5, k6, r1, r2, p1, p2, bit_wset_self, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.true_xor,
+    Bool.not_false, Bool.not_true, if_true, if_false, ccPhase, Bool.and_self, Bool.and_false, Bool.and_true,
+    Bool.false_and, om_mul_om]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:21: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:30: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:21: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:30: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:21: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:30: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:21: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:30: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:765:55: This simp argument is unused:
+  Bool.false_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.true_and, Bool.xor_false, Bool.xor_true,
+    Bool.false_xor, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, if_false, one_mul, om_zero, om_half,
+    om_neg_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:765:71: This simp argument is unused:
+  Bool.true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.false_and, Bool.xor_false, Bool.xor_true,
+    Bool.false_xor, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, if_false, one_mul, om_zero, om_half,
+    om_neg_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:766:37: This simp argument is unused:
+  Bool.false_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.false_and, Bool.true_and, Bool.xor_false,
+    Bool.xor_true, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, if_false, one_mul, om_zero, om_half,
+    om_neg_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:766:53: This simp argument is unused:
+  Bool.true_xor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.false_and, Bool.true_and, Bool.xor_false,
+    Bool.xor_true, Bool.false_xor, Bool.not_false, Bool.not_true, if_true, if_false, one_mul, om_zero, om_half,
+    om_neg_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:30: This simp argument is unused:
+  if_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.false_and, Bool.true_and, Bool.xor_false,
+    Bool.xor_true, Bool.false_xor, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, one_mul, om_zero, om_half,
+    om_neg_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:49: This simp argument is unused:
+  om_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.false_and, Bool.true_and, Bool.xor_false,
+    Bool.xor_true, Bool.false_xor, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, if_false, one_mul, om_half,
+    om_neg_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:767:67: This simp argument is unused:
+  om_neg_half
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ccPhase, Bool.and_false, Bool.and_true, Bool.false_and, Bool.true_and, Bool.xor_false,
+    Bool.xor_true, Bool.false_xor, Bool.true_xor, Bool.not_false, Bool.not_true, if_true, if_false, one_mul, om_zero,
+    om_half]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1475:15: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1475:44: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1535:13: This simp argument is unused:
+  hm1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hm2, LowerGateClass.evalL_smul, hcz, smul_smul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1535:18: This simp argument is unused:
+  hm2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hm1, LowerGateClass.evalL_smul, hcz, smul_smul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1535:50: This simp argument is unused:
+  hcz
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hm1, hm2, LowerGateClass.evalL_smul, smul_smul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1537:63: This simp argument is unused:
+  smul_smul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1548:37: This simp argument is unused:
+  List.append_nil
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [List.map, List.flatMap, List.nil_append, hpre, hL.1, hL.2,
+    LowerGateClass.evalL_zeroDealloc_id] at heq
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/DirtyToffoli.lean:1540:2: Try this: intro qs _ _ _ r c₁ c₂ t h h12 h1t h2t h1h h2h hht b hb1 hb2 hb heq
+
+Note: This linter can be disabled with `set_option linter.tacticAnalysis.introMerge false`
+⚠ [8792/8858] Replayed ForShor.Lowering.Construct.GidneyIncrement
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:239:25: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:273:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:273:30: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:280:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:280:30: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:280:41: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:293:42: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:294:4: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:294:43: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:345:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrement.lean:355:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [8796/8858] Replayed ForShor.Lowering.Construct.LeafForm
+warning: ForShor/Lowering/Construct/LeafForm.lean:89:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:90:27: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:96:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:96:42: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:251:22: This simp argument is unused:
+  hammingWeight
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hq, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:252:22: This simp argument is unused:
+  hammingWeight
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hq, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:251:38: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:262:42: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:262:46: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:262:56: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:262:42: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:262:56: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:324:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:366:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:378:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:393:19: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:392:10: This simp argument is unused:
+  hb
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:393:15: This simp argument is unused:
+  hb
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [if_true, smul_smul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:407:4: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:407:15: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:440:13: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:445:13: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:471:40: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:471:40: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/LeafForm.lean:495:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LeafForm.lean:500:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [8798/8858] Replayed ForShor.Lowering.Construct.LoadFree
+warning: ForShor/Lowering/Construct/LoadFree.lean:85:33: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LoadFree.lean:85:33: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/LoadFree.lean:194:48: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:194:48: This simp argument is unused:
+  if_neg (Nat.succ_ne_zero k)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [siteAnds, h, Nat.succ_ne_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LoadFree.lean:260:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:262:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:262:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:266:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:266:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:281:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LoadFree.lean:283:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ℹ [8806/8858] Replayed ForShor.Lowering.Construct.LeafFormKickNonVacuity
+info: ForShor/Lowering/Construct/LeafFormKickNonVacuity.lean:48:0: 'ForShor.Lowering.Construct.LeafForm.cmaRows_not_andsStar' does not depend on any axioms
+info: ForShor/Lowering/Construct/LeafFormKickNonVacuity.lean:49:0: 'ForShor.Lowering.Construct.LeafForm.ctrl_minus_i_then_sdag' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/LeafFormKickNonVacuity.lean:50:0: 'ForShor.Lowering.Construct.LeafForm.not_nodeSoundLeafFormUniform_empty_sites' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LeafFormKickNonVacuity.lean:51:0: 'ForShor.Lowering.Construct.LeafForm.node_sound_leafForm_cma' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/LeafFormKickNonVacuity.lean:52:0: 'ForShor.Lowering.Construct.NonVacuityKick.nv_inWindow_walk_peak' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+⚠ [8808/8858] Replayed ForShor.Lowering.Construct.Synthesis
+warning: ForShor/Lowering/Construct/Synthesis.lean:138:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:141:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:144:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:147:14: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:150:14: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:192:64: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:193:10: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:206:64: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:207:10: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:211:29: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources,
+    Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:211:51: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources,
+    Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:225:66: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:226:12: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Letter.low, QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:376:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:487:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Synthesis.wr_def`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:490:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Synthesis.bit_wr_ne`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:495:8: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Synthesis.bit_wr_zero`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:498:8: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Synthesis.bit_wr_one`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:517:54: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:530:42: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:533:42: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/Synthesis.lean:531:19: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ketComb, hb]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:534:19: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ketComb, hb]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:566:33: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:566:33: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:796:10: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:802:10: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:841:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:842:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:860:23: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [LowGate.peakQubitsFor, QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources,
+    Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:860:45: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [LowGate.peakQubitsFor, QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources,
+    Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Synthesis.lean:965:4: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+warning: ForShor/Lowering/Construct/Synthesis.lean:1082:8: This simp argument is unused:
+  add_assoc
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8810/8858] Replayed ForShor.Lowering.Construct.SynthesisSites
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:69:50: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:70:8: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:96:51: This simp argument is unused:
+  LowGate.peakQubitsFor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [MLowGate.peakQubitsFor, MLowGate.peak, QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor,
+    LowGate.resources, Finset.union_eq_left, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:97:70: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [MLowGate.peakQubitsFor, MLowGate.peak, LowGate.peakQubitsFor, QubitCount.peak, LowGate.usedQubits,
+    QubitCount.scratchFor, LowGate.resources, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:98:8: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [MLowGate.peakQubitsFor, MLowGate.peak, LowGate.peakQubitsFor, QubitCount.peak, LowGate.usedQubits,
+    QubitCount.scratchFor, LowGate.resources, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:100:66: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [MLowGate.after, QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:101:8: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [MLowGate.after, QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:122:50: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:123:8: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:393:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.insert_subset_iff, Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:393:70: This simp argument is unused:
+  Finset.insert_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:394:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.insert_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:405:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.insert_subset_iff, Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:405:70: This simp argument is unused:
+  Finset.insert_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:406:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.insert_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:409:6: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources, Finset.insert_subset_iff,
+    Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:409:28: This simp argument is unused:
+  Finset.insert_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources, Finset.union_eq_left,
+    Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:409:54: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources, Finset.union_eq_left,
+    Finset.insert_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:417:45: This simp argument is unused:
+  afterX_condOnLast
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [fallbackDen, peakX, afterX, MLowGate.peakQubitsFor, MLowGate.peak, MLowGate.after,
+    LowGate.peakQubitsFor, peakX_condOnLast, hc, hwv, hins, hpc, hpv, hpf]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:424:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.insert_subset_iff, Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:424:70: This simp argument is unused:
+  Finset.insert_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.singleton_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:425:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.insert_subset_iff, hq, ha]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:547:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:548:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:588:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:589:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:603:6: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources,
+    Finset.singleton_subset_iff, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:603:28: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources, Finset.union_eq_left,
+    hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:648:48: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.singleton_subset_iff, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:649:6: This simp argument is unused:
+  Finset.singleton_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hin]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:791:46: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.insert_subset_iff, hc, ht]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:791:68: This simp argument is unused:
+  Finset.insert_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, hc, ht]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:797:4: This simp argument is unused:
+  Finset.union_eq_left
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources, Finset.insert_subset_iff,
+    hc, ht]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:797:26: This simp argument is unused:
+  Finset.insert_subset_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources, Finset.union_eq_left, hc,
+    ht]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:874:48: This simp argument is unused:
+  shorGateResourceModelFor
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [GateResources.seq, LowGate.resources, shorGateResourceModel]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/SynthesisSites.lean:874:74: This simp argument is unused:
+  shorGateResourceModel
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [GateResources.seq, LowGate.resources, shorGateResourceModelFor]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8815/8858] Replayed ForShor.Lowering.Construct.TakahashiDirty
+warning: ForShor/Lowering/Construct/TakahashiDirty.lean:346:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.TakahashiDirty.bits_ctrlModAddConst`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/TakahashiDirty.lean:432:50: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/TakahashiDirty.lean:432:50: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+✔ [8817/8858] Built ForShor.Lowering.Construct.GidneyIncrementStatements (37s)
+ℹ [8822/8858] Replayed ForShor.Lowering.Construct.SynthesisNonVacuity
+info: ForShor/Lowering/Construct/SynthesisNonVacuity.lean:41:0: 'ForShor.Lowering.Construct.Synthesis.word_ket_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/SynthesisNonVacuity.lean:42:0: 'ForShor.Lowering.Construct.Synthesis.word_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/SynthesisNonVacuity.lean:43:0: 'ForShor.Lowering.Construct.NonVacuitySynthesis.nv_word_err_T' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/SynthesisNonVacuity.lean:44:0: 'ForShor.Lowering.Construct.NonVacuitySynthesis.nv_word_ket_err_T' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/SynthesisNonVacuity.lean:45:0: 'ForShor.Lowering.Construct.NonVacuitySynthesis.nv_word_err_rsWitness' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+⚠ [8824/8858] Built ForShor.Lowering.Construct.DirtyToffoliNonVacuity (45s)
+warning: ForShor/Lowering/Construct/DirtyToffoliNonVacuity.lean:31:58: This simp argument is unused:
+  Reg.empty
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Shor.Disjoint]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8826/8858] Built ForShor.Lowering.Construct.SynthesisControlNV (53s)
+warning: ForShor/Lowering/Construct/SynthesisControlNV.lean:39:61: This simp argument is unused:
+  hbit0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8828/8858] Built ForShor.Lowering.Construct.LoadFreeMeasured (54s)
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:160:54: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:160:54: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:169:48: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:169:48: This simp argument is unused:
+  if_neg (Nat.succ_ne_zero k)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [siteAnds, h, Nat.succ_ne_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:180:48: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:180:48: This simp argument is unused:
+  if_neg (Nat.succ_ne_zero k)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [siteAnds, h, Nat.succ_ne_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:215:33: This simp argument is unused:
+  succ_nsmul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [kgTof, add_smul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:335:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:727:26: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:789:77: Variable name `L` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _L
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Construct/LoadFreeMeasured.lean:808:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:894:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.toffoliCountX_measuredSite' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:895:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.measCount_measuredSite' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:896:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.rotationAnglesX_measuredSite' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:897:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.tExact_measuredSite' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:898:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.honoursX_siteContract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:899:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.witness_measuredSite_128' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LoadFreeMeasured.lean:900:0: 'ForShor.Lowering.Construct.LoadFreeMeasured.witness_measuredSite_16384' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+⚠ [8830/8858] Built ForShor.Lowering.Construct.Adders (66s)
+warning: ForShor/Lowering/Construct/Adders.lean:134:65: This simp argument is unused:
+  QOp.isCnot
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, List.countP_cons, QOp.isTof, QOp.isX]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:134:77: This simp argument is unused:
+  QOp.isX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, List.countP_cons, QOp.isTof, QOp.isCnot]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:138:54: This simp argument is unused:
+  QOp.isTof
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, List.countP_cons, QOp.isCnot, QOp.isX]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:138:77: This simp argument is unused:
+  QOp.isX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, List.countP_cons, QOp.isTof, QOp.isCnot]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:142:36: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, QOp.isTof, QOp.isCnot, QOp.isX]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:142:54: This simp argument is unused:
+  QOp.isTof
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, List.countP_cons, QOp.isCnot, QOp.isX]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:142:65: This simp argument is unused:
+  QOp.isCnot
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [cucBig, List.countP_append, List.countP_cons, QOp.isTof, QOp.isX]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:255:15: This simp argument is unused:
+  QOp.wires
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Adders.lean:269:22: Unused tactic linter: `exact memx` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/Adders.lean:415:45: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [gidBig, gidHead, List.countP_append, h1, h2, QOp.isX]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8832/8858] Built ForShor.Lowering.Construct.Lookup (67s)
+warning: ForShor/Lowering/Construct/Lookup.lean:109:25: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h a, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Lookup.lean:115:25: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h a, ih]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Lookup.lean:161:41: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [loadOps, List.countP_append, h1, h2, QOp.isTof]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Lookup.lean:220:41: This simp argument is unused:
+  List.countP_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [loadOps, List.countP_append, h1, h2, QOp.isCnot]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/Lookup.lean:274:25: This simp argument is unused:
+  Function.update_of_ne hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [QOp.apply, hq]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [8834/8858] Built ForShor.Lowering.Construct.LeafFormHwpProofs (69s)
+ℹ [8835/8858] Built ForShor.Lowering.Construct.DirtyToffoliProofs (23s)
+info: ForShor/Lowering/Construct/DirtyToffoliProofs.lean:48:0: 'ForShor.Lowering.Construct.DirtyToffoli.measured_construction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/DirtyToffoliProofs.lean:49:0: 'ForShor.Lowering.Construct.DirtyToffoli.measured_needs_correction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/DirtyToffoliProofs.lean:50:0: 'ForShor.Lowering.Construct.DirtyToffoli.measured_needs_correction_exists' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+✔ [8838/8858] Built ForShor.Lowering.Construct.LoadFreeMeasuredStatements (22s)
+✔ [8840/8858] Built ForShor.Lowering.Construct.AddersStatements (13s)
+✔ [8842/8858] Built ForShor.Lowering.Construct.LookupStatements (14s)
+✔ [8844/8858] Built ForShor.Lowering.Construct.LeafFormHwpNonVacuity (17s)
+ℹ [8846/8858] Built ForShor.Lowering.Construct.LookupNegControl (20s)
+info: ForShor/Lowering/Construct/LookupNegControl.lean:871:0: 'ForShor.Lowering.Construct.Lookup.measured_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/LookupNegControl.lean:872:0: 'ForShor.Lowering.Construct.Lookup.measured_agrees_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/LookupNegControl.lean:873:0: 'ForShor.Lowering.Construct.Lookup.measured_not_agrees_without_correction_superposition' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LookupNegControl.lean:874:0: 'ForShor.Lowering.Construct.Lookup.measured_not_agrees_without_correction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8848/8858] Built ForShor.Lowering.Construct.LookupSplit (20s)
+info: ForShor/Lowering/Construct/LookupSplit.lean:997:0: 'ForShor.Lowering.Construct.LookupSplit.splitUnlookup_toffoli' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LookupSplit.lean:998:0: 'ForShor.Lowering.Construct.LookupSplit.splitUnlookup_toffoli_half' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LookupSplit.lean:999:0: 'ForShor.Lowering.Construct.LookupSplit.splitUnlookup_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/LookupSplit.lean:1000:0: 'ForShor.Lowering.Construct.LookupSplit.splitUnlookup_rotations' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/LookupSplit.lean:1001:0: 'ForShor.Lowering.Construct.LookupSplit.splitUnlookup_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/LookupSplit.lean:1002:0: 'ForShor.Lowering.Construct.LookupSplit.honoursX_splitContract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+⚠ [8850/8858] Built ForShor.Lowering.Construct.GidneyIncrementProofs (93s)
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:79:17: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:83:57: This simp argument is unused:
+  Function.update_of_ne hq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [sf_cpl, hq, hqs]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:69:47: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:69:47: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:207:62: This simp argument is unused:
+  Function.update_of_ne hat.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Function.update_self, Function.update_of_ne hat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:226:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:231:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:375:44: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:375:44: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:476:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:479:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:518:18: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:523:39: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:645:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:819:26: `cond_true` has been deprecated: Use `Bool.cond_true` instead
+
+Hint: Replace the deprecated name:
+  B̲o̲o̲l̲.̲cond_true
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:908:37: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:912:17: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:972:69: Variable name `haH` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _haH
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:1044:63: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:1044:63: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:1115:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Construct/GidneyIncrementProofs.lean:1119:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+ℹ [8852/8858] Built ForShor.Lowering.Construct.GidneyIncrementNonVacuity (5.9s)
+info: ForShor/Lowering/Construct/GidneyIncrementNonVacuity.lean:111:0: 'ForShor.Lowering.Construct.GidneyIncrement.increment_ket_128' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/GidneyIncrementNonVacuity.lean:112:0: 'ForShor.Lowering.Construct.GidneyIncrement.increment_ket_16384' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/GidneyIncrementNonVacuity.lean:113:0: 'ForShor.Lowering.Construct.GidneyIncrement.increment_ket_concrete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/Lowering/Construct/GidneyIncrementNonVacuity.lean:114:0: 'ForShor.Lowering.Construct.GidneyIncrement.witness_128' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/GidneyIncrementNonVacuity.lean:115:0: 'ForShor.Lowering.Construct.GidneyIncrement.witness_16384' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Lowering/Construct/GidneyIncrementNonVacuity.lean:116:0: 'ForShor.Lowering.Construct.GidneyIncrement.honours_128' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [8854/8858] Built ForShor.Lowering.Construct.AddersProofs (46s)
+warning: ForShor/Lowering/Construct/AddersProofs.lean:475:36: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [sf_sbit, sf_cy, sf_maj, e1, e2, e3, e4]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:507:12: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [e1, e2, e4]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:507:35: This simp argument is unused:
+  e1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, e2, e4]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:507:43: This simp argument is unused:
+  e4
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, e1, e2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:513:36: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [sf_sbit, sf_cy, sf_maj, e1, e2, e3, e4, e5, e6]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:647:40: Unused tactic linter: `omega` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:661:95: Unused tactic linter: `skip` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:665:51: Unused tactic linter: `simp_all` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:661:95: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:665:51: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:743:80: Unused tactic linter: `simp [sf_cy0]` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:809:38: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Construct/AddersProofs.lean:809:38: This simp argument is unused:
+  if_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Function.update_apply, e1, e2, e3, e4, this]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:804:36: Unused tactic linter: `omega` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:827:32: Unused tactic linter: `(exfalso; omega)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:833:64: Unused tactic linter: `skip` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:834:2: Unused tactic linter: `done` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:827:32: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:833:64: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:850:42: Unused tactic linter: `omega` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:859:7: Variable name `β` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _β
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1085:10: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1085:38: This simp argument is unused:
+  hpr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1085:78: This simp argument is unused:
+  hqr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1085:83: This simp argument is unused:
+  hqu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqr.symm, hqu.symm, hru,
+    hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1086:31: This simp argument is unused:
+  hru.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1087:10: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1087:38: This simp argument is unused:
+  hpr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1087:43: This simp argument is unused:
+  hpu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1087:78: This simp argument is unused:
+  hqr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1088:31: This simp argument is unused:
+  hru.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1090:10: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm, hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1090:38: This simp argument is unused:
+  hpr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1090:43: This simp argument is unused:
+  hpu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1090:78: This simp argument is unused:
+  hqr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1090:83: This simp argument is unused:
+  hqu
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqr.symm, hqu.symm, hru,
+    hru.symm, hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1091:31: This simp argument is unused:
+  hru.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hu]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1242:12: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm, hp, hq, hr,
+    hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1242:40: This simp argument is unused:
+  hpr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1242:50: This simp argument is unused:
+  hpq.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1242:60: This simp argument is unused:
+  hpr.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1242:70: This simp argument is unused:
+  hpu.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1242:80: This simp argument is unused:
+  hqr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1243:18: This simp argument is unused:
+  hqu.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1243:33: This simp argument is unused:
+  hru.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1245:12: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm, hp, hq, hr,
+    hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1245:40: This simp argument is unused:
+  hpr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1245:60: This simp argument is unused:
+  hpr.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1245:70: This simp argument is unused:
+  hpu.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1245:80: This simp argument is unused:
+  hqr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1246:18: This simp argument is unused:
+  hqu.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1246:33: This simp argument is unused:
+  hru.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1248:12: This simp argument is unused:
+  Function.update_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm, hp, hq, hr,
+    hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1248:40: This simp argument is unused:
+  hpr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1248:50: This simp argument is unused:
+  hpq.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1248:60: This simp argument is unused:
+  hpr.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru, hru.symm,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1248:80: This simp argument is unused:
+  hqr
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqu, hqr.symm, hqu.symm, hru,
+    hru.symm, hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1249:33: This simp argument is unused:
+  hru.symm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Function.update_apply, hpq, hpr, hpu, hpq.symm, hpr.symm, hpu.symm, hqr, hqu, hqr.symm, hqu.symm, hru,
+    hp, hq, hr, hu, sf_maj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1261:23: Unused tactic linter: `simpa [sf_run_nil] using hs` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1261:23: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1467:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Adders.sf_cz_eval_eq`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1511:73: This simp argument is unused:
+  List.nil_append
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hm
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1552:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Adders.sf_gid_head_runQ`:
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1769:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Construct.Adders.sf_c3n_basis`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1833:4: This simp argument is unused:
+  List.append_nil
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [evalChX, List.map, evalL_toLow_ket, ← hy1, hH, hm.1, hm.2, List.flatMap, List.nil_append]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:1937:63: This simp argument is unused:
+  hB (k + 1) (by omega)
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cuccaroAdd, cucBig, m1, m2, m3, m4, m5, m6, hA 0 (by omega), hB 0 (by omega), hA 1 (by omega),
+    hB 1 (by omega), hA (k + 1) (by omega), hA (k + 2) (by omega), hB (k + 2) (by omega), hA (k + 3) (by omega),
+    hB (k + 3) (by omega)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:2088:38: This simp argument is unused:
+  List.getElem?_take
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [List.getD_eq_getElem?_getD, hi]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:2098:18: Unused tactic linter: `simp [slicedAdd, shiftedAddWidth]` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:2098:18: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:2119:38: This simp argument is unused:
+  List.getElem?_take
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [List.getD_eq_getElem?_getD, hi]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:2129:18: Unused tactic linter: `simp [slicedAdd, shiftedAddWidth]` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Construct/AddersProofs.lean:2129:18: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+✔ [8856/8858] Built ForShor.Lowering.Construct.AddersNonVacuity (5.2s)
+Build completed successfully (8858 jobs).

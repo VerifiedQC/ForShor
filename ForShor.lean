@@ -71,3 +71,37 @@ import ForShor.ShorVerification.Implementation.Lowerer.AFOptions          -- anc
 import ForShor.ShorVerification.Implementation.AF.Census                  -- ancilla-free structural census (thm:census, lem:belowNaive statements)
 import ForShor.ShorVerification.Submission.Policies.AfPp2048             -- AF-tuned PhaseProduct reference policy (kernel: C1-C4, ladders, shaves at 2048, census below naive)
 import ForShor.ShorVerification.Submission.Policies.AfPtp2048            -- AF-tuned small-shift PhaseTripleProduct reference policy (kernel: PTP contract, ladder)
+import ForShor.Lowering.Tree
+import ForShor.Lowering.Construct.Adders
+import ForShor.Lowering.Construct.AddersNonVacuity
+import ForShor.Lowering.Construct.AddersProofs
+import ForShor.Lowering.Construct.AddersStatements
+import ForShor.Lowering.Construct.Basic
+import ForShor.Lowering.Construct.DirtyToffoli
+import ForShor.Lowering.Construct.DirtyToffoliNonVacuity
+import ForShor.Lowering.Construct.DirtyToffoliProofs
+import ForShor.Lowering.Construct.GidneyIncrement
+import ForShor.Lowering.Construct.GidneyIncrementNonVacuity
+import ForShor.Lowering.Construct.GidneyIncrementProofs
+import ForShor.Lowering.Construct.GidneyIncrementStatements
+import ForShor.Lowering.Construct.LeafForm
+import ForShor.Lowering.Construct.LeafFormHwpNonVacuity
+import ForShor.Lowering.Construct.LeafFormHwpProofs
+import ForShor.Lowering.Construct.LeafFormKickNonVacuity
+import ForShor.Lowering.Construct.LeafFormKickProofs
+import ForShor.Lowering.Construct.LeafFormStatements
+import ForShor.Lowering.Construct.LoadFree
+import ForShor.Lowering.Construct.LoadFreeMeasured
+import ForShor.Lowering.Construct.LoadFreeMeasuredStatements
+import ForShor.Lowering.Construct.Lookup
+import ForShor.Lowering.Construct.LookupNegControl
+import ForShor.Lowering.Construct.LookupSplit
+import ForShor.Lowering.Construct.LookupStatements
+import ForShor.Lowering.Construct.MeasuredX
+import ForShor.Lowering.Construct.Synthesis
+import ForShor.Lowering.Construct.SynthesisControlNV
+import ForShor.Lowering.Construct.SynthesisNonVacuity
+import ForShor.Lowering.Construct.SynthesisProofs
+import ForShor.Lowering.Construct.SynthesisSites
+import ForShor.Lowering.Construct.SynthesisStatements
+import ForShor.Lowering.Construct.TakahashiDirty
