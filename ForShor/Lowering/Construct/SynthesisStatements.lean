@@ -1,7 +1,7 @@
 import ForShor.Lowering.Construct.SynthesisSites
 
 /-!
-# Rotation synthesis: the targets that are not proved by hand
+# Rotation synthesis: statement layer for the operator-norm transfer
 
 `Construct/Synthesis.lean` builds the Clifford+T word language, its exact matrix over
 `ℤ[1/√2, i]`, the exact costs of a word (T count, Toffoli count, peak), the semantic bridge
@@ -12,8 +12,8 @@ its row rule, and the coarse-row negative control.
 measured fallback contract (`honoursX_fallbackContract`) and the controlled site
 (`honoursX_controlledSiteContract`), all proved.
 
-What is NOT proved by hand is the transfer of the synthesiser's 2x2 certificate to the whole
-abstract state space. It is stated here as `Prop`-valued targets with no `sorry` and no axiom:
+The transfer of the synthesiser's 2x2 certificate to the whole abstract state space is stated
+here as `Prop`-valued targets with no `sorry` and no axiom:
 
 * `wordErrStmt` — from the certificate `CertifiedWord a ε w` (the EXACT entries of `wordMat w`
   within `ε` of `diag(1, e^{iπa})` at SOME unit phase) to `Tree.OpNormErrUpToPhase` on every
@@ -48,7 +48,7 @@ namespace ForShor.Lowering.Construct.Synthesis
 
 open Shor Shor.VE2 ForShor.Lowering.Tree
 
-/-- **T1 (operator-norm transfer, up to a global phase).** A certified word is `ε`-close, up to
+/-- **Operator-norm transfer, up to a global phase.** A certified word is `ε`-close, up to
 one global phase, to the rotation it approximates, at every semantics — the bound the channel
 layer's `Tree.uni_claim_phase` / `Tree.uni_step_phase` consume (they take an arbitrary ideal `û`).
 `errSound_of_opNorm_phase` compares a word against its ideal substitution, which for an exact
@@ -58,7 +58,7 @@ def wordErrStmt : Prop :=
     (q : ℕ) (a ε : ℚ) (w : Word), 0 ≤ ε → CertifiedWord a ε w →
     OpNormErrUpToPhase qs ε (lowerWord q w) (LowGate.Phase q a)
 
-/-- **T2 (the basis-ket bound, up to a global phase).** The same bound on the computational
+/-- **Basis-ket bound, up to a global phase.** The same bound on the computational
 basis, with one phase for every ket, where the two kets of the qubit's pair are orthonormal. -/
 def wordKetErrStmt : Prop :=
   ∀ (qs : QSemantics) [RegEncoding qs.Basis] [LowerGateClass qs]

@@ -255,11 +255,11 @@ private theorem apply_x_eq (t : ℕ) (b : Model.ModelBasis) (q : ℕ) :
 
 private theorem apply_cnot_eq {c t : ℕ} (hct : c ≠ t) (b : Model.ModelBasis) (q : ℕ) :
     QOp.apply (QOp.cnot c t) b q = if q = t then (b t ^^ b c) else b q := by
-  simp only [QOp.apply, if_neg hct, Function.update_apply]
+  simp only [QOp.apply, ite_eq_right hct, Function.update_apply]
 
 private theorem apply_tof_eq {a c t : ℕ} (hd : ¬(a = c ∨ a = t ∨ c = t)) (b : Model.ModelBasis)
     (q : ℕ) : QOp.apply (QOp.tof a c t) b q = if q = t then (b t ^^ (b a && b c)) else b q := by
-  simp only [QOp.apply, if_neg hd, Function.update_apply]
+  simp only [QOp.apply, ite_eq_right hd, Function.update_apply]
 
 /-- An `X` fan on distinct wires flips exactly those wires. -/
 theorem run_xfan_bit : ∀ {ts : List ℕ}, ts.Nodup → ∀ (b : Model.ModelBasis) (q : ℕ),
@@ -303,7 +303,7 @@ theorem run_pfan {c : ℕ} : ∀ (ts : List ℕ), c ∉ ts → ∀ b : Model.Mod
       by_cases h : b c = true
       · have hap : QOp.apply (QOp.cnot c t) b = Function.update b t (!b t) := by
           simp [QOp.apply, hct, h]
-        rw [hap, run_pfan ts hc' _, Function.update_of_ne hct, if_pos h, if_pos h,
+        rw [hap, run_pfan ts hc' _, Function.update_of_ne hct, ite_eq_left h, ite_eq_left h,
           List.map_cons, sf_run_cons]
         rfl
       · simp only [Bool.not_eq_true] at h
@@ -331,7 +331,7 @@ private theorem run_head {x m c : ℕ} (hcx : c ≠ x) (hcm : c ≠ m) (hxm : x 
     run [QOp.x x, QOp.tof c x m, QOp.x x] b = Function.update b m (b c && !b x) := by
   have hd : ¬ (c = x ∨ c = m ∨ x = m) := by tauto
   funext q
-  simp only [run, List.foldl_cons, List.foldl_nil, QOp.apply, if_neg hd, Function.update_apply]
+  simp only [run, List.foldl_cons, List.foldl_nil, QOp.apply, ite_eq_right hd, Function.update_apply]
   by_cases hqm : q = m <;> by_cases hqx : q = x <;> simp_all [Ne.symm]
 
 /-- **Correctness of one node**: on the branch its control selects it XORs the table entry of
@@ -400,13 +400,13 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
             by_cases hq : q = m
             · subst hq; rw [hb3m', hbm]
             · exact hb3q q hq
-          rw [hleft, if_neg (by simp [hb3m']), hb3b]
+          rw [hleft, ite_eq_right (by simp [hb3m']), hb3b]
           have hflip : run [QOp.cnot c m] b = Function.update b m true := by
             funext q
             rw [run_single, apply_cnot_eq hcm, Function.update_apply]
             by_cases hq : q = m
-            · subst hq; rw [if_pos rfl, if_pos rfl, hbm, hc]; rfl
-            · rw [if_neg hq, if_neg hq]
+            · subst hq; rw [ite_eq_left rfl, ite_eq_left rfl, hbm, hc]; rfl
+            · rw [ite_eq_right hq, ite_eq_right hq]
           rw [hflip]
           set b5 := Function.update b m true with hb5
           have hb5q : ∀ q, q ≠ m → b5 q = b q := fun q hq => Function.update_of_ne hq _ _
@@ -418,7 +418,7 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
           have hvalrest5 : val rest b5 = val rest b :=
             val_congr rest b5 b (fun q hq => hb5q q (fun h => hmrest (h ▸ hq)))
           have hright := run_node rest anc tgt T' m hwsub htn b5 hb5anc
-          rw [hvalrest5, if_pos (by simp [hb5m])] at hright
+          rw [hvalrest5, ite_eq_left (by simp [hb5m])] at hright
           rw [hright]
           have hxfan : run (xfan tgt (T' (val rest b))) b5 =
               Function.update (run (S'.map QOp.x) b) m true := by
@@ -438,15 +438,15 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
             funext q
             rw [run_single, apply_tof_eq hdeg]
             by_cases hq : q = m
-            · subst hq; rw [if_pos rfl, hb6m, hb6c, hb6x, hc, hx, hS'm]; rfl
-            · rw [if_neg hq, hb6, Function.update_of_ne hq]
-          rw [hunc, if_pos hc]
+            · subst hq; rw [ite_eq_left rfl, hb6m, hb6c, hb6x, hc, hx, hS'm]; rfl
+            · rw [ite_eq_right hq, hb6, Function.update_of_ne hq]
+          rw [hunc, ite_eq_left hc]
           have hval : val (x :: rest) b = 2 ^ rest.length + val rest b := by simp [val, hx]
           rw [hval]
           simp [xfan, hS', hT']
         · simp only [Bool.not_eq_true] at hx
           have hb3m' : b3 m = true := by simp [hb3m, hc, hx]
-          rw [hleft, if_pos (by simp [hb3m'])]
+          rw [hleft, ite_eq_left (by simp [hb3m'])]
           have hxfan : run (xfan tgt (T (val rest b))) b3 =
               Function.update (run (S.map QOp.x) b) m true := by
             rw [hb3, xfan, ← hS, run_xfan_update hSnd hmS]
@@ -471,8 +471,8 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
             funext q
             rw [run_single, apply_cnot_eq hcm, Function.update_apply]
             by_cases hq : q = m
-            · subst hq; rw [if_pos rfl, if_pos rfl, hb4m, hb4c, hc]; rfl
-            · rw [if_neg hq, if_neg hq]
+            · subst hq; rw [ite_eq_left rfl, ite_eq_left rfl, hb4m, hb4c, hc]; rfl
+            · rw [ite_eq_right hq, ite_eq_right hq]
           rw [hflip]
           set b5 := Function.update b4 m false with hb5
           have hb5q : ∀ q, q ≠ m → b5 q = b4 q := fun q hq => Function.update_of_ne hq _ _
@@ -482,7 +482,7 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
             have hqm : q ≠ m := fun h => hmanc (h ▸ hq)
             rw [hb5q q hqm]; exact hb4anc q hq
           have hright := run_node rest anc tgt T' m hwsub htn b5 hb5anc
-          rw [if_neg (by simp [hb5m])] at hright
+          rw [ite_eq_right (by simp [hb5m])] at hright
           rw [hright]
           have hb5c : b5 c = b c := by rw [hb5q c hcm, hb4c]
           have hb5x : b5 x = b x := by rw [hb5q x hxm, hb4x]
@@ -490,9 +490,9 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
             funext q
             rw [run_single, apply_tof_eq hdeg]
             by_cases hq : q = m
-            · subst hq; rw [if_pos rfl, hb5c, hb5x, hx, hb5m]; simp
-            · rw [if_neg hq]
-          rw [hunc, if_pos hc]
+            · subst hq; rw [ite_eq_left rfl, hb5c, hb5x, hx, hb5m]; simp
+            · rw [ite_eq_right hq]
+          rw [hunc, ite_eq_left hc]
           have hval : val (x :: rest) b = val rest b := by simp [val, hx]
           rw [hval]
           have hb5eq : b5 = run (S.map QOp.x) b := by
@@ -509,24 +509,24 @@ theorem run_node : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ),
           by_cases hq : q = m
           · subst hq; rw [hb3m', hbm]
           · exact hb3q q hq
-        rw [hleft, if_neg (by simp [hb3m']), hb3b]
+        rw [hleft, ite_eq_right (by simp [hb3m']), hb3b]
         have hflip : run [QOp.cnot c m] b = b := by
           funext q
           rw [run_single, apply_cnot_eq hcm]
           by_cases hq : q = m
-          · subst hq; rw [if_pos rfl, hc]; simp
-          · rw [if_neg hq]
+          · subst hq; rw [ite_eq_left rfl, hc]; simp
+          · rw [ite_eq_right hq]
         rw [hflip]
         have hright := run_node rest anc tgt T' m hwsub htn b (fun q hq => hanc q (by simp [hq]))
-        rw [if_neg (by simp [hbm])] at hright
+        rw [ite_eq_right (by simp [hbm])] at hright
         rw [hright]
         have hunc : run [QOp.tof c x m] b = b := by
           funext q
           rw [run_single, apply_tof_eq hdeg]
           by_cases hq : q = m
-          · subst hq; rw [if_pos rfl, hc]; simp
-          · rw [if_neg hq]
-        rw [hunc, if_neg (by simp [hc])]
+          · subst hq; rw [ite_eq_left rfl, hc]; simp
+          · rw [ite_eq_right hq]
+        rw [hunc, ite_eq_right (by simp [hc])]
 
 /-! ### The lookup -/
 
@@ -582,22 +582,22 @@ theorem run_loadOps (addr anc tgt : List ℕ) (T : ℕ → ℕ) (hw : LoadWiring
       have hxS : x ∉ S := fun h => hxtgt (payloadTargets_subset h)
       by_cases hx : b x = true
       · have hb1x' : b1 x = false := by simp [hb1x, hx]
-        rw [hleft, if_neg (by simp [hb1x'])]
+        rw [hleft, ite_eq_right (by simp [hb1x'])]
         have hb2 : run [QOp.x x] b1 = b := by
           funext q
           rw [run_single, apply_x_eq]
           by_cases hq : q = x
-          · subst hq; rw [if_pos rfl, hb1x, hx]; rfl
-          · rw [if_neg hq, hb1q q hq]
+          · subst hq; rw [ite_eq_left rfl, hb1x, hx]; rfl
+          · rw [ite_eq_right hq, hb1q q hq]
         rw [hb2]
         have hright := run_node rest anc tgt T' x hwsub hw.tgtNodup b hanc
-        rw [if_pos hx] at hright
+        rw [ite_eq_left hx] at hright
         rw [hright]
         have hval : val (x :: rest) b = 2 ^ rest.length + val rest b := by simp [val, hx]
         rw [hval]
       · simp only [Bool.not_eq_true] at hx
         have hb1x' : b1 x = true := by simp [hb1x, hx]
-        rw [hleft, if_pos (by simp [hb1x'])]
+        rw [hleft, ite_eq_left (by simp [hb1x'])]
         have hfan : run (xfan tgt (T (val rest b))) b1 =
             Function.update (run (S.map QOp.x) b) x (!b x) := by
           rw [hb1d, xfan, ← hS, run_xfan_update hSnd hxS]
@@ -610,8 +610,8 @@ theorem run_loadOps (addr anc tgt : List ℕ) (T : ℕ → ℕ) (hw : LoadWiring
           by_cases hq : q = x
           · subst hq
             have hfr : (run (S.map QOp.x) b) q = b q := run_xfan_frame hSnd _ hxS
-            rw [if_pos rfl, hb4x, hfr, hx]; rfl
-          · rw [if_neg hq, hb4, Function.update_of_ne hq]
+            rw [ite_eq_left rfl, hb4x, hfr, hx]; rfl
+          · rw [ite_eq_right hq, hb4, Function.update_of_ne hq]
         rw [hb2]
         set b5 := run (S.map QOp.x) b with hb5
         have hb5x : b5 x = b x := run_xfan_frame hSnd _ hxS
@@ -620,7 +620,7 @@ theorem run_loadOps (addr anc tgt : List ℕ) (T : ℕ → ℕ) (hw : LoadWiring
           have hqS : q ∉ S := fun h => (hw.ancTgt hq) (payloadTargets_subset h)
           rw [hb5, run_xfan_frame hSnd _ hqS]; exact hanc q hq
         have hright := run_node rest anc tgt T' x hwsub hw.tgtNodup b5 hb5anc
-        rw [if_neg (by simp [hb5x, hx])] at hright
+        rw [ite_eq_right (by simp [hb5x, hx])] at hright
         rw [hright]
         have hval : val (x :: rest) b = val rest b := by simp [val, hx]
         rw [hval, hb5, xfan, hS]
@@ -806,8 +806,8 @@ def lookupLowerer (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L :
   load := .unitary (toLow (loadOps addr anc tgt T))
   unload := .unitary (toLow (unloadOps addr anc tgt T))
   live := L
-  tExact := 2 * (E.tOfToffoli * ((2 ^ (addr.length + 1) - 4 : ℕ) : ℚ))
-  toffoli := 2 * (2 ^ (addr.length + 1) - 4)
+  tExact := 2 * (E.tOfToffoli * (((loadOps addr anc tgt T).countP QOp.isTof : ℕ) : ℚ))
+  toffoli := 2 * ((loadOps addr anc tgt T).countP QOp.isTof)
   err := []
 
 open ForShor.Lowering.Construct in
@@ -822,9 +822,10 @@ theorem lookupLowerer_sat (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → �
     (honours_loadContract E addr anc tgt T L hA hN hT hE).cost_exact⟩
 
 open ForShor.Lowering.Construct in
-/-- **The provider's bill is the sum of the two halves** (`iface_lookup`'s `hbill`). -/
-theorem lookupLowerer_bill (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ)
-    (h : addr.length ≤ anc.length + 1) :
+/-- **The provider's bill is the sum of the two halves** (`iface_lookup`'s `hbill`). The
+provider's fields are the counts of its own gate list, so this holds for every input, with no
+side condition on the wiring. -/
+theorem lookupLowerer_bill (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ) :
     (loadContract E addr anc tgt T L).cost.toffoli +
         (loadContract E addr anc tgt T L).cost.toffoli =
       (lookupLowerer E addr anc tgt T L).toffoli ∧
@@ -835,24 +836,67 @@ theorem lookupLowerer_bill (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → 
         (loadContract E addr anc tgt T L).cost.errorItems =
       (lookupLowerer E addr anc tgt T L).err := by
   refine ⟨?_, ?_, rfl⟩
-  · show (loadOps addr anc tgt T).countP QOp.isTof +
-      (loadOps addr anc tgt T).countP QOp.isTof = _
-    rw [load_toffoli addr anc tgt T h]
-    show _ = 2 * (2 ^ (addr.length + 1) - 4)
+  · show (loadOps addr anc tgt T).countP QOp.isTof + (loadOps addr anc tgt T).countP QOp.isTof =
+      2 * (loadOps addr anc tgt T).countP QOp.isTof
     omega
   · show E.tOfToffoli * ((loadOps addr anc tgt T).countP QOp.isTof : ℚ) +
-      E.tOfToffoli * ((loadOps addr anc tgt T).countP QOp.isTof : ℚ) = _
-    rw [load_toffoli addr anc tgt T h]
-    show _ = 2 * (E.tOfToffoli * _)
+      E.tOfToffoli * ((loadOps addr anc tgt T).countP QOp.isTof : ℚ) =
+      2 * (E.tOfToffoli * ((loadOps addr anc tgt T).countP QOp.isTof : ℚ))
     ring
 
+/-- **The provider's Toffoli field in closed form**, under the wiring hypothesis: the count of
+the gate list is `2 ^ (a + 1) - 4` per half. -/
+theorem lookupLowerer_toffoli (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ)
+    (h : addr.length ≤ anc.length + 1) :
+    (lookupLowerer E addr anc tgt T L).toffoli = 2 * (2 ^ (addr.length + 1) - 4) := by
+  show 2 * (loadOps addr anc tgt T).countP QOp.isTof = _
+  rw [load_toffoli addr anc tgt T h]
+
+/-- **The provider's exact-T field in closed form**, under the same hypothesis. -/
+theorem lookupLowerer_tExact (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ)
+    (h : addr.length ≤ anc.length + 1) :
+    (lookupLowerer E addr anc tgt T L).tExact =
+      2 * (E.tOfToffoli * ((2 ^ (addr.length + 1) - 4 : ℕ) : ℚ)) := by
+  show 2 * (E.tOfToffoli * (((loadOps addr anc tgt T).countP QOp.isTof : ℕ) : ℚ)) = _
+  rw [load_toffoli addr anc tgt T h]
+
 open ForShor.Lowering.Construct in
-/-- **The lookup leaves the live set it was entered with** (`iface_lookup`'s `hcancel`, for a
-site that is itself live-neutral). -/
-theorem lookupLowerer_after (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ)
+/-- **The load leaves the live set it was entered with.** -/
+theorem lookupLowerer_after_load (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ)
     (hA : ∀ q ∈ addr, q ∈ L) (hN : ∀ q ∈ anc, q ∈ L) (hT : ∀ q ∈ tgt, q ∈ L) :
     MLowGate.after (lookupLowerer E addr anc tgt T L).load L = L :=
   after_toLow_of_subset _ L (loadOps_wires addr anc tgt T L hA hN hT)
+
+open ForShor.Lowering.Construct in
+/-- **`iface_lookup`'s `hcancel`**: over a site that is itself live-neutral, the whole
+load/site/unload sandwich leaves the provider's live set exactly as it found it. -/
+theorem lookupLowerer_after (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ) (L : Finset ℕ)
+    (site : MLowGate) (hA : ∀ q ∈ addr, q ∈ L) (hN : ∀ q ∈ anc, q ∈ L) (hT : ∀ q ∈ tgt, q ∈ L)
+    (hsite : MLowGate.after site L = L) :
+    MLowGate.after (.seq (lookupLowerer E addr anc tgt T L).load
+        (.seq site (lookupLowerer E addr anc tgt T L).unload))
+      (lookupLowerer E addr anc tgt T L).live = (lookupLowerer E addr anc tgt T L).live := by
+  have h : MLowGate.after (.unitary (toLow (loadOps addr anc tgt T))) L = L :=
+    after_toLow_of_subset _ L (loadOps_wires addr anc tgt T L hA hN hT)
+  show MLowGate.after (.unitary (toLow (loadOps addr anc tgt T)))
+      (MLowGate.after site (MLowGate.after (.unitary (toLow (loadOps addr anc tgt T))) L)) = L
+  rw [h, hsite, h]
+
+open ForShor.Lowering.Construct in
+/-- **`iface_lookup`'s `hunload`** at the same site: the unload is costed by the same contract,
+run from the live set the load and the site both returned. -/
+theorem lookupLowerer_unload_sat (E : CostEnv) (addr anc tgt : List ℕ) (T : ℕ → ℕ)
+    (L : Finset ℕ) (site : MLowGate) (hA : ∀ q ∈ addr, q ∈ L) (hN : ∀ q ∈ anc, q ∈ L)
+    (hT : ∀ q ∈ tgt, q ∈ L) (hsite : MLowGate.after site L = L)
+    (hE : E.errSound [] (.unitary (toLow (loadOps addr anc tgt T)))) :
+    Sat E (MLowGate.after site (MLowGate.after (lookupLowerer E addr anc tgt T L).load L))
+      (loadContract E addr anc tgt T L).cost (lookupLowerer E addr anc tgt T L).unload := by
+  have h : MLowGate.after (.unitary (toLow (loadOps addr anc tgt T))) L = L :=
+    after_toLow_of_subset _ L (loadOps_wires addr anc tgt T L hA hN hT)
+  show Sat E (MLowGate.after site (MLowGate.after
+    (.unitary (toLow (loadOps addr anc tgt T))) L)) _ _
+  rw [h, hsite]
+  exact (lookupLowerer_sat E addr anc tgt T L hA hN hT hE).2
 
 /-! ### Cross-checks against the reference numbers -/
 
@@ -1018,7 +1062,7 @@ theorem shapedX_nodeX : ∀ (addr anc tgt : List ℕ) (T : ℕ → ℕ) (c : ℕ
     ShapedX (nodeX addr anc tgt T c)
   | [], _, _, _, _ => trivial
   | _ :: _, [], _, _, _ => trivial
-  | x :: rest, q :: anc, tgt, T, c =>
+  | _x :: rest, q :: anc, tgt, T, _c =>
       ⟨trivial, shapedX_nodeX rest anc tgt T q, trivial,
         shapedX_nodeX rest anc tgt (fun v => T (2 ^ rest.length + v)) q,
         trivial, trivial, shapedX_condOnLast _⟩
