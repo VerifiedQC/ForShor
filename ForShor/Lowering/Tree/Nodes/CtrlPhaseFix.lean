@@ -116,7 +116,7 @@ theorem ctrl_minus_i_then_s_eq_ctrl (c : ℕ) (gmi g : LowGate)
       rw [hmi, LowerGateClass.evalL_smul, evalL_sFix_ket_true c b' hb', hg, smul_smul]
       congr 1
       ring_nf
-      rw [Complex.I_mul_I]
+      rw [Complex.I_sq]
       ring
 
 /-- **The negative: `S†` does not cancel `-i`.** Under the same hypotheses, the

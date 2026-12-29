@@ -303,5 +303,13 @@ lean_lib «PolicyIntegration» where
 -- rebuilds `Submission`.
 lean_lib «LoweringTree» where
   -- `NonVacuity` imports the standard model: a root of its own, outside the
-  -- closure of `ForShor.Lowering.Tree`.
-  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity]
+  -- closure of `ForShor.Lowering.Tree`. The node modules and their own
+  -- non-vacuity witnesses are roots too: a node file is a provider, not an
+  -- import of the tree, and each witness file imports the standard model.
+  roots := #[`ForShor.Lowering.Tree, `ForShor.Lowering.Tree.NonVacuity,
+    `ForShor.Lowering.Tree.Nodes.CtrlPhaseFix,
+    `ForShor.Lowering.Tree.Nodes.HwpMeasured,
+    `ForShor.Lowering.Tree.Nodes.ToffoliVariant,
+    `ForShor.Lowering.Tree.Nodes.NonVacuity.CtrlPhaseFix,
+    `ForShor.Lowering.Tree.Nodes.NonVacuity.HwpMeasured,
+    `ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliVariant]
