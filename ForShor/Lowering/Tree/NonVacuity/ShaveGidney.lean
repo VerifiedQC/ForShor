@@ -4,8 +4,8 @@ import ForShor.Lowering.Tree.ShaveGidney
 /-!
 # Concrete witnesses for the shaved walk with Gidney adders
 
-Rule 6 of the proof lane: the statement's hypotheses are jointly satisfiable at a
-ground instance, and the shapes it concludes are inhabited by real values.
+The statement's hypotheses are jointly satisfiable at a ground instance, and the
+shapes it concludes are inhabited by real values:
 
 * the adder tariff is a concrete pair of functions (`gidneyTariff`), with both
   Gidney laws proved, not assumed;
@@ -49,6 +49,13 @@ theorem nv_walkCharge_two_operand : walkCharge gidneyTariff [682] = 681 := by de
 theorem nv_walkUnits_three_operand : walkUnits gidneyTariff [512] = 511 := by decide
 
 theorem nv_walkCharge_three_operand : walkCharge gidneyTariff [512] = 511 := by decide
+
+/-- Term-adder law (`2a - 1` ANDs, `a` clean ancillas) at `a = 681` and `a = 511`. -/
+theorem nv_termAdders_two_operand :
+    termAddersAnds 681 = 1361 ∧ termAddersClean 681 = 681 := by decide
+
+theorem nv_termAdders_three_operand :
+    termAddersAnds 511 = 1021 ∧ termAddersClean 511 = 511 := by decide
 
 /-- Two sites in one walk: the units add, the charge is the larger site's. -/
 theorem nv_walkUnits_pair : walkUnits gidneyTariff [682, 512] = 1192 := by decide

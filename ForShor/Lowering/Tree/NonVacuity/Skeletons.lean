@@ -8,15 +8,27 @@ import ForShor.Lowering.Tree.SlicedScratchPeak
 /-!
 # Concrete witnesses for the remaining node statements
 
-One witness family per statement skeleton: the parameter structures named after
+One witness family per statement: the parameter structures named after
 the Rust functions are inhabited by real functions (so no statement is vacuous
 through an empty parameter type), the tree's well-formedness decides at a
-concrete tree, and the joint peak law evaluates.
+concrete tree, the shave-child narrowing invariant holds at `n = 128, 2048, 16384`,
+and the joint peak law evaluates.
 -/
 
 namespace ForShor.Lowering.Tree.NonVacuity
 
 open Shor ForShor.Lowering.Tree
+
+/-! ## Shave-tree narrowing at `n = 128, 2048, 16384` -/
+
+theorem nv_shave_narrows_128 : 1 ≤ (128 + 3 - 1) / 3 ∧ (128 + 3 - 1) / 3 < 128 :=
+  shave_child_narrows 128 3 (by decide) (by decide)
+
+theorem nv_shave_narrows_2048 : 1 ≤ (2048 + 3 - 1) / 3 ∧ (2048 + 3 - 1) / 3 < 2048 :=
+  shave_child_narrows 2048 3 (by decide) (by decide)
+
+theorem nv_shave_narrows_16384 : 1 ≤ (16384 + 4 - 1) / 4 ∧ (16384 + 4 - 1) / 4 < 16384 :=
+  shave_child_narrows 16384 4 (by decide) (by decide)
 
 /-! ## The PhaseTripleProduct tree -/
 
@@ -49,10 +61,14 @@ def signedTripleNeedWitness : SignedTripleNeed where
 
 /-! ## The three-operand catalytic leaf -/
 
-/-- The parameter type is inhabited: one row per bit of the widest operand. -/
+/-- The parameter type is inhabited: one row per bit of the widest operand, and
+peak `7330` at `n = 2048`. -/
 def cmaRowsWitness : CmaRows where
   cmaRows := fun x y z => x + y + z
+  cmaLeafNeed := fun x y z => 3 * max x (max y z) + 1186
   mono := by intro x y z x' y' z' hx hy hz; omega
+
+theorem nv_ptp_cma_q_2048 : cmaRowsWitness.cmaLeafNeed 2048 2048 2048 = 7330 := by decide
 
 /-! ## The sliced add with a scratch negation -/
 

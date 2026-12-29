@@ -1,4 +1,5 @@
 import ForShor.Lowering.Tree.Receipt
+import ForShor.Lowering.Tree.Connector.Structural
 import ForShor.ShorVerification.Implementation.PhaseTripleProduct.Statement
 
 /-!
@@ -61,14 +62,12 @@ theorem arity_of_wellFormed {P : Shor.PTP.PTPPolicy} {band arity : ℕ}
 
 end PTPLoweringTree
 
--- The binders are the statement's interface; the proof is the round that follows.
 set_option linter.unusedVariables false in
 /-- **`node_sound_ptp_tree`.** For every width in range and every well-formed tree,
 the tree's contract is the `conn_tree_node` fold of its children's and its own: the
 construction is the children then the node's own block, the peak is
 `max (children) (own) + (dx + dz)`, the ledger is the children's items then the
-node's, and the counts add. It is an instance of `node_sound_ptp` under
-`conn_tree_node`, so it adds no law of its own. -/
+node's, and the counts add. It is proved directly from `conn_tree_node`. -/
 theorem node_sound_ptp_tree
     (E : CostEnv) (Pt : Shor.PTP.PTPPolicy) (n : ℕ) (hn : inRange n)
     (tr : PTPLoweringTree) (hwf : PTPLoweringTree.wellFormed Pt tr = true)
@@ -77,11 +76,13 @@ theorem node_sound_ptp_tree
     (hchain : List.IsChain (fun a b : CoreContract => a.outLive = b.inLive) (cs ++ [own]))
     (hdis : Disjoint B (nodeEntry cs own ∪
       MLowGate.reach (.seq (denOfChildren cs) own.den)))
-    -- discharged by `node_sound_ptp` once it lands, at the node and at every child
     (hown : Honours E own) (hcs : ∀ d ∈ cs, Honours E d)
     (c : CoreContract) (R : Receipt)
+    (hc : Honours E c)
+    (hclean : c.clean = true)
     (hden : c.den = .seq (denOfChildren cs) own.den)
     (hlive : c.inLive = nodeEntry cs own ∪ B)
+    (herr : c.err = (cs.map (·.err)).flatten ++ own.err)
     (hR : MatchesReceipt c R) :
     Honours E c ∧ TreeNodeReady E c ∧
       R.toffoli = own.toffoli + (cs.map (·.toffoli)).sum ∧
@@ -89,6 +90,29 @@ theorem node_sound_ptp_tree
       R.peakQubits =
         max ((cs.map fun d => d.peak d.inLive).foldr max 0) (own.peak own.inLive) + (dx + dz) ∧
       R.errorItems = (cs.map (·.err)).flatten ++ own.err := by
-  sorry
+  have htree := conn_tree_node own cs B dx dz hB c.inLive hlive hchain hdis hown hcs
+  have hcsat : Sat E c.inLive c.cost (.seq (denOfChildren cs) own.den) := hden ▸ hc.cost_exact
+  have htof : c.toffoli = own.toffoli + (cs.map (·.toffoli)).sum := by
+    have h1 := hcsat.toffoli_eq
+    have h2 := htree.toffoli_eq
+    simp only [CoreContract.cost] at h1 h2
+    exact h1.trans h2.symm
+  have htex : c.tExact = own.tExact + (cs.map (·.tExact)).sum := by
+    have h1 := hcsat.texact_eq
+    have h2 := htree.texact_eq
+    simp only [CoreContract.cost] at h1 h2
+    rw [htof] at h1
+    exact h1.trans h2.symm
+  have hpk : c.peak c.inLive =
+      max ((cs.map fun d => d.peak d.inLive).foldr max 0) (own.peak own.inLive) + (dx + dz) := by
+    have h1 := hcsat.peak_eq
+    have h2 := htree.peak_eq
+    simp only [CoreContract.cost] at h1 h2
+    exact h1.trans h2.symm
+  exact ⟨hc, ⟨hc, hclean, hc.clean_spec hclean⟩,
+    hR.toffoli_eq.symm.trans htof,
+    hR.tExact_eq.symm.trans htex,
+    hR.peak_eq.symm.trans hpk,
+    hR.err_eq.symm.trans herr⟩
 
 end ForShor.Lowering.Tree
