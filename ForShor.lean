@@ -71,3 +71,14 @@ import ForShor.ShorVerification.Implementation.Lowerer.AFOptions          -- anc
 import ForShor.ShorVerification.Implementation.AF.Census                  -- ancilla-free structural census (thm:census, lem:belowNaive statements)
 import ForShor.ShorVerification.Submission.Policies.AfPp2048             -- AF-tuned PhaseProduct reference policy (kernel: C1-C4, ladders, shaves at 2048, census below naive)
 import ForShor.ShorVerification.Submission.Policies.AfPtp2048            -- AF-tuned small-shift PhaseTripleProduct reference policy (kernel: PTP contract, ladder)
+import ForShor.Lowering.Tree
+import ForShor.Lowering.Tree.Nodes.CtrlPhaseFix
+import ForShor.Lowering.Tree.Nodes.HwpMeasured
+import ForShor.Lowering.Tree.Nodes.ToffoliVariant
+import ForShor.Lowering.Tree.Nodes.ToffoliSound
+import ForShor.Lowering.Tree.Nodes.DirtyAdderCensus
+import ForShor.Lowering.Tree.Nodes.NonVacuity.CtrlPhaseFix
+import ForShor.Lowering.Tree.Nodes.NonVacuity.HwpMeasured
+import ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliVariant
+import ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliSound
+import ForShor.Lowering.Tree.Nodes.NonVacuity.DirtyAdderCensus
