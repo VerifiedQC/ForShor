@@ -762,4 +762,297 @@ theorem tExact_controlledSiteContract (E : CostEnvX) (H : CliffordTPricing E.toC
   simp [DirtyToffoli.anglesAnd, h4, h4n, h2]
   norm_num
 
+
+/-! ## The controlled rotation as two words and two CNOTs
+
+The shape of `Tree.Node.cPhase_construction`: a controlled rotation is two UNCONTROLLED words on
+the target and two CNOTs from the control, `W₁ ; CNOT c t ; W₂ ; CNOT c t`, where `W₁` approximates
+the half-angle rotation and `W₂` its inverse. Branch `c = 0` runs `W₁ W₂`, branch `c = 1` runs
+`W₁ X W₂ X`. Each word carries its own error item, and each word's phase is a global phase of an
+UNCONTROLLED gate. The controlled site as a whole is never given an up-to-phase bound: a phase
+that is global for a word is relative the moment it sits under a control
+(`Construct/SynthesisControlNV.lean`, `controlled_globalPhase_not_upToPhase`). The two words'
+items therefore enter as separate hypotheses, one per word, and the site's own ledger is just
+their concatenation. Both forms (this and the AND form above) are built; neither refuses
+control. -/
+
+/-- **A controlled rotation as two words and two CNOTs.** -/
+def ctrlRotDen (c t : ℕ) (w₁ w₂ : Word) : MLowGate :=
+  .seq (.unitary (lowerWord t w₁))
+    (.seq (.unitary (LowGate.CNOT c t))
+      (.seq (.unitary (lowerWord t w₂)) (.unitary (LowGate.CNOT c t))))
+
+section CtrlRotWalks
+
+variable {c t : ℕ} {L : Finset ℕ} {w₁ w₂ : Word}
+
+theorem after_cnotGate (hc : c ∈ L) (ht : t ∈ L) :
+    QubitCount.after (LowGate.CNOT c t) true L = L := by
+  simp [QubitCount.after, LowGate.usedQubits, Finset.union_eq_left, Finset.insert_subset_iff,
+    hc, ht]
+
+theorem peak_cnotGate (m : NegationMethod) (hc : c ∈ L) (ht : t ∈ L) :
+    QubitCount.peak (QubitCount.scratchFor m) (LowGate.CNOT c t) true L = L.card := by
+  simp [QubitCount.peak, LowGate.usedQubits, QubitCount.scratchFor, LowGate.resources,
+    Finset.union_eq_left, Finset.insert_subset_iff, hc, ht]
+
+theorem wf_cnotGate (hc : c ∈ L) (ht : t ∈ L) : QubitCount.WellFormed (LowGate.CNOT c t) true L := by
+  simp [QubitCount.WellFormed, LowGate.usedQubits, Finset.insert_subset_iff, hc, ht]
+
+theorem after_ctrlRotDen (hc : c ∈ L) (ht : t ∈ L) :
+    MLowGate.after (ctrlRotDen c t w₁ w₂) L = L := by
+  have hA := after_lowerWord t w₁ L ht
+  have hB := after_lowerWord t w₂ L ht
+  have hN := after_cnotGate hc ht
+  show QubitCount.after (LowGate.CNOT c t) true
+    (QubitCount.after (lowerWord t w₂) true
+      (QubitCount.after (LowGate.CNOT c t) true (QubitCount.after (lowerWord t w₁) true L))) = L
+  rw [hA, hN, hB, hN]
+
+theorem peak_ctrlRotDen (m : NegationMethod) (hc : c ∈ L) (ht : t ∈ L) :
+    MLowGate.peakQubitsFor m (ctrlRotDen c t w₁ w₂) L = L.card := by
+  have hA := after_lowerWord t w₁ L ht
+  have hB := after_lowerWord t w₂ L ht
+  have hN := after_cnotGate hc ht
+  have pA := peakQubitsFor_lowerWord m t w₁ L ht
+  have pB := peakQubitsFor_lowerWord m t w₂ L ht
+  have pN := peak_cnotGate m hc ht
+  unfold LowGate.peakQubitsFor at pA pB
+  show max (QubitCount.peak (QubitCount.scratchFor m) (lowerWord t w₁) true L)
+    (max (QubitCount.peak (QubitCount.scratchFor m) (LowGate.CNOT c t) true
+        (QubitCount.after (lowerWord t w₁) true L))
+      (max (QubitCount.peak (QubitCount.scratchFor m) (lowerWord t w₂) true
+          (QubitCount.after (LowGate.CNOT c t) true (QubitCount.after (lowerWord t w₁) true L)))
+        (QubitCount.peak (QubitCount.scratchFor m) (LowGate.CNOT c t) true
+          (QubitCount.after (lowerWord t w₂) true
+            (QubitCount.after (LowGate.CNOT c t) true
+              (QubitCount.after (lowerWord t w₁) true L)))))) = L.card
+  rw [hA, hN, hB, pA, pN, pB]
+  simp
+
+theorem wfM_ctrlRotDen (hc : c ∈ L) (ht : t ∈ L) : wfM (ctrlRotDen c t w₁ w₂) L := by
+  have hA := after_lowerWord t w₁ L ht
+  have hB := after_lowerWord t w₂ L ht
+  have hN := after_cnotGate hc ht
+  refine ⟨wellFormed_lowerWord t w₁ L ht, ?_⟩
+  show wfM (.seq (.unitary (LowGate.CNOT c t))
+    (.seq (.unitary (lowerWord t w₂)) (.unitary (LowGate.CNOT c t))))
+    (QubitCount.after (lowerWord t w₁) true L)
+  rw [hA]
+  refine ⟨wf_cnotGate hc ht, ?_⟩
+  show wfM (.seq (.unitary (lowerWord t w₂)) (.unitary (LowGate.CNOT c t)))
+    (QubitCount.after (LowGate.CNOT c t) true L)
+  rw [hN]
+  refine ⟨wellFormed_lowerWord t w₂ L ht, ?_⟩
+  show QubitCount.WellFormed (LowGate.CNOT c t) true (QubitCount.after (lowerWord t w₂) true L)
+  rw [hB]
+  exact wf_cnotGate hc ht
+
+end CtrlRotWalks
+
+/-- **Exact rotation multiset**: the two words' own rotations; the CNOTs are no rotation. -/
+theorem rotationAnglesM_ctrlRotDen (c t : ℕ) (w₁ w₂ : Word) :
+    rotationAnglesM (ctrlRotDen c t w₁ w₂)
+      = rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂) := by
+  show rotationAngles (lowerWord t w₁) + (rotationAngles (LowGate.CNOT c t)
+    + (rotationAngles (lowerWord t w₂) + rotationAngles (LowGate.CNOT c t))) = _
+  have h0 : rotationAngles (LowGate.CNOT c t) = 0 := rfl
+  rw [h0]
+  simp
+
+/-- **Exact counts**: no Toffoli and exactly two CNOTs, under every negation method. -/
+theorem resources_ctrlRotDen (m : NegationMethod) (c t : ℕ) (w₁ w₂ : Word) :
+    (resourcesM (shorGateResourceModelFor m) (ctrlRotDen c t w₁ w₂)).toffoli = 0 ∧
+    (resourcesM (shorGateResourceModelFor m) (ctrlRotDen c t w₁ w₂)).cnot = 2 := by
+  have e : resourcesM (shorGateResourceModelFor m) (ctrlRotDen c t w₁ w₂)
+      = GateResources.seq (LowGate.resources (shorGateResourceModelFor m) (lowerWord t w₁))
+        (GateResources.seq (LowGate.resources (shorGateResourceModelFor m) (LowGate.CNOT c t))
+          (GateResources.seq (LowGate.resources (shorGateResourceModelFor m) (lowerWord t w₂))
+            (LowGate.resources (shorGateResourceModelFor m) (LowGate.CNOT c t)))) := rfl
+  rw [e, resources_lowerWord, resources_lowerWord]
+  constructor <;>
+    simp [GateResources.seq, LowGate.resources, shorGateResourceModelFor, shorGateResourceModel]
+
+theorem toffoliCount_ctrlRotDen (m : NegationMethod) (c t : ℕ) (w₁ w₂ : Word) :
+    toffoliCount m (ctrlRotDen c t w₁ w₂) = 0 := (resources_ctrlRotDen m c t w₁ w₂).1
+
+/-- No measurement: the site is a coherent circuit of the unextended language. -/
+theorem measCount_ctrlRotDen (c t : ℕ) (w₁ w₂ : Word) :
+    X.measCount (ctrlRotDen c t w₁ w₂).toX = 0 := rfl
+
+theorem coherent_ctrlRotDen (c t : ℕ) (w₁ w₂ : Word) : coherentM (ctrlRotDen c t w₁ w₂) = true :=
+  rfl
+
+/-- **Two error items, one per word.** The words are uncontrolled, so each word's own item (up
+to its own global phase) is the right ledger entry; the CNOTs are exact. -/
+theorem errSound_ctrlRotDen (E : CostEnv) {nm₁ nm₂ : String} {ε₁ ε₂ : ℚ}
+    (h₁ : E.errSound [⟨nm₁, ErrUnit.OperatorNorm, ε₁⟩] (.unitary (lowerWord t w₁)))
+    (h₂ : E.errSound [⟨nm₂, ErrUnit.OperatorNorm, ε₂⟩] (.unitary (lowerWord t w₂))) :
+    E.errSound [⟨nm₁, ErrUnit.OperatorNorm, ε₁⟩, ⟨nm₂, ErrUnit.OperatorNorm, ε₂⟩]
+      (ctrlRotDen c t w₁ w₂) := by
+  have hN : E.errSound [] (.unitary (LowGate.CNOT c t)) := E.errSound_exact (by trivial)
+  exact E.errSound_seq h₁ (E.errSound_seq hN (E.errSound_seq h₂ hN))
+
+/-- The contract of the two-word controlled rotation: no Toffoli, no helper, the words' own
+rotations, two ledger items. Not an exact-phase site. -/
+def ctrlRotContract (E : CostEnv) (c t : ℕ) (w₁ w₂ : Word) (L : Finset ℕ) (ε₁ ε₂ : ℚ)
+    (nm₁ nm₂ : String) : CoreContract where
+  den := ctrlRotDen c t w₁ w₂
+  inLive := L
+  outLive := L
+  peak := fun L' => MLowGate.peakQubitsFor E.negation (ctrlRotDen c t w₁ w₂) L'
+  toffoli := 0
+  rotations := rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂)
+  tExact := ((rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂)).map
+    E.tOfAngle).sum
+  err := [⟨nm₁, ErrUnit.OperatorNorm, ε₁⟩, ⟨nm₂, ErrUnit.OperatorNorm, ε₂⟩]
+  phaseExact := false
+
+/-- **The validator obligation of the two-word controlled rotation.** -/
+theorem honours_ctrlRotContract (E : CostEnv) {c t : ℕ} {w₁ w₂ : Word} {L : Finset ℕ}
+    (ε₁ ε₂ : ℚ) (nm₁ nm₂ : String) (hc : c ∈ L) (ht : t ∈ L)
+    (h₁ : E.errSound [⟨nm₁, ErrUnit.OperatorNorm, ε₁⟩] (.unitary (lowerWord t w₁)))
+    (h₂ : E.errSound [⟨nm₂, ErrUnit.OperatorNorm, ε₂⟩] (.unitary (lowerWord t w₂))) :
+    Honours E (ctrlRotContract E c t w₁ w₂ L ε₁ ε₂ nm₁ nm₂) where
+  cost_exact :=
+    { peak_eq := rfl
+      toffoli_eq := (toffoliCount_ctrlRotDen _ c t w₁ w₂).symm
+      texact_eq := by
+        show ((rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂)).map
+            E.tOfAngle).sum
+          = E.tOfToffoli * ((0 : ℕ) : ℚ) + ((rotationAnglesM (ctrlRotDen c t w₁ w₂)).map
+            E.tOfAngle).sum
+        rw [rotationAnglesM_ctrlRotDen]
+        push_cast
+        ring
+      err_sound := errSound_ctrlRotDen E h₁ h₂ }
+  peak_def := fun _ => rfl
+  live_out := after_ctrlRotDen hc ht
+  coherent_spec := fun _ => rfl
+  adjointable_spec := fun _ => ⟨rfl, rfl⟩
+  clean_spec := fun _ => rfl
+  wf_den := wfM_ctrlRotDen hc ht
+
+/-- **The exact peak**: the live set, no helper qubit. -/
+theorem peak_ctrlRotContract (E : CostEnv) {c t : ℕ} {w₁ w₂ : Word} {L : Finset ℕ}
+    (ε₁ ε₂ : ℚ) (nm₁ nm₂ : String) (hc : c ∈ L) (ht : t ∈ L) :
+    (ctrlRotContract E c t w₁ w₂ L ε₁ ε₂ nm₁ nm₂).peak L = L.card :=
+  peak_ctrlRotDen E.negation hc ht
+
+/-- **The exact T**: the two words' own T counts, nothing for the CNOTs. -/
+theorem tExact_ctrlRotContract (E : CostEnv) (H : CliffordTPricing E) (c t : ℕ)
+    (w₁ w₂ : Word) (L : Finset ℕ) (ε₁ ε₂ : ℚ) (nm₁ nm₂ : String) :
+    (ctrlRotContract E c t w₁ w₂ L ε₁ ε₂ nm₁ nm₂).tExact = (tCount w₁ : ℚ) + (tCount w₂ : ℚ) := by
+  have h1 := wordContract_tExact_eq_tCount E H t w₁ L ε₁ nm₁
+  have h2 := wordContract_tExact_eq_tCount E H t w₂ L ε₂ nm₂
+  show ((rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂)).map E.tOfAngle).sum
+    = _
+  rw [Multiset.map_add, Multiset.sum_add]
+  exact congrArg₂ (· + ·) h1 h2
+
+/-- **The controlled phase form (`cPhase_construction`)**: one uncontrolled word on the control wire
+followed by the two-word + two-CNOT controlled rotation on `(c, t)`, giving 3 uncontrolled words and
+2 CNOTs (`CPhase c t θ = Phase c (θ/2) ;; CNOT c t ;; Phase t (-θ/2) ;; CNOT c t ;; Phase t (θ/2)`). -/
+def cPhaseRotDen (c t : ℕ) (w₀ w₁ w₂ : Word) : MLowGate :=
+  .seq (.unitary (lowerWord c w₀)) (ctrlRotDen c t w₁ w₂)
+
+theorem rotationAnglesM_cPhaseRotDen (c t : ℕ) (w₀ w₁ w₂ : Word) :
+    rotationAnglesM (cPhaseRotDen c t w₀ w₁ w₂)
+      = rotationAngles (lowerWord c w₀)
+        + (rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂)) := by
+  show rotationAngles (lowerWord c w₀) + rotationAnglesM (ctrlRotDen c t w₁ w₂) = _
+  rw [rotationAnglesM_ctrlRotDen]
+
+theorem toffoliCount_cPhaseRotDen (m : NegationMethod) (c t : ℕ) (w₀ w₁ w₂ : Word) :
+    toffoliCount m (cPhaseRotDen c t w₀ w₁ w₂) = 0 := by
+  have h1 : toffoliCount m (.unitary (lowerWord c w₀)) = 0 := by
+    show (LowGate.resources (shorGateResourceModelFor m) (lowerWord c w₀)).toffoli = 0
+    rw [resources_lowerWord]
+  have h2 := toffoliCount_ctrlRotDen m c t w₁ w₂
+  show (GateResources.seq (LowGate.resources (shorGateResourceModelFor m) (lowerWord c w₀))
+    (resourcesM (shorGateResourceModelFor m) (ctrlRotDen c t w₁ w₂))).toffoli = 0
+  simp only [GateResources.seq]
+  exact Nat.add_eq_zero_iff.mpr ⟨h1, h2⟩
+
+theorem after_cPhaseRotDen {c t : ℕ} {L : Finset ℕ} {w₀ w₁ w₂ : Word}
+    (hc : c ∈ L) (ht : t ∈ L) :
+    MLowGate.after (cPhaseRotDen c t w₀ w₁ w₂) L = L := by
+  show MLowGate.after (ctrlRotDen c t w₁ w₂) (QubitCount.after (lowerWord c w₀) true L) = L
+  rw [after_lowerWord c w₀ L hc, after_ctrlRotDen hc ht]
+
+theorem peak_cPhaseRotDen (m : NegationMethod) {c t : ℕ} {L : Finset ℕ} {w₀ w₁ w₂ : Word}
+    (hc : c ∈ L) (ht : t ∈ L) :
+    MLowGate.peakQubitsFor m (cPhaseRotDen c t w₀ w₁ w₂) L = L.card := by
+  have hA := after_lowerWord c w₀ L hc
+  have pA := peakQubitsFor_lowerWord m c w₀ L hc
+  have pB := peak_ctrlRotDen m (w₁ := w₁) (w₂ := w₂) hc ht
+  unfold LowGate.peakQubitsFor at pA
+  unfold MLowGate.peakQubitsFor at pB ⊢
+  show max (QubitCount.peak (QubitCount.scratchFor m) (lowerWord c w₀) true L)
+    (MLowGate.peak (QubitCount.scratchFor m) (ctrlRotDen c t w₁ w₂)
+      (QubitCount.after (lowerWord c w₀) true L)) = L.card
+  rw [hA, pA, pB, max_self]
+
+theorem wfM_cPhaseRotDen {c t : ℕ} {L : Finset ℕ} {w₀ w₁ w₂ : Word}
+    (hc : c ∈ L) (ht : t ∈ L) : wfM (cPhaseRotDen c t w₀ w₁ w₂) L := by
+  refine ⟨wellFormed_lowerWord c w₀ L hc, ?_⟩
+  show wfM (ctrlRotDen c t w₁ w₂) (QubitCount.after (lowerWord c w₀) true L)
+  rw [after_lowerWord c w₀ L hc]
+  exact wfM_ctrlRotDen hc ht
+
+/-- The contract of the three-word + two-CNOT controlled phase (`cPhase_construction` form). -/
+def cPhaseRotContract (E : CostEnv) (c t : ℕ) (w₀ w₁ w₂ : Word) (L : Finset ℕ)
+    (ε₀ ε₁ ε₂ : ℚ) (nm₀ nm₁ nm₂ : String) : CoreContract where
+  den := cPhaseRotDen c t w₀ w₁ w₂
+  inLive := L
+  outLive := L
+  peak := fun L' => MLowGate.peakQubitsFor E.negation (cPhaseRotDen c t w₀ w₁ w₂) L'
+  toffoli := 0
+  rotations := rotationAngles (lowerWord c w₀)
+    + (rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂))
+  tExact := ((rotationAngles (lowerWord c w₀)
+    + (rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂))).map E.tOfAngle).sum
+  err := [⟨nm₀, ErrUnit.OperatorNorm, ε₀⟩, ⟨nm₁, ErrUnit.OperatorNorm, ε₁⟩,
+    ⟨nm₂, ErrUnit.OperatorNorm, ε₂⟩]
+  phaseExact := false
+
+/-- **The validator obligation of the `cPhase_construction` controlled-phase site.** -/
+theorem honours_cPhaseRotContract (E : CostEnv) {c t : ℕ} {w₀ w₁ w₂ : Word} {L : Finset ℕ}
+    (ε₀ ε₁ ε₂ : ℚ) (nm₀ nm₁ nm₂ : String) (hc : c ∈ L) (ht : t ∈ L)
+    (h₀ : E.errSound [⟨nm₀, ErrUnit.OperatorNorm, ε₀⟩] (.unitary (lowerWord c w₀)))
+    (h₁ : E.errSound [⟨nm₁, ErrUnit.OperatorNorm, ε₁⟩] (.unitary (lowerWord t w₁)))
+    (h₂ : E.errSound [⟨nm₂, ErrUnit.OperatorNorm, ε₂⟩] (.unitary (lowerWord t w₂))) :
+    Honours E (cPhaseRotContract E c t w₀ w₁ w₂ L ε₀ ε₁ ε₂ nm₀ nm₁ nm₂) where
+  cost_exact :=
+    { peak_eq := rfl
+      toffoli_eq := (toffoliCount_cPhaseRotDen _ c t w₀ w₁ w₂).symm
+      texact_eq := by
+        show ((rotationAngles (lowerWord c w₀)
+            + (rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂))).map
+              E.tOfAngle).sum
+          = E.tOfToffoli * ((0 : ℕ) : ℚ)
+            + ((rotationAnglesM (cPhaseRotDen c t w₀ w₁ w₂)).map E.tOfAngle).sum
+        rw [rotationAnglesM_cPhaseRotDen]
+        push_cast
+        ring
+      err_sound := E.errSound_seq h₀ (errSound_ctrlRotDen E h₁ h₂) }
+  peak_def := fun _ => rfl
+  live_out := after_cPhaseRotDen hc ht
+  coherent_spec := fun _ => rfl
+  adjointable_spec := fun _ => ⟨rfl, rfl⟩
+  clean_spec := fun _ => rfl
+  wf_den := wfM_cPhaseRotDen hc ht
+
+/-- **Exact T of the `cPhase_construction` controlled-phase site**: sum of the three words' T counts. -/
+theorem tExact_cPhaseRotContract (E : CostEnv) (H : CliffordTPricing E) (c t : ℕ)
+    (w₀ w₁ w₂ : Word) (L : Finset ℕ) (ε₀ ε₁ ε₂ : ℚ) (nm₀ nm₁ nm₂ : String) :
+    (cPhaseRotContract E c t w₀ w₁ w₂ L ε₀ ε₁ ε₂ nm₀ nm₁ nm₂).tExact
+      = (tCount w₀ : ℚ) + ((tCount w₁ : ℚ) + (tCount w₂ : ℚ)) := by
+  have h0 := wordContract_tExact_eq_tCount E H c w₀ L ε₀ nm₀
+  have h12 := tExact_ctrlRotContract E H c t w₁ w₂ L ε₁ ε₂ nm₁ nm₂
+  show ((rotationAngles (lowerWord c w₀)
+    + (rotationAngles (lowerWord t w₁) + rotationAngles (lowerWord t w₂))).map E.tOfAngle).sum = _
+  rw [Multiset.map_add, Multiset.sum_add]
+  exact congrArg₂ (· + ·) h0 h12
+
 end ForShor.Lowering.Construct.Synthesis
