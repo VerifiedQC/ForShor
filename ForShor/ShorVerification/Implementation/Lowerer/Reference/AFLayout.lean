@@ -12,8 +12,8 @@ every `PhaseProdUsing`/`CPhaseProdUsing` site replaced by its ancilla-free squar
 lowerer (need `0`), the QFTs by the lowerer's own QFT lowering. Two readouts:
 
 * **coherent** exponent register (`orderFindingApprox`): `ReferencePeakAFStmt`,
-  `Reference2048PeakAFIs`; D §2's "AF native + unsigned" row, **12,893** at `n = 2048` (exponent
-  width 4,095; 12,894 at 4,096);
+  `ReferencePeakAFIsN`, `Reference2048PeakAFIs`; D §2's "AF native + unsigned" row, **12,893** at
+  `n = 2048` (exponent width 4,095; 12,894 at 4,096);
 * **semiclassical** readout (`orderFindingSemiclassical`, one recycled control): `SemiclassicalPeakAFStmt`;
   **8,799** at `n = 2048`.
 
@@ -203,14 +203,21 @@ def ReferencePeakAFStmt (L : PhaseProductLowerer) (rho : ℚ) : Prop :=
           + Rec.orderFindingPeakLAF L AF.zeroWalk (referenceXWidth inst) (referenceDataWidth inst)
               (referenceWorkWidth inst m) (referenceScratchWidth inst m)
 
+/-- **Statement (`n`-bit instance, scratch comparator, coherent).** For every `n`-bit modulus at the
+reference precision `m2048`, the AF reference circuit peaks at `xW + (4n + 603) + N` (where
+`4n + 603 = (n + 1) + (n + 299) + (2n + 3 + 299) + 1`, which is `8795` at `n = 2048`). -/
+def ReferencePeakAFIsN (n : ℕ) (L : PhaseProductLowerer) (rho : ℚ) (N : ℕ) : Prop :=
+  ∀ (inst : ShorOrderFindingInstance), (2 ^ (n - 1) ≤ inst.N ∧ inst.N < 2 ^ n) →
+    ∀ h : Ready L rho inst m2048,
+      (circuitOf h).peakQubitsFor L.policy.negation (baseSet L inst m2048)
+        = referenceXWidth inst + (4 * n + 603) + N
+
 /-- **Statement (2048 instance, scratch comparator, coherent).** For every 2048-bit modulus at the
 reference precision `m2048`, the AF reference circuit peaks at `xW + 8795 + N` (the form of
 `ReferencePeakIs`; `8795` = data with carry 2049 + work 2347 + scratch 4398 + flag). The target is
 `N = 3`: **12,893** at `xW = 4095` (D §2, "AF native + unsigned"). -/
-def Reference2048PeakAFIs (L : PhaseProductLowerer) (rho : ℚ) (N : ℕ) : Prop :=
-  ∀ (inst : ShorOrderFindingInstance), Is2048Bit inst.N → ∀ h : Ready L rho inst m2048,
-    (circuitOf h).peakQubitsFor L.policy.negation (baseSet L inst m2048)
-      = referenceXWidth inst + 8795 + N
+abbrev Reference2048PeakAFIs (L : PhaseProductLowerer) (rho : ℚ) (N : ℕ) : Prop :=
+  ReferencePeakAFIsN 2048 L rho N
 
 /-- **Statement (the AF layout is ready).** At every instance and precision the layout facts hold
 and the AF circuit's lowering workspace exists (the form of `ReferenceReady`). -/

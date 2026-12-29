@@ -1,4 +1,7 @@
 import ForShor.Lowering.Tree.Width
+import ForShor.Lowering.Tree.WidthPeak
+import ForShor.ShorVerification.Submission.ShaveJ5Tree
+import ForShor.ShorVerification.Submission.Policies.AfPp2048
 
 /-!
 # Width and precision: concrete witnesses
@@ -43,6 +46,10 @@ def inst (n : ℕ) (hn : 2 ≤ n) : ShorOrderFindingInstance where
       have : Even (2 ^ (n - 1)) := (Nat.even_pow.2 ⟨even_two, by omega⟩)
       exact this.add_one
     exact Nat.Coprime.symm ((Nat.coprime_two_right).2 hodd)
+
+/-- `inst n hn` has an `n`-bit modulus for `n ≥ 2`. -/
+theorem isNBit_inst {n : ℕ} (hn : 2 ≤ n) : IsNBit n (inst n hn).N :=
+  isNBit_pow_succ hn
 
 /-- A top-range instance with base `2` and modulus `2^n - 1` (odd, so coprime to `2`). -/
 def instTop (n : ℕ) (hn : 2 ≤ n) : ShorOrderFindingInstance where
@@ -143,11 +150,104 @@ theorem level_16384 :
       shorPrecisionRounds (2 ^ 16383 + 1) (Nat.log2 (2 * (2 ^ 16383 + 1) ^ 2)) :=
   geometryLevel_precision_universal inRange_max (isNBit_two_pow_add_one (m := 16383) (by norm_num))
 
+/-! ## Concrete order-finding peak witnesses (`n = 128`, `2048`, `16384`) -/
+
+open Shor.PhaseProductLowerer Shor.PhaseProductLowerer.ReferenceAF
+
+/-- Concrete admissible policy (`AfPp2048`, the shipped 2048-bit AF policy with `.oneQubit` negation). -/
+abbrev witnessPolicy : ShorLoweringPolicy := PolicySubmission.Policies.AfPp2048.policy.policy
+
+theorem witnessPolicy_admissible : witnessPolicy.Admissible :=
+  PolicySubmission.Policies.AfPp2048.admissible
+
+theorem witnessPolicy_negation : witnessPolicy.negation = .oneQubit :=
+  PolicySubmission.Policies.AfPp2048.negation_default
+
+theorem peak_128 :
+    let h := ready_shaved witnessPolicy 1 (inst 128 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofPolicyShaved witnessPolicy).policy.negation
+        (baseSet (ofPolicyShaved witnessPolicy) (inst 128 (by norm_num)) Reference.m2048) =
+      Reference.referenceXWidth (inst 128 (by norm_num)) + 1118 := by
+  dsimp only
+  have hp := peak_universal_oneQubit inRange_min witnessPolicy witnessPolicy_admissible
+    witnessPolicy_negation (inst 128 (by norm_num)) (isNBit_inst (n := 128) (by norm_num))
+    (ready_shaved witnessPolicy 1 (inst 128 (by norm_num)) Reference.m2048)
+  rw [hp]
+
+theorem peak_top_128 :
+    let h := ready_shaved witnessPolicy 1 (instTop 128 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofPolicyShaved witnessPolicy).policy.negation
+        (baseSet (ofPolicyShaved witnessPolicy) (instTop 128 (by norm_num)) Reference.m2048) =
+      1374 := by
+  dsimp only
+  have ⟨hN, _⟩ := isNBit_instTop (n := 128) (by norm_num)
+  have hp := peak_universal_oneQubit inRange_min witnessPolicy witnessPolicy_admissible
+    witnessPolicy_negation (instTop 128 (by norm_num)) hN
+    (ready_shaved witnessPolicy 1 (instTop 128 (by norm_num)) Reference.m2048)
+  rw [hp, xWidth_top_128]
+
+theorem peak_top_2048 :
+    let h := ready_shaved witnessPolicy 1 (instTop 2048 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofPolicyShaved witnessPolicy).policy.negation
+        (baseSet (ofPolicyShaved witnessPolicy) (instTop 2048 (by norm_num)) Reference.m2048) =
+      12894 := by
+  dsimp only
+  have ⟨hN, _⟩ := isNBit_instTop (n := 2048) (by norm_num)
+  have hp := peak_universal_oneQubit inRange_2048 witnessPolicy witnessPolicy_admissible
+    witnessPolicy_negation (instTop 2048 (by norm_num)) hN
+    (ready_shaved witnessPolicy 1 (instTop 2048 (by norm_num)) Reference.m2048)
+  rw [hp, widths_2048.2.2.2]
+
+theorem peak_16384 :
+    let h := ready_shaved witnessPolicy 1 (inst 16384 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofPolicyShaved witnessPolicy).policy.negation
+        (baseSet (ofPolicyShaved witnessPolicy) (inst 16384 (by norm_num)) Reference.m2048) =
+      Reference.referenceXWidth (inst 16384 (by norm_num)) + 66142 := by
+  dsimp only
+  have hp := peak_universal_oneQubit inRange_max witnessPolicy witnessPolicy_admissible
+    witnessPolicy_negation (inst 16384 (by norm_num)) (isNBit_inst (n := 16384) (by norm_num))
+    (ready_shaved witnessPolicy 1 (inst 16384 (by norm_num)) Reference.m2048)
+  rw [hp]
+
+theorem peak_top_16384 :
+    let h := ready_shaved witnessPolicy 1 (instTop 16384 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofPolicyShaved witnessPolicy).policy.negation
+        (baseSet (ofPolicyShaved witnessPolicy) (instTop 16384 (by norm_num)) Reference.m2048) =
+      98910 := by
+  dsimp only
+  have ⟨hN, _⟩ := isNBit_instTop (n := 16384) (by norm_num)
+  have hp := peak_universal_oneQubit inRange_max witnessPolicy witnessPolicy_admissible
+    witnessPolicy_negation (instTop 16384 (by norm_num)) hN
+    (ready_shaved witnessPolicy 1 (instTop 16384 (by norm_num)) Reference.m2048)
+  rw [hp, xWidth_top_16384]
+
+theorem peak_tree_128 :
+    let h := ready_treeShaved witnessPolicy .bands 1 (inst 128 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofTreeShaved witnessPolicy .bands).policy.negation
+        (baseSet (ofTreeShaved witnessPolicy .bands) (inst 128 (by norm_num)) Reference.m2048) =
+      Reference.referenceXWidth (inst 128 (by norm_num)) + 1118 := by
+  dsimp only
+  have hp := peak_universal_tree_oneQubit inRange_min witnessPolicy .bands witnessPolicy_admissible
+    witnessPolicy_negation (inst 128 (by norm_num)) (isNBit_inst (n := 128) (by norm_num))
+    (ready_treeShaved witnessPolicy .bands 1 (inst 128 (by norm_num)) Reference.m2048)
+  rw [hp]
+
+theorem peak_tree_16384 :
+    let h := ready_treeShaved witnessPolicy .bands 1 (inst 16384 (by norm_num)) Reference.m2048
+    (circuitOf h).peakQubitsFor (ofTreeShaved witnessPolicy .bands).policy.negation
+        (baseSet (ofTreeShaved witnessPolicy .bands) (inst 16384 (by norm_num)) Reference.m2048) =
+      Reference.referenceXWidth (inst 16384 (by norm_num)) + 66142 := by
+  dsimp only
+  have hp := peak_universal_tree_oneQubit inRange_max witnessPolicy .bands witnessPolicy_admissible
+    witnessPolicy_negation (inst 16384 (by norm_num)) (isNBit_inst (n := 16384) (by norm_num))
+    (ready_treeShaved witnessPolicy .bands 1 (inst 16384 (by norm_num)) Reference.m2048)
+  rw [hp]
+
 /-! ## Negative witness: `n = 16385` -/
 
 /-- `2¹⁶³⁸⁴ + 1` is a `16385`-bit modulus, but `16385` is outside the window, so the
 `inRange` hypothesis of every theorem above cannot be met there. -/
 theorem outside_16385 : IsNBit 16385 (2 ^ 16384 + 1) ∧ ¬ inRange 16385 :=
-  ⟨isNBit_two_pow_add_one (m := 16384) (by norm_num), by decide⟩
+  ⟨isNBit_two_pow_add_one (m := 16384) (by norm_num), not_inRange_above⟩
 
 end ForShor.Lowering.Tree.WidthWitness
