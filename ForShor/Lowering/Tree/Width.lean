@@ -107,6 +107,20 @@ theorem IsNBit.log2_two_mul_sq :
         _ = 2 ^ (2 * n + 1) := by rw [← pow_mul, ← pow_succ']; congr 1; ring
     omega
 
+theorem IsNBit.log2_two_mul_sq_eq_two_n_iff :
+    Nat.log2 (2 * N ^ 2) = 2 * n ↔ 2 ^ (2 * n) ≤ 2 * N ^ 2 := by
+  have h0 := IsNBit.pos hN
+  have hle := (IsNBit.log2_two_mul_sq hn hN).2
+  constructor
+  · intro heq
+    rw [Nat.log2_eq_log_two] at heq
+    have := Nat.pow_log_le_self 2 (show 2 * N ^ 2 ≠ 0 by positivity)
+    rwa [heq] at this
+  · intro hpow
+    apply le_antisymm hle
+    rw [Nat.log2_eq_log_two]
+    exact Nat.le_log_of_pow_le (by norm_num) hpow
+
 omit hn in
 theorem IsNBit.log2_succ_le : Nat.log2 (N + 1) ≤ n := by
   rw [Nat.log2_eq_log_two]
@@ -160,6 +174,30 @@ theorem width_geometry_universal_299 {n : ℕ} (hn : inRange n) {inst : ShorOrde
   obtain ⟨hd, hw, hs, hx⟩ := width_geometry_universal hn hN
   rw [algorithm1ExtraBitsNat_geometryLevel] at hw hs
   exact ⟨hd, hw, hs, hx⟩
+
+/-- **Exponent-register width (readout round count) at every supported width**: for every `n`
+in `inRange` and every `n`-bit modulus `N`, `Reference.referenceXWidth inst ≤ 2 * n`, with
+equality `Reference.referenceXWidth inst = 2 * n` if and only if `2 ^ (2 * n) ≤ 2 * inst.N ^ 2`
+(`N ≥ √2 · 2^(n-1)`), and in particular for every top-range `n`-bit modulus
+(`3 * 2 ^ (n - 2) ≤ inst.N`, such as `2 ^ n - 1`). -/
+theorem referenceXWidth_le_two_n {n : ℕ} (hn : inRange n) {inst : ShorOrderFindingInstance}
+    (hN : IsNBit n inst.N) :
+    Reference.referenceXWidth inst ≤ 2 * n ∧
+    (Reference.referenceXWidth inst = 2 * n ↔ 2 ^ (2 * n) ≤ 2 * inst.N ^ 2) ∧
+    (3 * 2 ^ (n - 2) ≤ inst.N → Reference.referenceXWidth inst = 2 * n) := by
+  obtain ⟨hlo, _⟩ := hn
+  have hn1 : 1 ≤ n := by omega
+  have hle := (IsNBit.log2_two_mul_sq hn1 hN).2
+  have hiff := IsNBit.log2_two_mul_sq_eq_two_n_iff hn1 hN
+  refine ⟨hle, hiff, fun htop => hiff.2 ?_⟩
+  have hpow : 2 ^ (2 * n) = 16 * (2 ^ (n - 2)) ^ 2 := by
+    rw [← pow_mul, show 16 = 2 ^ 4 by norm_num, ← pow_add]
+    congr 1
+    omega
+  calc 2 ^ (2 * n) = 16 * (2 ^ (n - 2)) ^ 2 := hpow
+    _ ≤ 18 * (2 ^ (n - 2)) ^ 2 := by gcongr; norm_num
+    _ = 2 * (3 * 2 ^ (n - 2)) ^ 2 := by ring
+    _ ≤ 2 * inst.N ^ 2 := by gcongr
 
 /-! ## Precision -/
 

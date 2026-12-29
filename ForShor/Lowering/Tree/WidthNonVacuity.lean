@@ -44,6 +44,32 @@ def inst (n : ℕ) (hn : 2 ≤ n) : ShorOrderFindingInstance where
       exact this.add_one
     exact Nat.Coprime.symm ((Nat.coprime_two_right).2 hodd)
 
+/-- A top-range instance with base `2` and modulus `2^n - 1` (odd, so coprime to `2`). -/
+def instTop (n : ℕ) (hn : 2 ≤ n) : ShorOrderFindingInstance where
+  a := 2
+  N := 2 ^ n - 1
+  range := by
+    have : 4 ≤ 2 ^ n := by
+      calc 4 = 2 ^ 2 := by norm_num
+        _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) hn
+    omega
+  coprime := by
+    have hp : 1 ≤ 2 ^ n := Nat.one_le_pow _ _ (by norm_num)
+    have hev : Even (2 ^ n) := Nat.even_pow.2 ⟨even_two, by omega⟩
+    have hodd : Odd (2 ^ n - 1) := Nat.Even.sub_odd hp hev odd_one
+    exact Nat.Coprime.symm ((Nat.coprime_two_right).2 hodd)
+
+/-- `instTop n hn` has an `n`-bit modulus in the top quarter (`3 · 2^(n-2) ≤ N`) for `n ≥ 2`. -/
+theorem isNBit_instTop {n : ℕ} (hn : 2 ≤ n) :
+    IsNBit n (instTop n hn).N ∧ 3 * 2 ^ (n - 2) ≤ (instTop n hn).N := by
+  show IsNBit n (2 ^ n - 1) ∧ 3 * 2 ^ (n - 2) ≤ 2 ^ n - 1
+  have h4 : 2 ^ n = 4 * 2 ^ (n - 2) := by
+    rw [show 4 = 2 ^ 2 by norm_num, ← pow_add]; congr 1; omega
+  have h2 : 2 ^ (n - 1) = 2 * 2 ^ (n - 2) := by
+    rw [← pow_succ']; congr 1; omega
+  have hp : 1 ≤ 2 ^ (n - 2) := Nat.one_le_pow _ _ (by norm_num)
+  refine ⟨⟨by omega, by omega⟩, by omega⟩
+
 theorem inRange_2048 : inRange 2048 := by decide
 
 theorem precisionExp_128 : precisionExp 128 = 45 := by
@@ -74,15 +100,26 @@ theorem level_128 :
       shorPrecisionRounds (2 ^ 127 + 1) (Nat.log2 (2 * (2 ^ 127 + 1) ^ 2)) :=
   geometryLevel_precision_universal inRange_min (isNBit_two_pow_add_one (m := 127) (by norm_num))
 
-/-! ## `n = 2048`, `N = 2²⁰⁴⁷ + 1`: the corollary values 2347 and 4398 -/
+/-! ## `n = 2048`, `N = 2²⁰⁴⁸ - 1`: top-range modulus gives `referenceXWidth = 4096` -/
 
 theorem widths_2048 :
-    Reference.referenceDataWidth (inst 2048 (by norm_num)) = 2048 ∧
-    Reference.referenceWorkWidth (inst 2048 (by norm_num)) (geometryLevel 2048) = 2347 ∧
-    Reference.referenceScratchWidth (inst 2048 (by norm_num)) (geometryLevel 2048) = 4398 ∧
-    (Reference.referenceXWidth (inst 2048 (by norm_num)) = 4095 ∨
-      Reference.referenceXWidth (inst 2048 (by norm_num)) = 4096) :=
-  width_geometry_universal_299 inRange_2048 (isNBit_pow_succ (by norm_num))
+    Reference.referenceDataWidth (instTop 2048 (by norm_num)) = 2048 ∧
+    Reference.referenceWorkWidth (instTop 2048 (by norm_num)) (geometryLevel 2048) = 2347 ∧
+    Reference.referenceScratchWidth (instTop 2048 (by norm_num)) (geometryLevel 2048) = 4398 ∧
+    Reference.referenceXWidth (instTop 2048 (by norm_num)) = 4096 := by
+  have ⟨hN, htop⟩ := isNBit_instTop (n := 2048) (by norm_num)
+  obtain ⟨hd, hw, hs, _⟩ := width_geometry_universal_299 inRange_2048 hN
+  exact ⟨hd, hw, hs, (referenceXWidth_le_two_n inRange_2048 hN).2.2 htop⟩
+
+theorem xWidth_top_128 :
+    Reference.referenceXWidth (instTop 128 (by norm_num)) = 256 := by
+  have ⟨hN, htop⟩ := isNBit_instTop (n := 128) (by norm_num)
+  exact (referenceXWidth_le_two_n inRange_min hN).2.2 htop
+
+theorem xWidth_top_16384 :
+    Reference.referenceXWidth (instTop 16384 (by norm_num)) = 32768 := by
+  have ⟨hN, htop⟩ := isNBit_instTop (n := 16384) (by norm_num)
+  exact (referenceXWidth_le_two_n inRange_max hN).2.2 htop
 
 /-! ## `n = 16384`, `N = 2¹⁶³⁸³ + 1` -/
 
