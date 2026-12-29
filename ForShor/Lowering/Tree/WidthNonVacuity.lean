@@ -2,6 +2,7 @@ import ForShor.Lowering.Tree.Width
 import ForShor.Lowering.Tree.WidthPeak
 import ForShor.ShorVerification.Submission.ShaveJ5Tree
 import ForShor.ShorVerification.Submission.Policies.AfPp2048
+import MeasuredHybridN
 
 /-!
 # Width and precision: concrete witnesses
@@ -243,11 +244,146 @@ theorem peak_tree_16384 :
     (ready_treeShaved witnessPolicy .bands 1 (inst 16384 (by norm_num)) Reference.m2048)
   rw [hp]
 
+/-! ## Concrete `MeasuredHybrid` witnesses (`n = 128`, `16384` on `Model.qs`) -/
+
+theorem inst_N_odd {n : ℕ} (hn : 2 ≤ n) : (inst n hn).N % 2 = 1 := by
+  obtain ⟨k, hk⟩ : Even (2 ^ (n - 1)) := Nat.even_pow.2 ⟨even_two, by omega⟩
+  show (2 ^ (n - 1) + 1) % 2 = 1
+  omega
+
+def witnessReserves : Hybrid.ReserveSizes := ⟨2, 3, 2, 2⟩
+
+theorem witnessReserves_ready : witnessReserves.Ready := ⟨by decide, by decide, by decide⟩
+
+theorem inst_ctrl_outside {n : ℕ} (hn2 : 2 ≤ n) (hn : inRange n) :
+    Hybrid.HybridLayout.ControlOutside (inst n hn2).N (geometryLevel n) witnessReserves
+      (Hybrid.HybridLayout.firstControl (inst n hn2).N witnessReserves
+        (Hybrid.one_lt_of_isNBit hn (isNBit_inst hn2))) :=
+  Hybrid.HybridLayout.firstControl_outside (Hybrid.one_lt_of_isNBit hn (isNBit_inst hn2))
+
+theorem measuredHybrid_peak_witness_128 :
+    let inst128 := inst 128 (by norm_num)
+    let hN := isNBit_inst (n := 128) (by norm_num)
+    let hodd := inst_N_odd (n := 128) (by norm_num)
+    let hR := witnessReserves_ready
+    let hctrl := inst_ctrl_outside (n := 128) (by norm_num) inRange_min
+    let hfit := widthFit_P₀
+      (Hybrid.coreSiteWidths 128 (Hybrid.HybridLayout.workWidth inst128.N (geometryLevel 128)) 0)
+    let sf := Hybrid.measuredN inRange_min hN hR hctrl
+    let C := sf.measuredHybrid Hybrid.P₀Lowerer
+      (Hybrid.profileN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl)
+      (Hybrid.poolsN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl 1 1)
+      (Hybrid.fitN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl hodd
+        (by decide) (by decide) hfit).1
+      (Hybrid.fitN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl hodd
+        (by decide) (by decide) hfit).2
+      inst128.a (Hybrid.instCoprime inst128) (Nat.log2 (2 * inst128.N ^ 2))
+    MLowGate.after C sf.base = sf.base ∧
+    C.peakQubitsFor Hybrid.P₀Lowerer.policy.negation sf.base =
+      128 + Hybrid.HybridLayout.workWidth inst128.N (geometryLevel 128) + 4 +
+        (Hybrid.hybridPhasePeaksOf (PhaseProductLowerer.ofPolicyFacts Hybrid.P₀).peak.need 128
+          (Hybrid.HybridLayout.workWidth inst128.N (geometryLevel 128)) 0).foldr max 0 :=
+  measuredHybrid_peak_universal inRange_min (isNBit_inst (n := 128) (by norm_num))
+    witnessReserves_ready (inst_ctrl_outside (n := 128) (by norm_num) inRange_min)
+    (inst_N_odd (n := 128) (by norm_num)) Hybrid.P₀Lowerer Hybrid.P₀_admissible
+    (PhaseProductLowerer.ofPolicyFacts Hybrid.P₀) (by decide) (by decide) (widthFit_P₀ _)
+    (inst 128 (by norm_num)).a (Hybrid.instCoprime (inst 128 (by norm_num)))
+
+theorem measuredHybrid_peak_witness_16384 :
+    let inst16384 := inst 16384 (by norm_num)
+    let hN := isNBit_inst (n := 16384) (by norm_num)
+    let hodd := inst_N_odd (n := 16384) (by norm_num)
+    let hR := witnessReserves_ready
+    let hctrl := inst_ctrl_outside (n := 16384) (by norm_num) inRange_max
+    let hfit := widthFit_P₀
+      (Hybrid.coreSiteWidths 16384 (Hybrid.HybridLayout.workWidth inst16384.N (geometryLevel 16384)) 0)
+    let sf := Hybrid.measuredN inRange_max hN hR hctrl
+    let C := sf.measuredHybrid Hybrid.P₀Lowerer
+      (Hybrid.profileN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl)
+      (Hybrid.poolsN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl 1 1)
+      (Hybrid.fitN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl hodd
+        (by decide) (by decide) hfit).1
+      (Hybrid.fitN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl hodd
+        (by decide) (by decide) hfit).2
+      inst16384.a (Hybrid.instCoprime inst16384) (Nat.log2 (2 * inst16384.N ^ 2))
+    MLowGate.after C sf.base = sf.base ∧
+    C.peakQubitsFor Hybrid.P₀Lowerer.policy.negation sf.base =
+      16384 + Hybrid.HybridLayout.workWidth inst16384.N (geometryLevel 16384) + 4 +
+        (Hybrid.hybridPhasePeaksOf (PhaseProductLowerer.ofPolicyFacts Hybrid.P₀).peak.need 16384
+          (Hybrid.HybridLayout.workWidth inst16384.N (geometryLevel 16384)) 0).foldr max 0 :=
+  measuredHybrid_peak_universal inRange_max (isNBit_inst (n := 16384) (by norm_num))
+    witnessReserves_ready (inst_ctrl_outside (n := 16384) (by norm_num) inRange_max)
+    (inst_N_odd (n := 16384) (by norm_num)) Hybrid.P₀Lowerer Hybrid.P₀_admissible
+    (PhaseProductLowerer.ofPolicyFacts Hybrid.P₀) (by decide) (by decide) (widthFit_P₀ _)
+    (inst 16384 (by norm_num)).a (Hybrid.instCoprime (inst 16384 (by norm_num)))
+
+theorem measuredHybrid_success_witness_128_and_16384 :
+    ∃ (T : ℕ → ℕ) (K : ℝ), ContinuedFractionSearchComplete T ∧ 0 ≤ K ∧ K ≤ 1600 ∧
+      (let inst128 := inst 128 (by norm_num)
+       let hN := isNBit_inst (n := 128) (by norm_num)
+       let hodd := inst_N_odd (n := 128) (by norm_num)
+       let hR := witnessReserves_ready
+       let hctrl := inst_ctrl_outside (n := 128) (by norm_num) inRange_min
+       let hfit := widthFit_P₀
+         (Hybrid.coreSiteWidths 128 (Hybrid.HybridLayout.workWidth inst128.N (geometryLevel 128)) 0)
+       let sf := Hybrid.measuredN inRange_min hN hR hctrl
+       let C := sf.measuredHybrid Hybrid.P₀Lowerer
+         (Hybrid.profileN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl)
+         (Hybrid.poolsN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl 1 1)
+         (Hybrid.fitN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl hodd
+           (by decide) (by decide) hfit).1
+         (Hybrid.fitN inRange_min hN hR (Nat.coprime_one_left inst128.N) hctrl hodd
+           (by decide) (by decide) hfit).2
+         inst128.a (Hybrid.instCoprime inst128) (Nat.log2 (2 * inst128.N ^ 2))
+       probability_of_success_M T (fun d => decide ((inst128.a ^ d) % inst128.N = 1))
+           (Nat.log2 (2 * inst128.N ^ 2)) (ord inst128.a inst128.N inst128.coprime)
+           (2 ^ Nat.log2 (2 * inst128.N ^ 2))
+           (C.eval (MState.init (Model.qs.ket (RegEncoding.zero (Basis := Model.qs.Basis)))))
+         ≥ κ / (2 * Real.log ((Nat.log2 inst128.N : ℝ) + 1))) ∧
+      (let inst16384 := inst 16384 (by norm_num)
+       let hN := isNBit_inst (n := 16384) (by norm_num)
+       let hodd := inst_N_odd (n := 16384) (by norm_num)
+       let hR := witnessReserves_ready
+       let hctrl := inst_ctrl_outside (n := 16384) (by norm_num) inRange_max
+       let hfit := widthFit_P₀
+         (Hybrid.coreSiteWidths 16384 (Hybrid.HybridLayout.workWidth inst16384.N (geometryLevel 16384)) 0)
+       let sf := Hybrid.measuredN inRange_max hN hR hctrl
+       let C := sf.measuredHybrid Hybrid.P₀Lowerer
+         (Hybrid.profileN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl)
+         (Hybrid.poolsN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl 1 1)
+         (Hybrid.fitN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl hodd
+           (by decide) (by decide) hfit).1
+         (Hybrid.fitN inRange_max hN hR (Nat.coprime_one_left inst16384.N) hctrl hodd
+           (by decide) (by decide) hfit).2
+         inst16384.a (Hybrid.instCoprime inst16384) (Nat.log2 (2 * inst16384.N ^ 2))
+       probability_of_success_M T (fun d => decide ((inst16384.a ^ d) % inst16384.N = 1))
+           (Nat.log2 (2 * inst16384.N ^ 2)) (ord inst16384.a inst16384.N inst16384.coprime)
+           (2 ^ Nat.log2 (2 * inst16384.N ^ 2))
+           (C.eval (MState.init (Model.qs.ket (RegEncoding.zero (Basis := Model.qs.Basis)))))
+         ≥ κ / (2 * Real.log ((Nat.log2 inst16384.N : ℝ) + 1))) := by
+  obtain ⟨T, hT⟩ := exists_continuedFractionSearchComplete
+  obtain ⟨K, hK0, hK, _⟩ := measuredHybrid_universal T hT
+  refine ⟨T, K, hT, hK0, hK, ?_, ?_⟩
+  · exact measuredHybrid_universal_geometryLevel T hT inRange_min
+      (inst 128 (by norm_num)) (isNBit_inst (n := 128) (by norm_num))
+      (inst_N_odd (n := 128) (by norm_num)) witnessReserves_ready _
+      Hybrid.P₀Lowerer Hybrid.P₀_admissible (by decide) (by decide) (widthFit_P₀ _)
+      (cleanStart_zero _)
+  · exact measuredHybrid_universal_geometryLevel T hT inRange_max
+      (inst 16384 (by norm_num)) (isNBit_inst (n := 16384) (by norm_num))
+      (inst_N_odd (n := 16384) (by norm_num)) witnessReserves_ready _
+      Hybrid.P₀Lowerer Hybrid.P₀_admissible (by decide) (by decide) (widthFit_P₀ _)
+      (cleanStart_zero _)
+
 /-! ## Negative witness: `n = 16385` -/
 
 /-- `2¹⁶³⁸⁴ + 1` is a `16385`-bit modulus, but `16385` is outside the window, so the
 `inRange` hypothesis of every theorem above cannot be met there. -/
 theorem outside_16385 : IsNBit 16385 (2 ^ 16384 + 1) ∧ ¬ inRange 16385 :=
   ⟨isNBit_two_pow_add_one (m := 16384) (by norm_num), not_inRange_above⟩
+
+#print axioms measuredHybrid_peak_witness_128
+#print axioms measuredHybrid_peak_witness_16384
+#print axioms measuredHybrid_success_witness_128_and_16384
 
 end ForShor.Lowering.Tree.WidthWitness

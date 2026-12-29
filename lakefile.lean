@@ -291,7 +291,7 @@ lean_lib «PolicyIntegration» where
   roots := #[`PolicyCore, `PolicyReach, `PolicyHybridCore, `PolicyReduced, `PolicyEval, `PolicyReducedEval,
     `ApproxPolicyCore, `PolicyWidths, `PolicyNumerals, `PolicyQFTCore, `PolicyQFTSmoke, `PolicyPeakCore, `HybridLayout,
     `Premises2048, `LowRounds, `LowTelescope, `LowCore, `ScratchFreeFrame, `ScratchFreeConfig, `ScratchFreeFixture,
-    `ApproxPolicyPeakCore, `MeasuredHybrid, `StaticLayout, `StaticLayout2048, `ComparatorApproxCore, `CoherentHybrid,
+    `ApproxPolicyPeakCore, `MeasuredHybrid, `MeasuredHybridN, `StaticLayout, `StaticLayout2048, `ComparatorApproxCore, `CoherentHybrid,
     `ProviderCore, `ProviderInstances, `Provider2048, `ProviderScratchFree, `Numerals2048Shared,
     `BalancedReference2048, `ProviderCmpApprox, `BalancedWhole, `HybridCensus, `HybridCensus2048, `PreparedPools,
     `ProviderStep3Flag, `AqftDriver, `AqftReferencePeak, `AqftCoherent, `AqftScratchPeak, `AqftTableWalk,

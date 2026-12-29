@@ -726,6 +726,193 @@ end PeakSF
 
 end ScratchFreeConfig
 
+/-! ## Universal `n`-bit instances (`n ∈ [128, 16384]`, the reference layout, every odd `n`-bit modulus) -/
+
+section BenchN
+open HybridLayout ForShor.Lowering.Tree
+
+theorem one_lt_of_isNBit {n N : ℕ} (hn : inRange n) (hN : IsNBit n N) : 1 < N := by
+  have hn1 : 1 ≤ n - 1 := by have := hn.1; omega
+  exact (Nat.one_lt_two_pow (by omega)).trans_le hN.1
+
+theorem dataWidth_of_isNBit {n N : ℕ} (hn : inRange n) (hN : IsNBit n N) : dataWidth N = n :=
+  IsNBit.log2_two_mul (by have := hn.1; omega) hN
+
+theorem rounds_ne_zero_of_isNBit {n N : ℕ} (hn : inRange n) (hN : IsNBit n N) :
+    Nat.log2 (2 * N ^ 2) ≠ 0 :=
+  (log2_rounds_pos (by have := one_lt_of_isNBit hn hN; omega)).ne'
+
+variable {n N ℓ : ℕ} (hn : inRange n) (hN : IsNBit n N) {R : ReserveSizes} (hR : R.Ready)
+  {c : ℕ} (hc : Nat.Coprime c N) {ctrl : ℕ} (hctrl : ControlOutside N ℓ R ctrl)
+
+/-- **The concrete `n`-bit configuration.** -/
+noncomputable abbrev cfgN : ModMulConfig (Reference.referencePrecision ℓ) :=
+  config N ℓ R (one_lt_of_isNBit hn hN) hR.fits c hc ctrl hctrl
+
+/-- Its arithmetic context. -/
+noncomputable abbrev ctxN : ArithmeticContext := configContext (cfgN hn hN hR hc hctrl)
+
+/-- The canonical pools of sizes `nx`, `nz` on it. -/
+noncomputable abbrev poolsN (nx nz : ℕ) : PolicyPools :=
+  canonicalPools (ctxN hn hN hR hc hctrl) nx nz
+
+theorem profileN : FactoringProfile (ctxN hn hN hR hc hctrl) := factoringProfile
+
+theorem isoN : FullControlIsolated (ctxN hn hN hR hc hctrl) := fullControlIsolated
+
+theorem capN : P₀Capacity (ctxN hn hN hR hc hctrl) := p₀Capacity hR
+
+theorem valuationN (hodd : N % 2 = 1) : valuation (ctxN hn hN hR hc hctrl) = 0 :=
+  valuation_eq_zero_of_odd _ hodd
+
+/-- **Any policy**: from a width-only fit `(nx, nz)` at the `n`-bit widths and one more reserve
+qubit than each pool, the canonical pools satisfy `CorePools` and `CoreSitesFit`. -/
+theorem fitN (hodd : N % 2 = 1) {L : PhaseProductLowerer} {nx nz : ℕ}
+    (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+    (hfit : WidthFit L (coreSiteWidths n (workWidth N ℓ) 0) nx nz) :
+    CorePools (ctxN hn hN hR hc hctrl) (poolsN hn hN hR hc hctrl nx nz) ∧
+      CoreSitesFit L (ctxN hn hN hR hc hctrl) (poolsN hn hN hR hc hctrl nx nz) := by
+  refine canonicalPools_fit hx hz ?_
+  rw [dataWidth_of_isNBit hn hN, valuationN hn hN hR hc hctrl hodd]
+  exact hfit
+
+omit hc in
+/-- The measured readout's scratch-free configuration at width `n`. -/
+noncomputable abbrev measuredN : ScratchFreeConfig (Reference.referencePrecision ℓ) :=
+  ScratchFreeConfig.ofModMul (cfgN hn hN hR (Nat.coprime_one_left N) hctrl)
+
+omit hc in
+theorem measuredN_roundCfg (a : ℕ) (ha : Nat.Coprime a N) (m j : ℕ) :
+    (measuredN hn hN hR hctrl).roundCfg a ha m j =
+      ScratchFreeConfig.ofModMul (cfgN hn hN hR (coprime_pow_mod a N ha (2 ^ (m - 1 - j))) hctrl) :=
+  rfl
+
+omit hc in
+theorem measuredN_N : (measuredN hn hN hR hctrl).N = N := rfl
+
+omit hc in
+theorem measuredN_widths :
+    (measuredN hn hN hR hctrl).data.width = n ∧
+      (measuredN hn hN hR hctrl).work.width = workWidth N ℓ ∧
+      (measuredN hn hN hR hctrl).valuation = valuation (ctxN hn hN hR (Nat.coprime_one_left N) hctrl) :=
+  ⟨(data_width N R).trans (dataWidth_of_isNBit hn hN), work_width N ℓ R, rfl⟩
+
+omit hc in
+theorem measuredN_leafCapacity : (measuredN hn hN hR hctrl).LeafCapacity :=
+  ScratchFreeConfig.leafCapacity_of _ (capN hn hN hR (Nat.coprime_one_left N) hctrl)
+
+omit hc in
+/-- **Peak at width `n`, any admissible policy** with a width-only fit the reserves hold: the whole
+measured circuit with `m = log₂(2N²)` rounds peaks at `(n + w + 4) + max hybridPhasePeaks`. -/
+theorem measuredHybridN_peak (hodd : N % 2 = 1) (L : PhaseProductLowerer) (hP : L.policy.Admissible)
+    (F : PhaseProductLowerer.Facts L) {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+    (hfit : WidthFit L (coreSiteWidths n (workWidth N ℓ) 0) nx nz)
+    (a : ℕ) (ha : Nat.Coprime a N) :
+    MLowGate.after ((measuredN hn hN hR hctrl).measuredHybrid L
+        (profileN hn hN hR (Nat.coprime_one_left N) hctrl)
+        (poolsN hn hN hR (Nat.coprime_one_left N) hctrl nx nz)
+        (fitN hn hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
+        (fitN hn hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha
+        (Nat.log2 (2 * N ^ 2))) (measuredN hn hN hR hctrl).base = (measuredN hn hN hR hctrl).base ∧
+    ((measuredN hn hN hR hctrl).measuredHybrid L
+        (profileN hn hN hR (Nat.coprime_one_left N) hctrl)
+        (poolsN hn hN hR (Nat.coprime_one_left N) hctrl nx nz)
+        (fitN hn hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
+        (fitN hn hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha
+        (Nat.log2 (2 * N ^ 2))).peakQubitsFor L.policy.negation (measuredN hn hN hR hctrl).base =
+      n + workWidth N ℓ + 4 + (hybridPhasePeaksOf F.peak.need n (workWidth N ℓ) 0).foldr max 0 := by
+  have h := (measuredN hn hN hR hctrl).measuredHybrid_peak hP F
+    (profileN hn hN hR (Nat.coprime_one_left N) hctrl)
+    (poolsN hn hN hR (Nat.coprime_one_left N) hctrl nx nz)
+    (fitN hn hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
+    (fitN hn hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha (Nat.log2 (2 * N ^ 2))
+  obtain ⟨hd, hw, hv⟩ := measuredN_widths hn hN hR hctrl
+  rw [hd, hw, hv, valuationN hn hN hR (Nat.coprime_one_left N) hctrl hodd] at h
+  simp only [rounds_ne_zero_of_isNBit hn hN, ↓reduceIte] at h
+  exact h
+
+omit hn hN hR hc hctrl in
+/-- **Order finding at any supported width `n`**, every odd `n`-bit instance, every admissible
+policy with a width-only fit the reserves hold: one `K ≤ 1600` for all. -/
+theorem measuredHybridN_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T) :
+    ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
+      ∀ (n : ℕ) (hn : inRange n) (inst : ShorOrderFindingInstance) (hN : IsNBit n inst.N)
+        (hodd : inst.N % 2 = 1) {ℓ : ℕ} {R : ReserveSizes} (hR : R.Ready) {ctrl : ℕ}
+        (hctrl : ControlOutside inst.N ℓ R ctrl) (L : PhaseProductLowerer), L.policy.Admissible →
+      ∀ {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+        (hfit : WidthFit L (coreSiteWidths n (workWidth inst.N ℓ) 0) nx nz)
+        (b0 : Model.qs.Basis), (measuredN hn hN hR hctrl).CleanStart b0 →
+        probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
+            (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
+            (2 ^ Nat.log2 (2 * inst.N ^ 2))
+            (((measuredN hn hN hR hctrl).measuredHybrid L
+                (profileN hn hN hR (Nat.coprime_one_left inst.N) hctrl)
+                (poolsN hn hN hR (Nat.coprime_one_left inst.N) hctrl nx nz)
+                (fitN hn hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).1
+                (fitN hn hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).2
+                inst.a (instCoprime inst) (Nat.log2 (2 * inst.N ^ 2))).eval
+              (MState.init (Model.qs.ket b0)))
+          ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1)
+            - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) *
+              Real.sqrt (2 * (K * Reference.referencePrecision ℓ)) := by
+  obtain ⟨K, hK0, hK, harith⟩ := arithConst_exists
+  refine ⟨K, hK0, hK, ?_⟩
+  intro n hn inst hN hodd ℓ R hR ctrl hctrl L hP nx nz hx hz hfit b0 hb0
+  exact (measuredN hn hN hR hctrl).measuredHybrid_success_of T hT inst rfl _ L hP _ _ _ _
+    (measuredN_leafCapacity hn hN hR hctrl) hb0 harith
+
+omit hn hN hR hc hctrl in
+/-- **Order finding at width `n` at `shorPrecisionRounds`**: success `≥ κ / (2 log(log₂ N + 1))`. -/
+theorem measuredHybridN_success_at_shorPrecision (T : ℕ → ℕ)
+    (hT : ContinuedFractionSearchComplete T) {n : ℕ} (hn : inRange n)
+    (inst : ShorOrderFindingInstance) (hN : IsNBit n inst.N) (hodd : inst.N % 2 = 1)
+    {ℓ : ℕ} {R : ReserveSizes} (hR : R.Ready) {ctrl : ℕ}
+    (hctrl : ControlOutside inst.N ℓ R ctrl) (L : PhaseProductLowerer) (hP : L.policy.Admissible)
+    {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+    (hfit : WidthFit L (coreSiteWidths n (workWidth inst.N ℓ) 0) nx nz)
+    (hη : Reference.referencePrecision ℓ ≤ shorPrecisionRounds inst.N (Nat.log2 (2 * inst.N ^ 2)))
+    {b0 : Model.qs.Basis} (hb0 : (measuredN hn hN hR hctrl).CleanStart b0) :
+    probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
+        (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
+        (2 ^ Nat.log2 (2 * inst.N ^ 2))
+        (((measuredN hn hN hR hctrl).measuredHybrid L
+            (profileN hn hN hR (Nat.coprime_one_left inst.N) hctrl)
+            (poolsN hn hN hR (Nat.coprime_one_left inst.N) hctrl nx nz)
+            (fitN hn hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).1
+            (fitN hn hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).2
+            inst.a (instCoprime inst) (Nat.log2 (2 * inst.N ^ 2))).eval
+          (MState.init (Model.qs.ket b0)))
+      ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) :=
+  (measuredN hn hN hR hctrl).measuredHybrid_success_at_shorPrecision T hT inst rfl _ L hP _ _ _ _
+    (measuredN_leafCapacity hn hN hR hctrl) hb0 hη
+
+omit hn hN hR hc hctrl in
+/-- **Order finding at width `n`, unconditional precision at `geometryLevel n`**:
+discharges the precision premise via `geometryLevel_precision_universal`. -/
+theorem measuredHybridN_success_geometryLevel (T : ℕ → ℕ)
+    (hT : ContinuedFractionSearchComplete T) {n : ℕ} (hn : inRange n)
+    (inst : ShorOrderFindingInstance) (hN : IsNBit n inst.N) (hodd : inst.N % 2 = 1)
+    {R : ReserveSizes} (hR : R.Ready) {ctrl : ℕ}
+    (hctrl : ControlOutside inst.N (geometryLevel n) R ctrl) (L : PhaseProductLowerer)
+    (hP : L.policy.Admissible) {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
+    (hfit : WidthFit L (coreSiteWidths n (workWidth inst.N (geometryLevel n)) 0) nx nz)
+    {b0 : Model.qs.Basis} (hb0 : (measuredN hn hN hR hctrl).CleanStart b0) :
+    probability_of_success_M T (fun d => decide ((inst.a ^ d) % inst.N = 1))
+        (Nat.log2 (2 * inst.N ^ 2)) (ord inst.a inst.N inst.coprime)
+        (2 ^ Nat.log2 (2 * inst.N ^ 2))
+        (((measuredN hn hN hR hctrl).measuredHybrid L
+            (profileN hn hN hR (Nat.coprime_one_left inst.N) hctrl)
+            (poolsN hn hN hR (Nat.coprime_one_left inst.N) hctrl nx nz)
+            (fitN hn hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).1
+            (fitN hn hN hR (Nat.coprime_one_left inst.N) hctrl hodd hx hz hfit).2
+            inst.a (instCoprime inst) (Nat.log2 (2 * inst.N ^ 2))).eval
+          (MState.init (Model.qs.ket b0)))
+      ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) :=
+  measuredHybridN_success_at_shorPrecision T hT hn inst hN hodd hR hctrl L hP hx hz hfit
+    (geometryLevel_precision_universal hn hN) hb0
+
+end BenchN
+
 /-! ## The 2048-bit instances (the reference layout, every odd 2048-bit modulus) -/
 
 section Bench2048
@@ -760,8 +947,10 @@ theorem measured2048_leafCapacity : (measured2048 hN hR hctrl).LeafCapacity :=
 theorem rounds_ne_zero_2048 {N : ℕ} (hN : Is2048Bit N) : Nat.log2 (2 * N ^ 2) ≠ 0 :=
   (log2_rounds_pos (by have := one_lt_of_is2048Bit hN; omega)).ne'
 
+set_option exponentiation.threshold 2100 in
 /-- **Peak at 2048, any admissible policy** with a width-only fit the reserves hold: the whole
-measured circuit with `m = log₂(2N²)` rounds peaks at `(2048 + w + 4) + max hybridPhasePeaks`. -/
+measured circuit with `m = log₂(2N²)` rounds peaks at `(2048 + w + 4) + max hybridPhasePeaks`.
+Corollary of `measuredHybridN_peak` at `n = 2048`. -/
 theorem measuredHybrid2048_peak (hodd : N % 2 = 1) (L : PhaseProductLowerer) (hP : L.policy.Admissible) (F : PhaseProductLowerer.Facts L)
     {nx nz : ℕ} (hx : nx + 1 ≤ R.data) (hz : nz + 1 ≤ R.work)
     (hfit : WidthFit L (coreSiteWidths 2048 (workWidth N ℓ) 0) nx nz)
@@ -778,16 +967,8 @@ theorem measuredHybrid2048_peak (hodd : N % 2 = 1) (L : PhaseProductLowerer) (hP
         (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
         (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha
         (Nat.log2 (2 * N ^ 2))).peakQubitsFor L.policy.negation (measured2048 hN hR hctrl).base =
-      2048 + workWidth N ℓ + 4 + (hybridPhasePeaksOf F.peak.need 2048 (workWidth N ℓ) 0).foldr max 0 := by
-  have h := (measured2048 hN hR hctrl).measuredHybrid_peak hP F
-    (profile2048 hN hR (Nat.coprime_one_left N) hctrl)
-    (pools2048 hN hR (Nat.coprime_one_left N) hctrl nx nz)
-    (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).1
-    (fit2048 hN hR (Nat.coprime_one_left N) hctrl hodd hx hz hfit).2 a ha (Nat.log2 (2 * N ^ 2))
-  obtain ⟨hd, hw, hv⟩ := measured2048_widths hN hR hctrl
-  rw [hd, hw, hv, valuation2048 hN hR (Nat.coprime_one_left N) hctrl hodd] at h
-  simp only [rounds_ne_zero_2048 hN, ↓reduceIte] at h
-  exact h
+      2048 + workWidth N ℓ + 4 + (hybridPhasePeaksOf F.peak.need 2048 (workWidth N ℓ) 0).foldr max 0 :=
+  measuredHybridN_peak (n := 2048) (by decide) hN hR hctrl hodd L hP F hx hz hfit a ha
 
 /-- **Peak at 2048, `standardPolicy2`**: `4399 + 1154 = 5553` at `w = 2347`, `4205 + 574 = 4779`
 at `w = 2153`, on the `(43008, 43007)` pools. -/
@@ -827,8 +1008,10 @@ theorem measuredHybrid2048_peak_standard (hodd : N % 2 = 1) (hℓ : Level2048 �
     rw [workWidth_m53 hN, foldr_max_standard_2153_facts] at h
     omega
 
+set_option exponentiation.threshold 2100 in
 /-- **Order finding at 2048**, every odd 2048-bit instance, every admissible policy with a
-width-only fit the reserves hold, exact and approximate core: one `K ≤ 1600` for all. -/
+width-only fit the reserves hold, exact and approximate core: one `K ≤ 1600` for all.
+Corollary of `measuredHybridN_success` at `n = 2048`. -/
 theorem measuredHybrid2048_success (T : ℕ → ℕ) (hT : ContinuedFractionSearchComplete T) :
     ∃ K : ℝ, 0 ≤ K ∧ K ≤ 1600 ∧
       ∀ (inst : ShorOrderFindingInstance) (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1)
@@ -850,13 +1033,12 @@ theorem measuredHybrid2048_success (T : ℕ → ℕ) (hT : ContinuedFractionSear
           ≥ κ / Real.log ((Nat.log2 inst.N : ℝ) + 1)
             - 2 * ((Nat.log2 (2 * inst.N ^ 2) : ℕ) : ℝ) *
               Real.sqrt (2 * (K * Reference.referencePrecision ℓ)) := by
-  obtain ⟨K, hK0, hK, harith⟩ := arithConst_exists
-  refine ⟨K, hK0, hK, ?_⟩
-  intro inst hN hodd ℓ R hR ctrl hctrl L hP nx nz hx hz hfit b0 hb0
-  exact (measured2048 hN hR hctrl).measuredHybrid_success_of T hT inst rfl _ L hP _ _ _ _
-    (measured2048_leafCapacity hN hR hctrl) hb0 harith
+  obtain ⟨K, hK0, hK, h⟩ := measuredHybridN_success T hT
+  exact ⟨K, hK0, hK, fun inst hN => h 2048 (by decide) inst hN⟩
 
-/-- **Order finding at 2048 at `shorPrecisionRounds`**: success `≥ κ / (2 log(log₂ N + 1))`. -/
+set_option exponentiation.threshold 2100 in
+/-- **Order finding at 2048 at `shorPrecisionRounds`**: success `≥ κ / (2 log(log₂ N + 1))`.
+Corollary of `measuredHybridN_success_at_shorPrecision` at `n = 2048`. -/
 theorem measuredHybrid2048_success_at_shorPrecision (T : ℕ → ℕ)
     (hT : ContinuedFractionSearchComplete T) (inst : ShorOrderFindingInstance)
     (hN : Is2048Bit inst.N) (hodd : inst.N % 2 = 1) {ℓ : ℕ} {R : ReserveSizes} (hR : R.Ready)
@@ -876,8 +1058,8 @@ theorem measuredHybrid2048_success_at_shorPrecision (T : ℕ → ℕ)
             inst.a (instCoprime inst) (Nat.log2 (2 * inst.N ^ 2))).eval
           (MState.init (Model.qs.ket b0)))
       ≥ κ / (2 * Real.log ((Nat.log2 inst.N : ℝ) + 1)) :=
-  (measured2048 hN hR hctrl).measuredHybrid_success_at_shorPrecision T hT inst rfl _ L hP _ _ _ _
-    (measured2048_leafCapacity hN hR hctrl) hb0 hη
+  measuredHybridN_success_at_shorPrecision T hT (n := 2048) (by decide) inst hN hodd hR hctrl L
+    hP hx hz hfit hη hb0
 
 -- `Is2048Bit` unfolds to `2 ^ 2047 ≤ N`, past the default threshold of 256.
 set_option exponentiation.threshold 2100 in
