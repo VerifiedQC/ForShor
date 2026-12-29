@@ -1,0 +1,827 @@
+⚠ [8533/8683] Replayed ForShor.Lowering.Tree.Registry
+warning: ForShor/Lowering/Tree/Registry.lean:63:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Registry.lean:66:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [8539/8683] Replayed ForShor.Lowering.Tree.Connector.Statements
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵u̵b̵_̵a̵p̵p̵l̵y̵s̲u̲b̲_̲a̲p̲p̲l̲y̲
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:6: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: This simp argument is unused:
+  ContinuousLinearMap.sub_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply, map_sub]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:6: This simp argument is unused:
+  ContinuousLinearMap.add_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, map_sub]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Statements.lean:262:37: This simp argument is unused:
+  map_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, ContinuousLinearMap.add_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8541/8683] Replayed ForShor.Lowering.Tree.Connector.Ctrl
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:43:18: This simp argument is unused:
+  hx
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h0]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:147:5: Variable name `hctrl` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hctrl
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:148:5: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8543/8683] Replayed ForShor.Lowering.Tree.Connector.Structural
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:37:33: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.after, Finset.mem_insert] at hx
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:42:33: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.after, Finset.mem_insert] at hx
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:163:37: This simp argument is unused:
+  MLowGate.reach
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Finset.mem_union] at this
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:748:5: Variable name `hlive` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hlive
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Connector/Structural.lean:879:38: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8545/8683] Replayed ForShor.Lowering.Tree.Dispatch
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:46: Unused tactic linter: `norm_num` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:130:46: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:46: Unused tactic linter: `norm_num` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:134:46: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:149:10: This simp argument is unused:
+  sf_bit_qr_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:150:10: This simp argument is unused:
+  sf_bit_qr_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:359:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:361:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:361:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:372:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:372:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:385:19: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:387:19: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Tree/Dispatch.lean:405:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte] at e0 e1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:13: This simp argument is unused:
+  zero_ne_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:61: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, Bool.false_eq_true, and_false, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Dispatch.lean:407:91: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_true]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [8547/8683] Replayed ForShor.Lowering.Tree.Channel
+warning: ForShor/Lowering/Tree/Channel.lean:286:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:288:46: This simp argument is unused:
+  List.filter_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Branch.pr, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:290:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_nil`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:292:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:295:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_mass_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:299:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_mass_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:344:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:354:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:382:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_union`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:395:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_self`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:397:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_tvB_nonneg`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:444:56: Variable name `hX` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hX
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:444:81: Variable name `hY` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hY
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:50: Variable name `hx` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:62: Variable name `hx'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hx'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:76: Variable name `hy` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hy
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:500:88: Variable name `hy'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hy'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:658:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_nil`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:660:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_cons`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:662:48: This simp argument is unused:
+  List.filter_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Branch.comp, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:664:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_comp_append`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:736:27: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:737:8: This simp argument is unused:
+  List.append_eq_nil_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.cons_ne_nil, and_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:737:32: This simp argument is unused:
+  List.cons_ne_nil
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.append_eq_nil_iff, and_false]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:737:50: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [MLowGate.eval, List.append_ne_nil_of_right_ne_nil, ne_eq, List.cons_ne_self, not_false_eq_true,
+    dif_neg, List.getLast_append_singleton, List.dropLast_concat, List.append_eq_nil_iff, List.cons_ne_nil]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:778:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_eval_adj_of_class`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:790:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_proj_pyth`:
+  [LowerGateClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [LowerGateClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:808:36: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: ForShor/Lowering/Tree/Channel.lean:811:34: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: ForShor/Lowering/Tree/Channel.lean:842:17: This simp argument is unused:
+  sf_mass_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h3]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/Channel.lean:851:24: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:863:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:876:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:876:20: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:878:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:878:20: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:906:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_delta_add`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1073:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+warning: ForShor/Lowering/Tree/Channel.lean:1107:17: Variable name `hε` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hε
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1111:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_opNormErr_nonneg`:
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1139:2: Unused tactic linter: `push_cast at h ⊢` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1144:17: Variable name `hε` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hε
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Channel.lean:1148:2: Unused tactic linter: `push_cast at h ⊢` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1249:45: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+warning: ForShor/Lowering/Tree/Channel.lean:1317:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1330:18: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1347:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1347:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1348:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1348:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1370:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1370:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1374:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1374:23: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1396:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Channel.lean:1412:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_Nn_scaleW`:
+  [RegEncoding QSemantics.Basis]
+  [LowerGateClass qs]
+  [MeasureClass qs]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [RegEncoding QSemantics.Basis] [LowerGateClass qs] [MeasureClass qs] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: ForShor/Lowering/Tree/Channel.lean:1534:4: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: ForShor/Lowering/Tree/Channel.lean:1726:29: Variable name `U` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _U
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [8551/8683] Replayed ForShor.Lowering.Tree.NonVacuity
+warning: ForShor/Lowering/Tree/NonVacuity.lean:649:49: This simp argument is unused:
+  hk
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [t1, Shor.ShorLoweringTree.wellFormed, h, hk', Shor.q]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:664:8: This simp argument is unused:
+  gHX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ForShor.Lowering.Tree.coherentM]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:668:8: This simp argument is unused:
+  gHX
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [ForShor.Lowering.Tree.unitaryOf]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:701:26: This simp argument is unused:
+  one_ne_zero
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [zero_ne_one, ↓reduceIte] at e0 e1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:703:21: This simp argument is unused:
+  true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h0, h1, Bool.false_eq_true, and_false, and_true, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:703:51: This simp argument is unused:
+  and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [h0, h1, true_and, Bool.false_eq_true, and_true, ↓reduceIte]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: ForShor/Lowering/Tree/NonVacuity.lean:827:2: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+ℹ [8585/8683] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreePeak
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:483:0: 'Shor.QubitCount.bookkeeping_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:484:0: 'Shor.QubitCount.body_plan_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:485:0: 'Shor.QubitCount.stepPlanL_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:486:0: 'Shor.QubitCount.policyPlan_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:487:0: 'Shor.Tree.signedPlanOf_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreePeak.lean:488:0: 'Shor.Tree.signedPhaseProductPeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8587/8683] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeCPeak
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:350:0: 'Shor.QubitCount.cbody_plan_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:351:0: 'Shor.QubitCount.cStepPlanL_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:352:0: 'Shor.Tree.cSignedPlanOf_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeCPeak.lean:353:0: 'Shor.Tree.cSignedPhaseProductPeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8589/8683] Replayed ForShor.ShorVerification.Implementation.Readout.Proofs.LowFootprintTree
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:497:0: 'Shor.Tree.signedPlanOf_viaOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:498:0: 'Shor.Tree.cSignedPlanOf_viaOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:499:0: 'Shor.Readout.lowerGateRec_lowFootprint_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/Readout/Proofs/LowFootprintTree.lean:500:0: 'Shor.Readout.lowerGateRec_ownedFoot_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8619/8683] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.PrimOnly
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:176:0: 'Shor.QubitCount.after_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:177:0: 'Shor.QubitCount.peak_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:178:0: 'Shor.LowGate.cleanAnc_primOnly' depends on axioms: [propext]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:179:0: 'Shor.LowGate.peakQubits_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:180:0: 'Shor.LowGate.peakQubitsFor_primOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:181:0: 'Shor.LowGate.peakQubits_eq_of_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/PrimOnly.lean:182:0: 'Shor.LowGate.peakQubitsFor_eq_of_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8623/8683] Replayed ForShor.ShorVerification.Implementation.QubitCount.Proofs.TreeQubits
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:114:0: 'Shor.Tree.peakNeedD_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:115:0: 'Shor.Tree.signedPhaseProductQubits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:116:0: 'Shor.Tree.signedPhaseProductQubitsD' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Implementation/QubitCount/Proofs/TreeQubits.lean:117:0: 'Shor.Tree.policy_signedPhaseProductQubits' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8633/8683] Replayed ForShor.ShorVerification.Submission.Policies.RefPp2048
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:210:15: 'PolicySubmission.Policies.RefPp2048.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:211:15: 'PolicySubmission.Policies.RefPp2048.t1Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:212:15: 'PolicySubmission.Policies.RefPp2048.t2Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:213:15: 'PolicySubmission.Policies.RefPp2048.admissible' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:214:15: 'PolicySubmission.Policies.RefPp2048.chain_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:215:15: 'PolicySubmission.Policies.RefPp2048.chain_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:216:15: 'PolicySubmission.Policies.RefPp2048.accepted_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:217:15: 'PolicySubmission.Policies.RefPp2048.ladder_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:218:15: 'PolicySubmission.Policies.RefPp2048.ladder_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:219:15: 'PolicySubmission.Policies.RefPp2048.policy' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/RefPp2048.lean:220:15: 'PolicySubmission.Policies.RefPp2048.negation_default' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8635/8683] Replayed ForShor.ShorVerification.Submission.Policies.BoardPP.Row6f036362302e
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:78:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:79:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.admissible' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:80:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.negation_default' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:81:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.chain_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:82:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.accepted_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:83:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.ladder_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:84:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.chain_scan' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:85:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.ladder_full_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/BoardPP/Row6f036362302e.lean:86:15: 'PolicySubmission.Policies.BoardPP.Row6f036362302e.policy' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8689/8823] Replayed ForShor.ShorVerification.Submission.Policies.AfPtp2048
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:109:15: 'PolicySubmission.Policies.AfPtp2048.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:110:15: 'PolicySubmission.Policies.AfPtp2048.t1Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:111:15: 'PolicySubmission.Policies.AfPtp2048.check' is kernel-checked; axioms: [propext, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:112:15: 'PolicySubmission.Policies.AfPtp2048.chain_exact' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:113:15: 'PolicySubmission.Policies.AfPtp2048.accepted' is kernel-checked; axioms: [propext, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:114:15: 'PolicySubmission.Policies.AfPtp2048.ladder_exact' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:115:15: 'PolicySubmission.Policies.AfPtp2048.policy' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/Policies/AfPtp2048.lean:116:15: 'PolicySubmission.Policies.AfPtp2048.negation_default' is kernel-checked; axioms: [propext]
+ℹ [8693/8823] Replayed ForShor.ShorVerification.Submission.Policies.AfPp2048
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:196:15: 'PolicySubmission.Policies.AfPp2048.t0Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:197:15: 'PolicySubmission.Policies.AfPp2048.t1Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:198:15: 'PolicySubmission.Policies.AfPp2048.t2Hpts' is kernel-checked; axioms: []
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:199:15: 'PolicySubmission.Policies.AfPp2048.admissible' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:200:15: 'PolicySubmission.Policies.AfPp2048.chain_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:201:15: 'PolicySubmission.Policies.AfPp2048.chain_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:202:15: 'PolicySubmission.Policies.AfPp2048.accepted_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:203:15: 'PolicySubmission.Policies.AfPp2048.ladder_exact' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:204:15: 'PolicySubmission.Policies.AfPp2048.ladder_scan' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:205:15: 'PolicySubmission.Policies.AfPp2048.ladder_full_exact' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:206:15: 'PolicySubmission.Policies.AfPp2048.policy' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:207:15: 'PolicySubmission.Policies.AfPp2048.negation_default' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:208:15: 'PolicySubmission.Policies.AfPp2048.shaves_target' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:209:15: 'PolicySubmission.Policies.AfPp2048.shaves_full' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/ShorVerification/Submission/Policies/AfPp2048.lean:210:15: 'PolicySubmission.Policies.AfPp2048.census_below_naive' is kernel-checked; axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [8713/8823] Replayed ForShor.Extensions.W1.CoherentMSB
+info: ForShor/Extensions/W1/CoherentMSB.lean:125:4: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+ℹ [8745/8823] Replayed ForShor.ShorVerification.Framework.CmaBound
+info: ForShor/ShorVerification/Framework/CmaBound.lean:304:15: 'Shor.cma_error_le' is kernel-checked; axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8805/8955] Replayed ForShor.Extensions.VE2.LoweredSlots
+info: ForShor/Extensions/VE2/LoweredSlots.lean:131:0: 'Shor.VE2.Native.RunLayout.routed_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8807/8955] Replayed ForShor.Extensions.VE2.LoweredLayout
+info: ForShor/Extensions/VE2/LoweredLayout.lean:110:0: 'Shor.VE2.Native.RunLayout.Linked.not_dirtyCarry' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredLayout.lean:111:0: 'Shor.VE2.Native.RunLayout.Linked.length_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8857/8955] Replayed ForShor.Extensions.VE2.LoweredWrites
+info: ForShor/Extensions/VE2/LoweredWrites.lean:141:0: 'Shor.VE2.Native.RunLayout.Slots.readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredWrites.lean:142:0: 'Shor.VE2.Native.RunLayout.Slots.flag_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredWrites.lean:143:0: 'Shor.VE2.Native.RunLayout.Slots.bank_writes' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8867/8955] Replayed ForShor.Extensions.VE2.LoweredJoin
+info: ForShor/Extensions/VE2/LoweredJoin.lean:70:0: 'Shor.VE2.Native.RunLayout.Linked.same_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredJoin.lean:71:0: 'Shor.VE2.Native.RunLayout.Linked.same_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredJoin.lean:72:0: 'Shor.VE2.Native.RunLayout.Linked.prior' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredJoin.lean:73:0: 'Shor.VE2.Native.RunLayout.Linked.not_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8871/8955] Replayed ForShor.Extensions.VE2.NativeCausal
+info: ForShor/Extensions/VE2/NativeCausal.lean:135:0: 'Shor.VE2.Native.Slots.selected31' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:136:0: 'Shor.VE2.Native.Slots.physical_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:137:0: 'Shor.VE2.Native.Slots.initial_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:138:0: 'Shor.VE2.Native.Slots.route_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:139:0: 'Shor.VE2.Native.Slots.guarded_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:140:0: 'Shor.VE2.Native.Slots.recovery_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:141:0: 'Shor.VE2.Native.Slots.with_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:142:0: 'Shor.VE2.Native.Slots.no_alias' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:143:0: 'Shor.VE2.Native.Slots.adj_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:144:0: 'Shor.VE2.Native.Slots.skipped_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:145:0: 'Shor.VE2.Native.Slots.before_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:146:0: 'Shor.VE2.Native.Slots.u4_selector' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:147:0: 'Shor.VE2.Native.Slots.erase_selector' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:148:0: 'Shor.VE2.Native.Slots.live_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeCausal.lean:149:0: 'Shor.VE2.Native.Slots.boundaries' does not depend on any axioms
+info: ForShor/Extensions/VE2/NativeCausal.lean:150:0: 'Shor.VE2.Native.Slots.endpoints' does not depend on any axioms
+ℹ [8875/8955] Replayed ForShor.Extensions.VE2.RecordPhase
+info: ForShor/Extensions/VE2/RecordPhase.lean:128:0: 'Shor.VE2.Native.Words.SamePhase.future_records' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/RecordPhase.lean:129:0: 'Shor.VE2.Native.Words.StepEstimate.seq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/RecordPhase.lean:130:0: 'Shor.VE2.Native.Words.StepEstimate.tv' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8881/8955] Replayed ForShor.Extensions.VE2.WordSynthesis
+info: ForShor/Extensions/VE2/WordSynthesis.lean:169:0: 'Shor.VE2.Native.Words.actualPrep_isom' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordSynthesis.lean:170:0: 'Shor.VE2.Native.Words.classical_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordSynthesis.lean:171:0: 'Shor.VE2.Native.Words.prep_operator' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordSynthesis.lean:172:0: 'Shor.VE2.Native.Words.prepError_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordSynthesis.lean:173:0: 'Shor.VE2.Native.Words.prep_aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8885/8955] Replayed ForShor.Extensions.VE2.FeedbackSum
+info: ForShor/Extensions/VE2/FeedbackSum.lean:51:0: 'Shor.VE2.Native.Words.window_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8887/8955] Replayed ForShor.Extensions.VE2.WordReadout
+info: ForShor/Extensions/VE2/WordReadout.lean:96:0: 'Shor.VE2.Native.Words.readout_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8889/8955] Replayed ForShor.Extensions.VE2.WordFeedback
+info: ForShor/Extensions/VE2/WordFeedback.lean:223:0: 'Shor.VE2.Native.Words.feedback_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordFeedback.lean:224:0: 'Shor.VE2.Native.Words.window_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordFeedback.lean:225:0: 'Shor.VE2.Native.Words.feedback_tv' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordFeedback.lean:226:0: 'Shor.VE2.Native.Words.native_readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8891/8955] Replayed ForShor.Extensions.VE2.NativePulse
+info: ForShor/Extensions/VE2/NativePulse.lean:101:0: 'Shor.VE2.Native.Sim.ffLow_proj' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativePulse.lean:102:0: 'Shor.VE2.Native.Slots.bit_sim' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativePulse.lean:103:0: 'Shor.VE2.Native.Slots.replay_sim' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8903/8955] Replayed ForShor.Extensions.VE2.WordNative
+info: ForShor/Extensions/VE2/WordNative.lean:40:0: 'Shor.VE2.Native.Words.native_assignment' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordNative.lean:41:0: 'Shor.VE2.Native.Words.native_aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8905/8955] Replayed ForShor.Extensions.VE2.WordPrep
+info: ForShor/Extensions/VE2/WordPrep.lean:106:0: 'Shor.VE2.Native.Words.prep_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordPrep.lean:107:0: 'Shor.VE2.Native.Words.prep_clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordPrep.lean:108:0: 'Shor.VE2.Native.Words.prep_measured' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WordPrep.lean:109:0: 'Shor.VE2.Native.Words.scalar_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8909/8955] Replayed ForShor.Extensions.VE2.NativeTail
+info: ForShor/Extensions/VE2/NativeTail.lean:36:0: 'Shor.VE2.Native.Slots.tail_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeTail.lean:37:0: 'Shor.VE2.Native.Slots.sim_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/NativeTail.lean:38:0: 'Shor.VE2.Native.Slots.win_offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8911/8955] Replayed ForShor.Extensions.VE2.NativeReadout
+info: ForShor/Extensions/VE2/NativeReadout.lean:18:0: 'Shor.VE2.Native.readout_sim' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8915/8955] Replayed ForShor.Extensions.VE2.LoweredScratch
+info: ForShor/Extensions/VE2/LoweredScratch.lean:55:0: 'Shor.VE2.Native.RunLayout.SharedScratch.scratch_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredScratch.lean:56:0: 'Shor.VE2.Native.RunLayout.scratch_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredScratch.lean:57:0: 'Shor.VE2.Native.RunLayout.SharedScratch.boundary_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8921/8955] Replayed ForShor.Extensions.VE2.LoweredHelperFrame
+info: ForShor/Extensions/VE2/LoweredHelperFrame.lean:59:0: 'Shor.VE2.Native.RunLayout.Linked.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredHelperFrame.lean:60:0: 'Shor.VE2.Native.RunLayout.Linked.not_own' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredHelperFrame.lean:61:0: 'Shor.VE2.Native.RunLayout.Linked.piece_hp' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8923/8955] Replayed ForShor.Extensions.VE2.LoweredWinStatic
+info: ForShor/Extensions/VE2/LoweredWinStatic.lean:96:0: 'Shor.VE2.Native.RunLayout.Linked.winStatic' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8929/8955] Replayed ForShor.Extensions.VE2.LoweredSites
+info: ForShor/Extensions/VE2/LoweredSites.lean:92:0: 'Shor.VE2.Native.RunLayout.PhaseInputs.preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LoweredSites.lean:93:0: 'Shor.VE2.Native.RunLayout.Linked.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8939/8955] Replayed ForShor.Extensions.VE2.LayoutInstall
+info: ForShor/Extensions/VE2/LayoutInstall.lean:122:0: 'Shor.VE2.Native.RunLayout.Linked.install_reference' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LayoutInstall.lean:123:0: 'Shor.VE2.Native.RunLayout.ForInstance.install_reference' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LayoutInstall.lean:124:0: 'Shor.VE2.Native.RunLayout.Prepared.install_reference' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LayoutInstall.lean:125:0: 'Shor.VE2.Native.RunLayout.Linked.reference_phases' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8945/8955] Replayed ForShor.Extensions.VE2.D4Tree
+info: ForShor/Extensions/VE2/D4Tree.lean:92:0: 'Shor.VE2.Native.D4.Interpolation.Tree.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8947/8955] Replayed ForShor.Extensions.VE2.D4TreeData
+info: ForShor/Extensions/VE2/D4TreeData.lean:185:0: 'Shor.VE2.Native.D4.Interpolation.checked1' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/D4TreeData.lean:242:0: 'Shor.VE2.Native.D4.Interpolation.checked2' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/D4TreeData.lean:308:0: 'Shor.VE2.Native.D4.Interpolation.checked5' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8949/8955] Replayed ForShor.Extensions.VE2.D4Selected
+info: ForShor/Extensions/VE2/D4Selected.lean:87:0: 'Shor.VE2.Native.RunLayout.selectedArithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/D4Selected.lean:88:0: 'Shor.VE2.Native.RunLayout.Linked.selectedArithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [8951/8955] Replayed ForShor.Extensions.VE2.SiteCensus
+info: ForShor/Extensions/VE2/SiteCensus.lean:37:0: 'Shor.VE2.Leaf.selected31_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [19116/19142] Replayed ForShor.Lowering.Tree.Windowed.RecoveryN
+warning: ForShor/Lowering/Tree/Windowed/RecoveryN.lean:204:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: ForShor/Lowering/Tree/Windowed/RecoveryN.lean:209:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: ForShor/Lowering/Tree/Windowed/RecoveryN.lean:415:60: Variable name `hk` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hk
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: ForShor/Lowering/Tree/Windowed/RecoveryN.lean:415:73: Variable name `hL` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hL
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ℹ [19124/19142] Replayed ForShor.Extensions.VE2.WindowWitness
+info: ForShor/Extensions/VE2/WindowWitness.lean:126:0: 'Shor.VE2.Witness.liftWindow' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:217:0: 'Shor.VE2.Witness.inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:218:0: 'Shor.VE2.Witness.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:315:0: 'Shor.VE2.Witness.swapInputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:316:0: 'Shor.VE2.Witness.goodZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:386:0: 'Shor.VE2.Witness.outer' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:450:0: 'Shor.VE2.Witness.checkBinders' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/WindowWitness.lean:451:0: 'Shor.VE2.Witness.firstWindow' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [19126/19142] Replayed ForShor.Extensions.VE2.LayoutSeed
+info: ForShor/Extensions/VE2/LayoutSeed.lean:37:0: 'Shor.VE2.Native.LayoutNV.fixture_unit' does not depend on any axioms
+info: ForShor/Extensions/VE2/LayoutSeed.lean:137:0: 'Shor.VE2.Native.LayoutNV.seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LayoutSeed.lean:138:0: 'Shor.VE2.Native.LayoutNV.resize' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [19128/19142] Replayed ForShor.Extensions.VE2.LayoutWitness
+info: ForShor/Extensions/VE2/LayoutWitness.lean:252:0: 'Shor.VE2.Native.LayoutNV.structural_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ForShor/Extensions/VE2/LayoutWitness.lean:253:0: 'Shor.VE2.Native.LayoutNV.structural' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [19138/19142] Built ForShor.Lowering.Tree.Windowed.RecoverySchedule (101s)
+✔ [19140/19142] Built ForShor.Lowering.Tree.Windowed.RecoveryScheduleNonVacuity (7.8s)
+Build completed successfully (19142 jobs).
