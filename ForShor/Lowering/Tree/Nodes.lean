@@ -1,3 +1,4 @@
+import ForShor.Lowering.Tree.Node.MultiplierProviders
 import ForShor.Lowering.Tree.Pebble
 import ForShor.Lowering.Tree.Node.MbQft
 import ForShor.Lowering.Tree.ShaveGidney
