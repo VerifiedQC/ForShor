@@ -1122,8 +1122,8 @@ end ForShor.Lowering.Tree
 namespace ForShor.Lowering.Tree.Neg
 open Shor ForShor.Lowering.Tree
 
-def P2 : ShorLoweringPolicy := standardPolicy 2 (by decide)
-def Lw : PhaseProductLowerer := PhaseProductLowerer.ofPolicy P2
+def pol2 : ShorLoweringPolicy := standardPolicy 2 (by decide)
+def Lw : PhaseProductLowerer := PhaseProductLowerer.ofPolicy pol2
 
 -- (a) leaf with live = ∅
 def ctx0 : Ctx := { n := 128, hn := ⟨by norm_num, by norm_num⟩ }
@@ -1162,7 +1162,7 @@ theorem empty_not_workspaceOK : ¬ Lw.WorkspaceOK x12 z12 := by
 
 theorem empty_peak_ne :
     MLowGate.peakQubitsFor Lw.policy.negation (.unitary (Lw.lowerSignedPhaseProd (1/4) x12 z12))
-      (Finset.range 24) ≠ (Finset.range 24).card + QubitCount.Rec.peakReserve P2 12 12 := by
+      (Finset.range 24) ≠ (Finset.range 24).card + QubitCount.Rec.peakReserve pol2 12 12 := by
   decide +kernel
 
 -- (c) pp, x reserve overlapping the live set: not wf and not Honours
@@ -1240,8 +1240,8 @@ def ppContractClosedForm (E : CostEnv) (Lw : PhaseProductLowerer) (F : PhaseProd
   { ppContract E Lw R e p ctx with
     peak := fun L => L.card + F.peak.need (R.x ctx.n).width (R.z ctx.n).width }
 
-/-- The standard policy's facts (`need` is `QubitCount.Rec.peakReserve P2`). -/
-def F2 : PhaseProductLowerer.Facts Lw := PhaseProductLowerer.ofPolicyFacts P2
+/-- The standard policy's facts (`need` is `QubitCount.Rec.peakReserve pol2`). -/
+def F2 : PhaseProductLowerer.Facts Lw := PhaseProductLowerer.ofPolicyFacts pol2
 
 /-- **The negative control: the workspace is what makes the closed-form peak true.** Three parts,
 for every `E` whose negation is the policy's:
@@ -1274,7 +1274,7 @@ theorem node_pp_not_sound_without_workspace (E : CostEnv) (e : List ErrorItem)
     have hp := hs.peak_eq
     have hx : x12.width = 12 := by decide
     have hz : z12.width = 12 := by decide
-    change (Finset.range 24).card + QubitCount.Rec.peakReserve P2 x12.width z12.width
+    change (Finset.range 24).card + QubitCount.Rec.peakReserve pol2 x12.width z12.width
       = MLowGate.peakQubitsFor E.negation
           (.unitary (Lw.lowerSignedPhaseProd (1/4) x12 z12)) (Finset.range 24) at hp
     rw [hx, hz, hneg] at hp

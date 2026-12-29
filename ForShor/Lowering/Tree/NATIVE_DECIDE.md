@@ -12,7 +12,7 @@ The gate `scripts/check_tree_axioms.py` recomputes the closure and fails on any
 
 ## Finding (differs from the plan's table)
 
-The plan states 32 uses in `ShorVerification` and 6 more in VE2/W1 that must be
+The plan states 32 uses in `ShorVerification` and 6 more in `Extensions/VE2` and `Extensions/W1` that must be
 replaced. At this commit the real tactic uses are:
 
 | File | tactic uses | in the Tree closure? |
@@ -32,7 +32,7 @@ replaced. At this commit the real tactic uses are:
 * `Extensions/VE2/**` and `Extensions/W1/**`: **0**. Every `native_decide` string in
   those files is a doc comment asserting that the module has none
   (`VE2/Proofs/{Leaf,TCount,TreePeak}`, `VE2/Windowed/{DecoderSpec,WordAccuracyCert}`,
-  `W1/Lookup`). **No replacement work is needed for the windowing and lookup
+  `Extensions/W1/Lookup`). **No replacement work is needed for the windowing and lookup
   interfaces**; the 6 rows the plan asks to replace do not exist.
 * the remaining uses are all in `Emit/Tests/**`, the evaluation-tier test modules,
   which no library target of this work imports.

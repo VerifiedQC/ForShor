@@ -710,9 +710,9 @@ theorem load2_leaf [MeasureClass qs] (tgt : List ℕ) (T : ℕ → ℕ)
         (.seq (nodeXNC [1] [10] tgt T 0)
           (.seq (.unitary (toLow [QOp.x 0]))
             (nodeXNC [1] [10] tgt T' 0))) := rfl
-  have key : ∀ (g' : MLowGateX) (L1 L2 : Leaf qs),
-      evalChX g' [L1, L2] = evalChX g' [L1] ++ evalChX g' [L2] :=
-    fun g' L1 L2 => evalChX_append g' [L1] [L2]
+  have key : ∀ (g' : MLowGateX) (lf1 lf2 : Leaf qs),
+      evalChX g' [lf1, lf2] = evalChX g' [lf1] ++ evalChX g' [lf2] :=
+    fun g' lf1 lf2 => evalChX_append g' [lf1] [lf2]
   have hb1 := fx10 _ (fn10 T _ (fx10 _ h10₁))
   have hb2 := fx10 _ (fn10 T _ (fx10 _ h10₂))
   have hc1 : RegEncoding.bit 0 (runQ [QOp.x 0] β₁) = true := by rw [bit_x_self, h0₁]; rfl

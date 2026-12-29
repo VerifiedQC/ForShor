@@ -195,7 +195,7 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.NonVacuityArith.tGate_err_nil_and_rotates
 #print axioms ForShor.Lowering.Tree.NonVacuityArith.third_turn_not_exact
 #print axioms ForShor.Lowering.Tree.NonVacuityArith.struct_all_families
-#print axioms ForShor.Lowering.Tree.NonVacuityArith.W0_ket
+#print axioms ForShor.Lowering.Tree.NonVacuityArith.wires0_ket
 -- Fourier, readout and constant arithmetic nodes
 #print axioms ForShor.Lowering.Tree.node_sound_qft
 #print axioms ForShor.Lowering.Tree.node_sound_qft_opNorm

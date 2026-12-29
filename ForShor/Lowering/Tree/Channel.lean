@@ -14,7 +14,7 @@ Definitions (first part) and proofs (second part) of the channel semantics of `M
 
 * `evalCh` runs an `MLowGate` on a `Branch` (weighted leaves, each with its measurement
   record) over `evalL` and `measureResetBranchL`; `Branch.pr`, `Branch.mass`, `tvB` are the
-  record law, its total mass and the total-variation distance (`TV = ½ · L1`).
+  record law, its total mass and the total-variation distance (`TV = ½ · ‖·‖₁`).
 * C1 `evalCh_single`, `evalCh_mass`: one-leaf semantics and mass conservation under
   `LowUnitary`.
 * C2 `channel_seq_tv_add`, `channel_seq_tv_add_sharp`, `channel_seq_L1`: stage-wise TV errors
@@ -81,7 +81,7 @@ def Branch.Nn (b : Branch qs) : Prop := ∀ l ∈ b, 0 ≤ l.w
 /-- Multiply every weight by `w`. -/
 def scaleW (w : ℚ) (b : Branch qs) : Branch qs := b.map fun l => { l with w := w * l.w }
 
-/-- Standard total variation distance of the outcome-record laws: `TV = ½ · L1`. -/
+/-- Standard total variation distance of the outcome-record laws: `TV = ½ · ‖·‖₁`. -/
 noncomputable def tvB (b b' : Branch qs) : ℝ :=
   (1 / 2) * ∑ r ∈ (b.map (·.rcd) ++ b'.map (·.rcd)).toFinset, |b.pr r - b'.pr r|
 

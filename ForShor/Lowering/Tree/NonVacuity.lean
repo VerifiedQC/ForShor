@@ -232,23 +232,23 @@ theorem nv_conn_par_sum :
 def x0 : MLowGate := .unitary (.X 0)
 def h0 : MLowGate := .unitary (.H 0)
 def gSub : MLowGate := .seq h0 (.seq h0 x0)
-def L0 : Finset ℕ := {0}
+def live0 : Finset ℕ := {0}
 
 /-- Context `a ;; (hole ;; b)`, with `a = H 0`, `b = X 0`. -/
-def Ksub : CCtx := .seqR h0 (costOf L0 h0) (.seqL .hole x0 (costOf L0 x0))
+def Ksub : CCtx := .seqR h0 (costOf live0 h0) (.seqL .hole x0 (costOf live0 x0))
 
-theorem nv_subst_iface : MLowGate.after x0 (Ksub.holeLive L0) = MLowGate.after gSub (Ksub.holeLive L0) := by
+theorem nv_subst_iface : MLowGate.after x0 (Ksub.holeLive live0) = MLowGate.after gSub (Ksub.holeLive live0) := by
   decide
 
 theorem nv_subst_ne : x0 ≠ gSub := by intro h; cases h
 
-theorem nv_subst_sides : Ksub.SidesSat E0 L0 x0 :=
+theorem nv_subst_sides : Ksub.SidesSat E0 live0 x0 :=
   ⟨sat_costOf _ _, trivial, sat_costOf _ _⟩
 
 theorem nv_subst :
-    Sat E0 L0 (Ksub.cost (costOf (Ksub.holeLive L0) gSub)) (Ksub.fill gSub) ∧
+    Sat E0 live0 (Ksub.cost (costOf (Ksub.holeLive live0) gSub)) (Ksub.fill gSub) ∧
     Ksub.fill gSub = .seq h0 (.seq gSub x0) ∧ Ksub.fill x0 = .seq h0 (.seq x0 x0) :=
-  ⟨subst_sound Ksub L0 nv_subst_sides (sat_costOf _ _) nv_subst_iface, rfl, rfl⟩
+  ⟨subst_sound Ksub live0 nv_subst_sides (sat_costOf _ _) nv_subst_iface, rfl, rfl⟩
 
 /-! ### Lookup with a one-Toffoli load, an `X` site and the matching unload -/
 
@@ -285,11 +285,11 @@ def item : ErrorItem := ⟨"kick", .HalfDiamond, 1 / 100⟩
 
 def cBase : CoreContract where
   den := x0
-  inLive := L0
-  outLive := L0
+  inLive := live0
+  outLive := live0
   peak := fun L => MLowGate.peakQubitsFor E0.negation x0 L
   toffoli := toffoliCount E0.negation x0
-  tExact := (costOf L0 x0).tExact
+  tExact := (costOf live0 x0).tExact
   err := []
 
 def cOver : CoreContract := { cBase with err := cBase.err ++ [item] }
@@ -636,27 +636,27 @@ open Shor ForShor.Lowering.Tree.Dispatch
 
 /-- One band, the library's standard table of arity `k = 2` (admissible by
 `Shor.standardPolicy_admissible`). -/
-noncomputable abbrev P1 : Shor.ShorLoweringPolicy := Shor.standardPolicy 2 (by decide)
+noncomputable abbrev pol2 : Shor.ShorLoweringPolicy := Shor.standardPolicy 2 (by decide)
 
 /-- The tree `node 0 (q 2) (fun _ => leaf)`: one node on band 0, `q 2 = 3` leaf children. -/
 def t1 : Shor.ShorLoweringTree := .node 0 (Shor.q 2) (fun _ => .leaf)
 
-theorem P1_bands_length : 0 < P1.bands.length := by
-  simp [P1, Shor.standardPolicy]
+theorem pol2_bands_length : 0 < pol2.bands.length := by
+  simp [pol2, Shor.standardPolicy]
 
-theorem t1_wellFormed : t1.wellFormed P1 = true := by
-  have h : P1.tableAt 0 = some (Shor.standardLoweringSetup 2 (by decide)).table := by
-    simp [P1, Shor.standardPolicy, Shor.ShorLoweringPolicy.tableAt]
+theorem t1_wellFormed : t1.wellFormed pol2 = true := by
+  have h : pol2.tableAt 0 = some (Shor.standardLoweringSetup 2 (by decide)).table := by
+    simp [pol2, Shor.standardPolicy, Shor.ShorLoweringPolicy.tableAt]
   have hk : (Shor.standardLoweringSetup 2 (by decide)).table.k = 2 := rfl
   have hk' : (Shor.standardLoweringSetup 2 (by decide)).k = 2 := rfl
   simp [t1, Shor.ShorLoweringTree.wellFormed, h, hk, hk', Shor.q]
 
 theorem nv_C1 :
-    P1.Admissible ∧ (Shor.PhaseProductLowerer.ofTree P1 t1).policy.Admissible ∧
-    (Shor.PhaseProductLowerer.ofTree P1 t1).need = _root_.Shor.Tree.reserveNeed P1 t1 ∧
-    ∀ w, P1.choose w = (P1.bands.find? fun b => decide (b.threshold ≤ w)).map Shor.PolicyBand.table ∧
-      ∀ T, P1.choose w = some T → T.Admissible :=
-  policy_and_tree_to_lowerer P1 t1 P1_bands_length t1_wellFormed
+    pol2.Admissible ∧ (Shor.PhaseProductLowerer.ofTree pol2 t1).policy.Admissible ∧
+    (Shor.PhaseProductLowerer.ofTree pol2 t1).need = _root_.Shor.Tree.reserveNeed pol2 t1 ∧
+    ∀ w, pol2.choose w = (pol2.bands.find? fun b => decide (b.threshold ≤ w)).map Shor.PolicyBand.table ∧
+      ∀ T, pol2.choose w = some T → T.Admissible :=
+  policy_and_tree_to_lowerer pol2 t1 pol2_bands_length t1_wellFormed
     (fun b hb => Shor.standardPolicy_admissible 2 (by decide) b hb)
 
 /-! ### C2 at `Shor.Model.qs`: `H 0 ; X 0` -/
@@ -1399,43 +1399,43 @@ def ctxN (n : ℕ) (hn : inRange n) (L : Finset ℕ) : Ctx := { n := n, hn := hn
 /-! ## Op-level 3-bit Cuccaro adder -/
 
 /-- A 3-bit op-level Cuccaro adder on wires 1,2,3 and 4,5,6 with carry-in 0. -/
-def W0 : CuccaroWires := ⟨fun _ => [1,2,3], fun _ => [4,5,6], fun _ => 0⟩
+def wires0 : CuccaroWires := ⟨fun _ => [1,2,3], fun _ => [4,5,6], fun _ => 0⟩
 def ctxC : Ctx := ctxN 128 inRange_min (Finset.range 7)
 
-theorem W0_wf : cuccaroWf W0 {} ctxC := by
+theorem wires0_wf : cuccaroWf wires0 {} ctxC := by
   refine ⟨rfl, by decide, by decide, ?_⟩
   decide
 
 /-- `node_sound_cuccaro` applied at the concrete env and lowerer. -/
-theorem W0_honours :
-    Honours NV.E0 (cuccaroContract NV.E0 ModuleNV.PL0 W0 {} ctxC).toCoreContract :=
-  node_sound_cuccaro NV.E0 ModuleNV.PL0 W0 {} ctxC W0_wf
+theorem wires0_honours :
+    Honours NV.E0 (cuccaroContract NV.E0 ModuleNV.PL0 wires0 {} ctxC).toCoreContract :=
+  node_sound_cuccaro NV.E0 ModuleNV.PL0 wires0 {} ctxC wires0_wf
 
-theorem W0_honoursEC :
-    Honours EC (cuccaroContract EC ModuleNV.PL0 W0 {} ctxC).toCoreContract :=
-  node_sound_cuccaro EC ModuleNV.PL0 W0 {} ctxC W0_wf
+theorem wires0_honoursEC :
+    Honours EC (cuccaroContract EC ModuleNV.PL0 wires0 {} ctxC).toCoreContract :=
+  node_sound_cuccaro EC ModuleNV.PL0 wires0 {} ctxC wires0_wf
 
-theorem W0_toffoli : (cuccaroContract NV.E0 ModuleNV.PL0 W0 {} ctxC).toffoli = 4 :=
+theorem wires0_toffoli : (cuccaroContract NV.E0 ModuleNV.PL0 wires0 {} ctxC).toffoli = 4 :=
   node_cuccaro_toffoli _ _ _ _ _
 
-theorem W0_count : (AF.addNoCarry [1,2,3] [4,5,6] 0).countP isTof = 4 :=
+theorem wires0_count : (AF.addNoCarry [1,2,3] [4,5,6] 0).countP isTof = 4 :=
   cuccaro_three_bit_count
 
 /-- A = 3 (wires 1,2), B = 2 (wire 5), cin = 0: the run leaves B = 5. -/
 def s0 : ℕ → Bool := fun q => decide (q = 1 ∨ q = 2 ∨ q = 5)
 
-theorem W0_action :
+theorem wires0_action :
     AF.uvalAux (AF.run (AF.opsGate (AF.addNoCarry [1,2,3] [4,5,6] 0)) s0).1 0 [4,5,6] = 5 := by
   decide
 
-theorem W0_frame : ∀ q, q ∉ [4,5,6] →
+theorem wires0_frame : ∀ q, q ∉ [4,5,6] →
     (AF.run (AF.opsGate (AF.addNoCarry [1,2,3] [4,5,6] 0)) s0).1 q = s0 q := by
   intro q hq
   have := (AF.majUma_run [1,2,3] [4,5,6] 0 rfl (by decide) (by decide) s0).2.1 q hq
   rw [AF.addNoCarry_run [1,2,3] [4,5,6] 0 rfl (by decide) (by decide)]; exact this
 
 /-- The ket-level construction at the standard model `Shor.Model.qs`. -/
-theorem W0_ket (b : Shor.Model.qs.Basis) :
+theorem wires0_ket (b : Shor.Model.qs.Basis) :
     ∃ b' : Shor.Model.qs.Basis,
       LowerGateClass.evalL (qs := Shor.Model.qs)
         (AF.lowerOps ModuleNV.PL0 (AF.addNoCarry [1,2,3] [4,5,6] 0)) (Shor.Model.qs.ket b) =
@@ -1454,7 +1454,7 @@ def dstReg (n : ℕ) : Shor.Reg := ⟨List.range n, List.nodup_range⟩
 def srcReg (n : ℕ) : Shor.Reg :=
   ⟨(List.range n).map (· + n), (List.nodup_range).map (by intro a b h; simpa using h)⟩
 
-def R0 (sh : ℕ) : AddRegs where
+def regs0 (sh : ℕ) : AddRegs where
   dst := fun n => ExtReg.ofReg (dstReg n)
   src := fun n => ExtReg.ofReg (srcReg n)
   negSrc := false
@@ -1466,47 +1466,47 @@ theorem dst_src_disjoint (n : ℕ) : Shor.Disjoint (dstReg n) (srcReg n) := by
   simp [dstReg, srcReg] at h1 h2
   omega
 
-theorem R0_wf (sh n : ℕ) (L : Finset ℕ) (h : Finset.range (2 * n) ⊆ L) (p : Params) (ctx : Ctx)
-    (hc : ctx.n = n) (hL : ctx.live = L) : addWf (R0 sh) p ctx := by
+theorem regs0_wf (sh n : ℕ) (L : Finset ℕ) (h : Finset.range (2 * n) ⊆ L) (p : Params) (ctx : Ctx)
+    (hc : ctx.n = n) (hL : ctx.live = L) : addWf (regs0 sh) p ctx := by
   obtain ⟨cn, hn, cl⟩ := ctx
   simp only at hc hL
   subst hc; subst hL
   constructor <;> intro q hq <;> apply h <;>
-    simp [regQubitSet, R0, ExtReg.ofReg, dstReg, srcReg, Shor.Reg.empty] at hq ⊢ <;> omega
+    simp [regQubitSet, regs0, ExtReg.ofReg, dstReg, srcReg, Shor.Reg.empty] at hq ⊢ <;> omega
 
-theorem dst_width (sh n : ℕ) : ((R0 sh).dst n).width = n := by
-  simp [R0, ExtReg.ofReg, dstReg, Shor.Reg.width, ExtReg.width, Shor.Reg.empty, regSize]
+theorem dst_width (sh n : ℕ) : ((regs0 sh).dst n).width = n := by
+  simp [regs0, ExtReg.ofReg, dstReg, Shor.Reg.width, ExtReg.width, Shor.Reg.empty, regSize]
 
 theorem adder_toffoli_gen (E : CostEnv) (sh n : ℕ) (hn : inRange n) (L : Finset ℕ) (p : Params) :
-    (addContract E (R0 sh) p (ctxN n hn L)).toffoli = 2 * (n - sh) - 3 := by
+    (addContract E (regs0 sh) p (ctxN n hn L)).toffoli = 2 * (n - sh) - 3 := by
   rw [node_adder_toffoli]
-  show 2 * shiftedAddWidth ((R0 sh).dst n).width sh - 3 = _
+  show 2 * shiftedAddWidth ((regs0 sh).dst n).width sh - 3 = _
   rw [dst_width]; simp [shiftedAddWidth]
 
 def ctxA : Ctx := ctxN 128 inRange_min (Finset.range 256)
 def ctxA2 : Ctx := ctxN 16384 (by decide) (Finset.range 32768)
 
-theorem adder128_wf : addWf (R0 0) {} ctxA := R0_wf 0 128 _ (by simp [ctxA, ctxN]) {} ctxA rfl rfl
-theorem adder128s_wf : addWf (R0 5) {} ctxA := R0_wf 5 128 _ (by simp [ctxA, ctxN]) {} ctxA rfl rfl
-theorem adder16384_wf : addWf (R0 0) {} ctxA2 :=
-  R0_wf 0 16384 _ (by simp [ctxA2, ctxN]) {} ctxA2 rfl rfl
+theorem adder128_wf : addWf (regs0 0) {} ctxA := regs0_wf 0 128 _ (by simp [ctxA, ctxN]) {} ctxA rfl rfl
+theorem adder128s_wf : addWf (regs0 5) {} ctxA := regs0_wf 5 128 _ (by simp [ctxA, ctxN]) {} ctxA rfl rfl
+theorem adder16384_wf : addWf (regs0 0) {} ctxA2 :=
+  regs0_wf 0 16384 _ (by simp [ctxA2, ctxN]) {} ctxA2 rfl rfl
 
-theorem adder128 : (addContract NV.E0 (R0 0) {} ctxA).toffoli = 253 :=
+theorem adder128 : (addContract NV.E0 (regs0 0) {} ctxA).toffoli = 253 :=
   adder_toffoli_gen _ 0 128 inRange_min _ _
-theorem adder128_shifted : (addContract NV.E0 (R0 5) {} ctxA).toffoli = 243 :=
+theorem adder128_shifted : (addContract NV.E0 (regs0 5) {} ctxA).toffoli = 243 :=
   adder_toffoli_gen _ 5 128 inRange_min _ _
-theorem adder16384 : (addContract EC (R0 0) {} ctxA2).toffoli = 32765 :=
+theorem adder16384 : (addContract EC (regs0 0) {} ctxA2).toffoli = 32765 :=
   adder_toffoli_gen _ 0 16384 (by decide) _ _
 
-theorem adder128_honours : Honours NV.E0 (addContract NV.E0 (R0 0) {} ctxA).toCoreContract :=
-  node_sound_adder NV.E0 (R0 0) {} ctxA adder128_wf
+theorem adder128_honours : Honours NV.E0 (addContract NV.E0 (regs0 0) {} ctxA).toCoreContract :=
+  node_sound_adder NV.E0 (regs0 0) {} ctxA adder128_wf
 theorem adder128_shifted_honours :
-    Honours NV.E0 (addContract NV.E0 (R0 5) {} ctxA).toCoreContract :=
-  node_sound_adder NV.E0 (R0 5) {} ctxA adder128s_wf
-theorem adder128_honoursEC : Honours EC (addContract EC (R0 5) {} ctxA).toCoreContract :=
-  node_sound_adder EC (R0 5) {} ctxA adder128s_wf
-theorem adder16384_honours : Honours EC (addContract EC (R0 0) {} ctxA2).toCoreContract :=
-  node_sound_adder EC (R0 0) {} ctxA2 adder16384_wf
+    Honours NV.E0 (addContract NV.E0 (regs0 5) {} ctxA).toCoreContract :=
+  node_sound_adder NV.E0 (regs0 5) {} ctxA adder128s_wf
+theorem adder128_honoursEC : Honours EC (addContract EC (regs0 5) {} ctxA).toCoreContract :=
+  node_sound_adder EC (regs0 5) {} ctxA adder128s_wf
+theorem adder16384_honours : Honours EC (addContract EC (regs0 0) {} ctxA2).toCoreContract :=
+  node_sound_adder EC (regs0 0) {} ctxA2 adder16384_wf
 
 /-! ## Negation, both methods, at `n = 128` and `n = 2048` -/
 
