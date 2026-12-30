@@ -1,5 +1,11 @@
 import ForShor.Lowering.Tree
 import ForShor.Lowering.Tree.NonVacuity
+import ForShor.Lowering.Tree.Windowed.Catalog
+import ForShor.Lowering.Tree.Windowed.UserSite
+import ForShor.Lowering.Tree.Windowed.Lookup
+import ForShor.Lowering.Tree.RotationDirect
+import ForShor.Lowering.Tree.ModMulInPlace
+import ForShor.Lowering.Tree.Windowed.NonVacuity
 
 /-!
 Axiom gate for `ForShor.Lowering.Tree`.
@@ -176,3 +182,23 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_conn_ctrl
 #print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_tree_node
 #print axioms ForShor.Lowering.Tree.NonVacuityChannel.nv_EC_window_step
+
+-- Windowed Lowering Tree validators and non-vacuity witnesses
+#print axioms ForShor.Lowering.Tree.node_sound_windowed_catalog
+#print axioms ForShor.Lowering.Tree.node_sound_windowed_user
+#print axioms ForShor.Lowering.Tree.node_sound_windowed_recovery_n
+#print axioms ForShor.Lowering.Tree.node_sound_window_trim
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_merged
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_anf
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_anf_bennett
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_anf_measured
+#print axioms ForShor.Lowering.Tree.node_sound_unlookup_phase_fixup
+#print axioms ForShor.Lowering.Tree.node_sound_rotation_direct
+#print axioms ForShor.Lowering.Tree.node_sound_modmul_inplace
+#print axioms ForShor.Lowering.Tree.Windowed.runPriced_peak
+#print axioms ForShor.Lowering.Tree.Windowed.error_ledger
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_base_n_128_2048_16384
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_site_dims_128_2048_16384
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_trim_witnesses
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_lookup_witnesses
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_modmul_inplace_128_2048_16384

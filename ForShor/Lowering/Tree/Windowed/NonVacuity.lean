@@ -1,20 +1,17 @@
 import ForShor.Lowering.Tree.Windowed.Closed
+import ForShor.Lowering.Tree.Windowed.Catalog
+import ForShor.Lowering.Tree.Windowed.UserSite
+import ForShor.Lowering.Tree.Windowed.Lookup
+import ForShor.Lowering.Tree.RotationDirect
+import ForShor.Lowering.Tree.ModMulInPlace
 import ForShor.Extensions.VE2.ParticipantPrice
 
 /-!
-# Concrete witnesses for the windowed closed form and the width-`n` schedule
+# Concrete witnesses for the windowed closed form, peak, user sites, lookup, direct rotation, and in-place modmul
 
-Kept out of `Closed.lean` so that the witnesses never enter its theorem list.
-
-* **User site price on the installed 25-first layout.** A concrete U2 price
-  `userU2Price` (the source tariff with `t2 = 86235780`) on the installed layout of
-  `shortFirst_real_sites`: its run T is `1764725248 + 157·(t1 + t2 + t5)`, and it
-  differs from the source run T `7950409068` (through
-  `meter_tcount_ne_of_siteT_sum_ne`).
-* **Width dependence.** Each width-`n` definition at `n = 128` and `n = 16384`, with
-  concrete values that differ from those at `n = 2048`. The schedule witnesses use a
-  `2n`-bit schedule of 16-bit windows (`16 × 16` at `n = 128`, `2048 × 16` at
-  `n = 16384`) and hold for every U4 charge `u4`.
+Kept out of `Closed.lean` and the validator modules so that the witnesses never enter their
+theorem lists. Covers concrete witnesses at `n = 128`, `n = 2048`, and `n = 16384`, plus negative
+controls.
 -/
 
 namespace ForShor.Lowering.Tree.Windowed.NonVacuity
@@ -22,6 +19,7 @@ namespace ForShor.Lowering.Tree.Windowed.NonVacuity
 open Shor.VE2.TCount
 open Shor.VE2.Native
 open Shor.VE2.Native.LayoutNV
+open ForShor.Lowering.Tree
 open ForShor.Lowering.Tree.Windowed
 
 /-! ## A user U2 price on the installed 25-first layout -/
@@ -66,7 +64,7 @@ theorem user_installed_run :
     simp only [List.map_const', List.length_range, List.sum_replicate, smul_eq_mul]
     decide
 
-/-! ## Width dependence at `n = 128` and `n = 16384` -/
+/-! ## Width dependence at `n = 128`, `n = 2048`, and `n = 16384` -/
 
 theorem lookupT_n_128 : lookupT_n 128 swapBits 16 = 132088 := by decide +kernel
 theorem lookupT_n_2048_16 : lookupT_n 2048 swapBits 16 = 2082808 := by decide +kernel
@@ -124,5 +122,56 @@ theorem pricedScheduleT_n_depends_on_n (u4 : ℕ) :
 theorem pricedScheduleT_n_2048_source :
     pricedScheduleT_n 2048 u4NativeT shortFirst (fun _ => sourceSitePrice) = 7950409068 := by
   rw [pricedScheduleT_n_2048]; exact meter_pricedScheduleT_source
+
+/-! ## Concrete witnesses for Peak, Trim, UserSite, Lookup, RotationDirect, and ModMulInPlace at `n = 128, 2048, 16384` -/
+
+theorem nv_base_n_128_2048_16384 :
+    base_n 128 swapBits = 33144 ∧
+    base_n 2048 swapBits = 528504 ∧
+    base_n 16384 swapBits = 4227192 := by decide +kernel
+
+theorem nv_site_dims_128_2048_16384 :
+    siteDimsU1 128 = (128, 128, 186) ∧
+    siteDimsU2 128 = (186, 129) ∧
+    siteDimsU5 128 = (129, 128, 186) ∧
+    siteDimsU1 2048 = (2048, 2048, 2106) ∧
+    siteDimsU2 2048 = (2106, 2049) ∧
+    siteDimsU5 2048 = (2049, 2048, 2106) ∧
+    siteDimsU1 16384 = (16384, 16384, 16442) ∧
+    siteDimsU2 16384 = (16442, 16385) ∧
+    siteDimsU5 16384 = (16385, 16384, 16442) := by decide
+
+theorem nv_trim_witnesses :
+    windowsPerStep 2050 8 = 257 ∧
+    trimDeltaT 6 = 32 ∧
+    2 * windowsPerStep 2050 8 * trimDeltaT 6 = 16448 ∧
+    windowsPerStep 128 16 = 8 ∧
+    windowsPerStep 16384 16 = 1024 := by decide
+
+theorem nv_lookup_witnesses :
+    mergedUnaryAnds 4 = 14 ∧
+    mergedCoherentAnds 4 = 28 ∧
+    mergedUnaryAnds 8 = 254 ∧
+    mergedCoherentAnds 8 = 508 ∧
+    mergedMeasuredFixupAnds 27 = 24572 ∧
+    rollingAnfMand 4 = 11 ∧
+    anfBennettT (rollingAnfMand 4) = 88 ∧
+    anfMeasuredT (rollingAnfMand 4) = 44 ∧
+    rollingAnfMand 8 = 247 ∧
+    rollingAnfMand 12 = 4083 ∧
+    rollingAnfMand 16 = 65519 ∧
+    bilinearAnfMand 4 4 ((2 ^ 4 - 1) * (2 ^ 4 - 1)) = rollingAnfMand 8 ∧
+    packedZeroTailMand 12 6 = rollingAnfMand 6 := by decide
+
+theorem nv_modmul_inplace_128_2048_16384 :
+    ipModMulAdmissible 128 128 7 15 .beauregardPair 0 true ∧
+    ipModMulAdmissible 2048 2048 7 15 .dialogExact 0 true ∧
+    ipModMulAdmissible 16384 16384 7 15 .dialogApprox (1 / 1000) true ∧
+    ¬ ipModMulAdmissible 2048 2048 6 15 .beauregardPair 0 true := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨by decide, rfl, by decide, by decide, by decide, rfl, fun h => by cases h⟩
+  · refine ⟨by decide, rfl, by decide, by decide, by decide, rfl, fun h => by cases h⟩
+  · refine ⟨by decide, rfl, by decide, by decide, by decide, rfl, fun _ => ⟨by norm_num, by norm_num⟩⟩
+  · intro h; have hcop := h.2.2.2.2.1; revert hcop; decide
 
 end ForShor.Lowering.Tree.Windowed.NonVacuity
