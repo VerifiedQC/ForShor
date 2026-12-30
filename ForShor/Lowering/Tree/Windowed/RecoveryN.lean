@@ -416,7 +416,7 @@ theorem mono_aux (c U k L l : ℝ) (hc : 0 ≤ c) (hU : 0 ≤ U) (hk : 0 ≤ k) 
     (h1 : 0 < k * L + U) (h2 : 0 < k * l + U) : c * L / (k * L + U) ≤ c * l / (k * l + U) := by
   rw [div_le_div_iff₀ h1 h2]; nlinarith [mul_nonneg (mul_nonneg hc hU) (sub_nonneg.2 hLl)]
 
-/-- N9 (L1) -/
+/-- Continued-fraction floor bound -/
 theorem cfFloor_le (n : ℕ) (hn : 2 ≤ n) : (cfFloorQ n : ℝ) ≤ Shor.κ / Real.log n := by
   have hn0 : n ≠ 0 := by omega
   have hk1 : 2 ^ (Nat.log2 n) ≤ n := Nat.log2_self_le hn0
