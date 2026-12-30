@@ -69,7 +69,7 @@ private def profiles : List FullRunDesign :=
   let c : PolicyCell := { overflow := .shave, readout := .semiclassical, fullRun := d, leaf := cma none }
   both { c with readout := .coherent } ["leaf_declared_semiclassical"] &&
     both { c with primitive := .catalyticB2 } ["leaf_twice"] &&
-    both { c with primitive := .adaptiveB3, leaf := .defaultLeaf } ["fullRun_primitive_exclusive"] &&
+    both { c with primitive := .adaptiveB3, leaf := .defaultLeaf } [] &&
     both { c with aqft := some { scratch := .classic 8 } } ["aqft_multiplier"]
 
 #guard [OverflowMode.grow, .shave].all fun m =>
@@ -293,8 +293,9 @@ def bPolicyName (x : String) : Bool :=
 #guard ["F-10", "F-11", "F-12", "T-14"].all fun id => (fails id).contains "shave_qft_band"
 -- lane K: catalytic families and steps, cma rest, the tree; and the two refusals .grow makes too
 #guard ["F-8", "K-1", "K-2", "K-3", "K-6", "K-7"].all fun id => fails id == []
-#guard (fails "K-4").contains "comparator_catalytic_step" && !(fails "K-4").contains "shave_full_run"
-#guard (fails "K-5").contains "fullRun_primitive_exclusive" && !(fails "K-5").contains "shave_primitive"
+#guard !(fails "K-4").contains "comparator_catalytic_step" && !(fails "K-4").contains "shave_full_run"
+#guard !(fails "K-5").contains "primitive_global_synthesis" && !(fails "K-5").contains "fullRun_primitive_exclusive"
+  && !(fails "K-5").contains "shave_primitive"
 #guard Shor.ShaveRule.shaveDesign { synthesis := some .fallback } && Shor.ShaveRule.shaveDesign { step5 := some .mixedFallback } &&
   Shor.ShaveRule.shaveDesign { exponent := some ⟨.rossSelinger, .exact⟩, comparatorRotations := some .direct }
 #guard !Shor.ShaveRule.shaveDesign Shor.FullRunDesign.quotientExact && !Shor.ShaveRule.shaveDesign Shor.FullRunDesign.splitStep4Kicks &&
@@ -375,9 +376,12 @@ def fbIr (c : PolicyCell) : Option String :=
     (j.getObjVal? "kick_ir").toOption.bind fun k => (k.getObjValAs? String "representation").toOption
 #guard fbIr (shD { step1 := some (.catalytic ⟨25, 5, by decide, by decide, by decide⟩ (some 13)) }) == some "symbolic"
 #guard fbIr (shD { step1 := some (.catalytic ⟨25, 5, by decide, by decide, by decide⟩ none) }) == some "omitted"
--- AF-B3 kicks the PP board only (a standalone primitive)
+-- AF-B3 kicks the PP board and the full run (`KScopes.ofDecl_b3_full`)
 #guard ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick").isOk &&
-  ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick_full_board").isOk == false
+  ((docOf { sh with primitive := .adaptiveB3 }).getObjVal? "shave_kick_full_board").isOk
+-- its scope map: the work family's printed form is AF-B3
+#guard (((docOf { sh with primitive := .adaptiveB3 }).getObjValD "shave_kick_full_board").getObjValD "forms"
+    |>.getObjValAs? String _root_.Shor.AF.KickLower.KScope.qftWork.label).toOption == some "b3"
 
 -- the ids are distinct
 #guard (cells.map (·.id)).eraseDups.length == cells.length

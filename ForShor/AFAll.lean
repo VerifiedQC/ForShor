@@ -96,6 +96,7 @@ import ForShor.ShorVerification.Implementation.AF.KickCensus
 import ForShor.ShorVerification.Implementation.AF.KickCert
 import ForShor.ShorVerification.Implementation.AF.KickForm
 import ForShor.ShorVerification.Implementation.AF.KickLower
+import ForShor.ShorVerification.Implementation.AF.KickLowerB3
 import ForShor.ShorVerification.Implementation.AF.MixedTree
 import ForShor.ShorVerification.Implementation.AF.Proofs.Census
 import ForShor.ShorVerification.Implementation.AF.Proofs.External
