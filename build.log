@@ -1,11 +1,4 @@
-ℹ [8488/8562] Replayed ForShor.ShorVerification.Submission.PTPLeafRule
-info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:46:15: 'Shor.OptIn.ptpLeafForm_default' is kernel-checked; axioms: [propext]
-info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:47:15: 'Shor.OptIn.ptpLeafForm_rotations' is kernel-checked; axioms: [propext]
-info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:48:15: 'Shor.OptIn.ptpLeafForm_uniform' is kernel-checked; axioms: [propext]
-info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:49:15: 'Shor.OptIn.ptpLeafForm_cma' is kernel-checked; axioms: [propext]
-info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:50:15: 'Shor.OptIn.ptpLeafForm_signedProduct' is kernel-checked; axioms: [propext]
-info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:51:15: 'Shor.OptIn.ptpLeafTwice_default' is kernel-checked; axioms: [propext]
-⚠ [8500/8562] Replayed ForShor.Lowering.Tree.Registry
+⚠ [8469/8519] Replayed ForShor.Lowering.Tree.Registry
 warning: ForShor/Lowering/Tree/Registry.lean:63:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
 
 Hint: Replace the deprecated name:
@@ -14,7 +7,7 @@ warning: ForShor/Lowering/Tree/Registry.lean:66:10: `if_neg` has been deprecated
 
 Hint: Replace the deprecated name:
   i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
-⚠ [8506/8562] Replayed ForShor.Lowering.Tree.Connector.Statements
+⚠ [8475/8519] Replayed ForShor.Lowering.Tree.Connector.Statements
 warning: ForShor/Lowering/Tree/Connector/Statements.lean:261:42: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
 
 Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
@@ -48,7 +41,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply, ContinuousLinearMap.add_apply]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [8508/8562] Replayed ForShor.Lowering.Tree.Connector.Ctrl
+⚠ [8477/8519] Replayed ForShor.Lowering.Tree.Connector.Ctrl
 warning: ForShor/Lowering/Tree/Connector/Ctrl.lean:43:18: This simp argument is unused:
   hx
 
@@ -68,7 +61,7 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
   [apply] _hc
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-⚠ [8510/8562] Replayed ForShor.Lowering.Tree.Connector.Structural
+⚠ [8479/8519] Replayed ForShor.Lowering.Tree.Connector.Structural
 warning: ForShor/Lowering/Tree/Connector/Structural.lean:37:33: This simp argument is unused:
   MLowGate.reach
 
@@ -102,7 +95,7 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
   [apply] _hc
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-⚠ [8512/8562] Replayed ForShor.Lowering.Tree.Dispatch
+⚠ [8483/8519] Replayed ForShor.Lowering.Tree.Dispatch
 warning: ForShor/Lowering/Tree/Dispatch.lean:130:2: `simp` already closes the goal
 
 Hint: Use `simp` instead of `simpa`:
@@ -204,7 +197,7 @@ Hint: Omit it from the simp argument list.
   [apply] simp only [zero_ne_one, one_ne_zero, ↓reduceIte, hb0, hb1, true_and, Bool.false_eq_true, and_true]
 
 Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
-⚠ [8514/8562] Replayed ForShor.Lowering.Tree.Channel
+⚠ [8485/8519] Replayed ForShor.Lowering.Tree.Channel
 warning: ForShor/Lowering/Tree/Channel.lean:286:0: automatically included section variable(s) unused in theorem `ForShor.Lowering.Tree.sf_pr_cons`:
   [RegEncoding QSemantics.Basis]
   [LowerGateClass qs]
@@ -538,7 +531,7 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
   [apply] _U
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-⚠ [8518/8562] Replayed ForShor.Lowering.Tree.NonVacuity
+⚠ [8514/8574] Replayed ForShor.Lowering.Tree.NonVacuity
 warning: ForShor/Lowering/Tree/NonVacuity.lean:649:49: This simp argument is unused:
   hk
 
@@ -587,4 +580,11 @@ Hint: Use `simp` instead of `simpa`:
   [apply] simp
 
 Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
-Build completed successfully (8562 jobs).
+ℹ [8560/8574] Replayed ForShor.ShorVerification.Submission.PTPLeafRule
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:46:15: 'Shor.OptIn.ptpLeafForm_default' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:47:15: 'Shor.OptIn.ptpLeafForm_rotations' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:48:15: 'Shor.OptIn.ptpLeafForm_uniform' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:49:15: 'Shor.OptIn.ptpLeafForm_cma' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:50:15: 'Shor.OptIn.ptpLeafForm_signedProduct' is kernel-checked; axioms: [propext]
+info: ForShor/ShorVerification/Submission/PTPLeafRule.lean:51:15: 'Shor.OptIn.ptpLeafTwice_default' is kernel-checked; axioms: [propext]
+Build completed successfully (8574 jobs).
