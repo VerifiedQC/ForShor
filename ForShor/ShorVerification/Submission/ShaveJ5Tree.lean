@@ -11,7 +11,8 @@ P-AF12's circuit with the tree lowerer in place of `ofPolicyShaved P`.
 
 * `ready_of_zeroNeed`: P-AF7b's readiness (`AF7bC.ready`) for every lowerer with no reserve need; `ready_treeShaved`.
 * **Qubits (proved here):** `j5TreeCoherentPeak2048` (`xW + 8795 + step3Peak`, 12,893 at the one-qubit negation) and
-  `j5TreeSemiclassicalPeak2048` (8,799), from the tree lowerer's walks at `0` (`ofTreeShavedFacts`), as P-AF7b's.
+  `j5TreeSemiclassicalPeak2048` (8,799), corollaries at `n = 2048` of `ForShor.Lowering.Tree.peak_universal_tree`
+  and `peak_semiclassical_universal_tree`.
 * **Certificates:** `J5TreeAgreeStmt`, `J5TreeCoherentCorrectStmt`, `J5TreeSemiclassicalCorrectStmt`, P-AF12's with
   `ofTreeShaved P t`, proved in `Submission/Proofs/ShaveJ5Tree.lean` (`j5Tree_agree`, `j5Tree_coherent_correct`,
   `j5Tree_semiclassical_correct`): P-AF12's proof carries over unchanged with the tree lowerer (it uses only the
@@ -52,19 +53,13 @@ theorem ready_treeShaved (P : ShorLoweringPolicy) (t : ShorLoweringTree) (ρ : �
 /-- The coherent J5 board through the tree lowerer: `xW + 8795 + step3Peak`. -/
 theorem j5TreeCoherentPeak2048 (P : ShorLoweringPolicy) (t : ShorLoweringTree) (hP : P.Admissible) :
     Reference2048PeakAFIs (ofTreeShaved P t) 1 (step3Peak P.negation 4398) := by
-  intro inst hN h
-  have key := referencePeakAF (ofTreeShaved P t) 1 (ofTreeShavedFacts P t).peak.walk
-    (ofTreeShavedFacts P t).peak.cwalk hP inst Reference.m2048 h
-  obtain ⟨hd, hw, hs, hx⟩ := reference_widths_2048 hN
-  have hx0 : 0 < Reference.referenceXWidth inst := by rcases hx with hx | hx <;> omega
-  rw [key, hd, hw, hs, orderFindingPeakLAF_zeroWalk _ hx0]
-  rfl
+  rw [← ForShor.Lowering.Tree.scratchW_2048]
+  exact ForShor.Lowering.Tree.peak_universal_tree (n := 2048) (by decide) P t hP
 
 /-- **12,893** at the one-qubit negation. -/
 theorem j5TreeCoherentPeak2048_oneQubit (P : ShorLoweringPolicy) (t : ShorLoweringTree) (hP : P.Admissible)
-    (hneg : P.negation = .oneQubit) : Reference2048PeakAFIs (ofTreeShaved P t) 1 3 := by
-  have h := j5TreeCoherentPeak2048 P t hP
-  rwa [hneg] at h
+    (hneg : P.negation = .oneQubit) : Reference2048PeakAFIs (ofTreeShaved P t) 1 3 :=
+  ForShor.Lowering.Tree.peak_universal_tree_oneQubit (n := 2048) (by decide) P t hP hneg
 
 /-- The semiclassical J5 board through the tree lowerer: `8796 + step3Peak` (8,799 at the one-qubit negation). -/
 theorem j5TreeSemiclassicalPeak2048 (P : ShorLoweringPolicy) (t : ShorLoweringTree) (hP : P.Admissible)
@@ -78,11 +73,11 @@ theorem j5TreeSemiclassicalPeak2048 (P : ShorLoweringPolicy) (t : ShorLoweringTr
         (orderFindingSemiclassical a N c m y work scratch flag hw hs4)) hws).peakQubitsFor
         (ofTreeShaved P t).policy.negation (orderFindingBaseSetSC c y work scratch flag) =
       8796 + step3Peak P.negation 4398 := by
-  have key := semiclassicalPeakAF (ofTreeShaved P t) 1 (ofTreeShavedFacts P t).peak.walk
-    (ofTreeShavedFacts P t).peak.cwalk hP a N c m y work scratch flag hw hs4 hws hlay
-  rw [key, Readout.orderFindingBaseSetSC_card hw hs4 hlay, ite_eq_right (by omega), hy, hwk, hsc,
-    modMulPeakWithLAF_zeroWalk]
-  rfl
+  have h := ForShor.Lowering.Tree.peak_semiclassical_universal_tree (n := 2048) (by decide) P t hP
+    a N c m y work scratch flag hw hs4 hws hlay hy
+    (hwk.trans ForShor.Lowering.Tree.workW_2048.symm)
+    (hsc.trans ForShor.Lowering.Tree.scratchW_2048.symm) hm
+  rwa [ForShor.Lowering.Tree.scratchW_2048] at h
 
 /-- The upstream semiclassical gate on the reference layout of `ofTreeShaved P t` (one recycled
 control, `regSize x` rounds). -/
