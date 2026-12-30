@@ -12,9 +12,12 @@ cells keep its definition honest as the record of what build 18 refused, and che
   declarations whose kick scopes (`AF.KickLower.KScopes.ofDecl`) kick a scope of the hybrid board
   (`KickDoc.fullBoardScopes`, coherent: its scopes include the semiclassical readout's). The grid covers 3 primitives,
   5 leaves and 10 designs, over the (primitive, leaf) pairs `R:leaf-twice` admits (`OptIn.leafTwice`: a non-default
-  primitive with a non-default leaf is refused at `.grow` and `.shave` alike, e.g. `adaptiveB3` with a `cma` leaf). The step-4 and scratch-family designs are not hybrid scopes and are refused at `.grow`
-  beside the hybrid (`R:cmp-catalytic-step`, `R:cmp-scratch-family`); the rule refuses them too, for safety.
+  primitive with a non-default leaf is refused at `.grow` and `.shave` alike, e.g. `adaptiveB3` with a `cma` leaf). The step-4 and scratch-family designs are not hybrid scopes; the scratch-family ones are refused at `.grow`
+  beside the hybrid (`R:cmp-scratch-family`; `R:cmp-catalytic-step` is discharged), and the rule refuses both, for safety.
 * **What stays open.** The plain tree hybrid, the tree's kick forms without the hybrid, `adaptiveB3`, and `.grow`.
+  The retired rule kept `adaptiveB3` plain (`ShaveRule.kickDeclared` does not count it), so the grid's equivalence is
+  stated for the other primitives; the lowering now kicks the hybrid run under `adaptiveB3` in AF-B3
+  (`KScopes.ofDecl_b3_full`), checked separately below.
 * **The text** is subs's, word for word (`FROM_SUBS_27k.md`).
 -/
 
@@ -35,7 +38,7 @@ def designs : List FullRunDesign :=
 def printerKicks (p : PrimitiveSynthesis) (l : PhaseLeaf) (d : FullRunDesign) : Bool :=
   (KickDoc.fullBoardScopes "tree-hybrid-coherent").any fun s => (KScopes.ofDecl false p l d s).isSome
 
-#guard prims.all fun p => leaves.all fun l => designs.all fun d => !OptIn.leafTwice p l ||
+#guard prims.all fun p => leaves.all fun l => designs.all fun d => !OptIn.leafTwice p l || p == .adaptiveB3 ||
   ShaveRule.shaveTreeHybridKick .shave .hrsPPHybrid p l d == !printerKicks p l d
 -- non-vacuous: both sides occur
 #guard (prims.any fun p => leaves.any fun l => designs.any fun d => printerKicks p l d) &&
@@ -43,8 +46,10 @@ def printerKicks (p : PrimitiveSynthesis) (l : PhaseLeaf) (d : FullRunDesign) : 
 -- not refused: the tree's kick forms without the hybrid, and `.grow`
 #guard prims.all fun p => leaves.all fun l => designs.all fun d =>
   ShaveRule.shaveTreeHybridKick .shave .scratch p l d && ShaveRule.shaveTreeHybridKick .grow .hrsPPHybrid p l d
--- adaptiveB3 leaves the hybrid's run plain
+-- the retired rule kept adaptiveB3 plain (it never refused it); the lowering now kicks the hybrid run in AF-B3
 #guard ShaveRule.shaveTreeHybridKick .shave .hrsPPHybrid .adaptiveB3 PhaseLeaf.defaultLeaf {}
+#guard printerKicks .adaptiveB3 PhaseLeaf.defaultLeaf {} &&
+  (KickDoc.fullBoardScopes "tree-hybrid-coherent").any fun s => KScopes.ofDecl false .adaptiveB3 PhaseLeaf.defaultLeaf {} s == some .b3
 -- step 4 and the scratch family: not hybrid scopes, refused by the rule anyway
 #guard !ShaveRule.shaveTreeHybridKick .shave .hrsPPHybrid .rossSelinger PhaseLeaf.defaultLeaf { step4 := some cat } &&
   !ShaveRule.shaveTreeHybridKick .shave .hrsPPHybrid .rossSelinger PhaseLeaf.defaultLeaf { scratch := some catF }

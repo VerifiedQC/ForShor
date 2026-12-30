@@ -268,13 +268,14 @@ def familyForm (dflt : Option Form) : Option QftChoice → Option Form
   | _ => dflt
 
 /-- **The scopes of the declarations** (`CONSTRUCTION.md` §1.2). The default is the leaf's / primitive's form
-(`KickForm.formOf`); steps and families override it. `standalone`: the PP / tree board, where `adaptiveB3` applies;
-on a full board `adaptiveB3` is a standalone-scope primitive and leaves the run unkicked (`.grow` refuses its price
-there, `full_board_primitive` `R:exclusive`). -/
-def KScopes.ofDecl (standalone : Bool) (p : PrimitiveSynthesis) (l : PhaseLeaf) (d : FullRunDesign) : KScopes :=
+(`KickForm.formOf`); steps and families override it. An `adaptiveB3` primitive kicks the full run like any other
+primitive: AF-B3 is the default of every scope the design leaves unowned, on the full board as on the PP / tree
+board (`KickLowerB3`). `_standalone` (the PP / tree board) no longer changes the scopes; it stays so that the
+call sites keep their spelling (`KScopes.ofDecl_standalone_irrelevant`). -/
+def KScopes.ofDecl (_standalone : Bool) (p : PrimitiveSynthesis) (l : PhaseLeaf) (d : FullRunDesign) : KScopes :=
   let dflt : Option Form :=
     match formOf (PhaseLeaf.effectivePrimitive p l) l with
-    | some .b3 => if standalone then some .b3 else none
+    | some .b3 => some .b3
     | f => f
   fun s => match s with
     | .product => dflt

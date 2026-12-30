@@ -317,7 +317,7 @@ def P0 : ShorLoweringPolicy := ({} : PolicyCell).policy.policy
 #guard (covered P0 "tree-hybrid-coherent" (allF .b2u) true (fk .hybrid true 48 45 45 8584)).isNone &&
   stmtQ .treeHybCoh .b2u 48 == 8585 &&
   (covered P0 "tree-hybrid-coherent" (allF .b2u) true (fk .hybrid true 48 45 45 8585)).isSome
--- AF-B3 (a standalone primitive)
+-- AF-B3: no peak statement covers it
 #guard (covered P0 "j5-coherent" (allF .b3) true (fk .j5 true 47 0 0 12893)).isNone
 
 /-! ## Partial and mixed scope maps (K2_20c): the printer's bounds are the theorems' -/

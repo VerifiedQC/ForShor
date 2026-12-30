@@ -946,11 +946,9 @@ theorem steps_scopes (prim : PrimitiveSynthesis) (l : PhaseLeaf) (f : Form) (hf 
     · rw [h] at hf; cases g <;> simp_all
   have hD : KScopes.ofDecl false prim l d .product = some f := by
     unfold stepsForm at hf
-    unfold KScopes.ofDecl
-    dsimp only
     rcases h : formOf (PhaseLeaf.effectivePrimitive prim l) l with _ | g
     · rw [h] at hf; simp at hf
-    · rw [h] at hf; cases g <;> simp_all
+    · rw [h] at hf; cases g <;> simp_all [KScopes.ofDecl]
   have hfam : ∀ c : Option QftChoice, familyForm (some f) c ≠ some .b3 := by
     intro c
     rcases c with _ | ⟨b, tg⟩

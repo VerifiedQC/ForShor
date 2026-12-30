@@ -521,8 +521,8 @@ byte-equal (`body?_of_old`). -/
 -- every qualified profile is untouched
 #guard FullRunDesign.qualified.all fun p => !p.1.synthesisWithCatalytic
 
--- the `comparator` family and a catalytic step serialize side by side (the hybrid refuses the step:
--- `PolicyCheck`'s `comparatorCatalyticStep`)
+-- the `comparator` family and a catalytic step serialize side by side (the hybrid takes the step:
+-- `PolicyCheck`'s `comparatorCatalyticStep` is discharged)
 #guard (({ comparator := some exactDirect, step2 := some (.catalytic ceil1e3) } : FullRunDesign)).body?.map Lean.Json.compress
   == some ("{\"phase_product\":{\"step2\":{\"backend\":\"catalytic\",\"max_error\":\"1e-3\"}},"
      ++ "\"qft\":{\"comparator\":{\"backend\":\"ross_selinger\",\"target\":\"exact\"}},"

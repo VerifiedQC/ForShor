@@ -88,10 +88,15 @@ def submittedFullRunDesign : Shor.FullRunDesign := Shor.FullRunDesign.quotientCa
 What `lake build PolicySubmission` refuses, as kernel-checked theorems in `PolicyCheck.lean`:
 a full-run design that is neither one of the eight qualified profiles (`FullRunDesign.qualified`) nor a
 design body on the reference topology (the QFT backend axis, catalytic phase-product steps
-`stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design (or the HRS-PP-hybrid comparator)
-together with `.adaptiveB3`, a standalone-board primitive that the full order-finding board does not take (`.catalyticB2`, a
-deterministic worst case, is accepted with both and priced on the full board sharing the run's one phase
-gradient); a full-run design with a coherent saved readout, each with a message naming the rule. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
+`stepN := some (.catalytic ceiling)`, or synthesis methods); a full-run design with a coherent saved readout,
+each with a message naming the rule. Either primitive is accepted beside a full-run design and beside the
+HRS-PP-hybrid comparator (`exclusive` and `comparatorExclusive` are discharged for every pair) and priced on the
+full board sharing the run's one phase gradient: `.catalyticB2` at its deterministic worst case, `.adaptiveB3` at
+its expected T, which the row labels as an expectation; what can still refuse `.adaptiveB3` there is its atlas's
+certified loss over the run's probe sites, not opt-in. On an ancilla-free (`.shave`) full run `.adaptiveB3` kicks
+every scope the design leaves unowned in AF-B3, as on the PhaseProduct board (`AF.KickLower.KScopes.ofDecl`,
+`KScopes.ofDecl_b3_full`): the product, the hybrid site, every unset step and every unset or Ross–Selinger QFT
+family; the design's catalytic steps and families keep their own forms, and a step set to another backend stays plain. The `exponent` family and its rotation backend are accepted only with `readout := .coherent` in `submittedDesign`: a full
 run on the semiclassical readout has no exponent register. On the coherent readout the exponent register's inverse QFT is a
 site of the run, and the design may set the exponent family or its rotation backend beside the other QFT families, catalytic
 phase-product steps and synthesis methods (`FullRunDesign.coherentWideOnly`, `FullRunDesign.coherentSynthesisOnly`). With
@@ -178,7 +183,7 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `comparatorFamilyExactOn` | an approximate target on the `comparator` family with `.hrsPPHybrid` and a route other than the default A (B-Y, B-ext and B-pp build the a = -M member from the family, which is exact only); with the scratch comparator the family itself is refused by `comparatorFamilyNeedsHybrid` |
 | `comparatorMultiplier` | `.hrsPPHybrid` with `quotientStream` or `splitCompare` (and every profile that sets one) |
 | `comparatorNegation` | `.hrsPPHybrid` with `negation := .scratch` |
-| `comparatorExclusive` | `.hrsPPHybrid` with a non-default `submittedPrimitive` |
+| `comparatorExclusive` | nothing: discharged for every pair. Either primitive (`catalyticB2` or `adaptiveB3`) is priced on the hybrid's phase-product sites |
 | `comparatorSelectiveKick` | `.hrsPPHybrid` with a Step 2 or Step 4 `selectiveKick` (a synthesis method is taken there) |
 | `selectiveKickSteps` | a `selectiveKick` on Step 1 or Step 5, with any comparator |
 | `selectiveKickGradientBits` | a `selectiveKick` whose `maxGradientBits` is outside 4..32, with any comparator |
@@ -186,9 +191,9 @@ What `lake build PolicySubmission` refuses, each by its own kernel-checked rule 
 | `approxCTNotStacked` | a cutoff on a family together with an approximate `QftChoice` on the same family (`t1`/`t5`: `work`; `t2`: `data`; `wide`/`carry`/`accum`/`low`: `comparator`); an exact choice, Ross-Selinger or catalytic, and a choice on another family combine with the cutoff |
 | `scaledRouteOn` | with the scratch comparator, a non-default `submittedScaledCatalyticRoute` without a catalytic `comparator` family; with `.hrsPPHybrid` every route is named |
 | `step3NeedsHybrid` | `submittedHybridStep3 := .flagCarry` with the scratch comparator |
-| `comparatorCatalyticStep` | `.hrsPPHybrid` with a catalytic Step 4: Step 4 is the hybrid's streamed comparator, whose products are a different inventory; a catalytic Step 1, 2 or 5 is priced on the reference multiplier's products the hybrid runs as its own |
-| `catalyticStepPrimitive` | a catalytic phase-product step with `submittedPrimitive := .adaptiveB3`, with any comparator (`.catalyticB2` is priced beside it: the two name disjoint leaves) |
-| `primitiveGlobalSynthesis` | `.adaptiveB3` with a global `synthesis` method. Lifted for `.catalyticB2` (and the `uniform` and `cma` leaves): the global method then names the rotations outside the phase-product leaves only |
+| `comparatorCatalyticStep` | nothing: discharged for every pair. Beside `.hrsPPHybrid` a catalytic step kicks the hybrid's own Step 1, 2, 4 or 5 products on the run's one gradient, so the two are priced as one run |
+| `catalyticStepPrimitive` | nothing: discharged for every pair. A catalytic step takes its own step's leaves and a primitive (`catalyticB2` or `adaptiveB3`) every leaf rotation left, so the two are priced as one run |
+| `primitiveGlobalSynthesis` | nothing: discharged for every pair. A primitive (`catalyticB2`, the `uniform` and `cma` leaves, or `adaptiveB3`) takes the phase-product leaf rotations and the global `synthesis` method every other rotation, so the two partition the run's rotation sites and are priced as one run |
 
 The executable refuses any of the three without `--balanced --readout submitted`, or with
 `--width-table`, and prints them as `submitted_comparator` (`"HRS-PP-hybrid"`),
@@ -231,9 +236,9 @@ depends only on `propext`, `Classical.choice` and `Quot.sound`.
 | `aqftMultiplier` | a driver with `quotientStream` or `splitCompare` |
 | `aqftNotStacked` | a driver role together with a catalytic or approximate `QftChoice` on its family, or a hybrid cutoff on its slots |
 | `aqftHybridScratch` | an approximate `scratch` role with `.hrsPPHybrid` (no scratch register) |
-| `aqftExclusive` | a driver with `submittedPrimitive := .adaptiveB3` |
-| `aqftCatalyticStep` | nothing: a driver and a catalytic phase-product step are built on disjoint ledgers |
-| `aqftSynthesis` | with the scratch comparator, a synthesis method on the family of a role the driver approximates (the global method, the steps' methods and the other families' rotation backends are priced beside the driver from one pool; with `.hrsPPHybrid` every method is) |
+| `aqftExclusive` | nothing: discharged for every pair. The driver rebuilds its roles' transforms and a primitive (`catalyticB2` or `adaptiveB3`) takes every other phase site, so the two are priced as one run |
+| `aqftCatalyticStep` | nothing: discharged for every pair. A driver and a catalytic phase-product step are built on disjoint ledgers, and the step's allowance and the driver's are claims on one synthesis pool, the ledger closing at δ/2 |
+| `aqftSynthesis` | nothing: discharged for every pair. A synthesis method (global, on a QFT family, the family the driver rebuilds included, or on a step) re-synthesises the rotation sites left after the driver's transforms, at the per-rotation budget of the one pool, with either comparator |
 
 ### The PhaseProduct leaf (`submittedPhaseLeaf`)
 
@@ -263,7 +268,7 @@ not evaluate it. Every rule above keeps deciding the *declared* declarations, ov
 without a leaf, and the leaf adds its own rules below on its own sites. So the declared design is still held to
 `fullRun_attestable` and the readout rule, and the leaf alone takes either readout. Beside the HRS-PP-hybrid the
 leaf covers the hybrid's own products, Step 4 included, as the global `synthesis` method does;
-`comparatorStep4Method` and `comparatorCatalyticStep` keep applying to the `step4` and `stepN` fields. The document carries `submitted_phase_leaf` for a `rotations` leaf other than the default and
+`leafHybridStep4Field` keeps applying to the `step4` field. The document carries `submitted_phase_leaf` for a `rotations` leaf other than the default and
 for a `cma` leaf:
 
 ```json
@@ -288,7 +293,7 @@ precondition. A PhaseTripleProduct policy takes the default and `rotations` leav
 | `leafHybridStep4Field` (`R:leaf-design`) | a `rotations` or `cma` leaf beside `.hrsPPHybrid` with a catalytic or kick `step4` (a `step4` that names a synthesis method, an explicit Ross-Selinger one included, overrides the leaf on the hybrid's own Step 4 products) |
 | `primitiveDefaultStep` (`R:primitive-default-step`) | nothing: beside `.uniform` or `submittedPrimitive := .catalyticB2` an explicit `stepN := some .rossSelinger` is kept in the document as an override |
 | `leafDeclaredSemiclassical` (`R:semiclassical`) | beside a `rotations` or `cma` leaf, a declared full-run design on a readout `semiclassicalOnly` refuses it on; the message says the declared design, not the leaf, is what the readout rule refuses |
-| `leafAqft` (`R:leaf-aqft`) | nothing: the driver's cutoffs and the leaf's phase-product leaves are disjoint ledgers (`adaptiveB3` is still refused beside the driver by `aqftExclusive`) |
+| `leafAqft` (`R:leaf-aqft`) | nothing: the driver's cutoffs and the leaf's phase-product leaves are disjoint ledgers, and `aqftExclusive` is discharged for every primitive |
 | `leafAqftSynthesis` (`R:leaf-aqft`) | nothing: a `rotations` leaf beside the driver is accepted on both routes |
 | `signedProductAqft` (`R:signed-product-aqft`) | a `signedProduct` leaf beside an approximate-QFT driver (every other leaf is unaffected) |
 | `signedProductDesign` (`R:signed-product-design`) | a `signedProduct` leaf beside a multiplier topology or a catalytic phase-product step (every other leaf is unaffected); beside a non-default `submittedPrimitive` it is refused by `leafTwice`, and on a PhaseTripleProduct policy by `ptpLeafForm` (`R:leaf-ptp`) |
