@@ -309,8 +309,12 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.NonVacuity.nv_rect_exact_points_accepted
 #print axioms ForShor.Lowering.Tree.NonVacuity.nv_hwp_chunks
 #print axioms ForShor.Lowering.Tree.NonVacuity.nv_hwp_coherent_vs_measured_128_2048_16384
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_node_sound_leafForm_hwp_model
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_node_sound_ptp_hwp_leaf_model
+#print axioms ForShor.Lowering.Tree.evalL_cPhaseTap_merge_ket
 #print axioms ForShor.Lowering.Tree.NonVacuity.nv_tapMerge_phase_sum
 #print axioms ForShor.Lowering.Tree.NonVacuity.nv_tapMerge_rotations_128_2048_16384
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_tapMerge_evalL_model_ket
 #print axioms ForShor.Lowering.Tree.NonVacuity.nv_node_sound_tapMerge_128_2048_16384
 
 -- Additional per-subroutine validators and rule-table gate aliases

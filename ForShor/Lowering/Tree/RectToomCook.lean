@@ -83,7 +83,6 @@ theorem fewer_points_not_exactReach (T : RectToomCookTable) :
 
 end RectToomCookTable
 
-set_option linter.unusedVariables false in
 /-- **`node_sound_bandStep`.** Symmetric Toom–Cook band step (`2k - 1` children
 on `PhaseProduct`) under `conn_tree_node`. -/
 theorem node_sound_bandStep
@@ -102,13 +101,19 @@ theorem node_sound_bandStep
     (hlive : c.inLive = nodeEntry cs own ∪ B)
     (herr : c.err = (cs.map (·.err)).flatten ++ own.err)
     (hR : MatchesReceipt c R) :
-    cs.length = 2 * k - 1 ∧
+    inRange n ∧ (2 ≤ k ∧ k ≤ 64) ∧
+      (1 ≤ rectToomChildWidth n k ∧ rectToomChildWidth n k < n) ∧
+      cs.length = 2 * k - 1 ∧
       Honours E c ∧ TreeNodeReady E c ∧
       R.toffoli = own.toffoli + (cs.map (·.toffoli)).sum ∧
       R.tExact = own.tExact + (cs.map (·.tExact)).sum ∧
       R.peakQubits =
         max ((cs.map fun d => d.peak d.inLive).foldr max 0) (own.peak own.inLive) + (dx + dz) ∧
       R.errorItems = (cs.map (·.err)).flatten ++ own.err := by
+  have hn2 : 2 ≤ n := by
+    unfold inRange at hn
+    omega
+  have hnarrow := rectToomChild_narrows n k hn2 hk.1
   have htree := conn_tree_node own cs B dx dz hB c.inLive hlive hchain hdis hown hcs
   have hcsat : Sat E c.inLive c.cost (.seq (denOfChildren cs) own.den) := hden ▸ hc.cost_exact
   have htof : c.toffoli = own.toffoli + (cs.map (·.toffoli)).sum := by
@@ -128,13 +133,12 @@ theorem node_sound_bandStep
     have h2 := htree.peak_eq
     simp only [CoreContract.cost] at h1 h2
     exact h1.trans h2.symm
-  exact ⟨hlen, hc, ⟨hc, hclean, hc.clean_spec hclean⟩,
+  exact ⟨hn, hk, hnarrow, hlen, hc, ⟨hc, hclean, hc.clean_spec hclean⟩,
     hR.toffoli_eq.symm.trans htof,
     hR.tExact_eq.symm.trans htex,
     hR.peak_eq.symm.trans hpk,
     hR.err_eq.symm.trans herr⟩
 
-set_option linter.unusedVariables false in
 /-- **`node_sound_rect_band_step`.** For every width `n` in range and every
 admissible rectangular Toom–Cook table `T`, the band step evaluates at
 `rectToomPoints T.triple T.kx T.ky T.kz` points (`kx + kz - 1` on `PhaseProduct`
@@ -158,13 +162,21 @@ theorem node_sound_rect_band_step
     (hlive : c.inLive = nodeEntry cs own ∪ B)
     (herr : c.err = (cs.map (·.err)).flatten ++ own.err)
     (hR : MatchesReceipt c R) :
-    cs.length = rectToomPoints T.triple T.kx T.ky T.kz ∧
+    inRange n ∧
+      (1 ≤ rectToomChildWidth n T.kx ∧ rectToomChildWidth n T.kx < n) ∧
+      (1 ≤ rectToomChildWidth n T.kz ∧ rectToomChildWidth n T.kz < n) ∧
+      cs.length = rectToomPoints T.triple T.kx T.ky T.kz ∧
       Honours E c ∧ TreeNodeReady E c ∧
       R.toffoli = own.toffoli + (cs.map (·.toffoli)).sum ∧
       R.tExact = own.tExact + (cs.map (·.tExact)).sum ∧
       R.peakQubits =
         max ((cs.map fun d => d.peak d.inLive).foldr max 0) (own.peak own.inLive) + (dx + dz) ∧
       R.errorItems = (cs.map (·.err)).flatten ++ own.err := by
+  have hn2 : 2 ≤ n := by
+    unfold inRange at hn
+    omega
+  have hnx := rectToomChild_narrows n T.kx hn2 T.hkx.1
+  have hnz := rectToomChild_narrows n T.kz hn2 T.hkz.1
   have hlen : cs.length = rectToomPoints T.triple T.kx T.ky T.kz :=
     (T.exactReach_iff cs.length).1 hreach
   have htree := conn_tree_node own cs B dx dz hB c.inLive hlive hchain hdis hown hcs
@@ -186,7 +198,7 @@ theorem node_sound_rect_band_step
     have h2 := htree.peak_eq
     simp only [CoreContract.cost] at h1 h2
     exact h1.trans h2.symm
-  exact ⟨hlen, hc, ⟨hc, hclean, hc.clean_spec hclean⟩,
+  exact ⟨hn, hnx, hnz, hlen, hc, ⟨hc, hclean, hc.clean_spec hclean⟩,
     hR.toffoli_eq.symm.trans htof,
     hR.tExact_eq.symm.trans htex,
     hR.peak_eq.symm.trans hpk,
@@ -210,7 +222,9 @@ theorem node_sound_rect_band_step_reduces_to_bandStep
     (hlive : c.inLive = nodeEntry cs own ∪ B)
     (herr : c.err = (cs.map (·.err)).flatten ++ own.err)
     (hR : MatchesReceipt c R) :
-    cs.length = 2 * k - 1 ∧
+    inRange n ∧ (2 ≤ k ∧ k ≤ 64) ∧
+      (1 ≤ rectToomChildWidth n k ∧ rectToomChildWidth n k < n) ∧
+      cs.length = 2 * k - 1 ∧
       Honours E c ∧ TreeNodeReady E c ∧
       R.toffoli = own.toffoli + (cs.map (·.toffoli)).sum ∧
       R.tExact = own.tExact + (cs.map (·.tExact)).sum ∧
@@ -219,11 +233,13 @@ theorem node_sound_rect_band_step_reduces_to_bandStep
       R.errorItems = (cs.map (·.err)).flatten ++ own.err := by
   have hrect := node_sound_rect_band_step E T n hn own cs B dx dz hreach hB hchain hdis
     hown hcs c R hc hclean hden hlive herr hR
+  have hk : 2 ≤ k ∧ k ≤ 64 := hkx ▸ T.hkx
   have hlen : cs.length = 2 * k - 1 := by
-    have h1 := hrect.1
+    have h1 := hrect.2.2.2.1
     rw [htriple, hkx, hkz] at h1
     dsimp [rectToomPoints] at h1
     omega
-  exact ⟨hlen, hrect.2⟩
+  exact node_sound_bandStep E k n hn hk own cs B dx dz hlen hB hchain hdis
+    hown hcs c R hc hclean hden hlive herr hR
 
 end ForShor.Lowering.Tree
