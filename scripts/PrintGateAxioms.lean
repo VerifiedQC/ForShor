@@ -1,5 +1,35 @@
 import ForShor.Lowering.Tree
 import ForShor.Lowering.Tree.NonVacuity
+import ForShor.Lowering.Tree.Windowed.Catalog
+import ForShor.Lowering.Tree.Windowed.UserSite
+import ForShor.Lowering.Tree.Windowed.Lookup
+import ForShor.Lowering.Tree.RotationDirect
+import ForShor.Lowering.Tree.ModMulInPlace
+import ForShor.Lowering.Tree.Windowed.NonVacuity
+import ForShor.Lowering.Tree.Windowed.RecoveryN
+import ForShor.Lowering.Tree.Windowed.RecoveryNNonVacuity
+import ForShor.Lowering.Tree.Windowed.RecoverySchedule
+import ForShor.Lowering.Tree.Windowed.RecoveryScheduleNonVacuity
+import ForShor.Lowering.Tree.Nodes
+import ForShor.Lowering.Tree.RectToomCook
+import ForShor.Lowering.Tree.PTPHwpLeaf
+import ForShor.Lowering.Tree.TapMerge
+import ForShor.Lowering.Tree.NonVacuity.Nodes
+import ForShor.Lowering.Tree.NonVacuity.RectToomCook
+import ForShor.Lowering.Tree.NonVacuity.PTPHwpLeaf
+import ForShor.Lowering.Tree.NonVacuity.TapMerge
+import ForShor.Lowering.Tree.Nodes.CtrlPhaseFix
+import ForShor.Lowering.Tree.Nodes.HwpMeasured
+import ForShor.Lowering.Tree.Nodes.ToffoliVariant
+import ForShor.Lowering.Tree.Nodes.ToffoliSound
+import ForShor.Lowering.Tree.Nodes.DirtyAdderCensus
+import ForShor.Lowering.Tree.Width
+import ForShor.Lowering.Tree.WidthPeak
+import ForShor.Lowering.Tree.B3Partition
+import ForShor.Lowering.Construct.TakahashiDirty
+import ForShor.Lowering.Construct.LoadFreeMeasured
+import ForShor.Lowering.Construct.LeafFormKickProofs
+import ForShor.Lowering.Construct.LeafFormHwpProofs
 
 /-!
 Axiom gate for `ForShor.Lowering.Tree`.
@@ -237,3 +267,87 @@ open ForShor.Lowering.Tree
 #print axioms ForShor.Lowering.Tree.qftP2_gateCount_one
 #print axioms ForShor.Lowering.Tree.qftP2_gateCount_two
 #print axioms ForShor.Lowering.Tree.two_rpow_qftP2_gateExponent
+
+-- Windowed Lowering Tree validators and non-vacuity witnesses
+#print axioms ForShor.Lowering.Tree.node_sound_windowed_catalog
+#print axioms ForShor.Lowering.Tree.node_sound_windowed_user
+#print axioms ForShor.Lowering.Tree.node_sound_windowed_recovery_n
+#print axioms ForShor.Lowering.Tree.node_sound_window_trim
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_merged
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_anf
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_anf_bennett
+#print axioms ForShor.Lowering.Tree.node_sound_lookup_anf_measured
+#print axioms ForShor.Lowering.Tree.node_sound_unlookup_phase_fixup
+#print axioms ForShor.Lowering.Tree.node_sound_rotation_direct
+#print axioms ForShor.Lowering.Tree.node_sound_modmul_inplace
+#print axioms ForShor.Lowering.Tree.Windowed.runPriced_peak
+#print axioms ForShor.Lowering.Tree.Windowed.error_ledger
+#print axioms ForShor.Lowering.Tree.Windowed.nativeWindowPrice_closed
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_base_n_128_2048_16384
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_site_dims_128_2048_16384
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_trim_witnesses
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_lookup_witnesses
+#print axioms ForShor.Lowering.Tree.Windowed.NonVacuity.nv_modmul_inplace_128_2048_16384
+
+-- Rectangular Toom-Cook, HWP leaf, and merged controlled taps (RectToomCook, PTPHwpLeaf, TapMerge)
+#print axioms ForShor.Lowering.Tree.rectToomPoints_eq_symmetric
+#print axioms ForShor.Lowering.Tree.rectToomChild_narrows
+#print axioms ForShor.Lowering.Tree.RectToomCookTable.fewer_points_not_exactReach
+#print axioms ForShor.Lowering.Tree.node_sound_bandStep
+#print axioms ForShor.Lowering.Tree.node_sound_rect_band_step
+#print axioms ForShor.Lowering.Tree.node_sound_rect_band_step_reduces_to_bandStep
+#print axioms ForShor.Lowering.Tree.hwpChunkRotations_four_eight_sixteen
+#print axioms ForShor.Lowering.Tree.node_sound_leafForm_hwp
+#print axioms ForShor.Lowering.Tree.node_sound_ptp_hwp_leaf
+#print axioms ForShor.Lowering.Tree.tapMerge_phase_sum_eq
+#print axioms ForShor.Lowering.Tree.tapMerge_rotations_lt
+#print axioms ForShor.Lowering.Tree.node_tapMerge_refused_on_grow
+#print axioms ForShor.Lowering.Tree.node_sound_tapMerge
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_rect_child_widths_128
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_rect_child_widths_16384
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_rect_fewer_points_rejected
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_rect_exact_points_accepted
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_hwp_chunks
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_hwp_coherent_vs_measured_128_2048_16384
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_tapMerge_phase_sum
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_tapMerge_rotations_128_2048_16384
+#print axioms ForShor.Lowering.Tree.NonVacuity.nv_node_sound_tapMerge_128_2048_16384
+
+-- Additional per-subroutine validators and rule-table gate aliases
+abbrev ForShor.Lowering.Tree.node_sound_ppLeafCtrl := @ForShor.Lowering.Tree.node_sound_ppLeaf_ctrl
+abbrev ForShor.Lowering.Tree.node_sound_toffoli_clean_helper_4t := @ForShor.Lowering.Tree.node_sound_toffoli_clean_helper_4t_compute
+abbrev ForShor.Lowering.Tree.node_sound_adder_takahashi_dirty := @ForShor.Lowering.Construct.TakahashiDirty.honours_ctrlModAddConst
+abbrev ForShor.Lowering.Tree.node_sound_leafForm_loadFree := @ForShor.Lowering.Construct.LoadFreeMeasured.honoursX_siteContract
+
+#print axioms ForShor.Lowering.Tree.quotient_census_link
+#print axioms ForShor.Lowering.Tree.node_sound_quotientStream
+#print axioms ForShor.Lowering.Tree.node_sound_splitCompare
+#print axioms ForShor.Lowering.Tree.Pebble.node_sound_pebble_schedule
+#print axioms ForShor.Lowering.Tree.node_sound_mb_qft_a
+#print axioms ForShor.Lowering.Tree.node_sound_mb_qft_b
+#print axioms ForShor.Lowering.Tree.node_sound_shave_gidney
+#print axioms ForShor.Lowering.Tree.node_sound_ptp_ctrl
+#print axioms ForShor.Lowering.Tree.node_sound_ppLeafCtrl
+#print axioms ForShor.Lowering.Tree.node_sound_ptp_leaf_uniform
+#print axioms ForShor.Lowering.Tree.node_sound_pp_shave_tree
+#print axioms ForShor.Lowering.Tree.node_sound_ptp_tree
+#print axioms ForShor.Lowering.Tree.node_sound_ptp_signed_leaf
+#print axioms ForShor.Lowering.Tree.node_sound_ptp_cma_leaf
+#print axioms ForShor.Lowering.Tree.node_sound_sliced_scratch_peak
+#print axioms ForShor.Lowering.Tree.node_sound_toffoli_ancilla_free_7t
+#print axioms ForShor.Lowering.Tree.node_sound_toffoli_clean_helper_4t_compute
+#print axioms ForShor.Lowering.Tree.node_sound_toffoli_clean_helper_4t
+#print axioms ForShor.Lowering.Tree.CensusBridge.dirty_adder_census_eq
+#print axioms ForShor.Lowering.Tree.ctrl_minus_i_then_s_eq_ctrl
+#print axioms ForShor.Lowering.Tree.hwp_measured_sum
+#print axioms ForShor.Lowering.Tree.width_geometry_universal
+#print axioms ForShor.Lowering.Tree.peak_universal
+#print axioms ForShor.Lowering.Tree.peak_semiclassical_universal
+#print axioms ForShor.Lowering.Tree.peak_universal_tree
+#print axioms ForShor.Lowering.Tree.b3_sites_partition
+#print axioms ForShor.Lowering.Tree.b3_sites_partition_fullrun
+#print axioms ForShor.Lowering.Construct.LeafForm.node_sound_leafForm_cma
+#print axioms ForShor.Lowering.Construct.LeafForm.node_sound_hwp_chunk_coherent
+#print axioms ForShor.Lowering.Construct.LeafForm.node_sound_hwp_chunk_measured
+#print axioms ForShor.Lowering.Tree.node_sound_adder_takahashi_dirty
+#print axioms ForShor.Lowering.Tree.node_sound_leafForm_loadFree
