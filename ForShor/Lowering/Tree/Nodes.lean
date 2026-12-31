@@ -9,6 +9,9 @@ import ForShor.Lowering.Tree.PTPTree
 import ForShor.Lowering.Tree.PTPSignedLeaf
 import ForShor.Lowering.Tree.PTPCmaLeaf
 import ForShor.Lowering.Tree.SlicedScratchPeak
+import ForShor.Lowering.Tree.RectToomCook
+import ForShor.Lowering.Tree.PTPHwpLeaf
+import ForShor.Lowering.Tree.TapMerge
 
 /-!
 # The per-subroutine validators
