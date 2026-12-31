@@ -123,3 +123,15 @@ import ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliVariant
 import ForShor.Lowering.Tree.Nodes.NonVacuity.ToffoliSound
 import ForShor.Lowering.Tree.Nodes.NonVacuity.DirtyAdderCensus
 import ForShor.Lowering.Tree.NonVacuity.Nodes
+import ForShor.Lowering.Tree.Windowed.Catalog
+import ForShor.Lowering.Tree.Windowed.Lookup
+import ForShor.Lowering.Tree.Windowed.UserSite
+import ForShor.Lowering.Tree.RotationDirect
+import ForShor.Lowering.Tree.ModMulInPlace
+import ForShor.Lowering.Tree.Nodes
+import ForShor.Lowering.Tree.RectToomCook
+import ForShor.Lowering.Tree.PTPHwpLeaf
+import ForShor.Lowering.Tree.TapMerge
+import ForShor.Lowering.Tree.NonVacuity.RectToomCook
+import ForShor.Lowering.Tree.NonVacuity.PTPHwpLeaf
+import ForShor.Lowering.Tree.NonVacuity.TapMerge
