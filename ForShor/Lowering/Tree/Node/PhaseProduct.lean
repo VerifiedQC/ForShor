@@ -1183,7 +1183,7 @@ theorem ov_not_wf : ¬ ppWf Lw ROv {} ctx34 := by
   have h2 : (12 : ℕ) ∈ ctx34.live := by simp [ctx34]
   exact Finset.disjoint_left.mp h h2 (Finset.mem_union_left _ h1)
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 20000000 in
 theorem ov_not_honours (E : CostEnv) (e : List ErrorItem) :
     ¬ Honours E (ppContract E Lw ROv e {} ctx34).toCoreContract := by
   intro h
