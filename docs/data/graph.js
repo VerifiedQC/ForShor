@@ -28,6 +28,7 @@ window.GRAPH = {
     "AF/KickCert.lean",
     "AF/KickForm.lean",
     "AF/KickLower.lean",
+    "AF/KickLowerB3.lean",
     "AF/MixedTree.lean",
     "AF/Node.lean",
     "AF/NodeOptions.lean",
@@ -38,8 +39,8 @@ window.GRAPH = {
     "AF/Sites.lean",
     "AF/Tree.lean"
    ],
-   "declCount": 4024,
-   "fileCount": 117,
+   "declCount": 4026,
+   "fileCount": 118,
    "fsPath": "Implementation/AF",
    "kind": "folder",
    "name": "AF",
@@ -1282,132 +1283,132 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 274,
+     "line": 275,
      "name": "Shor.AF.KickLower.KScopes.ofDecl"
     },
     {
      "kind": "def",
-     "line": 292,
+     "line": 293,
      "name": "Shor.AF.KickLower.KScopes.any"
     },
     {
      "kind": "def",
-     "line": 294,
+     "line": 295,
      "name": "Shor.AF.KickLower.KScopes.anyB2r"
     },
     {
      "kind": "inductive",
-     "line": 297,
+     "line": 298,
      "name": "Shor.AF.KickLower.KMode"
     },
     {
      "kind": "structure",
-     "line": 302,
+     "line": 303,
      "name": "Shor.AF.KickLower.KRun"
     },
     {
      "kind": "def",
-     "line": 310,
+     "line": 311,
      "name": "Shor.AF.KickLower.KRun.real"
     },
     {
      "kind": "def",
-     "line": 317,
+     "line": 318,
      "name": "Shor.AF.KickLower.KRun.withMode"
     },
     {
      "kind": "def",
-     "line": 320,
+     "line": 321,
      "name": "Shor.AF.KickLower.ledgerUnits"
     },
     {
      "kind": "def",
-     "line": 329,
+     "line": 330,
      "name": "Shor.AF.KickLower.stripEvFuel"
     },
     {
      "kind": "def",
-     "line": 346,
+     "line": 347,
      "name": "Shor.AF.KickLower.stripEv"
     },
     {
      "kind": "def",
-     "line": 351,
+     "line": 352,
      "name": "Shor.AF.KickLower.siteOps"
     },
     {
      "kind": "def",
-     "line": 356,
+     "line": 357,
      "name": "Shor.AF.KickLower.siteK"
     },
     {
      "kind": "def",
-     "line": 362,
+     "line": 363,
      "name": "Shor.AF.KickLower.usingOps"
     },
     {
      "kind": "def",
-     "line": 368,
+     "line": 369,
      "name": "Shor.AF.KickLower.macroArgs?"
     },
     {
      "kind": "def",
-     "line": 385,
+     "line": 386,
      "name": "Shor.AF.KickLower.lowerGateRecK"
     },
     {
      "kind": "def",
-     "line": 400,
+     "line": 401,
      "name": "Shor.AF.KickLower.lowerQFTPlanK"
     },
     {
      "kind": "def",
-     "line": 411,
+     "line": 412,
      "name": "Shor.AF.KickLower.prodS"
     },
     {
      "kind": "def",
-     "line": 419,
+     "line": 420,
      "name": "Shor.AF.KickLower.KRun.tWindow"
     },
     {
      "kind": "def",
-     "line": 422,
+     "line": 423,
      "name": "Shor.AF.KickLower.prodC"
     },
     {
      "kind": "def",
-     "line": 430,
+     "line": 431,
      "name": "Shor.AF.KickLower.lowerQFTK"
     },
     {
      "kind": "def",
-     "line": 437,
+     "line": 438,
      "name": "Shor.AF.KickLower.siteS"
     },
     {
      "kind": "structure",
-     "line": 447,
+     "line": 448,
      "name": "Shor.AF.KickLower.Classifier"
     },
     {
      "kind": "def",
-     "line": 455,
+     "line": 456,
      "name": "Shor.AF.KickLower.lowerGateK"
     },
     {
      "kind": "def",
-     "line": 480,
+     "line": 481,
      "name": "Shor.AF.KickLower.lowerMK"
     },
     {
      "kind": "def",
-     "line": 492,
+     "line": 493,
      "name": "Shor.AF.KickLower.simL"
     },
     {
      "kind": "def",
-     "line": 507,
+     "line": 508,
      "name": "Shor.AF.KickLower.flat"
     }
    ],
@@ -1416,6 +1417,7 @@ window.GRAPH = {
    "importedBy": [
     "AF/KickCensus.lean",
     "AF/KickCert.lean",
+    "AF/KickLowerB3.lean",
     "PhaseTripleProduct/AF/Kick.lean"
    ],
    "imports": [
@@ -1426,9 +1428,33 @@ window.GRAPH = {
     "Lowerer/Readout/Lowering.lean"
    ],
    "kind": "file",
-   "lines": 514,
+   "lines": 515,
    "name": "KickLower.lean",
    "path": "AF/KickLower.lean"
+  },
+  "AF/KickLowerB3.lean": {
+   "declarations": [
+    {
+     "kind": "theorem",
+     "line": 19,
+     "name": "Shor.AF.KickLower.KScopes.ofDecl_b3_full"
+    },
+    {
+     "kind": "theorem",
+     "line": 25,
+     "name": "Shor.AF.KickLower.KScopes.ofDecl_standalone_irrelevant"
+    }
+   ],
+   "docstring": "# An adaptive-B3 primitive kicks the full run\n\n`KScopes.ofDecl` reads the AF-B3 form of an `adaptiveB3` primitive on every board: on a full-run design the\nform is the default of every scope the design leaves unowned (the product, the hybrid site, an unset step, a\nQFT family that is unset or Ross\u2013Selinger), exactly as on the standalone PP / tree board. The `standalone` flag\nno longer changes the scopes.",
+   "fsPath": "Implementation/AF/KickLowerB3.lean",
+   "importedBy": [],
+   "imports": [
+    "AF/KickLower.lean"
+   ],
+   "kind": "file",
+   "lines": 33,
+   "name": "KickLowerB3.lean",
+   "path": "AF/KickLowerB3.lean"
   },
   "AF/MixedTree.lean": {
    "declarations": [
@@ -6769,166 +6795,166 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "def",
-     "line": 42,
+     "line": 43,
      "name": "Shor.AF.SF17p.k2J5Scope"
     },
     {
      "kind": "def",
-     "line": 45,
+     "line": 46,
      "name": "Shor.AF.SF17p.k2qK"
     },
     {
      "kind": "def",
-     "line": 48,
+     "line": 49,
      "name": "Shor.AF.SF17p.k2sK"
     },
     {
      "kind": "def",
-     "line": 50,
+     "line": 51,
      "name": "Shor.AF.SF17p.k2qT"
     },
     {
      "kind": "def",
-     "line": 51,
+     "line": 52,
      "name": "Shor.AF.SF17p.k2sT"
     },
     {
      "kind": "theorem",
-     "line": 53,
+     "line": 54,
      "name": "Shor.AF.SF17p.k2_qK_of"
     },
     {
      "kind": "theorem",
-     "line": 57,
+     "line": 58,
      "name": "Shor.AF.SF17p.k2_sK_of"
     },
     {
      "kind": "theorem",
-     "line": 61,
+     "line": 62,
      "name": "Shor.AF.SF17p.k2_scope_qft"
     },
     {
      "kind": "theorem",
-     "line": 64,
+     "line": 65,
      "name": "Shor.AF.SF17p.k2_scope_site"
     },
     {
      "kind": "theorem",
-     "line": 68,
+     "line": 69,
      "name": "Shor.AF.SF17p.k2_cls_qft_round"
     },
     {
      "kind": "theorem",
-     "line": 76,
+     "line": 77,
      "name": "Shor.AF.SF17p.k2_cls_site"
     },
     {
      "kind": "structure",
-     "line": 85,
+     "line": 86,
      "name": "Shor.AF.SF17p.J5CtxP"
     },
     {
      "kind": "theorem",
-     "line": 107,
+     "line": 108,
      "name": "Shor.AF.SF17p.J5CtxP.carL"
     },
     {
      "kind": "theorem",
-     "line": 111,
+     "line": 112,
      "name": "Shor.AF.SF17p.J5CtxP.carD"
     },
     {
      "kind": "theorem",
-     "line": 115,
+     "line": 116,
      "name": "Shor.AF.SF17p.J5CtxP.carW"
     },
     {
      "kind": "theorem",
-     "line": 123,
+     "line": 124,
      "name": "Shor.AF.SF17p.J5CtxP.carS"
     },
     {
      "kind": "theorem",
-     "line": 131,
+     "line": 132,
      "name": "Shor.AF.SF17p.J5CtxP.dataActW"
     },
     {
      "kind": "theorem",
-     "line": 138,
+     "line": 139,
      "name": "Shor.AF.SF17p.rdP_qft"
     },
     {
      "kind": "theorem",
-     "line": 170,
+     "line": 171,
      "name": "Shor.AF.SF17p.rdP_site"
     },
     {
      "kind": "theorem",
-     "line": 201,
+     "line": 202,
      "name": "Shor.AF.SF17p.rdP_seq"
     },
     {
      "kind": "theorem",
-     "line": 209,
+     "line": 210,
      "name": "Shor.AF.SF17p.rdP_qft_exact"
     },
     {
      "kind": "theorem",
-     "line": 228,
+     "line": 229,
      "name": "Shor.AF.SF17p.rdP_cls_data"
     },
     {
      "kind": "theorem",
-     "line": 233,
+     "line": 234,
      "name": "Shor.AF.SF17p.rdP_cls_scratch"
     },
     {
      "kind": "theorem",
-     "line": 239,
+     "line": 240,
      "name": "Shor.AF.SF17p.rdP_cls_work"
     },
     {
      "kind": "theorem",
-     "line": 244,
+     "line": 245,
      "name": "Shor.AF.SF17p.rdP_steps125"
     },
     {
      "kind": "theorem",
-     "line": 312,
+     "line": 313,
      "name": "Shor.AF.SF17p.rdP_plainPre"
     },
     {
      "kind": "theorem",
-     "line": 326,
+     "line": 327,
      "name": "Shor.AF.SF17p.rdP_step4"
     },
     {
      "kind": "theorem",
-     "line": 459,
+     "line": 460,
      "name": "Shor.AF.SF17p.k2_round_partial"
     },
     {
      "kind": "theorem",
-     "line": 483,
+     "line": 484,
      "name": "Shor.AF.SF17p.k2_round_lb3"
     },
     {
      "kind": "theorem",
-     "line": 504,
+     "line": 505,
      "name": "Shor.AF.SF17p.k2_round_lbQ"
     },
     {
      "kind": "theorem",
-     "line": 638,
+     "line": 639,
      "name": "Shor.AF.SF17p.k2_regs2048"
     },
     {
      "kind": "theorem",
-     "line": 668,
+     "line": 669,
      "name": "Shor.AF.SF17p.j5_semiclassical_partial"
     }
    ],
-   "docstring": "# The semiclassical J5 kick board at 2048 for every scope map (partial and mixed scopes; lane K2)\n\nLane K's round (`KickBoardRound`) takes one form on every scope (`J5Ctx`). Here the scope map `\u03c3` is arbitrary: mixed\nAF-B2u / AF-B2r forms, partial kicks, any thresholds. The only condition is that no J5 scope is AF-B3, a form\n`KScopes.ofDecl false` never prints. The loose fit `k2LooseFits` (`KickBoardK2Loose`) always holds. The\nlayout is the run's own (`runLayout \u03c3`), so off-board scopes (`product`, `hybridSite`, `qftComparator`, and\n`qftExponent` on this readout) count through the catalyst and carries they allocate.\n\nPer round, with `car` the carries' width:\n* Step 3 is `step3Peak` (3 at the one-qubit negation). It is always reached.\n* Each QFT is `2` plain or `2 + car` kicked; `k2qT \u03c3 car` is `2 + car` iff a work, data or scratch QFT is kicked.\n* Each macro site is `0` plain or `\u2264 car` kicked (`site_Stmt`); `k2sT \u03c3 car` is `car` iff a step scope is kicked.\n\nResults:\n* `k2_round_partial` (upper bound): one multiplication returns its live set and peaks at most\n  `max step3Peak (max qT sT)` above it.\n* `k2_round_lb3`: it reaches `step3Peak`.\n* `k2_round_lbQ`: it reaches `2 + car` when a work, data or scratch QFT is kicked.\n* `j5_semiclassical_partial` (the board, 2048 bits, every policy at the one-qubit negation, `4 \u2264 W \u2264 64`):\n  `8796 + |cat| + (qK ? max 3 (2 + car) : 3) \u2264 peak \u2264 8796 + |cat| + max 3 (max qT sT)`.\n  This is an equality unless a step site is kicked, no QFT is, and `car > 3`. In that case only the upper bound is\n  proved; no kicked-site reach node exists.",
+   "docstring": "# The semiclassical J5 kick board at 2048 for every scope map (partial and mixed scopes; lane K2)\n\nLane K's round (`KickBoardRound`) takes one form on every scope (`J5Ctx`). Here the scope map `\u03c3` is arbitrary: mixed\nAF-B2u / AF-B2r forms, partial kicks, any thresholds. The only condition is that no J5 scope is AF-B3: an\n`adaptiveB3` primitive kicks the full run in AF-B3 (`KScopes.ofDecl_b3_full`), and these statements do not cover it.\nThe loose fit `k2LooseFits` (`KickBoardK2Loose`) always holds. The\nlayout is the run's own (`runLayout \u03c3`), so off-board scopes (`product`, `hybridSite`, `qftComparator`, and\n`qftExponent` on this readout) count through the catalyst and carries they allocate.\n\nPer round, with `car` the carries' width:\n* Step 3 is `step3Peak` (3 at the one-qubit negation). It is always reached.\n* Each QFT is `2` plain or `2 + car` kicked; `k2qT \u03c3 car` is `2 + car` iff a work, data or scratch QFT is kicked.\n* Each macro site is `0` plain or `\u2264 car` kicked (`site_Stmt`); `k2sT \u03c3 car` is `car` iff a step scope is kicked.\n\nResults:\n* `k2_round_partial` (upper bound): one multiplication returns its live set and peaks at most\n  `max step3Peak (max qT sT)` above it.\n* `k2_round_lb3`: it reaches `step3Peak`.\n* `k2_round_lbQ`: it reaches `2 + car` when a work, data or scratch QFT is kicked.\n* `j5_semiclassical_partial` (the board, 2048 bits, every policy at the one-qubit negation, `4 \u2264 W \u2264 64`):\n  `8796 + |cat| + (qK ? max 3 (2 + car) : 3) \u2264 peak \u2264 8796 + |cat| + max 3 (max qT sT)`.\n  This is an equality unless a step site is kicked, no QFT is, and `car > 3`. In that case only the upper bound is\n  proved; no kicked-site reach node exists.",
    "fsPath": "Implementation/AF/Proofs/KickBoardK2Partial.lean",
    "importedBy": [
     "AF/Proofs/KickBoardK2Cells.lean",
@@ -6940,7 +6966,7 @@ window.GRAPH = {
     "AF/Proofs/KickBoardRound.lean"
    ],
    "kind": "file",
-   "lines": 726,
+   "lines": 727,
    "name": "KickBoardK2Partial.lean",
    "path": "AF/Proofs/KickBoardK2Partial.lean"
   },
@@ -21132,72 +21158,72 @@ window.GRAPH = {
     },
     {
      "kind": "theorem",
-     "line": 1000,
+     "line": 998,
      "name": "Shor.AF.Quotient.PQ5s.quotientSemiclassicalKickStepsPeak2048_of"
     },
     {
      "kind": "theorem",
-     "line": 1019,
+     "line": 1017,
      "name": "Shor.AF.Quotient.quotientSemiclassicalKickCorrectAny"
     },
     {
      "kind": "theorem",
-     "line": 1052,
+     "line": 1050,
      "name": "Shor.AF.Quotient.quotientSemiclassicalKickStepsPeak2048"
     },
     {
      "kind": "theorem",
-     "line": 1098,
+     "line": 1096,
      "name": "Shor.AF.Quotient.PQ5s.sk_N3Tq"
     },
     {
      "kind": "theorem",
-     "line": 1283,
+     "line": 1281,
      "name": "Shor.AF.Quotient.PQ5s.sk_N3tTq"
     },
     {
      "kind": "theorem",
-     "line": 1356,
+     "line": 1354,
      "name": "Shor.AF.Quotient.PQ5s.sk8_site_LWTq"
     },
     {
      "kind": "theorem",
-     "line": 1390,
+     "line": 1388,
      "name": "Shor.AF.Quotient.PQ5s.sk8_QFTTq"
     },
     {
      "kind": "theorem",
-     "line": 1422,
+     "line": 1420,
      "name": "Shor.AF.Quotient.PQ5s.sk8_QFT_eqTq"
     },
     {
      "kind": "theorem",
-     "line": 1452,
+     "line": 1450,
      "name": "Shor.AF.Quotient.PQ5s.sk_N8Tq"
     },
     {
      "kind": "theorem",
-     "line": 1521,
+     "line": 1519,
      "name": "Shor.AF.Quotient.PQ5s.sk_N8lbTq"
     },
     {
      "kind": "theorem",
-     "line": 1592,
+     "line": 1590,
      "name": "Shor.AF.Quotient.PQ5s.sk_peak_reservedTq"
     },
     {
      "kind": "theorem",
-     "line": 1716,
+     "line": 1714,
      "name": "Shor.AF.Quotient.PQ5s.quotientSemiclassicalKickStepsPeak2048_ofTq"
     },
     {
      "kind": "theorem",
-     "line": 1744,
+     "line": 1742,
      "name": "Shor.AF.Quotient.quotientTreeSemiclassicalKickCorrectAny"
     },
     {
      "kind": "theorem",
-     "line": 1778,
+     "line": 1776,
      "name": "Shor.AF.Quotient.quotientTreeSemiclassicalKickStepsPeak2048"
     }
    ],
@@ -21212,7 +21238,7 @@ window.GRAPH = {
     "AF/Quotient/Proofs/KickPeak.lean"
    ],
    "kind": "file",
-   "lines": 1782,
+   "lines": 1780,
    "name": "KickSteps.lean",
    "path": "AF/Quotient/Proofs/KickSteps.lean"
   },
@@ -26333,7 +26359,7 @@ window.GRAPH = {
     "Lowerer/Shor",
     "Lowerer/Statement.lean"
    ],
-   "declCount": 519,
+   "declCount": 520,
    "fileCount": 41,
    "fsPath": "Implementation/Lowerer",
    "kind": "folder",
@@ -28061,7 +28087,7 @@ window.GRAPH = {
     "Lowerer/Reference/Statement.lean",
     "Lowerer/Reference/Success.lean"
    ],
-   "declCount": 151,
+   "declCount": 152,
    "fileCount": 8,
    "fsPath": "Implementation/Lowerer/Reference",
    "kind": "folder",
@@ -28203,26 +28229,31 @@ window.GRAPH = {
     },
     {
      "kind": "def",
-     "line": 210,
+     "line": 209,
+     "name": "Shor.PhaseProductLowerer.ReferenceAF.ReferencePeakAFIsN"
+    },
+    {
+     "kind": "abbrev",
+     "line": 219,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.Reference2048PeakAFIs"
     },
     {
      "kind": "def",
-     "line": 217,
+     "line": 224,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.ReadyStmt"
     },
     {
      "kind": "def",
-     "line": 221,
+     "line": 228,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.mapUnitary"
     },
     {
      "kind": "def",
-     "line": 230,
+     "line": 237,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.SemiclassicalPeakAFStmt"
     }
    ],
-   "docstring": "# The ancilla-free reference layout and its peak claims (J5, P-AF7)\n\n**Design covered: ForShor's reference order-finding circuit with the scratch comparator** (Steps 3/4\n`CmpGeConst`/`CSubConst` and `cmpLtNW` on the scratch register, `submittedComparator := .scratch`),\nevery `PhaseProdUsing`/`CPhaseProdUsing` site replaced by its ancilla-free square+strip site\n(`AF.fullBoardAF \u03c1`: unsigned, unextended, no balanced padding), lowered through an ancilla-free\nlowerer (need `0`), the QFTs by the lowerer's own QFT lowering. Two readouts:\n\n* **coherent** exponent register (`orderFindingApprox`): `ReferencePeakAFStmt`,\n  `Reference2048PeakAFIs`; D \u00a72's \"AF native + unsigned\" row, **12,893** at `n = 2048` (exponent\n  width 4,095; 12,894 at 4,096);\n* **semiclassical** readout (`orderFindingSemiclassical`, one recycled control): `SemiclassicalPeakAFStmt`;\n  **8,799** at `n = 2048`.\n\nIn both, the peak extra over the base registers is the Step-3 comparator's `step3Peak = 3`\n(`oneQubit` negation): the AF sites contribute `0`.\n\n**Not covered: the HRS-PP-hybrid comparator** (D \u00a72's **4,399 / 4,400**, no scratch register). It\nneeds the hybrid's own layout (`hybrid/`, `SiteProvider`/`PolicyPools`) with AF sites; see\n`build_scope/packages/P-AF7/MISSING_DEFS.md` (round 4) for what that needs.\n\n**The layout.** `allocateReferenceLayout` (`Reference/Statement.lean`) sizes each register's reserve\nby `shorWorkspaceNeedOf (qftWorkspaceNeed L) (referenceSiteReserve L)`, where\n`referenceSiteReserve L` includes the balanced split's padding (`Balanced.siteNeed`). The AF layout\nhere is the same allocation with the site reserve `0` (`afSiteReserve`): no padding reserve. The\nactive widths are unchanged (`referenceXWidth`, `referenceDataWidth`, `referenceWorkWidth`,\n`referenceScratchWidth`). The reserve minima the gate's types require (`ModMulCircuitWorkspaceOK`:\ndata `CanGrow 2`, work `CanGrow 1`; the Step-3 unit) are kept. The AF sites never touch the sign-bit\nreserves, so those qubits are allocated but never live: they are not in any peak.\n\nEvaluated at a 2048-bit instance and `m2048` with `ofPolicyShaved AfPp2048` (2026-12-10): active widths\n`(4095, 2048, 2347, 4398)` as upstream; reserves `(x, data, work, scratch) = (2, 3, 2, 2)` here\nagainst `(2, 301, 2, 297)` in `allocateReferenceLayout` at the same lowerer (the balanced padding).\nSo 12,898 qubits are allocated, of which 12,893 are ever live.",
+   "docstring": "# The ancilla-free reference layout and its peak claims (J5, P-AF7)\n\n**Design covered: ForShor's reference order-finding circuit with the scratch comparator** (Steps 3/4\n`CmpGeConst`/`CSubConst` and `cmpLtNW` on the scratch register, `submittedComparator := .scratch`),\nevery `PhaseProdUsing`/`CPhaseProdUsing` site replaced by its ancilla-free square+strip site\n(`AF.fullBoardAF \u03c1`: unsigned, unextended, no balanced padding), lowered through an ancilla-free\nlowerer (need `0`), the QFTs by the lowerer's own QFT lowering. Two readouts:\n\n* **coherent** exponent register (`orderFindingApprox`): `ReferencePeakAFStmt`,\n  `ReferencePeakAFIsN`, `Reference2048PeakAFIs`; D \u00a72's \"AF native + unsigned\" row, **12,893** at\n  `n = 2048` (exponent width 4,095; 12,894 at 4,096);\n* **semiclassical** readout (`orderFindingSemiclassical`, one recycled control): `SemiclassicalPeakAFStmt`;\n  **8,799** at `n = 2048`.\n\nIn both, the peak extra over the base registers is the Step-3 comparator's `step3Peak = 3`\n(`oneQubit` negation): the AF sites contribute `0`.\n\n**Not covered: the HRS-PP-hybrid comparator** (D \u00a72's **4,399 / 4,400**, no scratch register). It\nneeds the hybrid's own layout (`hybrid/`, `SiteProvider`/`PolicyPools`) with AF sites; see\n`build_scope/packages/P-AF7/MISSING_DEFS.md` (round 4) for what that needs.\n\n**The layout.** `allocateReferenceLayout` (`Reference/Statement.lean`) sizes each register's reserve\nby `shorWorkspaceNeedOf (qftWorkspaceNeed L) (referenceSiteReserve L)`, where\n`referenceSiteReserve L` includes the balanced split's padding (`Balanced.siteNeed`). The AF layout\nhere is the same allocation with the site reserve `0` (`afSiteReserve`): no padding reserve. The\nactive widths are unchanged (`referenceXWidth`, `referenceDataWidth`, `referenceWorkWidth`,\n`referenceScratchWidth`). The reserve minima the gate's types require (`ModMulCircuitWorkspaceOK`:\ndata `CanGrow 2`, work `CanGrow 1`; the Step-3 unit) are kept. The AF sites never touch the sign-bit\nreserves, so those qubits are allocated but never live: they are not in any peak.\n\nEvaluated at a 2048-bit instance and `m2048` with `ofPolicyShaved AfPp2048` (2026-12-10): active widths\n`(4095, 2048, 2347, 4398)` as upstream; reserves `(x, data, work, scratch) = (2, 3, 2, 2)` here\nagainst `(2, 301, 2, 297)` in `allocateReferenceLayout` at the same lowerer (the balanced padding).\nSo 12,898 qubits are allocated, of which 12,893 are ever live.",
    "fsPath": "Implementation/Lowerer/Reference/AFLayout.lean",
    "importedBy": [
     "QubitCount/Proofs/AFReference2048.lean",
@@ -28234,7 +28265,7 @@ window.GRAPH = {
     "QubitCount/Proofs/ModMulAFL.lean"
    ],
    "kind": "file",
-   "lines": 247,
+   "lines": 254,
    "name": "AFLayout.lean",
    "path": "Lowerer/Reference/AFLayout.lean"
   },
@@ -50222,7 +50253,7 @@ window.GRAPH = {
     "QubitCount/Proofs",
     "QubitCount/Statement.lean"
    ],
-   "declCount": 1139,
+   "declCount": 1135,
    "fileCount": 79,
    "fsPath": "Implementation/QubitCount",
    "kind": "folder",
@@ -50555,7 +50586,7 @@ window.GRAPH = {
     "QubitCount/Proofs/Unsigned.lean",
     "QubitCount/Proofs/Walk.lean"
    ],
-   "declCount": 1032,
+   "declCount": 1028,
    "fileCount": 75,
    "fsPath": "Implementation/QubitCount/Proofs",
    "kind": "folder",
@@ -50610,56 +50641,36 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "theorem",
-     "line": 32,
-     "name": "Shor.PhaseProductLowerer.ReferenceAF.qftPeakOf_zeroWalk_le"
-    },
-    {
-     "kind": "theorem",
-     "line": 45,
-     "name": "Shor.PhaseProductLowerer.ReferenceAF.three_le_step3Peak"
-    },
-    {
-     "kind": "theorem",
-     "line": 49,
-     "name": "Shor.PhaseProductLowerer.ReferenceAF.modMulPeakWithLAF_zeroWalk"
-    },
-    {
-     "kind": "theorem",
-     "line": 61,
-     "name": "Shor.PhaseProductLowerer.ReferenceAF.orderFindingPeakLAF_zeroWalk"
-    },
-    {
-     "kind": "theorem",
-     "line": 71,
+     "line": 35,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.j5CoherentPeak2048"
     },
     {
      "kind": "theorem",
-     "line": 82,
+     "line": 41,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.j5CoherentPeak2048_oneQubit"
     },
     {
      "kind": "theorem",
-     "line": 88,
+     "line": 46,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.j5SemiclassicalPeak2048"
     },
     {
      "kind": "theorem",
-     "line": 106,
+     "line": 64,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.j5SemiclassicalPeak2048_oneQubit"
     },
     {
      "kind": "def",
-     "line": 121,
+     "line": 81,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.strictQubits"
     },
     {
      "kind": "theorem",
-     "line": 123,
+     "line": 83,
      "name": "Shor.PhaseProductLowerer.ReferenceAF.strictQubits_j5"
     }
    ],
-   "docstring": "# The J5 full board's qubit statements at every policy (board convention, and the strict count)\n\nP-AF7b proves the J5 peaks at the reference lowerer only (`coherentTarget2048`, `semiclassical2048` at\n`afLowerer2048 = ofPolicyShaved AfPp2048`, through the kernel-decided `afPeak_recursion_2048`). Here the\nrecursion is evaluated **by hand for every lowerer**: with every phase-product site and QFT walked at `0`,\nthe order-finding recursion is the Step-3 comparator's `step3Peak` (`orderFindingPeakLAF_zeroWalk`). So,\nfor every admissible policy `P`:\n\n* `j5CoherentPeak2048 P`: the coherent J5 circuit (`circuitOf`) peaks at\n  `xW + 8795 + step3Peak P.negation 4398` at every 2048-bit instance (P-AF7b's form);\n  **12,893** at `xW = 4095` when `P.negation = .oneQubit` (`j5CoherentPeak2048_oneQubit`);\n* `j5SemiclassicalPeak2048 P`: the semiclassical J5 circuit peaks at `8796 + step3Peak P.negation 4398`;\n  **8,799** at `.oneQubit`.\n\nBoth are the **board convention**: a Toffoli takes no extra qubit (`peakQubitsFor`). The **strict** count\nadds one clean qubit for a 4-T in-place Toffoli (`strictQubits`: 12,894 and 8,800), as on the PP and PTP\nboards. No 2048-wide kernel evaluation is used.",
+   "docstring": "# The J5 full board's qubit statements at every policy (board convention, and the strict count)\n\nP-AF7b proves the J5 peaks at the reference lowerer only (`coherentTarget2048`, `semiclassical2048` at\n`afLowerer2048 = ofPolicyShaved AfPp2048`, through the kernel-decided `afPeak_recursion_2048`). In\n`ForShor.Lowering.Tree.WidthPeak` the recursion is evaluated **by hand for every lowerer and every\nsupported width `n` (`128 \u2264 n \u2264 16384`)**: with every phase-product site and QFT walked at `0`,\nthe order-finding recursion is the Step-3 comparator's `step3Peak` (`orderFindingPeakLAF_zeroWalk`).\nThe 2048-bit statements below are corollaries of `peak_universal`, `peak_universal_oneQubit`,\n`peak_semiclassical_universal` and `peak_semiclassical_universal_oneQubit` at `n = 2048`:\n\n* `j5CoherentPeak2048 P`: the coherent J5 circuit (`circuitOf`) peaks at\n  `xW + 8795 + step3Peak P.negation 4398` at every 2048-bit instance (P-AF7b's form);\n  **12,893** at `xW = 4095` when `P.negation = .oneQubit` (`j5CoherentPeak2048_oneQubit`);\n* `j5SemiclassicalPeak2048 P`: the semiclassical J5 circuit peaks at `8796 + step3Peak P.negation 4398`;\n  **8,799** at `.oneQubit`.\n\nBoth are the **board convention**: a Toffoli takes no extra qubit (`peakQubitsFor`). The **strict** count\nadds one clean qubit for a 4-T in-place Toffoli (`strictQubits`: 12,894 and 8,800), as on the PP and PTP\nboards. No 2048-wide kernel evaluation is used.",
    "fsPath": "Implementation/QubitCount/Proofs/AFReferenceBoard.lean",
    "importedBy": [
     "AF/Proofs/KickBoardSkel.lean",
@@ -50669,7 +50680,7 @@ window.GRAPH = {
     "QubitCount/Proofs/ModMulAFLProofs.lean"
    ],
    "kind": "file",
-   "lines": 128,
+   "lines": 88,
    "name": "AFReferenceBoard.lean",
    "path": "QubitCount/Proofs/AFReferenceBoard.lean"
   },
@@ -53304,67 +53315,67 @@ window.GRAPH = {
    "declarations": [
     {
      "kind": "abbrev",
-     "line": 18,
+     "line": 19,
      "name": "Shor.standardPolicy2"
     },
     {
      "kind": "abbrev",
-     "line": 21,
+     "line": 22,
      "name": "Shor.standardPolicy2For"
     },
     {
      "kind": "abbrev",
-     "line": 26,
+     "line": 27,
      "name": "Shor.standardPolicy2S"
     },
     {
      "kind": "theorem",
-     "line": 28,
+     "line": 29,
      "name": "Shor.standardPolicy2For_admissible"
     },
     {
      "kind": "theorem",
-     "line": 31,
+     "line": 32,
      "name": "Shor.standardPolicy2For_negation"
     },
     {
      "kind": "def",
-     "line": 37,
+     "line": 38,
      "name": "Shor.instance2048"
     },
     {
      "kind": "theorem",
-     "line": 44,
+     "line": 45,
      "name": "Shor.QubitCount.orderFindingPeak_2048_4096"
     },
     {
      "kind": "theorem",
-     "line": 48,
+     "line": 49,
      "name": "Shor.QubitCount.orderFindingPeak_2048_4095"
     },
     {
      "kind": "theorem",
-     "line": 52,
+     "line": 53,
      "name": "Shor.QubitCount.orderFindingPeak_2048"
     },
     {
      "kind": "theorem",
-     "line": 60,
+     "line": 61,
      "name": "Shor.QubitCount.orderFindingPeak_2048_4096_scratch"
     },
     {
      "kind": "theorem",
-     "line": 64,
+     "line": 65,
      "name": "Shor.QubitCount.orderFindingPeak_2048_4095_scratch"
     },
     {
      "kind": "theorem",
-     "line": 69,
+     "line": 70,
      "name": "Shor.QubitCount.orderFindingPeak_2048_for"
     },
     {
      "kind": "lemma",
-     "line": 86,
+     "line": 90,
      "name": "Shor.QubitCount.log2_two_mul_eq"
     },
     {
@@ -53374,42 +53385,42 @@ window.GRAPH = {
     },
     {
      "kind": "lemma",
-     "line": 103,
+     "line": 100,
      "name": "Shor.QubitCount.log2_succ_le"
     },
     {
      "kind": "lemma",
-     "line": 113,
+     "line": 105,
      "name": "Shor.QubitCount.algorithm1ExtraBitsNat_m2048"
     },
     {
      "kind": "lemma",
-     "line": 122,
+     "line": 110,
      "name": "Shor.QubitCount.reference_widths_2048"
     },
     {
      "kind": "theorem",
-     "line": 144,
+     "line": 125,
      "name": "Shor.QubitCount.reference2048Peak_for"
     },
     {
      "kind": "theorem",
-     "line": 181,
+     "line": 162,
      "name": "Shor.QubitCount.reference2048Peak"
     },
     {
      "kind": "theorem",
-     "line": 195,
+     "line": 176,
      "name": "Shor.QubitCount.reference2048Peak_scratch"
     },
     {
      "kind": "theorem",
-     "line": 212,
+     "line": 193,
      "name": "Shor.QubitCount.reference2048PeakExample_for"
     },
     {
      "kind": "theorem",
-     "line": 228,
+     "line": 209,
      "name": "Shor.QubitCount.reference2048PeakExample"
     }
    ],
@@ -53428,7 +53439,7 @@ window.GRAPH = {
     "QubitCount/Proofs/Formula.lean"
    ],
    "kind": "file",
-   "lines": 236,
+   "lines": 217,
    "name": "Numerals.lean",
    "path": "QubitCount/Proofs/Numerals.lean"
   },
@@ -72275,6 +72286,7 @@ window.GRAPH = {
     "AF/KickCert.lean",
     "AF/KickForm.lean",
     "AF/KickLower.lean",
+    "AF/KickLowerB3.lean",
     "AF/MixedTree.lean",
     "AF/Node.lean",
     "AF/NodeOptions.lean",
@@ -72483,6 +72495,17 @@ window.GRAPH = {
       ]
      ],
      "to": "AF/KickCert.lean",
+     "weight": 1
+    },
+    {
+     "from": "AF/KickLower.lean",
+     "pairs": [
+      [
+       "AF/KickLower.lean",
+       "AF/KickLowerB3.lean"
+      ]
+     ],
+     "to": "AF/KickLowerB3.lean",
      "weight": 1
     },
     {
